@@ -25,3 +25,7 @@ All notable project changes are recorded here.
 - Repository-backed Closet route with shareable category filters and responsive editorial grid.
 - Motion-powered filter indicator and layout reflow with reduced-motion handling.
 - Original spatial boutique Hero with wood, stone, concrete, greenery, and a full-viewport editorial composition.
+- Local `archive/closet-v1` branch preserving the first Closet layout before the interaction redesign.
+- Persistent vertical Closet category rail retaining existing labels, counts, typography, and URL filters.
+- Motion-powered Circle and Grid views with wheel, drag, keyboard, and button navigation.
+- Glass-material view switcher with shared-thumb spring motion and accessible pressed states.

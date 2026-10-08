@@ -35,6 +35,11 @@ Phase 1B — Closet Archive
 - Documented the Closet color, spacing, crop, hover, timing, and spring controls.
 - Re-art-directed the Landing Hero as a full-viewport fictional boutique interior using original wood, stone, concrete, steel, and greenery imagery.
 - Added a home-only transparent navigation treatment, restrained spatial Hero copy, bottom index rail, and documented crop/overlay controls.
+- Preserved the first Closet iteration at local Git branch `archive/closet-v1` (commit `7d05063`).
+- Reframed `/closet` as a persistent left category index with the existing labels, counts, URL filters, and typography.
+- Added Circle and Grid display modes with a glass-material toggle, while keeping view state separate from repository and URL filter state.
+- Added a 2D elliptical garment orbit with wheel, drag, arrow-key, Home/End, and button controls.
+- Added a regular responsive 3/2/1-column Grid view and documented the rail, orbit, grid, glass, and motion tuning points.
 
 ## Not started
 
@@ -77,6 +82,7 @@ Phase 1B — Closet Archive
 - Asset delivery — 1122 × 1402 WebP at quality 82, total approximately 1.25 MB.
 - Preview resilience — production build output uses `.next-build`, leaving live development CSS chunks unchanged.
 - CSS Modules — rendered HTML contains scoped App Shell, Landing, and Closet class names through Next.js native processing.
+- Closet production build — Circle/Grid client components and `/closet` compile and prerender successfully; direct rendered-pixel review remains pending because of the browser automation policy above.
 
 ## Next recommended task
 

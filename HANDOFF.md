@@ -3,19 +3,21 @@
 ## Completed
 
 Phase 1B Closet Archive: ten original local garment assets, repository-backed `/closet`,
-URL-based category filtering, responsive editorial grid, and restrained Motion layout reflow.
+URL-based category filtering, persistent left index, and Circle/Grid Motion views. The original
+Closet state is preserved at local branch `archive/closet-v1` on commit `7d05063`.
 
 ## Architecture changes
 
 The `/closet` Server Component fetches through `GarmentRepository` and passes serializable
 records to one `ClosetGrid` client island. The filter reads `?category=` and updates browser
-history without adding a repository category method. Motion is scoped to filter state and
-grid continuity; GSAP remains isolated to Landing.
+history without adding a repository category method. `ClosetGrid` owns display mode and selected
+garment identity, while `GarmentCircleView`, `GarmentGridView`, and `ClosetViewToggle` isolate the
+interaction surfaces. Motion owns the 2D orbit and view continuity; GSAP remains isolated to Landing.
 
 ## Temporary decisions
 
 - Mock repositories remain in-memory singletons.
-- Garment cards are intentionally non-interactive until the detail route exists.
+- Garment cards and orbit pieces are intentionally non-navigating until the detail route exists.
 - Generated garment photographs are demo assets, stored locally and documented in `docs/ASSETS.md`.
 
 ## Known issues
@@ -35,9 +37,9 @@ See `CURRENT_STATE.md` for the exact latest results.
 
 Expected working branch: `feature/closet-grid`. No remote, pull request, deployment, or tag has been created.
 
-## Recommended commit
+## Latest checkpoint
 
-`feat: build animated closet archive`
+`feat: add circle and grid closet views`
 
 ## Next step
 
