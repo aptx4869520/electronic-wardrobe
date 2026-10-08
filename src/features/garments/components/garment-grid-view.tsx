@@ -45,12 +45,19 @@ export function GarmentGridView({ garments, archive, reducedMotion }: GarmentGri
               >
                 <article>
                   <div className={styles.media}>
-                    <Image
-                      src={garment.imageUrl}
-                      alt={`${garment.color ?? ""} ${garment.name}`.trim()}
-                      fill
-                      sizes="(max-width: 700px) 70vw, (max-width: 1100px) 38vw, 27vw"
-                    />
+                    <motion.div
+                      className={styles.garmentAsset}
+                      layoutId={`garment-asset-${garment.id}`}
+                      transition={transition}
+                    >
+                      <Image
+                        src={garment.imageUrl}
+                        alt={`${garment.color ?? ""} ${garment.name}`.trim()}
+                        fill
+                        priority={archiveIndex < 4}
+                        sizes="(max-width: 700px) 70vw, (max-width: 1100px) 38vw, 27vw"
+                      />
+                    </motion.div>
                   </div>
                   <div className={styles.cardPrimary}>
                     <h3><span>{formatIndex(archiveIndex)}</span>{garment.name}</h3>

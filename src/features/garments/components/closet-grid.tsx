@@ -79,36 +79,38 @@ export function ClosetGrid({ garments }: ClosetGridProps) {
         </div>
       </aside>
 
-      <div className={styles.stage}>
-        <ClosetViewToggle value={viewMode} onChange={setViewMode} />
+      <LayoutGroup id="closet-gallery">
+        <div className={styles.stage}>
+          <ClosetViewToggle value={viewMode} onChange={setViewMode} />
 
-        {visibleGarments.length ? (
-          <AnimatePresence initial={false} mode="wait">
-            {viewMode === "circle" ? (
-              <GarmentCircleView
-                key="circle"
-                garments={visibleGarments}
-                archive={garments}
-                selectedId={visibleSelectedId}
-                onSelect={setSelectedGarmentId}
-                reducedMotion={Boolean(prefersReducedMotion)}
-              />
-            ) : (
-              <GarmentGridView
-                key="grid"
-                garments={visibleGarments}
-                archive={garments}
-                reducedMotion={Boolean(prefersReducedMotion)}
-              />
-            )}
-          </AnimatePresence>
-        ) : (
-          <div className={styles.empty}>
-            <p>No pieces in this view.</p>
-            <button type="button" onClick={() => selectFilter("all")}>Show all</button>
-          </div>
-        )}
-      </div>
+          {visibleGarments.length ? (
+            <AnimatePresence initial={false} mode="popLayout">
+              {viewMode === "circle" ? (
+                <GarmentCircleView
+                  key="circle"
+                  garments={visibleGarments}
+                  archive={garments}
+                  selectedId={visibleSelectedId}
+                  onSelect={setSelectedGarmentId}
+                  reducedMotion={Boolean(prefersReducedMotion)}
+                />
+              ) : (
+                <GarmentGridView
+                  key="grid"
+                  garments={visibleGarments}
+                  archive={garments}
+                  reducedMotion={Boolean(prefersReducedMotion)}
+                />
+              )}
+            </AnimatePresence>
+          ) : (
+            <div className={styles.empty}>
+              <p>No pieces in this view.</p>
+              <button type="button" onClick={() => selectFilter("all")}>Show all</button>
+            </div>
+          )}
+        </div>
+      </LayoutGroup>
     </section>
   );
 }
