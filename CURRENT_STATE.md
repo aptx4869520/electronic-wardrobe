@@ -36,6 +36,7 @@ Phase 1B — Closet Archive
 - Re-art-directed the Landing Hero as a full-viewport fictional boutique interior using original wood, stone, concrete, steel, and greenery imagery.
 - Added a home-only transparent navigation treatment, restrained spatial Hero copy, bottom index rail, and documented crop/overlay controls.
 - Removed the homepage header rule and changed the Hero index rail from a solid canvas strip to an image-overlay gradient so the first image covers the complete viewport.
+- Reduced the homepage bottom overlay to one right-aligned, elongated, semi-transparent scroll arrow with an accessible link label.
 - Preserved the first Closet iteration at local Git branch `archive/closet-v1` (commit `7d05063`).
 - Reframed `/closet` as a persistent left category index with the existing labels, counts, URL filters, and typography.
 - Added Circle and Grid display modes with a glass-material toggle, while keeping view state separate from repository and URL filter state.

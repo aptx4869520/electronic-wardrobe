@@ -23,7 +23,7 @@
   align-items: end;
 }
 
-.eyebrow, .kicker, .sectionLabel, .heroCount,
+.eyebrow, .kicker, .sectionLabel,
 .heroIndex, .outfitIndex > p {
   font-size: 0.68rem;
   font-weight: 560;
@@ -31,7 +31,7 @@
   text-transform: uppercase;
 }
 
-.eyebrow, .kicker, .heroCount, .heroIndex,
+.eyebrow, .kicker, .heroIndex,
 .outfitIndex > p { margin: 0; }
 
 .eyebrow {
@@ -129,28 +129,53 @@
   bottom: 0;
   left: 0;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  min-height: 46px;
+  align-items: flex-end;
+  justify-content: flex-end;
+  min-height: 78px;
   padding-inline: var(--page-gutter);
   background: linear-gradient(0deg, rgb(8 8 7 / 34%), transparent);
   color: var(--color-inverse);
   text-shadow: 0 1px 16px rgb(0 0 0 / 42%);
 }
 
-.heroIndex p { margin: 0; }
-
 .heroIndex a {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  width: 44px;
+  min-height: 68px;
   color: inherit;
   text-decoration: none;
 }
 
-.heroCount {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  color: rgb(247 244 238 / 76%);
+.scrollArrow {
+  position: relative;
+  display: block;
+  width: 1px;
+  height: 56px;
+  margin: 0 6px 10px 0;
+  background: currentColor;
+  color: rgb(247 244 238 / 54%);
+  transition: color 180ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.scrollArrow::after {
+  position: absolute;
+  right: -4px;
+  bottom: 1px;
+  width: 9px;
+  height: 9px;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  content: "";
+  transform: rotate(45deg);
+  transform-origin: center;
+}
+
+.heroIndex a:hover .scrollArrow,
+.heroIndex a:focus-visible .scrollArrow {
+  color: rgb(247 244 238 / 82%);
+  transform: translateY(4px);
 }
 
 .archive, .compose {
@@ -297,7 +322,6 @@
   .heroSummary { max-width: 420px; gap: 18px; }
   .heroImage { object-position: 61% center; }
   .heroIndex { padding-inline: 20px; }
-  .heroIndex > p:nth-child(2) { display: none; }
   .archive, .compose { grid-template-columns: 1fr; min-height: auto; }
   .sectionLabel { border-right: 0; border-bottom: 1px solid var(--color-line); }
   .archiveCopy, .composeHeading { min-height: 620px; }
@@ -310,7 +334,8 @@
   .heroCopy { bottom: 88px; }
   .heroTitle { font-size: clamp(3.2rem, 16.5vw, 5rem); }
   .heroSummary > p { max-width: 31ch; }
-  .heroIndex { min-height: 44px; font-size: 0.6rem; }
+  .heroIndex { min-height: 70px; }
+  .scrollArrow { height: 48px; margin-bottom: 8px; }
   .archiveCopy, .composeHeading { min-height: 540px; padding-block: 54px; }
   .archiveCopy h2, .composeHeading h2, .finalCta h2 {
     font-size: clamp(2.8rem, 14vw, 4.4rem);

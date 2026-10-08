@@ -7,12 +7,7 @@ import { gsap } from "gsap";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/landing/components/landing.module.css";
 
-interface LandingHeroProps {
-  readonly garmentCount: number;
-  readonly outfitCount: number;
-}
-
-export function LandingHero({ garmentCount, outfitCount }: LandingHeroProps) {
+export function LandingHero() {
   const root = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
@@ -96,13 +91,9 @@ export function LandingHero({ garmentCount, outfitCount }: LandingHeroProps) {
       </div>
 
       <div className={styles.heroIndex} data-hero-support>
-        <p>Fig. 01</p>
-        <p className={styles.heroCount}>
-          {String(garmentCount).padStart(2, "0")} garments
-          <span aria-hidden="true">·</span>
-          {String(outfitCount).padStart(2, "0")} outfits
-        </p>
-        <Link href="#archive">Read the archive <span aria-hidden="true">↓</span></Link>
+        <Link href="#archive" aria-label="Continue to the archive">
+          <span className={styles.scrollArrow} aria-hidden="true" />
+        </Link>
       </div>
     </section>
   );
