@@ -2,13 +2,13 @@
 
 Updated: 2026-10-08
 
-Branch: `feature/domain-mock`
+Branch: `feature/landing-shell`
 
 Version: `0.1.0` (pre-demo)
 
 ## Current milestone
 
-Phase 0B — Domain contracts and mock repositories
+Phase 1A — Landing and shared application shell
 
 ## Completed
 
@@ -22,6 +22,11 @@ Phase 0B — Domain contracts and mock repositories
 - Implemented mock user, garment, and outfit repositories behind interfaces.
 - Added a single repository composition root and runtime mock-data integrity checks.
 - Recorded Awwwards craft standards and CSS / Motion / GSAP / Three.js ownership boundaries.
+- Replaced the internal foundation page with a complete product-facing Landing route.
+- Added a Server-first App Shell with skip link, semantic header, navigation, main landmark, and footer.
+- Added one isolated GSAP Hero client island with cleanup and reduced-motion final-state behavior.
+- Generated and documented an original monochrome wardrobe editorial asset.
+- Connected Landing statistics and featured outfit content to repository data.
 
 ## In progress
 
@@ -29,14 +34,13 @@ Phase 0B — Domain contracts and mock repositories
 
 ## Not started
 
-- Landing, Closet, Garment detail, Outfit builder, and Profile demo routes.
+- Closet, Garment detail, Outfit builder, and Profile demo routes.
 - CSV import implementation.
 
 ## Temporary implementation
 
-- The home route is a foundation status screen, not the assignment demo Landing page.
 - Repository instances are in-memory singletons for the assignment demo. Production persistence will replace this adapter.
-- Mock image paths are contracts only; final local editorial assets have not been created yet and must be added before Closet UI consumes them.
+- Landing uses one project-owned editorial image. Individual garment mock image paths remain contracts only and require assets before Closet renders them.
 
 ## Architecture debt
 
@@ -46,8 +50,9 @@ Phase 0B — Domain contracts and mock repositories
 ## Known issues
 
 - The full dependency audit reports development-only high severity findings from tooling transitive dependencies. `npm audit --omit=dev` reports zero production vulnerabilities. Do not run `npm audit fix --force` without reviewing breaking changes.
-- The configured Chromium DevTools integration was unavailable in this session, so wide/narrow rendered inspection is still pending. The live HTTP response was verified locally.
-- Mock garment and avatar image files do not exist yet; source or generate original, licensed assets in the visual-shell checkpoint before rendering those records.
+- The configured Chromium DevTools integration was unavailable, so automated 1440/390 rendered inspection remains pending. The live page and asset HTTP responses were verified, and a local preview was opened for manual review.
+- Browser extension attributes observed in the shared preview caused a hydration warning; the diff identifies injected `wotdisconnected` / `data-demoway-document-id` attributes rather than application markup.
+- Individual garment and avatar image files do not exist yet; source or generate original or licensed local assets before Closet renders those records.
 
 ## Do not touch
 
@@ -63,7 +68,10 @@ Phase 0B — Domain contracts and mock repositories
 - `npm audit --omit=dev` — zero production vulnerabilities.
 - `git diff --check` — passed.
 - Mock-data validation — runs whenever the mock repository composition root is created; rejects duplicate IDs, unknown owners, missing garments, and duplicate outfit references.
+- Landing HTML — returned the expected title, Hero, Archive, Compose, and final CTA content from `localhost:3000`.
+- Hero asset — returned HTTP 200 as `image/jpeg`, 335,387 bytes.
+- Source/content scan — no placeholders, fake award claims, testimonials, logo walls, TODOs, or FIXMEs.
 
 ## Next recommended task
 
-Build the Landing and shared application shell as one visual checkpoint. Select only the motion library justified by the approved interaction plan, add real local visual assets, and verify desktop/mobile rendering before starting Closet.
+Build the Closet grid and category filter against `GarmentRepository`. First create the individual local garment image asset set, then implement only the Closet route and stop before Garment detail.

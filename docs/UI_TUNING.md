@@ -4,12 +4,14 @@ Visual values are centralized so small adjustments do not require searching thro
 
 | Effect | Variable | Default | Location | Suggested range |
 | --- | --- | --- | --- | --- |
-| Page background | `--color-canvas` | `#f3f3ef` | `src/app/globals.css` | Light neutral with readable contrast |
-| Primary ink | `--color-ink` | `#11110f` | `src/app/globals.css` | Near-black |
-| Accent | `--color-accent` | `#d8ff3e` | `src/app/globals.css` | High-contrast accent |
+| Page background | `--color-canvas` | `#f5f5f3` | `src/app/globals.css` | Neutral white-gray with readable contrast |
+| Primary ink | `--color-ink` | `#0b0b0b` | `src/app/globals.css` | Near-black |
+| Accent | `--color-accent` | `#c9ff32` | `src/app/globals.css` | Auxiliary state only; keep out of primary visual mass |
 | Keyboard focus | `--color-focus` | `#335cff` | `src/app/globals.css` | Must contrast with canvas and ink |
 | Grid line | `--color-line` | `#cbc9c1` | `src/app/globals.css` | Subtle against canvas |
-| Layout maximum | `--layout-max` | `1440px` | `src/app/globals.css` | `1200px–1600px` |
+| Layout maximum | `--layout-max` | `1600px` | `src/app/globals.css` | `1200px–1600px` |
+| Page gutter | `--page-gutter` | `20–48px` | `src/app/globals.css` | Adjust through its `clamp()` |
+| Header height | `--header-height` | `64px / 56px` | `src/app/globals.css` | Desktop / mobile |
 | Small corner | `--radius-sm` | `2px` | `src/app/globals.css` | `0–8px` |
 | State motion | `MOTION.duration.state` | `0.26` seconds | `src/lib/config/motion.ts` | `0.18–0.32` |
 | Hero sequence | `MOTION.duration.hero` | `1` second | `src/lib/config/motion.ts` | `0.8–1.6` |

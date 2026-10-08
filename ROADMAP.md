@@ -4,7 +4,7 @@
 
 1. Foundation checkpoint. ✅
 2. Domain contracts and mock repositories. ✅
-3. Landing and shared application shell.
+3. Landing and shared application shell. ✅
 4. Closet grid, category filtering, and garment detail.
 5. Outfit builder and profile summary.
 6. Responsive and interaction stabilization, then tag `v0.1.0-assignment-demo`.

@@ -2,24 +2,24 @@
 
 ## Completed
 
-Phase 0B domain layer: foundation plus domain types, deterministic seeds, mock repository adapters, composition root, mock integrity checks, and motion-system ownership rules.
+Phase 1A Landing and App Shell: complete semantic Landing, repository-backed content, original monochrome Hero asset, shared header/footer, and a single bounded GSAP intro sequence.
 
 ## Files changed
 
-See the active branch diff. This checkpoint is limited to the data seam and design governance; no product route is claimed complete.
+See the active branch diff. This checkpoint completes only the root Landing and shared shell; Closet and all deeper routes remain unimplemented.
 
 ## Architecture changes
 
-Implemented repository interfaces and mock adapters behind `src/lib/data/repositories.ts`. UI must import the composition root or a service, never `src/mocks/*`. Motion responsibilities are separated between CSS, Motion, and GSAP; Three.js is deferred.
+The root Server Component reads repository data. All shell and Landing content stays server-rendered except `landing-hero.tsx`, the sole GSAP client island. GSAP context and matchMedia are reverted on cleanup. Motion, ScrollTrigger, smooth scroll, and Three.js are not installed.
 
 ## Temporary decisions
 
-The root page remains a foundation status screen. Mock repositories are in-memory singletons. Their full CRUD methods exist to match the approved long-term contract, but the assignment Outfit Builder will initially use local interaction state.
+Mock repositories remain in-memory singletons. The Landing CTA scrolls to an implemented section instead of linking to an unfinished Closet route.
 
 ## Known issues
 
-- Mock image contracts currently point to files that have not been produced; add original or licensed local assets before rendering garment cards.
-- No animation library is installed yet. Choose one only when implementing the Landing interaction that justifies it.
+- Individual garment and avatar image contracts still point to files that have not been produced.
+- Automated browser viewport inspection was unavailable; use the open local preview for manual visual review before accepting the checkpoint.
 
 ## Tests performed
 
@@ -27,12 +27,12 @@ See `CURRENT_STATE.md` for the exact latest results.
 
 ## Git status
 
-Expected working branch: `feature/foundation`. No remote or deployment has been created.
+Expected working branch: `feature/landing-shell`. No remote or deployment has been created.
 
 ## Recommended commit
 
-`feat: add domain contracts and mock repositories`
+`feat: build editorial landing and app shell`
 
 ## Next step
 
-Build only the Landing and shared application shell. Apply the recorded Awwwards craft and motion boundaries, source real local assets, verify wide/narrow rendering, then stop before Closet.
+Create the individual garment asset set, then build only the Closet grid and category filter against `GarmentRepository`. Stop before Garment detail.

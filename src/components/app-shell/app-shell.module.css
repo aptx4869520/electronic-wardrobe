@@ -1,0 +1,90 @@
+.shell { min-height: 100svh; background: var(--color-canvas); }
+
+.skipLink {
+  position: fixed;
+  z-index: 100;
+  top: 12px;
+  left: 12px;
+  translate: 0 -160%;
+  background: var(--color-ink);
+  color: var(--color-inverse);
+  padding: 10px 14px;
+  text-decoration: none;
+}
+
+.skipLink:focus { translate: 0; }
+
+.header {
+  position: sticky;
+  z-index: 20;
+  top: 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  min-height: var(--header-height);
+  padding-inline: var(--page-gutter);
+  border-bottom: 1px solid var(--color-line);
+  background: color-mix(in srgb, var(--color-canvas) 96%, transparent);
+}
+
+.mark, .navigation a, .headerAction, .footer {
+  font-size: 0.72rem;
+  font-weight: 560;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.mark, .navigation a, .headerAction {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.mark { justify-self: start; }
+.navigation { display: flex; align-items: center; gap: 30px; }
+.navigation a, .headerAction { position: relative; }
+
+.navigation a::after, .headerAction::after {
+  position: absolute;
+  right: 0;
+  bottom: 8px;
+  left: 0;
+  height: 1px;
+  background: currentColor;
+  content: "";
+  scale: 0 1;
+  transform-origin: right center;
+  transition: scale 180ms ease-out;
+}
+
+.navigation a:hover::after, .navigation a:focus-visible::after,
+.headerAction:hover::after, .headerAction:focus-visible::after {
+  scale: 1 1;
+  transform-origin: left center;
+}
+
+.headerAction { justify-self: end; gap: 12px; }
+
+.footer {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 24px;
+  min-height: 96px;
+  padding-inline: var(--page-gutter);
+  border-top: 1px solid var(--color-line);
+}
+
+.footer p { margin: 0; }
+.footer p:last-child { justify-self: end; color: var(--color-muted); }
+.footer nav { display: flex; gap: 24px; }
+.footer a { min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }
+
+@media (max-width: 720px) {
+  .header { grid-template-columns: 1fr auto; }
+  .navigation { display: none; }
+  .footer { grid-template-columns: 1fr auto; min-height: 120px; }
+  .footer nav { display: none; }
+  .footer p:last-child { text-align: right; }
+}

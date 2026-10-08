@@ -4,7 +4,7 @@ Electronic Wardrobe is a long-lived digital closet and outfit platform. The firs
 
 ## Current milestone
 
-Phase 0B — Domain and mock data. The repository foundation, domain contracts, deterministic demo data, and replaceable mock repositories are in place. Product routes are not implemented yet.
+Phase 1A — Landing and shared application shell. The first product-facing route, original editorial asset, and focused GSAP hero choreography are implemented. Closet remains the next checkpoint.
 
 Read [CURRENT_STATE.md](./CURRENT_STATE.md) before starting work.
 
@@ -25,6 +25,7 @@ It will use mock data and local interaction through replaceable repository contr
 - Tailwind CSS
 - ESLint
 - Mock repositories for the first demo
+- GSAP core for the bounded Landing hero sequence
 - Firebase is a future adapter, not a UI dependency
 
 ## Local development
