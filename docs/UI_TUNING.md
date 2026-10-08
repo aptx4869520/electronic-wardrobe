@@ -21,13 +21,28 @@ Visual values are centralized so small adjustments do not require searching thro
 | Garment tilt | `MOTION.angle.garmentTilt` | `2.5` degrees | `src/lib/config/motion.ts` | `0–6` |
 | Shared-layout spring | `MOTION.spring` | `260 / 30 / 0.8` | `src/lib/config/motion.ts` | Adjust as one system |
 
+## Closet-specific controls
+
+| Detail | Control | Location | Suggested adjustment |
+| --- | --- | --- | --- |
+| Intro height | `.intro min-height` | `src/features/garments/components/closet.module.css` | `42–55svh` |
+| Closet title scale | `.intro h1 font-size` | same file | Tune the `clamp()` middle value; current `15vw` |
+| Filter bar height | `.filterButton min-height` | same file | Keep at least `44px`; current `64px` |
+| Desktop column rhythm | `.grid`, `.card`, `[data-size="featured"]` | same file | Change spans together within the 12-column grid |
+| Image crop | `.media` aspect ratio and `.media img object-fit` | same file | Current `4 / 5` and `cover` |
+| Image hover speed | `.media img transition` | same file | Current `480ms`; useful range `320–600ms` |
+| Image hover amount | `.card:hover .media img` | same file | Current `1.015`; useful range `1.005–1.03` |
+| Filter reflow speed | `MOTION.duration.state` | `src/lib/config/motion.ts` | Current `0.26s` |
+| Filter reflow feel | `MOTION.spring` | `src/lib/config/motion.ts` | Higher damping feels quieter; higher stiffness feels faster |
+| Acid marker | `.activeMarker::after` and `--color-accent` | closet CSS / `src/app/globals.css` | Keep the marker short so accent remains secondary |
+
 The foundation direction is an editorial wardrobe index: structured graphite lines, image-first space, and one acidic fabric-label accent. The first Demo should refine these variables rather than scatter literal colors or timing values across components.
 
 ## Motion stack boundary
 
 - CSS: hover, focus, press, and static fallback.
-- Motion: filter reflow, shared garment-to-detail geometry, drawers, and Outfit Builder state changes.
+- Motion: installed for Closet filter reflow; later shared garment-to-detail geometry, drawers, and Outfit Builder state changes may reuse it.
 - GSAP: one composed Landing hero and only the scroll sequences that need timelines.
 - Three.js: excluded from `v0.1`; reconsider only with a specific spatial narrative and static fallback.
 
-The intended rhythm is one strong hero followed by restrained support motion. Do not install a library until the first interaction that justifies it is being implemented.
+The intended rhythm is one strong hero followed by restrained support motion. GSAP owns the Landing sequence; Motion owns the Closet reflow, so the two libraries never animate the same element.

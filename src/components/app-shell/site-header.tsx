@@ -2,7 +2,7 @@ import Link from "next/link";
 import styles from "@/components/app-shell/app-shell.module.css";
 
 const navigation = [
-  { href: "/#archive", label: "Archive" },
+  { href: "/closet", label: "Closet" },
   { href: "/#compose", label: "Compose" },
   { href: "/#about", label: "About" },
 ] as const;
@@ -14,7 +14,7 @@ export function SiteHeader() {
       <nav className={styles.navigation} aria-label="Primary navigation">
         {navigation.map((item) => <Link key={item.href} href={item.href}>{item.label}</Link>)}
       </nav>
-      <Link className={styles.headerAction} href="/#archive">
+      <Link className={styles.headerAction} href="/closet">
         Enter archive <span aria-hidden="true">↘</span>
       </Link>
     </header>

@@ -16,3 +16,6 @@ All notable project changes are recorded here.
 - Editorial Landing route, shared semantic App Shell, and repository-backed content.
 - Original monochrome wardrobe Hero asset with recorded provenance.
 - Bounded GSAP Hero choreography with cleanup and reduced-motion behavior.
+- Ten original, locally served garment images with recorded provenance.
+- Repository-backed Closet route with shareable category filters and responsive editorial grid.
+- Motion-powered filter indicator and layout reflow with reduced-motion handling.

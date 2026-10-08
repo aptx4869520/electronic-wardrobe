@@ -2,13 +2,13 @@
 
 Updated: 2026-10-08
 
-Branch: `feature/landing-shell`
+Branch: `feature/closet-grid`
 
 Version: `0.1.0` (pre-demo)
 
 ## Current milestone
 
-Phase 1A — Landing and shared application shell
+Phase 1B — Closet Archive
 
 ## Completed
 
@@ -27,20 +27,23 @@ Phase 1A — Landing and shared application shell
 - Added one isolated GSAP Hero client island with cleanup and reduced-motion final-state behavior.
 - Generated and documented an original monochrome wardrobe editorial asset.
 - Connected Landing statistics and featured outfit content to repository data.
-
-## In progress
-
-- None. This checkpoint is intentionally closed before product feature work.
+- Generated ten original garment photographs and converted them to local 1122 × 1402 WebP assets.
+- Built `/closet` as a Server-first route backed by `GarmentRepository`.
+- Added six category filters with shareable `?category=` URL state and invalid-value fallback.
+- Added a responsive 12/6/2/1-column editorial grid without fake detail links.
+- Added Motion layout continuity, reduced-motion handling, live result count, and keyboard-native buttons.
+- Documented the Closet color, spacing, crop, hover, timing, and spring controls.
 
 ## Not started
 
-- Closet, Garment detail, Outfit builder, and Profile demo routes.
-- CSV import implementation.
+- Garment Detail, Outfit Builder, and Profile demo routes.
+- CSV, Excel, or Notion-export import implementation.
 
 ## Temporary implementation
 
 - Repository instances are in-memory singletons for the assignment demo. Production persistence will replace this adapter.
-- Landing uses one project-owned editorial image. Individual garment mock image paths remain contracts only and require assets before Closet renders them.
+- The asset set is original generated demo photography, not user-uploaded content.
+- Garment cards remain semantic articles until `/closet/[id]` exists.
 
 ## Architecture debt
 
@@ -50,28 +53,27 @@ Phase 1A — Landing and shared application shell
 ## Known issues
 
 - The full dependency audit reports development-only high severity findings from tooling transitive dependencies. `npm audit --omit=dev` reports zero production vulnerabilities. Do not run `npm audit fix --force` without reviewing breaking changes.
-- The configured Chromium DevTools integration was unavailable, so automated 1440/390 rendered inspection remains pending. The live page and asset HTTP responses were verified, and a local preview was opened for manual review.
+- Browser automation was blocked because its enforced security policy could not be verified. Automated 1440px/390px pixel inspection, keyboard interaction, and Back/Forward verification remain pending.
 - Browser extension attributes observed in the shared preview caused a hydration warning; the diff identifies injected `wotdisconnected` / `data-demoway-document-id` attributes rather than application markup.
-- Individual garment and avatar image files do not exist yet; source or generate original or licensed local assets before Closet renders those records.
+- Avatar imagery remains missing until Profile work begins.
 
 ## Do not touch
 
 - Do not add Firebase or source-specific APIs to UI code.
-- Do not implement social, AI, 3D, analytics, authentication, or deployment in the first demo.
+- Do not implement Outfit Builder, Profile, social, AI, 3D, analytics, authentication, or deployment in this checkpoint.
 
 ## Validation
 
 - `npm run lint` — passed.
 - `npm run typecheck` — passed.
-- `npm run build` — passed; `/` generated as static content.
-- Local HTTP response — passed; title and foundation content returned from `127.0.0.1:3000`.
+- `npm run build` — passed; `/` and `/closet` generated as static content.
+- `/closet` HTML — HTTP 200 with expected Closet and garment content.
+- Ten garment WebP URLs — HTTP 200; 59–180 KB each.
 - `npm audit --omit=dev` — zero production vulnerabilities.
 - `git diff --check` — passed.
 - Mock-data validation — runs whenever the mock repository composition root is created; rejects duplicate IDs, unknown owners, missing garments, and duplicate outfit references.
-- Landing HTML — returned the expected title, Hero, Archive, Compose, and final CTA content from `localhost:3000`.
-- Hero asset — returned HTTP 200 as `image/jpeg`, 335,387 bytes.
-- Source/content scan — no placeholders, fake award claims, testimonials, logo walls, TODOs, or FIXMEs.
+- Asset delivery — 1122 × 1402 WebP at quality 82, total approximately 1.25 MB.
 
 ## Next recommended task
 
-Build the Closet grid and category filter against `GarmentRepository`. First create the individual local garment image asset set, then implement only the Closet route and stop before Garment detail.
+Build Garment Detail from the existing `GarmentRepository` and local asset set. Stop before Outfit Builder.

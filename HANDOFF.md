@@ -2,24 +2,30 @@
 
 ## Completed
 
-Phase 1A Landing and App Shell: complete semantic Landing, repository-backed content, original monochrome Hero asset, shared header/footer, and a single bounded GSAP intro sequence.
-
-## Files changed
-
-See the active branch diff. This checkpoint completes only the root Landing and shared shell; Closet and all deeper routes remain unimplemented.
+Phase 1B Closet Archive: ten original local garment assets, repository-backed `/closet`,
+URL-based category filtering, responsive editorial grid, and restrained Motion layout reflow.
 
 ## Architecture changes
 
-The root Server Component reads repository data. All shell and Landing content stays server-rendered except `landing-hero.tsx`, the sole GSAP client island. GSAP context and matchMedia are reverted on cleanup. Motion, ScrollTrigger, smooth scroll, and Three.js are not installed.
+The `/closet` Server Component fetches through `GarmentRepository` and passes serializable
+records to one `ClosetGrid` client island. The filter reads `?category=` and updates browser
+history without adding a repository category method. Motion is scoped to filter state and
+grid continuity; GSAP remains isolated to Landing.
 
 ## Temporary decisions
 
-Mock repositories remain in-memory singletons. The Landing CTA scrolls to an implemented section instead of linking to an unfinished Closet route.
+- Mock repositories remain in-memory singletons.
+- Garment cards are intentionally non-interactive until the detail route exists.
+- Generated garment photographs are demo assets, stored locally and documented in `docs/ASSETS.md`.
 
 ## Known issues
 
-- Individual garment and avatar image contracts still point to files that have not been produced.
-- Automated browser viewport inspection was unavailable; use the open local preview for manual visual review before accepting the checkpoint.
+- Avatar imagery remains a path contract only because Profile is not implemented yet.
+- The browser automation security policy could not be verified, so automated 1440px/390px
+  pixel inspection and live Back/Forward interaction remain pending. Build and HTTP evidence
+  are current; use the open local preview for visual review.
+- The full dependency audit contains development-only high severity transitive findings;
+  production dependencies remain the release gate.
 
 ## Tests performed
 
@@ -27,12 +33,12 @@ See `CURRENT_STATE.md` for the exact latest results.
 
 ## Git status
 
-Expected working branch: `feature/landing-shell`. No remote or deployment has been created.
+Expected working branch: `feature/closet-grid`. No remote, pull request, deployment, or tag has been created.
 
 ## Recommended commit
 
-`feat: build editorial landing and app shell`
+`feat: build animated closet archive`
 
 ## Next step
 
-Create the individual garment asset set, then build only the Closet grid and category filter against `GarmentRepository`. Stop before Garment detail.
+Build only Garment Detail from the existing repository and asset set. Stop before Outfit Builder.

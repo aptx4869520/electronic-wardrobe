@@ -61,7 +61,7 @@ export function LandingPage({ garments, outfits }: LandingPageProps) {
       <section className={styles.finalCta} id="about" aria-labelledby="final-title">
         <p className={styles.kicker}>Your wardrobe is already a collection.</p>
         <h2 id="final-title">Give it a place to live.</h2>
-        <Link href="#main-content">Return to the beginning <span aria-hidden="true">↑</span></Link>
+        <Link href="/closet">Enter the archive <span aria-hidden="true">↘</span></Link>
       </section>
     </div>
   );

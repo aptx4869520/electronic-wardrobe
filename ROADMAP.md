@@ -5,9 +5,10 @@
 1. Foundation checkpoint. ✅
 2. Domain contracts and mock repositories. ✅
 3. Landing and shared application shell. ✅
-4. Closet grid, category filtering, and garment detail.
-5. Outfit builder and profile summary.
-6. Responsive and interaction stabilization, then tag `v0.1.0-assignment-demo`.
+4. Closet grid and category filtering. ✅
+5. Garment detail.
+6. Outfit builder and profile summary.
+7. Responsive and interaction stabilization, then tag `v0.1.0-assignment-demo`.
 
 This is the only milestone that needs a presentation-oriented Demo. Later milestones are normal product iterations with focused validation.
 
