@@ -70,7 +70,7 @@
   position: absolute;
   right: 0;
   left: 0;
-  border-bottom-color: rgb(255 255 255 / 18%);
+  border-bottom: 0;
   background: linear-gradient(180deg, rgb(8 8 7 / 44%), transparent);
   color: #f7f4ee;
 }

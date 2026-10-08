@@ -134,8 +134,9 @@
   gap: 24px;
   min-height: 46px;
   padding-inline: var(--page-gutter);
-  background: var(--color-canvas);
-  color: var(--color-ink);
+  background: linear-gradient(0deg, rgb(8 8 7 / 34%), transparent);
+  color: var(--color-inverse);
+  text-shadow: 0 1px 16px rgb(0 0 0 / 42%);
 }
 
 .heroIndex p { margin: 0; }
@@ -149,7 +150,7 @@
   display: flex;
   gap: 12px;
   align-items: center;
-  color: var(--color-muted);
+  color: rgb(247 244 238 / 76%);
 }
 
 .archive, .compose {

@@ -31,7 +31,8 @@ Visual values are centralized so small adjustments do not require searching thro
 | Headline scale | `.heroTitle font-size` | same file | Adjust the middle `8.4vw` value |
 | Intro reveal speed | `MOTION.duration.hero` | `src/lib/config/motion.ts` | Current `1s`; useful range `0.8–1.4s` |
 | Header readability | home-specific `.header` gradient | `src/components/app-shell/app-shell.module.css` | Adjust `44%` black alpha, not text opacity |
-| Bottom index height | `.heroIndex min-height` | Landing CSS | Current `46px` desktop / `44px` mobile |
+| Bottom index height | `.heroIndex min-height` | Landing CSS | Current `46px` desktop / `44px` mobile; it overlays the image with no solid footer strip |
+| Bottom index shade | `.heroIndex background` | Landing CSS | Current transparent-to-black gradient at `34%`; lower it for a cleaner image edge |
 
 ## Closet-specific controls
 

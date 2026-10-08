@@ -8,6 +8,7 @@ All notable project changes are recorded here.
 
 - Isolated production build output from the running development preview so validation builds cannot invalidate live CSS chunks.
 - Restored Next.js native CSS Modules handling; the previous catch-all Turbopack loader emitted styles but removed every component class mapping from rendered HTML.
+- Removed the homepage navigation rule and solid Hero bottom strip so the lead image fills the entire first viewport.
 
 ### Added
 
