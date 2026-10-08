@@ -33,8 +33,8 @@ Visual values are centralized so small adjustments do not require searching thro
 | Header readability | home-specific `.header` gradient | `src/components/app-shell/app-shell.module.css` | Adjust `44%` black alpha, not text opacity |
 | Bottom arrow area | `.heroIndex min-height` | Landing CSS | Current `78px` desktop / `70px` mobile; contains only the right-aligned scroll arrow |
 | Bottom index shade | `.heroIndex background` | Landing CSS | Current transparent-to-black gradient at `34%`; lower it for a cleaner image edge |
-| Bottom arrow length | `.scrollArrow height` | Landing CSS | Current `56px` desktop / `48px` mobile |
-| Bottom arrow opacity | `.scrollArrow color` | Landing CSS | Current inverse text at `54%`; hover/focus rises to `82%` |
+| Bottom arrow length | `.scrollArrow height` | Landing CSS | Current `28px` desktop / `24px` mobile |
+| Bottom arrow opacity | `.scrollArrow color` | Landing CSS | Current inverse text at `30%`; hover/focus rises to `58%` |
 
 ## Closet-specific controls
 

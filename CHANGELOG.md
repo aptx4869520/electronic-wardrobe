@@ -10,6 +10,7 @@ All notable project changes are recorded here.
 - Restored Next.js native CSS Modules handling; the previous catch-all Turbopack loader emitted styles but removed every component class mapping from rendered HTML.
 - Removed the homepage navigation rule and solid Hero bottom strip so the lead image fills the entire first viewport.
 - Removed the homepage Hero index copy and counts, leaving one elongated semi-transparent archive arrow aligned to the right.
+- Reduced the homepage archive arrow to half length and lowered its resting opacity.
 
 ### Added
 
