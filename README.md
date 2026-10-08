@@ -4,7 +4,7 @@ Electronic Wardrobe is a long-lived digital closet and outfit platform. The firs
 
 ## Current milestone
 
-Phase 0 — Foundation. The repository, project rules, design tokens, validation commands, and handoff documents are in place. Product features are not implemented yet.
+Phase 0B — Domain and mock data. The repository foundation, domain contracts, deterministic demo data, and replaceable mock repositories are in place. Product routes are not implemented yet.
 
 Read [CURRENT_STATE.md](./CURRENT_STATE.md) before starting work.
 

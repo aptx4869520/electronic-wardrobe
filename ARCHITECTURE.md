@@ -30,6 +30,8 @@ Directories are created when their first real file is added; empty scaffolding i
 
 The first domain contracts will be `User`, `Garment`, and `Outfit`. IDs are stable strings. Social objects such as `Post`, `Like`, and `Comment` remain separate from `Outfit` and are out of scope.
 
+Repository contracts live with their owning feature. `src/lib/data/repositories.ts` is the composition root and the only place that selects concrete adapters. Mock list results are deterministic and return copies so callers cannot mutate seed records.
+
 ## Data source selection
 
 `NEXT_PUBLIC_DATA_SOURCE=mock` will select the first demo adapter. A future Firebase adapter must implement the same repository contract. Database schema and security rules will be re-evaluated before Firebase work begins.
@@ -56,6 +58,15 @@ Import drafts are not domain garments: incomplete values, unknown categories, in
 ## Images
 
 The demo will use local assets behind `imageUrl`. Future storage providers must not change garment UI contracts.
+
+## Motion ownership
+
+- CSS handles hover, focus, press, and complete static first frames.
+- Motion is reserved for product state, layout continuity, filter reflow, and garment-detail transitions.
+- GSAP is reserved for the authored Landing hero and a small number of justified scroll sequences.
+- Two systems must never control the same element property.
+- Three.js is not part of `v0.1`; add it only when WebGL communicates something the semantic interface cannot.
+- Continuous animation must expose an explicit pause control. Motion must never block reading or interaction.
 
 ## Decisions
 

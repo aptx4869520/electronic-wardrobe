@@ -6,6 +6,11 @@
   --color-muted: #65645e;
   --color-line: #cbc9c1;
   --color-accent: #d8ff3e;
+  --color-surface: #ffffff;
+  --color-inverse: #f8f8f3;
+  --color-focus: #335cff;
+  --color-danger: #b3261e;
+  --color-success: #2f6b3b;
   --layout-max: 1440px;
   --radius-sm: 2px;
 }

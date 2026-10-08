@@ -31,6 +31,9 @@ Feature code lives under `src/features/<feature>/`. Only truly shared primitives
 - Feature availability lives in `src/lib/config/features.ts`.
 - Update `docs/UI_TUNING.md` whenever a new user-adjustable visual value is introduced.
 - Keep keyboard focus, semantic HTML, contrast, and narrow-screen behavior intact.
+- Treat Awwwards quality as a craft bar, never as an award claim. One authored hero moment is stronger than motion everywhere.
+- CSS owns hover, focus, and press; Motion may own shared-layout product transitions; GSAP may own hero and justified scroll choreography. Never let two systems control the same transform.
+- Do not add Three.js unless spatial depth is essential to the approved concept. It is out of scope for `v0.1`.
 
 ## Data and imports
 

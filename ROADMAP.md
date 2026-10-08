@@ -2,8 +2,8 @@
 
 ## Now — v0.1 Assignment Demo
 
-1. Foundation checkpoint.
-2. Domain contracts and mock repositories.
+1. Foundation checkpoint. ✅
+2. Domain contracts and mock repositories. ✅
 3. Landing and shared application shell.
 4. Closet grid, category filtering, and garment detail.
 5. Outfit builder and profile summary.

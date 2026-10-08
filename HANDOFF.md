@@ -2,24 +2,24 @@
 
 ## Completed
 
-Phase 0 foundation: local Git repository, framework, rules, validation scripts, CI, visual configuration, roadmap, import boundary, and checkpoint documents.
+Phase 0B domain layer: foundation plus domain types, deterministic seeds, mock repository adapters, composition root, mock integrity checks, and motion-system ownership rules.
 
 ## Files changed
 
-See the active branch diff. The change is intentionally limited to project foundation; no domain feature is claimed complete.
+See the active branch diff. This checkpoint is limited to the data seam and design governance; no product route is claimed complete.
 
 ## Architecture changes
 
-Established UI → feature logic → service → repository → adapter as the required dependency direction. Documented CSV as the first shared Excel/Notion import path.
+Implemented repository interfaces and mock adapters behind `src/lib/data/repositories.ts`. UI must import the composition root or a service, never `src/mocks/*`. Motion responsibilities are separated between CSS, Motion, and GSAP; Three.js is deferred.
 
 ## Temporary decisions
 
-The root page is a foundation status screen. Data source selection is reserved but has no repository implementation yet.
+The root page remains a foundation status screen. Mock repositories are in-memory singletons. Their full CRUD methods exist to match the approved long-term contract, but the assignment Outfit Builder will initially use local interaction state.
 
 ## Known issues
 
-- Development-only audit findings require a non-forced dependency review.
-- Rendered wide/narrow browser verification remains to be performed because the configured Chromium DevTools integration was unavailable. Local HTTP rendering was verified.
+- Mock image contracts currently point to files that have not been produced; add original or licensed local assets before rendering garment cards.
+- No animation library is installed yet. Choose one only when implementing the Landing interaction that justifies it.
 
 ## Tests performed
 
@@ -31,8 +31,8 @@ Expected working branch: `feature/foundation`. No remote or deployment has been 
 
 ## Recommended commit
 
-`chore: establish project foundation`
+`feat: add domain contracts and mock repositories`
 
 ## Next step
 
-Create the domain types and mock repository contracts with deterministic seed data. Stop after lint, typecheck, build, and handoff updates; do not start all Demo routes.
+Build only the Landing and shared application shell. Apply the recorded Awwwards craft and motion boundaries, source real local assets, verify wide/narrow rendering, then stop before Closet.

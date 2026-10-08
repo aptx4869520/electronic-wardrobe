@@ -1,16 +1,45 @@
 export const MOTION = {
   duration: {
-    quick: 0.18,
-    standard: 0.36,
-    deliberate: 0.72,
+    micro: 0.16,
+    state: 0.26,
+    section: 0.64,
+    hero: 1,
   },
   easing: {
-    standard: [0.22, 1, 0.36, 1] as const,
+    enter: [0.22, 1, 0.36, 1] as const,
+    exit: [0.4, 0, 1, 1] as const,
+    emphasis: [0.16, 1, 0.3, 1] as const,
   },
   stagger: {
-    cards: 0.06,
+    text: 0.055,
+    cards: 0.065,
+    mobile: 0.035,
+  },
+  distance: {
+    xs: 8,
+    sm: 16,
+    md: 24,
+  },
+  scale: {
+    press: 0.985,
+    hover: 1.015,
+    mediaReveal: 1.04,
   },
   angle: {
     garmentTilt: 2.5,
+    maxPointerTilt: 4,
+  },
+  spring: {
+    stiffness: 260,
+    damping: 30,
+    mass: 0.8,
+  },
+  scroll: {
+    triggerStart: "top 76%",
+    revealOnce: true,
+    scrub: 0.7,
+  },
+  media: {
+    maxDevicePixelRatio: 2,
   },
 } as const;

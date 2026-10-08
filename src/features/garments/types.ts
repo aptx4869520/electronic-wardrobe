@@ -1,0 +1,21 @@
+import type { GARMENT_CATEGORIES, GARMENT_SEASONS } from "@/features/garments/constants";
+
+export type GarmentCategory = (typeof GARMENT_CATEGORIES)[number];
+export type GarmentSeason = (typeof GARMENT_SEASONS)[number];
+
+export interface Garment {
+  readonly id: string;
+  readonly ownerId: string;
+  readonly name: string;
+  readonly brand?: string;
+  readonly category: GarmentCategory;
+  readonly color?: string;
+  readonly material?: string;
+  readonly season?: GarmentSeason;
+  readonly imageUrl: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export type CreateGarmentInput = Omit<Garment, "id" | "createdAt" | "updatedAt">;
+export type UpdateGarmentInput = Partial<Omit<CreateGarmentInput, "ownerId">>;
