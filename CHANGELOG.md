@@ -4,6 +4,10 @@ All notable project changes are recorded here.
 
 ## Unreleased
 
+### Fixed
+
+- Isolated production build output from the running development preview so validation builds cannot invalidate live CSS chunks.
+
 ### Added
 
 - Initial Next.js project foundation.

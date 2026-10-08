@@ -73,6 +73,7 @@ Phase 1B — Closet Archive
 - `git diff --check` — passed.
 - Mock-data validation — runs whenever the mock repository composition root is created; rejects duplicate IDs, unknown owners, missing garments, and duplicate outfit references.
 - Asset delivery — 1122 × 1402 WebP at quality 82, total approximately 1.25 MB.
+- Preview resilience — production build output uses `.next-build`, leaving live development CSS chunks unchanged.
 
 ## Next recommended task
 
