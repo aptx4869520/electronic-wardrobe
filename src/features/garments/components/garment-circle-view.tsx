@@ -133,7 +133,7 @@ export function GarmentCircleView({
       const snapped = Math.round(targetRotation.get() / angleStep) * angleStep;
       targetRotation.set(snapped);
       updateSelection(snapped);
-    }, reducedMotion ? 0 : 150);
+    }, reducedMotion ? 0 : 220);
   }, [angleStep, reducedMotion, targetRotation, updateSelection]);
 
   const step = useCallback((direction: number) => {
@@ -150,7 +150,7 @@ export function GarmentCircleView({
 
     const modeScale = deltaMode === 1 ? 16 : deltaMode === 2 ? stageSize.height : 1;
     const normalized = Math.max(-120, Math.min(120, delta * modeScale));
-    const nextAngle = targetRotation.get() - normalized * 0.0012;
+    const nextAngle = targetRotation.get() - normalized * 0.0034;
     targetRotation.set(nextAngle);
     updateSelection(nextAngle);
     queueSnap();
@@ -210,21 +210,26 @@ export function GarmentCircleView({
         aria-hidden="true"
       />
 
-      <motion.div
-        className={styles.circleDragSurface}
-        drag="x"
-        dragConstraints={{ left: 0, right: 0 }}
-        dragElastic={0.12}
-        onDragEnd={(_, info) => {
-          if (Math.abs(info.offset.x) < 36) return;
-          const travel = Math.max(-180, Math.min(180, info.offset.x + info.velocity.x * 0.08));
-          const nextAngle = targetRotation.get() + travel * 0.0032;
-          targetRotation.set(nextAngle);
-          updateSelection(nextAngle);
-          queueSnap();
-        }}
+      <div
+        className={styles.circleInteractionArea}
+        style={{ width: radius * 2, height: radius * 2 }}
         aria-hidden="true"
-      />
+      >
+        <motion.div
+          className={styles.circleDragSurface}
+          drag="x"
+          dragConstraints={{ left: 0, right: 0 }}
+          dragElastic={0.12}
+          onDragEnd={(_, info) => {
+            if (Math.abs(info.offset.x) < 36) return;
+            const travel = Math.max(-180, Math.min(180, info.offset.x + info.velocity.x * 0.08));
+            const nextAngle = targetRotation.get() + travel * 0.0032;
+            targetRotation.set(nextAngle);
+            updateSelection(nextAngle);
+            queueSnap();
+          }}
+        />
+      </div>
 
       <ol className={styles.circleList} aria-label="Garments">
         {garments.map((garment, index) => {

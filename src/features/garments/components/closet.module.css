@@ -69,6 +69,7 @@
   justify-content: center;
   gap: 2px;
   padding-block: 14px;
+  transform: translateY(calc(var(--header-height) / -2));
 }
 
 .filterButton {
@@ -188,10 +189,20 @@
   box-shadow: none;
 }
 
-.circleDragSurface {
+.circleInteractionArea {
   position: absolute;
   z-index: 20;
-  inset: 74px 0 0;
+  top: 50%;
+  left: 50%;
+  overflow: hidden;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.circleDragSurface {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
   cursor: grab;
   touch-action: none;
 }
@@ -406,10 +417,6 @@
     min-height: 32px;
     padding-inline: 7px;
     font-size: 0.56rem;
-  }
-
-  .circleDragSurface {
-    inset: 60px 0 0;
   }
 
   .circleItem {
