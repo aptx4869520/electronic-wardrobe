@@ -29,3 +29,5 @@ All notable project changes are recorded here.
 - Persistent vertical Closet category rail retaining existing labels, counts, typography, and URL filters.
 - Motion-powered Circle and Grid views with wheel, drag, keyboard, and button navigation.
 - Glass-material view switcher with shared-thumb spring motion and accessible pressed states.
+- Borderless Closet refinement with a narrower category index, compact central orbit, denser Grid, hidden page footer, and bubble-style view motion.
+- Site-wide button and link focus treatment that avoids rectangular frames while retaining visible keyboard feedback.

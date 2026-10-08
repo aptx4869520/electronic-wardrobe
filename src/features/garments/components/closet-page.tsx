@@ -9,7 +9,7 @@ interface ClosetPageProps {
 
 export function ClosetPage({ garments }: ClosetPageProps) {
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-closet-page>
       <Suspense fallback={<p className={styles.loading}>Preparing archive…</p>}>
         <ClosetGrid garments={garments} />
       </Suspense>

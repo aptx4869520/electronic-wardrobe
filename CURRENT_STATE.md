@@ -39,7 +39,10 @@ Phase 1B — Closet Archive
 - Reframed `/closet` as a persistent left category index with the existing labels, counts, URL filters, and typography.
 - Added Circle and Grid display modes with a glass-material toggle, while keeping view state separate from repository and URL filter state.
 - Added a 2D elliptical garment orbit with wheel, drag, arrow-key, Home/End, and button controls.
-- Added a regular responsive 3/2/1-column Grid view and documented the rail, orbit, grid, glass, and motion tuning points.
+- Added a regular responsive 4/3/2-column Grid view and documented the rail, orbit, grid, glass, and motion tuning points.
+- Refined Closet into a borderless single-canvas presentation: narrower category rail, no panel dividers, no Closet footer, and no lower rail metadata.
+- Replaced rectangular focus frames on links and buttons with underline, opacity, or state-dot feedback while preserving keyboard-visible states.
+- Reduced the Circle orbit and garment scale, compacted the view control into a shared glass bubble, and changed Grid density to 4/3/2 columns.
 
 ## Not started
 

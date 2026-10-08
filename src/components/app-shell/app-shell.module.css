@@ -75,6 +75,14 @@
   color: #f7f4ee;
 }
 
+.shell:has([data-closet-page]) .header {
+  border-bottom-color: transparent;
+}
+
+.shell:has([data-closet-page]) .footer {
+  display: none;
+}
+
 .footer {
   display: grid;
   grid-template-columns: 1fr auto 1fr;

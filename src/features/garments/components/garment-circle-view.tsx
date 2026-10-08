@@ -90,8 +90,8 @@ export function GarmentCircleView({
     }
   }
 
-  const radiusX = Math.max(92, Math.min(stageSize.width * 0.31, 430));
-  const radiusY = Math.max(150, Math.min(stageSize.height * 0.32, 300));
+  const radiusX = Math.max(76, Math.min(stageSize.width * 0.255, 340));
+  const radiusY = Math.max(118, Math.min(stageSize.height * 0.27, 238));
 
   return (
     <motion.div
@@ -137,8 +137,8 @@ export function GarmentCircleView({
               animate={{
                 x: Math.cos(angle) * radiusX,
                 y: Math.sin(angle) * radiusY,
-                scale: isActive ? 1.08 : 0.58 + depth * 0.25,
-                opacity: isActive ? 1 : 0.25 + depth * 0.62,
+                scale: isActive ? 1.04 : 0.64 + depth * 0.2,
+                opacity: isActive ? 1 : 0.34 + depth * 0.54,
               }}
               transition={reducedMotion
                 ? { duration: 0 }

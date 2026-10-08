@@ -5,9 +5,8 @@
 
 .collection {
   display: grid;
-  grid-template-columns: clamp(190px, 16vw, 250px) minmax(0, 1fr);
+  grid-template-columns: clamp(138px, 12vw, 184px) minmax(0, 1fr);
   min-height: calc(100dvh - var(--header-height));
-  border-bottom: 1px solid var(--color-line);
 }
 
 .loading {
@@ -26,32 +25,8 @@
   display: flex;
   flex-direction: column;
   height: calc(100dvh - var(--header-height));
-  padding: 28px clamp(18px, 2vw, 32px) 22px;
+  padding: 18px clamp(12px, 1.4vw, 22px);
   overflow: hidden;
-  background: color-mix(in srgb, var(--color-canvas) 96%, transparent);
-  border-right: 1px solid var(--color-line);
-  backdrop-filter: blur(18px);
-}
-
-.railHeading p,
-.railHeading h1 {
-  margin: 0;
-}
-
-.railHeading p {
-  color: var(--color-muted);
-  font: 500 0.56rem/1.2 var(--font-geist-mono), monospace;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.railHeading h1 {
-  padding-top: 10px;
-  font-size: clamp(1.75rem, 2.35vw, 2.75rem);
-  font-weight: 520;
-  line-height: 0.95;
-  letter-spacing: -0.055em;
-  text-transform: uppercase;
 }
 
 .filterScroller {
@@ -60,7 +35,7 @@
   flex-direction: column;
   justify-content: center;
   gap: 2px;
-  padding-block: 24px;
+  padding-block: 14px;
 }
 
 .filterButton {
@@ -69,13 +44,13 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   width: 100%;
-  min-height: 44px;
-  padding: 0 0 0 14px;
+  min-height: 42px;
+  padding: 0 0 0 12px;
   color: var(--color-muted);
   background: transparent;
   border: 0;
   cursor: pointer;
-  font-size: clamp(0.83rem, 1vw, 1rem);
+  font-size: clamp(0.72rem, 0.86vw, 0.86rem);
   line-height: 1;
   text-align: left;
   transition: color 220ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -86,13 +61,8 @@
   transform: translateX(2px);
 }
 
-.filterButton:focus-visible {
-  outline: 1px solid var(--color-ink);
-  outline-offset: 3px;
-}
-
 .filterButton small {
-  font: 500 0.5rem/1 var(--font-geist-mono), monospace;
+  font: 500 0.46rem/1 var(--font-geist-mono), monospace;
   letter-spacing: 0.04em;
   transform: translateY(-0.25em);
 }
@@ -103,58 +73,16 @@
 
 .activeMarker {
   position: absolute;
-  top: 10px;
-  bottom: 10px;
+  top: calc(50% - 2px);
   left: 0;
-  width: 2px;
+  width: 4px;
+  height: 4px;
   background: var(--color-ink);
+  border-radius: 50%;
 }
 
 .activeMarker::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 2px;
-  height: 8px;
-  background: var(--color-accent);
-}
-
-.resultCount {
-  margin: 0;
-  padding-bottom: 18px;
-  color: var(--color-muted);
-  font: 500 0.54rem/1.35 var(--font-geist-mono), monospace;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.railMeta {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin: 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--color-line);
-}
-
-.railMeta div {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 5px;
-}
-
-.railMeta dt,
-.railMeta dd {
-  margin: 0;
-  font: 500 0.48rem/1 var(--font-geist-mono), monospace;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.railMeta dt {
-  color: var(--color-muted);
+  display: none;
 }
 
 .stage {
@@ -170,31 +98,25 @@
 .viewToggle {
   position: absolute;
   z-index: 50;
-  top: 24px;
-  right: 24px;
+  top: 18px;
+  right: 20px;
   display: flex;
-  padding: 4px;
-  overflow: hidden;
-  background: rgb(240 239 235 / 58%);
-  border: 1px solid rgb(23 23 21 / 14%);
+  padding: 2px;
+  background: transparent;
   border-radius: 999px;
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 72%) inset,
-    0 10px 30px rgb(32 30 24 / 8%);
-  backdrop-filter: blur(18px) saturate(1.12);
 }
 
 .viewToggle button {
   position: relative;
-  min-width: 76px;
-  min-height: 40px;
-  padding: 0 14px;
+  min-width: 52px;
+  min-height: 34px;
+  padding: 0 9px;
   color: var(--color-muted);
   background: transparent;
   border: 0;
   border-radius: 999px;
   cursor: pointer;
-  font-size: 0.68rem;
+  font-size: 0.62rem;
   text-transform: capitalize;
   transition: color 180ms ease;
 }
@@ -203,20 +125,15 @@
   color: var(--color-ink);
 }
 
-.viewToggle button:focus-visible {
-  outline: 1px solid var(--color-ink);
-  outline-offset: -2px;
-}
-
 .viewToggleThumb {
   position: absolute;
-  inset: 0;
-  background: rgb(255 255 255 / 74%);
-  border: 1px solid rgb(255 255 255 / 82%);
+  inset: 1px;
+  background: rgb(255 255 255 / 66%);
   border-radius: 999px;
   box-shadow:
-    0 1px 5px rgb(25 23 20 / 12%),
-    0 1px 0 rgb(255 255 255 / 92%) inset;
+    0 4px 16px rgb(25 23 20 / 10%),
+    0 1px 0 rgb(255 255 255 / 85%) inset;
+  backdrop-filter: blur(14px) saturate(1.12);
 }
 
 .viewToggleLabel {
@@ -232,7 +149,7 @@
 }
 
 .circleView:focus-visible {
-  box-shadow: 0 0 0 1px var(--color-ink) inset;
+  box-shadow: none;
 }
 
 .circleDragSurface {
@@ -257,9 +174,9 @@
 
 .circleItem {
   position: absolute;
-  top: 48%;
+  top: 50%;
   left: 50%;
-  width: clamp(132px, 15vw, 224px);
+  width: clamp(88px, 10vw, 148px);
   transform-origin: 0 0;
   pointer-events: none;
 }
@@ -274,9 +191,7 @@
   overflow: hidden;
   aspect-ratio: 4 / 5;
   background: #e7e7e4;
-  border: 1px solid rgb(23 23 21 / 8%);
-  box-shadow: 0 14px 38px rgb(35 32 24 / 7%);
-  transition: border-color 260ms ease, box-shadow 360ms ease;
+  transition: filter 260ms ease;
 }
 
 .circleMedia img {
@@ -284,8 +199,7 @@
 }
 
 .circleItem[data-active="true"] .circleMedia {
-  border-color: rgb(23 23 21 / 42%);
-  box-shadow: 0 24px 64px rgb(35 32 24 / 15%);
+  filter: contrast(1.03);
 }
 
 .circleItemIndex {
@@ -350,22 +264,18 @@
   width: 44px;
   height: 44px;
   color: var(--color-ink);
-  background: rgb(246 245 241 / 64%);
-  border: 1px solid rgb(23 23 21 / 16%);
-  border-radius: 50%;
+  background: transparent;
   cursor: pointer;
-  backdrop-filter: blur(12px);
-  transition: background 180ms ease, transform 180ms ease;
+  transition: opacity 180ms ease, transform 180ms ease;
 }
 
 .circleControls button:hover {
-  background: rgb(255 255 255 / 84%);
   transform: scale(1.04);
 }
 
 .circleControls button:focus-visible {
-  outline: 1px solid var(--color-ink);
-  outline-offset: 2px;
+  outline: 0;
+  opacity: 0.55;
 }
 
 .circleControls span {
@@ -381,10 +291,11 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(52px, 6vw, 96px) clamp(14px, 2vw, 28px);
-  margin: 0;
-  padding: 112px clamp(20px, 3.6vw, 58px) clamp(80px, 10vw, 150px);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(34px, 4vw, 64px) clamp(10px, 1.4vw, 20px);
+  width: min(100%, 1180px);
+  margin: 0 auto;
+  padding: 86px clamp(16px, 2.8vw, 42px) clamp(64px, 8vw, 112px);
   list-style: none;
 }
 
@@ -451,7 +362,6 @@
 .empty {
   margin: 112px clamp(20px, 4vw, 64px) 0;
   padding: 72px 24px;
-  border: 1px solid var(--color-line);
   text-align: center;
 }
 
@@ -482,41 +392,29 @@
 
 @media (max-width: 900px) {
   .collection {
-    grid-template-columns: clamp(160px, 21vw, 190px) minmax(0, 1fr);
+    grid-template-columns: clamp(126px, 18vw, 152px) minmax(0, 1fr);
   }
 
   .filterRail {
     padding-inline: 18px;
   }
 
-  .railMeta {
-    grid-template-columns: 1fr;
-  }
-
   .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .circleItem {
-    width: clamp(118px, 20vw, 178px);
+    width: clamp(84px, 14vw, 120px);
   }
 }
 
 @media (max-width: 700px) {
   .collection {
-    grid-template-columns: clamp(112px, 29vw, 136px) minmax(0, 1fr);
+    grid-template-columns: clamp(98px, 25vw, 116px) minmax(0, 1fr);
   }
 
   .filterRail {
-    padding: 18px 12px 14px;
-  }
-
-  .railHeading p {
-    font-size: 0.46rem;
-  }
-
-  .railHeading h1 {
-    font-size: 1.45rem;
+    padding: 10px 8px;
   }
 
   .filterScroller {
@@ -524,22 +422,13 @@
   }
 
   .filterButton {
-    min-height: 40px;
-    padding-left: 10px;
-    font-size: clamp(0.69rem, 3.2vw, 0.8rem);
+    min-height: 38px;
+    padding-left: 9px;
+    font-size: clamp(0.62rem, 2.8vw, 0.73rem);
   }
 
   .filterButton small {
     font-size: 0.43rem;
-  }
-
-  .resultCount {
-    padding-bottom: 12px;
-    font-size: 0.46rem;
-  }
-
-  .railMeta {
-    display: none;
   }
 
   .viewToggle {
@@ -548,10 +437,10 @@
   }
 
   .viewToggle button {
-    min-width: 58px;
-    min-height: 36px;
-    padding-inline: 10px;
-    font-size: 0.6rem;
+    min-width: 48px;
+    min-height: 32px;
+    padding-inline: 7px;
+    font-size: 0.56rem;
   }
 
   .circleDragSurface {
@@ -559,8 +448,8 @@
   }
 
   .circleItem {
-    top: 45%;
-    width: clamp(90px, 28vw, 126px);
+    top: 48%;
+    width: clamp(66px, 19vw, 92px);
   }
 
   .circleInfo {
@@ -594,9 +483,9 @@
   }
 
   .grid {
-    grid-template-columns: 1fr;
-    gap: 48px;
-    padding: 84px 12px 72px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 34px 8px;
+    padding: 68px 8px 56px;
   }
 
   .cardPrimary {

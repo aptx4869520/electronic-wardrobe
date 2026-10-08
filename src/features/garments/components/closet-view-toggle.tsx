@@ -31,7 +31,7 @@ export function ClosetViewToggle({ value, onChange }: ClosetViewToggleProps) {
                 layoutId="closet-view-thumb"
                 transition={prefersReducedMotion
                   ? { duration: 0 }
-                  : { type: "spring", stiffness: 420, damping: 34, mass: 0.7 }}
+                  : { type: "spring", stiffness: 360, damping: 27, mass: 0.65 }}
                 aria-hidden="true"
               />
             ) : null}

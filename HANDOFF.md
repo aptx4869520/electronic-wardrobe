@@ -19,6 +19,7 @@ interaction surfaces. Motion owns the 2D orbit and view continuity; GSAP remains
 - Mock repositories remain in-memory singletons.
 - Garment cards and orbit pieces are intentionally non-navigating until the detail route exists.
 - Generated garment photographs are demo assets, stored locally and documented in `docs/ASSETS.md`.
+- Closet intentionally hides the shared footer and avoids outlined button states; future outlined controls require explicit art direction.
 
 ## Known issues
 
@@ -39,7 +40,7 @@ Expected working branch: `feature/closet-grid`. No remote, pull request, deploym
 
 ## Latest checkpoint
 
-`feat: add circle and grid closet views`
+`style: refine closet controls and composition`
 
 ## Next step
 

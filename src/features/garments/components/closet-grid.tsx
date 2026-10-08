@@ -45,14 +45,9 @@ export function ClosetGrid({ garments }: ClosetGridProps) {
 
   return (
     <section className={styles.collection} aria-labelledby="collection-title">
-      <h2 className={styles.srOnly} id="collection-title">Garment archive</h2>
+      <h1 className={styles.srOnly} id="collection-title">Closet garment archive</h1>
 
       <aside className={styles.filterRail}>
-        <div className={styles.railHeading}>
-          <p>Personal index / 2026</p>
-          <h1>Closet</h1>
-        </div>
-
         <div className={styles.filterScroller} role="group" aria-label="Filter garments by category">
           <LayoutGroup id="closet-filters">
             {GARMENT_FILTERS.map((filter) => {
@@ -82,13 +77,6 @@ export function ClosetGrid({ garments }: ClosetGridProps) {
             })}
           </LayoutGroup>
         </div>
-        <p className={styles.resultCount} aria-live="polite">
-          {String(visibleGarments.length).padStart(2, "0")} pieces in view
-        </p>
-        <dl className={styles.railMeta}>
-          <div><dt>Pieces</dt><dd>{String(garments.length).padStart(2, "0")}</dd></div>
-          <div><dt>Categories</dt><dd>{String(GARMENT_FILTERS.length - 1).padStart(2, "0")}</dd></div>
-        </dl>
       </aside>
 
       <div className={styles.stage}>

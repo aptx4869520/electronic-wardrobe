@@ -34,14 +34,32 @@ a { color: inherit; }
 
 button, input, textarea, select { font: inherit; }
 
+button {
+  border: 0;
+}
+
 ::selection {
   background: var(--color-ink);
   color: var(--color-inverse);
 }
 
-:focus-visible {
+button:focus-visible {
+  outline: 0;
+  opacity: 0.62;
+}
+
+a:focus-visible {
+  outline: 0;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
   outline: 2px solid var(--color-focus);
-  outline-offset: 4px;
+  outline-offset: 2px;
 }
 
 :target { scroll-margin-top: calc(var(--header-height) + 16px); }

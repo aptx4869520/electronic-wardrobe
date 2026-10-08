@@ -37,29 +37,29 @@ Visual values are centralized so small adjustments do not require searching thro
 
 | Detail | Control | Location | Suggested adjustment |
 | --- | --- | --- | --- |
-| Left rail width | `.collection grid-template-columns` | `src/features/garments/components/closet.module.css` | Current `190–250px`; mobile `112–136px` |
-| Closet title scale | `.railHeading h1 font-size` | same file | Tune the `clamp()` without turning it into the primary visual mass |
-| Category row height | `.filterButton min-height` | same file | Keep at least `44px` desktop; current mobile `40px` because the rail is persistent |
-| Category text size | `.filterButton font-size` | same file | Current desktop `0.83–1rem`; mobile `0.69–0.8rem` |
-| Glass transparency | `.viewToggle background` and `.viewToggleThumb background` | same file | Lower alpha for more glass; preserve text contrast |
-| Glass blur | `.viewToggle backdrop-filter` | same file | Current `18px`; useful range `12–24px` |
-| Toggle slide feel | active thumb `transition` | `src/features/garments/components/closet-view-toggle.tsx` | Current spring `420 / 34 / 0.7`; raise damping to make it quieter |
-| Orbit horizontal radius | `radiusX` | `src/features/garments/components/garment-circle-view.tsx` | Current stage width × `0.31`, capped at `430px` |
-| Orbit vertical radius | `radiusY` | same file | Current stage height × `0.32`, capped at `300px`; this controls the apparent viewing angle |
-| Orbit focus scale | active `scale` | same file | Current `1.08`; useful range `1.02–1.12` |
-| Orbit depth fade | non-active `scale` and `opacity` | same file | Raise minimum opacity above `0.25` for a flatter, clearer orbit |
+| Left rail width | `.collection grid-template-columns` | `src/features/garments/components/closet.module.css` | Current `138–184px`; mobile `98–116px` |
+| Category row height | `.filterButton min-height` | same file | Current `42px`; mobile `38px` |
+| Category text size | `.filterButton font-size` | same file | Current desktop `0.72–0.86rem`; mobile `0.62–0.73rem` |
+| Selection dot | `.activeMarker` | same file | Current `4px`; it replaces the previous divider-like vertical rule |
+| Bubble transparency | `.viewToggleThumb background` | same file | Current white at `66%`; lower alpha for lighter glass |
+| Bubble blur | `.viewToggleThumb backdrop-filter` | same file | Current `14px`; useful range `10–20px` |
+| Bubble slide feel | active thumb `transition` | `src/features/garments/components/closet-view-toggle.tsx` | Current spring `360 / 27 / 0.65`; raise damping for a quieter settle |
+| Orbit horizontal radius | `radiusX` | `src/features/garments/components/garment-circle-view.tsx` | Current stage width × `0.255`, capped at `340px` |
+| Orbit vertical radius | `radiusY` | same file | Current stage height × `0.27`, capped at `238px`; this controls the apparent viewing angle |
+| Orbit focus scale | active `scale` | same file | Current `1.04`; useful range `1–1.08` |
+| Orbit depth fade | non-active `scale` and `opacity` | same file | Current minimum opacity `0.34`; raise it for a flatter orbit |
 | Orbit travel speed | item `transition.duration` | same file | Current `0.52s`; useful range `0.42–0.64s` |
 | Drag threshold | `info.offset.x` | same file | Current `36px`; lower it for a more sensitive swipe |
 | Wheel throttle | `lastWheelAt` comparison | same file | Current `220ms`; useful range `180–320ms` |
-| Desktop grid columns | `.grid grid-template-columns` | Closet CSS | Current `3`, tablet `2`, mobile `1` |
+| Desktop grid columns | `.grid grid-template-columns` | Closet CSS | Current `4`, tablet `3`, mobile `2` |
 | Grid spacing | `.grid gap` | Closet CSS | First value is vertical rhythm; second is horizontal rhythm |
 | Image crop | `.media` aspect ratio and `.media img object-fit` | same file | Current `4 / 5` and `cover` |
 | Image hover speed | `.media img transition` | same file | Current `480ms`; useful range `320–600ms` |
 | Image hover amount | `.card:hover .media img` | same file | Current `1.018`; useful range `1.005–1.03` |
 | Filter marker speed | `MOTION.duration.state` | `src/lib/config/motion.ts` | Current `0.26s` |
-| Acid marker | `.activeMarker::after` and `--color-accent` | closet CSS / `src/app/globals.css` | Keep the marker short so accent remains secondary |
+| Borderless button focus | `button:focus-visible` | `src/app/globals.css` | Uses opacity instead of a rectangular focus ring |
 
-The foundation direction is an editorial wardrobe index: structured graphite lines, image-first space, and one acidic fabric-label accent. The first Demo should refine these variables rather than scatter literal colors or timing values across components.
+The Closet direction is a borderless personal index: quiet text controls, a compact center display, and one moving glass bubble. Outlined or boxed buttons are not the default; only use them when a future brief explicitly calls for that treatment.
 
 ## Motion stack boundary
 
