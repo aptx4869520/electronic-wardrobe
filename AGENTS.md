@@ -1,3 +1,70 @@
+# Project Rules
+
+## Required reading
+
+Before editing, read `README.md`, `AGENTS.md`, `CURRENT_STATE.md`, and `ARCHITECTURE.md` in that order.
+
+## Purpose
+
+Build a digital wardrobe and outfit product that can evolve from one assignment demo into a maintained product. Prefer the smallest explicit, replaceable, testable design that serves the current milestone.
+
+## Current restrictions
+
+- Work only within the active milestone in `CURRENT_STATE.md`.
+- The first release may use mock data, but mock data belongs behind repository contracts.
+- Do not add Firebase, authentication, social, AI, analytics, 3D, or deployment work during the assignment demo unless the user changes scope.
+- Do not deploy, push, create cloud resources, delete data, or change production state without explicit approval.
+- Do not change domain contracts casually. Record meaningful architecture decisions in `docs/adr/`.
+
+## Architecture
+
+```text
+Route / UI → feature logic → feature service → repository interface → data adapter
+```
+
+Feature code lives under `src/features/<feature>/`. Only truly shared primitives belong in `src/components`, `src/lib`, or `src/types`.
+
+## UI rules
+
+- Global colors and visual tokens live in `src/app/globals.css`.
+- Motion duration, easing, stagger, and tilt values live in `src/lib/config/motion.ts`.
+- Feature availability lives in `src/lib/config/features.ts`.
+- Update `docs/UI_TUNING.md` whenever a new user-adjustable visual value is introduced.
+- Keep keyboard focus, semantic HTML, contrast, and narrow-screen behavior intact.
+
+## Data and imports
+
+- Stable IDs are mandatory; never use array indexes as identity.
+- UI components must not import Firebase or source-specific parsers.
+- Excel and Notion imports enter through adapters. The first supported common path will be CSV exported from Excel or Notion; `.xlsx` and direct Notion API access are later adapters.
+- Import must follow parse → map → preview → validate → confirm → repository write. Never write immediately after file selection.
+
+## Git rules
+
+- Never develop directly on `main`.
+- Branch names: `feature/*`, `fix/*`, `refactor/*`, `docs/*`, or `chore/*`.
+- Commits use `feat:`, `fix:`, `refactor:`, `docs:`, `style:`, `test:`, or `chore:`.
+- Each commit should represent one understandable checkpoint.
+- Preserve the first demo with the annotated tag `v0.1.0-assignment-demo` only after acceptance.
+
+## Required workflow
+
+1. Confirm the current branch and milestone.
+2. State scope, exclusions, architecture impact, temporary decisions, expected files, and validation.
+3. Inspect existing contracts before editing.
+4. Implement the smallest complete slice.
+5. Run the narrowest relevant checks; before a checkpoint run lint, typecheck, and build.
+6. Update `CURRENT_STATE.md` and `HANDOFF.md` in the same checkpoint.
+7. Report changed files, temporary decisions, known limitations, checks, Git status, and the single next step.
+
+## Definition of done
+
+- Requested behavior works.
+- TypeScript, lint, and build pass.
+- Desktop and basic mobile layout are checked when UI changed.
+- Temporary decisions and architecture debt are recorded.
+- `CURRENT_STATE.md` identifies exactly one next task.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

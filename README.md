@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Electronic Wardrobe
 
-## Getting Started
+Electronic Wardrobe is a long-lived digital closet and outfit platform. The first release is an assignment demo; later releases will add persistence, ownership, social features, and optional intelligence without replacing the core UI.
 
-First, run the development server:
+## Current milestone
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Phase 0 — Foundation. The repository, project rules, design tokens, validation commands, and handoff documents are in place. Product features are not implemented yet.
+
+Read [CURRENT_STATE.md](./CURRENT_STATE.md) before starting work.
+
+## First demo scope
+
+The only presentation-oriented demo is `v0.1.0-assignment-demo`:
+
+```text
+Landing → Closet → Garment detail → Outfit builder → Profile
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+It will use mock data and local interaction through replaceable repository contracts. Authentication, Firebase, image upload, social actions, AI styling, analytics, 3D, and virtual try-on are out of scope for this release.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Tech stack
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Next.js App Router
+- React and TypeScript
+- Tailwind CSS
+- ESLint
+- Mock repositories for the first demo
+- Firebase is a future adapter, not a UI dependency
 
-## Learn More
+## Local development
 
-To learn more about Next.js, take a look at the following resources:
+Requirements: Node.js 20 or newer and npm.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm install
+cp .env.example .env.local
+npm run dev
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Open `http://localhost:3000`.
 
-## Deploy on Vercel
+## Validation
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npm run lint
+npm run typecheck
+npm run build
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Run all three with `npm run check`.
+
+## Environment variables
+
+`NEXT_PUBLIC_DATA_SOURCE=mock` is the only current setting. Firebase keys will be added only when the Firebase adapter is implemented.
+
+## Architecture
+
+```text
+UI → Feature logic → Service → Repository contract → Data source
+```
+
+See [ARCHITECTURE.md](./ARCHITECTURE.md), [ROADMAP.md](./ROADMAP.md), and [docs/UI_TUNING.md](./docs/UI_TUNING.md).
+
+## Branches and releases
+
+- `main`: stable and releasable
+- `develop`: next release integration
+- `feature/*`, `fix/*`, `docs/*`, `refactor/*`: short-lived work branches
+- First preserved release: `v0.1.0-assignment-demo`
+
+Do not deploy, create a remote repository, or push without explicit approval.
