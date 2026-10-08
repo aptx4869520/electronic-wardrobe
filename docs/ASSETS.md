@@ -1,11 +1,38 @@
 # Asset provenance
 
-## Landing hero
+## Spatial Landing hero
+
+- File: `public/editorial/quiet-store-hero.webp`
+- Created: 2026-10-08
+- Source: OpenAI built-in image generation, using the three user-supplied images only as high-level material and composition references
+- Role: Current full-viewport Landing hero
+- Dimensions: 1672 × 941
+- People or endorsements: none
+- Brands or trademarks: none
+- Conversion: generated PNG converted locally to WebP at quality 86; 238,488 bytes
+- Originality boundary: fictional interior; no copied architecture, furniture, products, layout, logo, or brand identity
+
+### Prompt summary
+
+```text
+Use case: photorealistic-natural
+Asset type: original ultra-wide landing-page hero for a personal electronic wardrobe
+Scene: fictional calm fashion interior with smoked oak, pale limestone display blocks,
+smooth concrete floor, mineral plaster, brushed steel garment rails, neutral unbranded
+garments, a restrained indoor tree, and garden greenery
+Composition: cinematic wide interior view with architectural depth and responsive crop space
+Lighting: overcast natural daylight, soft directional shadow, muted filmic contrast
+Palette: stone, charcoal, dark brown wood, concrete gray, bone, and plant green
+Constraints: no people, logos, readable text, copied store layout, famous furniture,
+glossy showroom styling, neon, or watermark
+```
+
+## Previous Landing hero — retained, superseded
 
 - File: `public/editorial/wardrobe-hero.jpg`
 - Created: 2026-10-08
 - Source: OpenAI built-in image generation, generated specifically for this repository
-- Role: Landing hero and editorial detail crop
+- Role: Previous split-layout Landing hero; retained for provenance and possible later editorial use
 - People or endorsements: none
 - Brands or trademarks: none
 - Conversion: generated PNG converted locally to JPEG at quality 86 for delivery performance

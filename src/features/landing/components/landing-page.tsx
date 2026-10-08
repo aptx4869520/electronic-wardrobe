@@ -18,7 +18,7 @@ export function LandingPage({ garments, outfits }: LandingPageProps) {
     : [];
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-home-page>
       <LandingHero garmentCount={garments.length} outfitCount={outfits.length} />
 
       <section className={styles.archive} id="archive" aria-labelledby="archive-title">

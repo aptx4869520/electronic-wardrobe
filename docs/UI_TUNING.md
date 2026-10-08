@@ -4,11 +4,11 @@ Visual values are centralized so small adjustments do not require searching thro
 
 | Effect | Variable | Default | Location | Suggested range |
 | --- | --- | --- | --- | --- |
-| Page background | `--color-canvas` | `#f5f5f3` | `src/app/globals.css` | Neutral white-gray with readable contrast |
+| Page background | `--color-canvas` | `#f1efe9` | `src/app/globals.css` | Warm stone neutral with readable contrast |
 | Primary ink | `--color-ink` | `#0b0b0b` | `src/app/globals.css` | Near-black |
 | Accent | `--color-accent` | `#c9ff32` | `src/app/globals.css` | Auxiliary state only; keep out of primary visual mass |
 | Keyboard focus | `--color-focus` | `#335cff` | `src/app/globals.css` | Must contrast with canvas and ink |
-| Grid line | `--color-line` | `#cbc9c1` | `src/app/globals.css` | Subtle against canvas |
+| Grid line | `--color-line` | `#cbc5bb` | `src/app/globals.css` | Subtle against canvas |
 | Layout maximum | `--layout-max` | `1600px` | `src/app/globals.css` | `1200px–1600px` |
 | Page gutter | `--page-gutter` | `20–48px` | `src/app/globals.css` | Adjust through its `clamp()` |
 | Header height | `--header-height` | `64px / 56px` | `src/app/globals.css` | Desktop / mobile |
@@ -20,6 +20,18 @@ Visual values are centralized so small adjustments do not require searching thro
 | Media hover | `MOTION.scale.hover` | `1.015` | `src/lib/config/motion.ts` | `1.005–1.03` |
 | Garment tilt | `MOTION.angle.garmentTilt` | `2.5` degrees | `src/lib/config/motion.ts` | `0–6` |
 | Shared-layout spring | `MOTION.spring` | `260 / 30 / 0.8` | `src/lib/config/motion.ts` | Adjust as one system |
+
+## Landing hero controls
+
+| Detail | Control | Location | Suggested adjustment |
+| --- | --- | --- | --- |
+| Image crop | `.heroImage object-position` | `src/features/landing/components/landing.module.css` | Desktop `center 52%`; mobile currently `61% center` |
+| Hero darkness | `.heroShade` gradient alpha values | same file | Raise/lower the final `72%` value in small steps |
+| Headline position | `.heroCopy bottom` | same file | Current responsive range `84–142px` |
+| Headline scale | `.heroTitle font-size` | same file | Adjust the middle `8.4vw` value |
+| Intro reveal speed | `MOTION.duration.hero` | `src/lib/config/motion.ts` | Current `1s`; useful range `0.8–1.4s` |
+| Header readability | home-specific `.header` gradient | `src/components/app-shell/app-shell.module.css` | Adjust `44%` black alpha, not text opacity |
+| Bottom index height | `.heroIndex min-height` | Landing CSS | Current `46px` desktop / `44px` mobile |
 
 ## Closet-specific controls
 

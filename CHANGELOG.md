@@ -24,3 +24,4 @@ All notable project changes are recorded here.
 - Ten original, locally served garment images with recorded provenance.
 - Repository-backed Closet route with shareable category filters and responsive editorial grid.
 - Motion-powered filter indicator and layout reflow with reduced-motion handling.
+- Original spatial boutique Hero with wood, stone, concrete, greenery, and a full-viewport editorial composition.

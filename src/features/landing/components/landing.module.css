@@ -1,37 +1,53 @@
 .page { overflow: clip; }
 
 .hero {
-  display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(360px, 5fr);
-  min-height: calc(100svh - var(--header-height));
-  border-bottom: 1px solid var(--color-line);
+  position: relative;
+  min-height: 100svh;
+  overflow: hidden;
+  background: #2a2823;
+  color: var(--color-inverse);
 }
 
 .heroCopy {
+  position: absolute;
+  z-index: 2;
+  right: var(--page-gutter);
+  bottom: clamp(84px, 10vw, 142px);
+  left: var(--page-gutter);
   display: grid;
-  grid-template-rows: auto 1fr auto auto;
-  min-width: 0;
-  padding: clamp(30px, 4.2vw, 72px) var(--page-gutter) 30px;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 0.42fr);
+  grid-template-areas:
+    "eyebrow summary"
+    "title summary";
+  gap: 22px clamp(40px, 8vw, 150px);
+  align-items: end;
 }
 
 .eyebrow, .kicker, .sectionLabel, .heroCount,
-.heroMedia figcaption, .outfitIndex > p {
+.heroIndex, .outfitIndex > p {
   font-size: 0.68rem;
   font-weight: 560;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
-.eyebrow, .kicker, .heroCount, .heroMedia figcaption,
+.eyebrow, .kicker, .heroCount, .heroIndex,
 .outfitIndex > p { margin: 0; }
 
+.eyebrow {
+  grid-area: eyebrow;
+  text-shadow: 0 1px 18px rgb(0 0 0 / 38%);
+}
+
 .heroTitle {
-  align-self: center;
-  margin: 8vh 0;
-  font-size: clamp(4.6rem, 8.35vw, 9.6rem);
-  font-weight: 520;
-  letter-spacing: -0.078em;
-  line-height: 0.82;
+  grid-area: title;
+  max-width: 10ch;
+  margin: 0;
+  font-size: clamp(4.1rem, 8.4vw, 9.4rem);
+  font-weight: 480;
+  letter-spacing: -0.07em;
+  line-height: 0.84;
+  text-shadow: 0 2px 30px rgb(0 0 0 / 34%);
 }
 
 .titleLine {
@@ -44,19 +60,20 @@
 .titleLine > span { display: block; }
 
 .heroSummary {
+  grid-area: summary;
   display: grid;
-  grid-template-columns: minmax(220px, 430px) auto;
-  gap: clamp(28px, 5vw, 80px);
-  align-items: end;
-  padding-top: 24px;
-  border-top: 1px solid var(--color-line);
+  gap: 24px;
+  align-self: end;
+  padding-top: 18px;
+  border-top: 1px solid rgb(255 255 255 / 48%);
 }
 
 .heroSummary > p {
   margin: 0;
-  color: var(--color-muted);
-  font-size: clamp(1rem, 1.2vw, 1.18rem);
-  line-height: 1.55;
+  max-width: 36ch;
+  color: rgb(247 244 238 / 86%);
+  font-size: clamp(0.88rem, 1.05vw, 1rem);
+  line-height: 1.58;
 }
 
 .primaryAction, .finalCta a {
@@ -75,43 +92,64 @@
   transition: gap 180ms ease-out;
 }
 
+.hero .primaryAction {
+  justify-self: start;
+  border-bottom-color: rgb(255 255 255 / 70%);
+  color: var(--color-inverse);
+}
+
 .primaryAction:hover, .primaryAction:focus-visible,
 .finalCta a:hover, .finalCta a:focus-visible { gap: 38px; }
+
+.heroMedia {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  background: #2a2823;
+}
+
+.heroImage {
+  object-fit: cover;
+  object-position: center 52%;
+}
+
+.heroShade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgb(8 8 7 / 18%) 0%, transparent 35%),
+    linear-gradient(0deg, rgb(8 8 7 / 72%) 0%, rgb(8 8 7 / 12%) 56%, transparent 76%);
+}
+
+.heroIndex {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 46px;
+  padding-inline: var(--page-gutter);
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+.heroIndex p { margin: 0; }
+
+.heroIndex a {
+  color: inherit;
+  text-decoration: none;
+}
 
 .heroCount {
   display: flex;
   gap: 12px;
   align-items: center;
-  margin-top: 30px;
   color: var(--color-muted);
-}
-
-.heroMedia {
-  position: relative;
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  background: #d4d4d2;
-}
-
-.heroImage {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 54% center;
-}
-
-.heroMedia figcaption {
-  position: absolute;
-  right: 18px;
-  bottom: 18px;
-  left: 18px;
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px 14px;
-  background: var(--color-ink);
-  color: var(--color-inverse);
 }
 
 .archive, .compose {
@@ -237,18 +275,28 @@
 .finalCta a { border-color: var(--color-inverse); color: var(--color-inverse); }
 
 @media (max-width: 1000px) {
-  .hero { grid-template-columns: minmax(0, 6fr) minmax(320px, 4fr); }
-  .heroSummary { grid-template-columns: 1fr; }
-  .primaryAction { justify-self: start; }
+  .heroCopy {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 0.46fr);
+    gap: 20px 42px;
+  }
   .archive, .compose { grid-template-columns: 76px 1fr 1fr; }
 }
 
 @media (max-width: 820px) {
-  .hero { grid-template-columns: 1fr; }
-  .heroCopy { min-height: calc(100svh - var(--header-height)); padding-top: 28px; }
-  .heroTitle { margin-block: 10vh; font-size: clamp(3.8rem, 16.5vw, 7rem); }
-  .heroMedia { aspect-ratio: 3 / 4; }
-  .heroImage { object-position: 52% center; }
+  .hero { min-height: max(760px, 100svh); }
+  .heroCopy {
+    right: 20px;
+    bottom: 98px;
+    left: 20px;
+    grid-template-columns: 1fr;
+    grid-template-areas: "eyebrow" "title" "summary";
+    gap: 18px;
+  }
+  .heroTitle { max-width: 9ch; font-size: clamp(3.7rem, 15vw, 6.5rem); }
+  .heroSummary { max-width: 420px; gap: 18px; }
+  .heroImage { object-position: 61% center; }
+  .heroIndex { padding-inline: 20px; }
+  .heroIndex > p:nth-child(2) { display: none; }
   .archive, .compose { grid-template-columns: 1fr; min-height: auto; }
   .sectionLabel { border-right: 0; border-bottom: 1px solid var(--color-line); }
   .archiveCopy, .composeHeading { min-height: 620px; }
@@ -257,10 +305,11 @@
 }
 
 @media (max-width: 520px) {
-  .heroCopy { min-height: 690px; }
-  .heroTitle { margin-block: 72px; font-size: clamp(3.35rem, 17vw, 5.2rem); }
-  .heroSummary { gap: 28px; }
-  .heroCount { flex-wrap: wrap; }
+  .hero { min-height: max(700px, 100svh); }
+  .heroCopy { bottom: 88px; }
+  .heroTitle { font-size: clamp(3.2rem, 16.5vw, 5rem); }
+  .heroSummary > p { max-width: 31ch; }
+  .heroIndex { min-height: 44px; font-size: 0.6rem; }
   .archiveCopy, .composeHeading { min-height: 540px; padding-block: 54px; }
   .archiveCopy h2, .composeHeading h2, .finalCta h2 {
     font-size: clamp(2.8rem, 14vw, 4.4rem);

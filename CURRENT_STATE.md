@@ -33,6 +33,8 @@ Phase 1B — Closet Archive
 - Added a responsive 12/6/2/1-column editorial grid without fake detail links.
 - Added Motion layout continuity, reduced-motion handling, live result count, and keyboard-native buttons.
 - Documented the Closet color, spacing, crop, hover, timing, and spring controls.
+- Re-art-directed the Landing Hero as a full-viewport fictional boutique interior using original wood, stone, concrete, steel, and greenery imagery.
+- Added a home-only transparent navigation treatment, restrained spatial Hero copy, bottom index rail, and documented crop/overlay controls.
 
 ## Not started
 
