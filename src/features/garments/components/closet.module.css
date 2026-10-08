@@ -1,12 +1,14 @@
 .page {
   width: min(100%, var(--layout-max));
+  height: 100%;
   margin-inline: auto;
+  overflow: hidden;
 }
 
 .collection {
-  display: grid;
-  grid-template-columns: clamp(138px, 12vw, 184px) minmax(0, 1fr);
-  min-height: calc(100dvh - var(--header-height));
+  position: relative;
+  height: 100%;
+  overflow: hidden;
 }
 
 .loading {
@@ -19,14 +21,45 @@
 }
 
 .filterRail {
-  position: sticky;
-  z-index: 20;
-  top: var(--header-height);
+  position: absolute;
+  z-index: 60;
+  top: 0;
+  left: 0;
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - var(--header-height));
-  padding: 18px clamp(12px, 1.4vw, 22px);
+  width: clamp(154px, 13vw, 190px);
+  height: 100%;
+  padding: 18px clamp(16px, 1.5vw, 24px) 18px 20px;
   overflow: hidden;
+  background: rgb(241 239 233 / 86%);
+  backdrop-filter: blur(18px) saturate(0.92);
+  transform: translateX(calc(-100% + 20px));
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.filterRail::after {
+  position: absolute;
+  top: 50%;
+  right: 7px;
+  width: 3px;
+  height: 3px;
+  background: rgb(29 27 24 / 34%);
+  border-radius: 50%;
+  box-shadow: 0 -7px 0 rgb(29 27 24 / 20%), 0 7px 0 rgb(29 27 24 / 20%);
+  content: "";
+  transform: translateY(-50%);
+  transition: opacity 180ms ease;
+}
+
+.filterRail:hover,
+.filterRail:focus-within {
+  transform: translateX(0);
+}
+
+.filterRail:hover::after,
+.filterRail:focus-within::after {
+  opacity: 0;
 }
 
 .filterScroller {
@@ -87,8 +120,9 @@
 
 .stage {
   position: relative;
+  width: 100%;
+  height: 100%;
   min-width: 0;
-  min-height: calc(100dvh - var(--header-height));
   overflow: clip;
   background:
     radial-gradient(circle at 54% 46%, rgb(255 255 255 / 42%), transparent 42%),
@@ -143,8 +177,10 @@
 
 .circleView {
   position: relative;
-  min-height: calc(100dvh - var(--header-height));
+  width: 100%;
+  height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
   outline: none;
 }
 
@@ -157,7 +193,7 @@
   z-index: 20;
   inset: 74px 0 0;
   cursor: grab;
-  touch-action: pan-y;
+  touch-action: none;
 }
 
 .circleDragSurface:active {
@@ -176,8 +212,6 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  width: min(57%, 860px);
-  height: min(68%, 572px);
   border: 1px solid rgb(29 27 24 / 8%);
   border-radius: 50%;
   pointer-events: none;
@@ -220,92 +254,10 @@
   filter: contrast(1.03);
 }
 
-.circleItemIndex {
-  position: absolute;
-  top: 9px;
-  left: 9px;
-  padding: 3px 4px;
-  color: rgb(29 27 24 / 58%);
-  background: rgb(246 245 241 / 54%);
-  font: 500 0.48rem/1 var(--font-geist-mono), monospace;
-  backdrop-filter: blur(8px);
-}
-
-.circleInfo {
-  position: absolute;
-  z-index: 30;
-  bottom: 34px;
-  left: clamp(24px, 4vw, 64px);
-  max-width: min(34ch, 42vw);
-  pointer-events: none;
-}
-
-.circleInfo p,
-.circleInfo h2,
-.circleInfo span {
-  margin: 0;
-}
-
-.circleInfo p {
-  padding-bottom: 8px;
-  color: var(--color-muted);
-  font: 500 0.52rem/1 var(--font-geist-mono), monospace;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
-
-.circleInfo h2 {
-  font-size: clamp(1.45rem, 2.6vw, 2.8rem);
-  font-weight: 510;
-  line-height: 0.96;
-  letter-spacing: -0.055em;
-}
-
-.circleInfo span {
-  display: block;
-  padding-top: 10px;
-  color: var(--color-muted);
-  font-size: 0.65rem;
-}
-
-.circleControls {
-  position: absolute;
-  z-index: 30;
-  right: 24px;
-  bottom: 24px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.circleControls button {
-  width: 44px;
-  height: 44px;
-  color: var(--color-ink);
-  background: transparent;
-  border: 0;
-  cursor: pointer;
-  transition: opacity 180ms ease, transform 180ms ease;
-}
-
-.circleControls button:hover {
-  transform: scale(1.04);
-}
-
-.circleControls button:focus-visible {
-  outline: 0;
-  opacity: 0.55;
-}
-
-.circleControls span {
-  min-width: 54px;
-  text-align: center;
-  font: 500 0.52rem/1 var(--font-geist-mono), monospace;
-  letter-spacing: 0.06em;
-}
-
 .gridView {
-  min-height: calc(100dvh - var(--header-height));
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .grid {
@@ -410,12 +362,8 @@
 }
 
 @media (max-width: 900px) {
-  .collection {
-    grid-template-columns: clamp(126px, 18vw, 152px) minmax(0, 1fr);
-  }
-
   .filterRail {
-    padding-inline: 18px;
+    width: 166px;
   }
 
   .grid {
@@ -428,12 +376,10 @@
 }
 
 @media (max-width: 700px) {
-  .collection {
-    grid-template-columns: clamp(98px, 25vw, 116px) minmax(0, 1fr);
-  }
-
   .filterRail {
-    padding: 10px 8px;
+    width: 146px;
+    padding: 10px 16px 10px 12px;
+    transform: translateX(calc(-100% + 18px));
   }
 
   .filterScroller {
@@ -471,36 +417,6 @@
     width: clamp(66px, 19vw, 92px);
   }
 
-  .circleInfo {
-    bottom: 72px;
-    left: 14px;
-    max-width: calc(100% - 28px);
-  }
-
-  .circleInfo h2 {
-    font-size: 1.3rem;
-  }
-
-  .circleInfo span {
-    font-size: 0.57rem;
-  }
-
-  .circleControls {
-    right: 12px;
-    bottom: 14px;
-    gap: 5px;
-  }
-
-  .circleControls button {
-    width: 38px;
-    height: 38px;
-  }
-
-  .circleControls span {
-    min-width: 44px;
-    font-size: 0.46rem;
-  }
-
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 34px 8px;
@@ -520,7 +436,7 @@
   .filterButton,
   .media .garmentAsset,
   .circleGarmentAsset,
-  .circleControls button {
+  .filterRail {
     transition-duration: 0.01ms;
   }
 }

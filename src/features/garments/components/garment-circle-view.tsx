@@ -6,15 +6,13 @@ import {
   useTransform,
   type MotionValue,
 } from "motion/react";
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type WheelEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { Garment } from "@/features/garments/types";
-import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/garments/components/closet.module.css";
 
 interface GarmentCircleViewProps {
   readonly garments: readonly Garment[];
-  readonly archive: readonly Garment[];
   readonly selectedId?: string;
   readonly onSelect: (garmentId: string) => void;
   readonly reducedMotion: boolean;
@@ -31,11 +29,9 @@ function wrapIndex(index: number, length: number) {
 
 interface CircleGarmentItemProps {
   readonly garment: Garment;
-  readonly archiveIndex: number;
   readonly index: number;
   readonly length: number;
-  readonly radiusX: number;
-  readonly radiusY: number;
+  readonly radius: number;
   readonly rotation: MotionValue<number>;
   readonly reducedMotion: boolean;
   readonly isActive: boolean;
@@ -43,18 +39,16 @@ interface CircleGarmentItemProps {
 
 function CircleGarmentItem({
   garment,
-  archiveIndex,
   index,
   length,
-  radiusX,
-  radiusY,
+  radius,
   rotation,
   reducedMotion,
   isActive,
 }: CircleGarmentItemProps) {
   const baseAngle = index * ((Math.PI * 2) / length);
-  const x = useTransform(rotation, (value) => Math.cos(value + baseAngle) * radiusX);
-  const y = useTransform(rotation, (value) => Math.sin(value + baseAngle) * radiusY);
+  const x = useTransform(rotation, (value) => Math.cos(value + baseAngle) * radius);
+  const y = useTransform(rotation, (value) => Math.sin(value + baseAngle) * radius);
   const depth = useTransform(rotation, (value) => (Math.cos(value + baseAngle) + 1) / 2);
   const scale = useTransform(depth, [0, 1], [0.66, 1]);
   const opacity = useTransform(depth, [0, 1], [0.38, 1]);
@@ -82,7 +76,6 @@ function CircleGarmentItem({
             sizes="(max-width: 700px) 36vw, 16vw"
           />
         </motion.div>
-        <span className={styles.circleItemIndex}>{String(archiveIndex + 1).padStart(2, "0")}</span>
       </article>
     </motion.li>
   );
@@ -90,7 +83,6 @@ function CircleGarmentItem({
 
 export function GarmentCircleView({
   garments,
-  archive,
   selectedId,
   onSelect,
   reducedMotion,
@@ -99,7 +91,6 @@ export function GarmentCircleView({
   const snapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [stageSize, setStageSize] = useState<StageSize>({ width: 960, height: 720 });
   const activeIndex = Math.max(0, garments.findIndex((garment) => garment.id === selectedId));
-  const activeGarment = garments[activeIndex];
   const angleStep = (Math.PI * 2) / Math.max(garments.length, 1);
   const targetRotation = useMotionValue(-activeIndex * angleStep);
   const renderedRotation = useSpring(targetRotation, reducedMotion
@@ -153,18 +144,27 @@ export function GarmentCircleView({
     queueSnap();
   }, [angleStep, garments.length, queueSnap, targetRotation, updateSelection]);
 
-  function handleWheel(event: WheelEvent<HTMLDivElement>) {
-    const delta = Math.abs(event.deltaY) > Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+  const rotateFromWheel = useCallback((deltaX: number, deltaY: number, deltaMode: number) => {
+    const delta = Math.abs(deltaY) > Math.abs(deltaX) ? deltaY : deltaX;
     if (Math.abs(delta) < 0.5) return;
 
-    event.preventDefault();
-    const modeScale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? stageSize.height : 1;
+    const modeScale = deltaMode === 1 ? 16 : deltaMode === 2 ? stageSize.height : 1;
     const normalized = Math.max(-120, Math.min(120, delta * modeScale));
     const nextAngle = targetRotation.get() - normalized * 0.0012;
     targetRotation.set(nextAngle);
     updateSelection(nextAngle);
     queueSnap();
-  }
+  }, [queueSnap, stageSize.height, targetRotation, updateSelection]);
+
+  useEffect(() => {
+    function handleWindowWheel(event: globalThis.WheelEvent) {
+      event.preventDefault();
+      rotateFromWheel(event.deltaX, event.deltaY, event.deltaMode);
+    }
+
+    window.addEventListener("wheel", handleWindowWheel, { passive: false });
+    return () => window.removeEventListener("wheel", handleWindowWheel);
+  }, [rotateFromWheel]);
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (["ArrowRight", "ArrowDown"].includes(event.key)) {
@@ -177,16 +177,18 @@ export function GarmentCircleView({
     }
     if (event.key === "Home" && garments[0]) {
       event.preventDefault();
-      onSelect(garments[0].id);
+      targetRotation.set(0);
+      updateSelection(0);
     }
     if (event.key === "End" && garments.at(-1)) {
       event.preventDefault();
-      onSelect(garments.at(-1)!.id);
+      const endAngle = -(garments.length - 1) * angleStep;
+      targetRotation.set(endAngle);
+      updateSelection(endAngle);
     }
   }
 
-  const radiusX = Math.max(92, Math.min(stageSize.width * 0.285, 430));
-  const radiusY = Math.max(128, Math.min(stageSize.height * 0.34, 286));
+  const radius = Math.max(132, Math.min(Math.min(stageSize.width, stageSize.height) * 0.33, 320));
 
   return (
     <motion.div
@@ -196,14 +198,17 @@ export function GarmentCircleView({
       role="region"
       aria-roledescription="carousel"
       aria-label="Circle garment view. Use arrow keys, mouse wheel, or drag to browse."
-      onWheel={handleWheel}
       onKeyDown={handleKeyDown}
       initial={reducedMotion ? false : { opacity: 0, scale: 0.985 }}
       animate={{ opacity: 1, scale: 1 }}
       exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.985 }}
       transition={{ duration: reducedMotion ? 0 : 0.26, ease: MOTION.easing.enter }}
     >
-      <div className={styles.circleOrbit} aria-hidden="true" />
+      <div
+        className={styles.circleOrbit}
+        style={{ width: radius * 2, height: radius * 2 }}
+        aria-hidden="true"
+      />
 
       <motion.div
         className={styles.circleDragSurface}
@@ -223,17 +228,13 @@ export function GarmentCircleView({
 
       <ol className={styles.circleList} aria-label="Garments">
         {garments.map((garment, index) => {
-          const archiveIndex = archive.findIndex((item) => item.id === garment.id);
-
           return (
             <CircleGarmentItem
               key={garment.id}
               garment={garment}
-              archiveIndex={archiveIndex}
               index={index}
               length={garments.length}
-              radiusX={radiusX}
-              radiusY={radiusY}
+              radius={radius}
               rotation={renderedRotation}
               reducedMotion={reducedMotion}
               isActive={index === activeIndex}
@@ -241,20 +242,6 @@ export function GarmentCircleView({
           );
         })}
       </ol>
-
-      {activeGarment ? (
-        <div className={styles.circleInfo} aria-live="polite">
-          <p>{GARMENT_FILTER_LABELS[activeGarment.category]}</p>
-          <h2>{activeGarment.name}</h2>
-          <span>{activeGarment.brand ?? "Independent"} / {activeGarment.material ?? "Unrecorded"}</span>
-        </div>
-      ) : null}
-
-      <div className={styles.circleControls}>
-        <button type="button" onClick={() => step(-1)} aria-label="Previous garment">←</button>
-        <span>{String(activeIndex + 1).padStart(2, "0")} / {String(garments.length).padStart(2, "0")}</span>
-        <button type="button" onClick={() => step(1)} aria-label="Next garment">→</button>
-      </div>
     </motion.div>
   );
 }

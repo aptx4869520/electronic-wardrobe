@@ -89,7 +89,6 @@ export function ClosetGrid({ garments }: ClosetGridProps) {
                 <GarmentCircleView
                   key="circle"
                   garments={visibleGarments}
-                  archive={garments}
                   selectedId={visibleSelectedId}
                   onSelect={setSelectedGarmentId}
                   reducedMotion={Boolean(prefersReducedMotion)}

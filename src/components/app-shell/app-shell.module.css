@@ -79,6 +79,17 @@
   border-bottom-color: transparent;
 }
 
+.shell:has([data-closet-page]) {
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+}
+
+.shell:has([data-closet-page]) > main {
+  height: calc(100dvh - var(--header-height));
+  overflow: hidden;
+}
+
 .shell:has([data-closet-page]) .footer {
   display: none;
 }
