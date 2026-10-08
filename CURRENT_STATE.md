@@ -74,6 +74,7 @@ Phase 1B — Closet Archive
 - Mock-data validation — runs whenever the mock repository composition root is created; rejects duplicate IDs, unknown owners, missing garments, and duplicate outfit references.
 - Asset delivery — 1122 × 1402 WebP at quality 82, total approximately 1.25 MB.
 - Preview resilience — production build output uses `.next-build`, leaving live development CSS chunks unchanged.
+- CSS Modules — rendered HTML contains scoped App Shell, Landing, and Closet class names through Next.js native processing.
 
 ## Next recommended task
 
