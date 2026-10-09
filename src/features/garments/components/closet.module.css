@@ -348,9 +348,10 @@
   z-index: 80;
   inset: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(330px, 31vw, 470px);
-  gap: clamp(12px, 1.25vw, 20px);
-  padding: clamp(12px, 1.25vw, 20px);
+  grid-template-columns: minmax(0, 1fr) clamp(280px, 24vw, 380px);
+  align-items: center;
+  gap: clamp(16px, 2vw, 32px);
+  padding: clamp(20px, 2vw, 34px);
   background: rgb(241 239 233 / 91%);
   backdrop-filter: blur(15px) saturate(0.84);
 }
@@ -364,11 +365,10 @@
 
 .detailHeroAsset {
   position: absolute;
-  top: 50%;
-  left: 50%;
+  inset: 0;
   width: min(64vh, 52vw, 680px);
   aspect-ratio: 1;
-  transform: translate(-50%, -52%);
+  margin: auto;
 }
 
 .detailImage {
@@ -422,6 +422,11 @@
 .detailPanel {
   display: flex;
   flex-direction: column;
+  align-self: center;
+  justify-self: end;
+  width: 100%;
+  height: min(84vh, 760px);
+  max-height: calc(100% - 16px);
   min-width: 0;
   padding: clamp(22px, 2.3vw, 36px);
   overflow-y: auto;
@@ -530,7 +535,7 @@
   }
 
   .detailOverlay {
-    grid-template-columns: minmax(0, 1fr) minmax(290px, 39vw);
+    grid-template-columns: minmax(0, 1fr) minmax(270px, 34vw);
   }
 
   .detailHeroAsset {
@@ -600,6 +605,9 @@
   }
 
   .detailPanel {
+    width: 100%;
+    height: auto;
+    max-height: none;
     min-height: 48vh;
     border-radius: 22px;
   }
