@@ -85,6 +85,10 @@
   color: #f7f4ee;
 }
 
+.shell:has(main :target) .header {
+  color: var(--color-ink);
+}
+
 .shell:has([data-closet-page]) .header {
   position: relative;
   border-bottom: 0;

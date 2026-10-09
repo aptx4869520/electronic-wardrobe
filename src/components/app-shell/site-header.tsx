@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import styles from "@/components/app-shell/app-shell.module.css";
 
 const navigation = [
@@ -32,17 +32,51 @@ function getServerHashSnapshot() {
 export function SiteHeader() {
   const pathname = usePathname();
   const hash = useSyncExternalStore(subscribeToHash, getHashSnapshot, getServerHashSnapshot);
-  const isHome = pathname === "/" && hash === "";
+  const [sectionNavigationPending, setSectionNavigationPending] = useState(false);
+  const isHome = pathname === "/" && hash === "" && !sectionNavigationPending;
+
+  useEffect(() => {
+    function syncSectionNavigation() {
+      setSectionNavigationPending(window.location.hash !== "");
+    }
+
+    window.addEventListener("hashchange", syncSectionNavigation);
+    window.addEventListener("popstate", syncSectionNavigation);
+
+    return () => {
+      window.removeEventListener("hashchange", syncSectionNavigation);
+      window.removeEventListener("popstate", syncSectionNavigation);
+    };
+  }, []);
 
   return (
     <header className={styles.header} data-home={isHome}>
-      <Link className={styles.mark} href="/" aria-label="Electronic Wardrobe home">EW—01</Link>
+      <Link
+        className={styles.mark}
+        href="/"
+        aria-label="Electronic Wardrobe home"
+        onClick={() => setSectionNavigationPending(false)}
+      >
+        EW—01
+      </Link>
       <nav className={styles.navigation} aria-label="Primary navigation">
-        {navigation.map((item) => <Link key={item.href} href={item.href}>{item.label}</Link>)}
+        {navigation.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={() => setSectionNavigationPending(item.href.startsWith("/#"))}
+          >
+            {item.label}
+          </Link>
+        ))}
       </nav>
       <div className={styles.headerControls}>
         <div id="closet-view-toggle-slot" className={styles.closetViewSlot} />
-        <Link className={styles.headerAction} href="/closet">
+        <Link
+          className={styles.headerAction}
+          href="/closet"
+          onClick={() => setSectionNavigationPending(false)}
+        >
           Enter archive <span aria-hidden="true">↘</span>
         </Link>
       </div>
