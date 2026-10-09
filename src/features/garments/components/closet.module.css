@@ -270,16 +270,21 @@
 }
 
 .grid {
+  --grid-card-size: min(20vw, 370px);
+  --grid-gap: clamp(12px, 1.15vw, 20px);
+  --grid-rail-space: clamp(140px, 12vw, 220px);
+
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(10px, 1vw, 18px);
+  grid-template-columns: repeat(4, minmax(0, var(--grid-card-size)));
+  justify-content: center;
+  gap: var(--grid-gap);
   width: 100%;
   margin: 0;
   padding:
     clamp(24px, 3vw, 48px)
     clamp(12px, 1.5vw, 28px)
     clamp(56px, 7vw, 96px)
-    clamp(116px, 11vw, 190px);
+    var(--grid-rail-space);
   list-style: none;
 }
 
@@ -340,8 +345,10 @@
   }
 
   .grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    padding-left: clamp(82px, 12vw, 108px);
+    --grid-card-size: min(25vw, 220px);
+    --grid-rail-space: clamp(82px, 12vw, 108px);
+
+    grid-template-columns: repeat(3, minmax(0, var(--grid-card-size)));
   }
 
   .circleItem {
