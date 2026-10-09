@@ -16,6 +16,8 @@ interface GarmentCircleViewProps {
   readonly selectedId?: string;
   readonly onSelect: (garmentId: string) => void;
   readonly reducedMotion: boolean;
+  readonly onOpen: (garment: Garment) => void;
+  readonly interactionDisabled?: boolean;
 }
 
 interface StageSize {
@@ -35,6 +37,7 @@ interface CircleGarmentItemProps {
   readonly rotation: MotionValue<number>;
   readonly reducedMotion: boolean;
   readonly isActive: boolean;
+  readonly onOpen: (garment: Garment) => void;
 }
 
 function CircleGarmentItem({
@@ -45,6 +48,7 @@ function CircleGarmentItem({
   rotation,
   reducedMotion,
   isActive,
+  onOpen,
 }: CircleGarmentItemProps) {
   const baseAngle = index * ((Math.PI * 2) / length);
   const x = useTransform(rotation, (value) => Math.cos(value + baseAngle) * radius);
@@ -60,7 +64,12 @@ function CircleGarmentItem({
       aria-current={isActive ? "true" : undefined}
       style={{ x, y, scale, opacity, zIndex: isActive ? 30 : 12 }}
     >
-      <article>
+      <button
+        className={styles.circleItemButton}
+        type="button"
+        aria-label={`Open ${garment.name}`}
+        onClick={() => onOpen(garment)}
+      >
         <motion.div
           className={`${styles.garmentAsset} ${styles.circleGarmentAsset}`}
           layoutId={`garment-asset-${garment.id}`}
@@ -76,7 +85,7 @@ function CircleGarmentItem({
             sizes="(max-width: 700px) 36vw, 16vw"
           />
         </motion.div>
-      </article>
+      </button>
     </motion.li>
   );
 }
@@ -86,6 +95,8 @@ export function GarmentCircleView({
   selectedId,
   onSelect,
   reducedMotion,
+  onOpen,
+  interactionDisabled = false,
 }: GarmentCircleViewProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const snapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -157,6 +168,8 @@ export function GarmentCircleView({
   }, [queueSnap, stageSize.height, targetRotation, updateSelection]);
 
   useEffect(() => {
+    if (interactionDisabled) return;
+
     function handleWindowWheel(event: globalThis.WheelEvent) {
       event.preventDefault();
       rotateFromWheel(event.deltaX, event.deltaY, event.deltaMode);
@@ -164,7 +177,7 @@ export function GarmentCircleView({
 
     window.addEventListener("wheel", handleWindowWheel, { passive: false });
     return () => window.removeEventListener("wheel", handleWindowWheel);
-  }, [rotateFromWheel]);
+  }, [interactionDisabled, rotateFromWheel]);
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (["ArrowRight", "ArrowDown"].includes(event.key)) {
@@ -243,6 +256,7 @@ export function GarmentCircleView({
               rotation={renderedRotation}
               reducedMotion={reducedMotion}
               isActive={index === activeIndex}
+              onOpen={onOpen}
             />
           );
         })}

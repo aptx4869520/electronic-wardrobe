@@ -12,6 +12,7 @@ export interface Garment {
   readonly color?: string;
   readonly material?: string;
   readonly season?: GarmentSeason;
+  readonly notes?: string;
   readonly imageUrl: string;
   readonly createdAt: string;
   readonly updatedAt: string;

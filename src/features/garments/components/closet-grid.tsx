@@ -13,6 +13,7 @@ import {
 } from "@/features/garments/filter";
 import { ClosetViewToggle, type ClosetViewMode } from "@/features/garments/components/closet-view-toggle";
 import { GarmentCircleView } from "@/features/garments/components/garment-circle-view";
+import { GarmentDetailView } from "@/features/garments/components/garment-detail-view";
 import { GarmentGridView } from "@/features/garments/components/garment-grid-view";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/garments/components/closet.module.css";
@@ -26,6 +27,7 @@ export function ClosetGrid({ garments }: ClosetGridProps) {
   const prefersReducedMotion = useReducedMotion();
   const [viewMode, setViewMode] = useState<ClosetViewMode>("circle");
   const [selectedGarmentId, setSelectedGarmentId] = useState(garments[0]?.id);
+  const [detailGarmentId, setDetailGarmentId] = useState<string>();
   const activeFilter = parseGarmentFilter(searchParams.get("category"));
   const visibleGarments = activeFilter === "all"
     ? garments
@@ -33,6 +35,12 @@ export function ClosetGrid({ garments }: ClosetGridProps) {
   const visibleSelectedId = visibleGarments.some((garment) => garment.id === selectedGarmentId)
     ? selectedGarmentId
     : visibleGarments[0]?.id;
+  const detailGarment = garments.find((garment) => garment.id === detailGarmentId);
+
+  function openGarment(garment: Garment) {
+    setSelectedGarmentId(garment.id);
+    setDetailGarmentId(garment.id);
+  }
 
   function selectFilter(filter: GarmentFilter) {
     const url = new URL(window.location.href);
@@ -92,6 +100,8 @@ export function ClosetGrid({ garments }: ClosetGridProps) {
                   selectedId={visibleSelectedId}
                   onSelect={setSelectedGarmentId}
                   reducedMotion={Boolean(prefersReducedMotion)}
+                  onOpen={openGarment}
+                  interactionDisabled={Boolean(detailGarment)}
                 />
               ) : (
                 <GarmentGridView
@@ -99,6 +109,7 @@ export function ClosetGrid({ garments }: ClosetGridProps) {
                   garments={visibleGarments}
                   archive={garments}
                   reducedMotion={Boolean(prefersReducedMotion)}
+                  onOpen={openGarment}
                 />
               )}
             </AnimatePresence>
@@ -109,6 +120,17 @@ export function ClosetGrid({ garments }: ClosetGridProps) {
             </div>
           )}
         </div>
+
+        <AnimatePresence>
+          {detailGarment ? (
+            <GarmentDetailView
+              key={detailGarment.id}
+              garment={detailGarment}
+              reducedMotion={Boolean(prefersReducedMotion)}
+              onClose={() => setDetailGarmentId(undefined)}
+            />
+          ) : null}
+        </AnimatePresence>
       </LayoutGroup>
     </section>
   );

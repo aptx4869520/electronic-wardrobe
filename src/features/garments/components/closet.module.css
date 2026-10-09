@@ -189,7 +189,7 @@
 
 .circleInteractionArea {
   position: absolute;
-  z-index: 20;
+  z-index: 10;
   top: 50%;
   left: 50%;
   overflow: hidden;
@@ -215,6 +215,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  pointer-events: none;
 }
 
 .circleOrbit {
@@ -233,11 +234,17 @@
   left: 50%;
   width: clamp(86px, 9vw, 136px);
   transform-origin: 0 0;
-  pointer-events: none;
+  pointer-events: auto;
 }
 
-.circleItem article {
+.circleItemButton {
   position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
   transform: translate(-50%, -50%);
 }
 
@@ -272,7 +279,7 @@
 .grid {
   --grid-card-size: min(20vw, 370px);
   --grid-gap: clamp(12px, 1.15vw, 20px);
-  --grid-rail-space: clamp(140px, 12vw, 220px);
+  --grid-rail-space: clamp(140px, 12vw, 300px);
 
   display: grid;
   grid-template-columns: repeat(4, minmax(0, var(--grid-card-size)));
@@ -290,6 +297,15 @@
 
 .card {
   min-width: 0;
+}
+
+.cardButton {
+  display: block;
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
 }
 
 .media {
@@ -327,6 +343,164 @@
   cursor: pointer;
 }
 
+.detailOverlay {
+  position: absolute;
+  z-index: 80;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(330px, 31vw, 470px);
+  gap: clamp(12px, 1.25vw, 20px);
+  padding: clamp(12px, 1.25vw, 20px);
+  background: rgb(241 239 233 / 91%);
+  backdrop-filter: blur(15px) saturate(0.84);
+}
+
+.detailStage {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.detailHeroAsset {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(64vh, 52vw, 680px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -52%);
+}
+
+.detailImage {
+  position: absolute;
+  inset: 0;
+}
+
+.detailImage img,
+.detailThumbnail img {
+  object-fit: contain;
+}
+
+.detailImage img {
+  filter: drop-shadow(0 28px 34px rgb(25 23 20 / 10%));
+}
+
+.detailThumbnails {
+  position: absolute;
+  z-index: 2;
+  bottom: clamp(18px, 3vh, 34px);
+  left: 50%;
+  display: flex;
+  gap: 8px;
+  transform: translateX(-50%);
+}
+
+.detailThumbnail {
+  position: relative;
+  width: 66px;
+  aspect-ratio: 1;
+  padding: 7px;
+  overflow: hidden;
+  background: rgb(231 228 220 / 64%);
+  border: 0;
+  border-radius: 13px;
+  cursor: pointer;
+  opacity: 0.54;
+  transition: opacity 180ms ease, background-color 180ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.detailThumbnail:hover,
+.detailThumbnail[data-active="true"] {
+  opacity: 1;
+}
+
+.detailThumbnail[data-active="true"] {
+  background: rgb(255 255 255 / 78%);
+  transform: translateY(-3px);
+}
+
+.detailPanel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(22px, 2.3vw, 36px);
+  overflow-y: auto;
+  color: #f4f2ed;
+  background: #1c1a17;
+  border-radius: 28px;
+}
+
+.detailPanelHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: clamp(24px, 4vh, 44px);
+}
+
+.detailPanelHeader p {
+  margin: 0 0 9px;
+  color: rgb(244 242 237 / 45%);
+  font: 500 0.55rem/1 var(--font-geist-mono), monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.detailPanelHeader h2 {
+  max-width: 12ch;
+  margin: 0;
+  font-size: clamp(1.35rem, 2.2vw, 2.2rem);
+  font-weight: 430;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+}
+
+.detailPanelHeader button {
+  padding: 4px 0;
+  color: rgb(244 242 237 / 68%);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  font-size: 0.7rem;
+}
+
+.detailPanelHeader button:hover {
+  color: #fff;
+}
+
+.detailFields {
+  margin: 0;
+}
+
+.detailFields > div {
+  display: grid;
+  grid-template-columns: minmax(82px, 0.74fr) minmax(0, 1.3fr);
+  gap: 18px;
+  padding: 13px 0;
+  border-top: 1px solid rgb(244 242 237 / 13%);
+}
+
+.detailFields dt {
+  color: rgb(244 242 237 / 42%);
+  font: 500 0.52rem/1.35 var(--font-geist-mono), monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.detailFields dd {
+  margin: 0;
+  color: rgb(244 242 237 / 88%);
+  font-size: 0.74rem;
+  line-height: 1.45;
+}
+
+.detailPanelNote {
+  margin: auto 0 0;
+  padding-top: 28px;
+  color: rgb(244 242 237 / 35%);
+  font: 500 0.52rem/1.5 var(--font-geist-mono), monospace;
+}
+
 .srOnly {
   position: absolute;
   width: 1px;
@@ -353,6 +527,14 @@
 
   .circleItem {
     width: clamp(84px, 14vw, 120px);
+  }
+
+  .detailOverlay {
+    grid-template-columns: minmax(0, 1fr) minmax(290px, 39vw);
+  }
+
+  .detailHeroAsset {
+    width: min(56vh, 52vw, 520px);
   }
 }
 
@@ -393,6 +575,33 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     padding: 18px 8px 48px 34px;
+  }
+
+  .detailOverlay {
+    display: block;
+    padding: 8px;
+    overflow-y: auto;
+  }
+
+  .detailStage {
+    height: 62vh;
+  }
+
+  .detailHeroAsset {
+    width: min(78vw, 50vh, 430px);
+  }
+
+  .detailThumbnails {
+    bottom: 8px;
+  }
+
+  .detailThumbnail {
+    width: 56px;
+  }
+
+  .detailPanel {
+    min-height: 48vh;
+    border-radius: 22px;
   }
 }
 

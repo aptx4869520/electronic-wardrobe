@@ -8,9 +8,10 @@ interface GarmentGridViewProps {
   readonly garments: readonly Garment[];
   readonly archive: readonly Garment[];
   readonly reducedMotion: boolean;
+  readonly onOpen: (garment: Garment) => void;
 }
 
-export function GarmentGridView({ garments, archive, reducedMotion }: GarmentGridViewProps) {
+export function GarmentGridView({ garments, archive, reducedMotion, onOpen }: GarmentGridViewProps) {
   const transition = reducedMotion
     ? { duration: 0 }
     : { duration: 0.46, ease: MOTION.easing.enter };
@@ -38,21 +39,28 @@ export function GarmentGridView({ garments, archive, reducedMotion }: GarmentGri
                 animate={{ opacity: 1, y: 0 }}
                 exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
               >
-                <div className={styles.media}>
-                  <motion.div
-                    className={styles.garmentAsset}
-                    layoutId={`garment-asset-${garment.id}`}
-                    transition={transition}
-                  >
-                    <Image
-                      src={garment.imageUrl}
-                      alt={`${garment.color ?? ""} ${garment.name}`.trim()}
-                      fill
-                      priority={archiveIndex < 4}
-                      sizes="(max-width: 700px) 48vw, (max-width: 1100px) 31vw, 23vw"
-                    />
-                  </motion.div>
-                </div>
+                <button
+                  className={styles.cardButton}
+                  type="button"
+                  onClick={() => onOpen(garment)}
+                  aria-label={`Open ${garment.name}`}
+                >
+                  <div className={styles.media}>
+                    <motion.div
+                      className={styles.garmentAsset}
+                      layoutId={`garment-asset-${garment.id}`}
+                      transition={transition}
+                    >
+                      <Image
+                        src={garment.imageUrl}
+                        alt={`${garment.color ?? ""} ${garment.name}`.trim()}
+                        fill
+                        priority={archiveIndex < 4}
+                        sizes="(max-width: 700px) 48vw, (max-width: 1100px) 31vw, 23vw"
+                      />
+                    </motion.div>
+                  </div>
+                </button>
               </motion.li>
             );
           })}
