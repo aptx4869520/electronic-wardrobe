@@ -33,6 +33,7 @@ export function SiteHeader() {
   const pathname = usePathname();
   const hash = useSyncExternalStore(subscribeToHash, getHashSnapshot, getServerHashSnapshot);
   const [sectionNavigationPending, setSectionNavigationPending] = useState(false);
+  const page = pathname === "/closet" ? "closet" : pathname === "/" ? "home" : "default";
   const isHome = pathname === "/" && hash === "" && !sectionNavigationPending;
 
   useEffect(() => {
@@ -50,7 +51,7 @@ export function SiteHeader() {
   }, []);
 
   return (
-    <header className={styles.header} data-home={isHome}>
+    <header className={styles.header} data-page={page} data-home={isHome}>
       <Link
         className={styles.mark}
         href="/"

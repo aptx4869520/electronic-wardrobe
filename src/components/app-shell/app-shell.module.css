@@ -76,7 +76,7 @@
 
 .headerAction { gap: 12px; }
 
-.header[data-home="true"] {
+.header[data-page="home"][data-home="true"] {
   position: absolute;
   right: 0;
   left: 0;
@@ -89,24 +89,24 @@
   color: var(--color-ink);
 }
 
-.shell:has([data-closet-page]) .header {
+.header[data-page="closet"] {
   position: relative;
   border-bottom: 0;
   background: var(--color-canvas);
 }
 
-.shell:has([data-closet-page]) {
+.shell:has(.header[data-page="closet"]) {
   height: 100dvh;
   min-height: 100dvh;
   overflow: hidden;
 }
 
-.shell:has([data-closet-page]) > main {
+.shell:has(.header[data-page="closet"]) > main {
   height: calc(100dvh - var(--header-height));
   overflow: hidden;
 }
 
-.shell:has([data-closet-page]) .footer {
+.shell:has(.header[data-page="closet"]) .footer {
   display: none !important;
 }
 
