@@ -290,7 +290,7 @@
   padding:
     clamp(24px, 3vw, 48px)
     clamp(12px, 1.5vw, 28px)
-    clamp(56px, 7vw, 96px)
+    var(--grid-gap)
     var(--grid-rail-space);
   list-style: none;
 }
@@ -344,7 +344,7 @@
 }
 
 .detailOverlay {
-  --detail-center-shift: clamp(148px, 13vw, 206px);
+  --detail-thumbnail-zone: clamp(92px, 12vh, 120px);
 
   position: absolute;
   z-index: 80;
@@ -369,8 +369,8 @@
 .detailHeroAsset {
   position: absolute;
   top: 0;
-  bottom: 0;
-  left: calc(50% + var(--detail-center-shift));
+  bottom: var(--detail-thumbnail-zone);
+  left: 50%;
   width: min(52vh, 42vw, 520px);
   aspect-ratio: 1;
   margin-block: auto;
@@ -395,7 +395,7 @@
   position: absolute;
   z-index: 2;
   bottom: clamp(18px, 3vh, 34px);
-  left: calc(50% + var(--detail-center-shift));
+  left: 50%;
   display: flex;
   gap: 8px;
   transform: translateX(-50%);
@@ -407,7 +407,7 @@
   aspect-ratio: 1;
   padding: 7px;
   overflow: hidden;
-  background: rgb(231 228 220 / 64%);
+  background: transparent;
   border: 0;
   border-radius: 13px;
   cursor: pointer;
@@ -421,7 +421,6 @@
 }
 
 .detailThumbnail[data-active="true"] {
-  background: rgb(255 255 255 / 78%);
   transform: translateY(-3px);
 }
 
@@ -541,8 +540,6 @@
   }
 
   .detailOverlay {
-    --detail-center-shift: clamp(142px, 16vw, 162px);
-
     grid-template-columns: minmax(0, 1fr) minmax(270px, 34vw);
   }
 
@@ -591,7 +588,7 @@
   }
 
   .detailOverlay {
-    --detail-center-shift: 0px;
+    --detail-thumbnail-zone: 76px;
 
     display: block;
     padding: 8px;

@@ -85,7 +85,9 @@
 }
 
 .shell:has([data-closet-page]) .header {
-  border-bottom-color: transparent;
+  position: relative;
+  border-bottom: 0;
+  background: var(--color-canvas);
 }
 
 .shell:has([data-closet-page]) {
@@ -100,7 +102,7 @@
 }
 
 .shell:has([data-closet-page]) .footer {
-  display: none;
+  display: none !important;
 }
 
 .footer {

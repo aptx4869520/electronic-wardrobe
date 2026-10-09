@@ -6,7 +6,7 @@ import {
   useTransform,
   type MotionValue,
 } from "motion/react";
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import type { Garment } from "@/features/garments/types";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/garments/components/closet.module.css";
@@ -25,6 +25,8 @@ interface StageSize {
   readonly height: number;
 }
 
+const subscribeToHydration = () => () => undefined;
+
 function wrapIndex(index: number, length: number) {
   return ((index % length) + length) % length;
 }
@@ -35,6 +37,7 @@ interface CircleGarmentItemProps {
   readonly length: number;
   readonly radius: number;
   readonly rotation: MotionValue<number>;
+  readonly hydrated: boolean;
   readonly reducedMotion: boolean;
   readonly isActive: boolean;
   readonly onOpen: (garment: Garment) => void;
@@ -46,6 +49,7 @@ function CircleGarmentItem({
   length,
   radius,
   rotation,
+  hydrated,
   reducedMotion,
   isActive,
   onOpen,
@@ -56,13 +60,24 @@ function CircleGarmentItem({
   const depth = useTransform(rotation, (value) => (Math.cos(value + baseAngle) + 1) / 2);
   const scale = useTransform(depth, [0, 1], [0.66, 1]);
   const opacity = useTransform(depth, [0, 1], [0.38, 1]);
+  const initialDepth = (Math.cos(baseAngle) + 1) / 2;
+  const initialScale = 0.66 + initialDepth * 0.34;
+  const initialOpacity = 0.38 + initialDepth * 0.62;
 
   return (
     <motion.li
       className={styles.circleItem}
       data-active={isActive}
       aria-current={isActive ? "true" : undefined}
-      style={{ x, y, scale, opacity, zIndex: isActive ? 30 : 12 }}
+      style={hydrated
+        ? { x, y, scale, opacity, zIndex: isActive ? 30 : 12 }
+        : {
+            x: Math.cos(baseAngle) * radius,
+            y: Math.sin(baseAngle) * radius,
+            scale: initialScale,
+            opacity: initialOpacity,
+            zIndex: isActive ? 30 : 12,
+          }}
     >
       <button
         className={styles.circleItemButton}
@@ -101,6 +116,7 @@ export function GarmentCircleView({
   const stageRef = useRef<HTMLDivElement>(null);
   const snapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [stageSize, setStageSize] = useState<StageSize>({ width: 960, height: 720 });
+  const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
   const activeIndex = Math.max(0, garments.findIndex((garment) => garment.id === selectedId));
   const angleStep = (Math.PI * 2) / Math.max(garments.length, 1);
   const targetRotation = useMotionValue(-activeIndex * angleStep);
@@ -254,6 +270,7 @@ export function GarmentCircleView({
               length={garments.length}
               radius={radius}
               rotation={renderedRotation}
+              hydrated={hydrated}
               reducedMotion={reducedMotion}
               isActive={index === activeIndex}
               onOpen={onOpen}

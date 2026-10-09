@@ -18,13 +18,11 @@ interface GarmentImage {
 }
 
 function getGarmentImages(garment: Garment): readonly GarmentImage[] {
-  const referenceImage = garment.imageUrl
-    .replace("/cutouts/", "/")
-    .replace(/\.png$/, ".webp");
+  const backImage = garment.imageUrl.replace("/cutouts/", "/backs/");
 
   return [
     { label: "Front", src: garment.imageUrl },
-    { label: "Reference", src: referenceImage },
+    { label: "Back", src: backImage },
   ];
 }
 
