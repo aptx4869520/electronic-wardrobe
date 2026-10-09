@@ -366,15 +366,19 @@
   overflow: hidden;
 }
 
-.detailHeroAsset {
+.detailVisualColumn {
   position: absolute;
-  top: 0;
-  bottom: var(--detail-thumbnail-zone);
-  left: 50%;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) var(--detail-thumbnail-zone);
+  justify-items: center;
+  align-items: center;
+}
+
+.detailHeroAsset {
+  position: relative;
   width: min(52vh, 42vw, 520px);
   aspect-ratio: 1;
-  margin-block: auto;
-  translate: -50% 0;
 }
 
 .detailImage {
@@ -392,13 +396,10 @@
 }
 
 .detailThumbnails {
-  position: absolute;
+  position: relative;
   z-index: 2;
-  bottom: clamp(18px, 3vh, 34px);
-  left: 50%;
   display: flex;
   gap: 8px;
-  transform: translateX(-50%);
 }
 
 .detailThumbnail {
@@ -604,7 +605,7 @@
   }
 
   .detailThumbnails {
-    bottom: 8px;
+    align-self: center;
   }
 
   .detailThumbnail {

@@ -61,55 +61,57 @@ export function GarmentDetailView({ garment, reducedMotion, onClose }: GarmentDe
       transition={{ duration: reducedMotion ? 0 : 0.3, ease: MOTION.easing.enter }}
     >
       <div className={styles.detailStage}>
-        <motion.div
-          className={styles.detailHeroAsset}
-          layoutId={`garment-asset-${garment.id}`}
-          transition={reducedMotion
-            ? { duration: 0 }
-            : { type: "spring", stiffness: 190, damping: 26, mass: 0.9 }}
-        >
-          <AnimatePresence initial={false} mode="wait">
-            <motion.div
-              className={styles.detailImage}
-              key={activeImage.src}
-              initial={reducedMotion ? false : { opacity: 0, scale: 0.985 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 1.015 }}
-              transition={{ duration: reducedMotion ? 0 : 0.24, ease: MOTION.easing.enter }}
-            >
-              <Image
-                src={activeImage.src}
-                alt={`${garment.name} — ${activeImage.label}`}
-                fill
-                priority
-                sizes="(max-width: 800px) 82vw, 54vw"
-              />
-            </motion.div>
-          </AnimatePresence>
-        </motion.div>
+        <div className={styles.detailVisualColumn}>
+          <motion.div
+            className={styles.detailHeroAsset}
+            layoutId={`garment-asset-${garment.id}`}
+            transition={reducedMotion
+              ? { duration: 0 }
+              : { type: "spring", stiffness: 190, damping: 26, mass: 0.9 }}
+          >
+            <AnimatePresence initial={false} mode="wait">
+              <motion.div
+                className={styles.detailImage}
+                key={activeImage.src}
+                initial={reducedMotion ? false : { opacity: 0, scale: 0.985 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 1.015 }}
+                transition={{ duration: reducedMotion ? 0 : 0.24, ease: MOTION.easing.enter }}
+              >
+                <Image
+                  src={activeImage.src}
+                  alt={`${garment.name} — ${activeImage.label}`}
+                  fill
+                  priority
+                  sizes="(max-width: 800px) 82vw, 54vw"
+                />
+              </motion.div>
+            </AnimatePresence>
+          </motion.div>
 
-        <motion.div
-          className={styles.detailThumbnails}
-          initial={reducedMotion ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 8 }}
-          transition={{ duration: reducedMotion ? 0 : 0.34, delay: reducedMotion ? 0 : 0.2 }}
-          aria-label="Garment images"
-        >
-          {images.map((image, index) => (
-            <button
-              type="button"
-              className={styles.detailThumbnail}
-              data-active={index === activeImageIndex}
-              aria-label={`Show ${image.label.toLowerCase()} image`}
-              aria-pressed={index === activeImageIndex}
-              onClick={() => setActiveImageIndex(index)}
-              key={image.src}
-            >
-              <Image src={image.src} alt="" fill sizes="72px" />
-            </button>
-          ))}
-        </motion.div>
+          <motion.div
+            className={styles.detailThumbnails}
+            initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: reducedMotion ? 0 : 0.34, delay: reducedMotion ? 0 : 0.2 }}
+            aria-label="Garment images"
+          >
+            {images.map((image, index) => (
+              <button
+                type="button"
+                className={styles.detailThumbnail}
+                data-active={index === activeImageIndex}
+                aria-label={`Show ${image.label.toLowerCase()} image`}
+                aria-pressed={index === activeImageIndex}
+                onClick={() => setActiveImageIndex(index)}
+                key={image.src}
+              >
+                <Image src={image.src} alt="" fill sizes="72px" />
+              </button>
+            ))}
+          </motion.div>
+        </div>
       </div>
 
       <motion.aside
