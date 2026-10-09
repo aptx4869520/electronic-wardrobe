@@ -32,22 +32,23 @@ function getServerHashSnapshot() {
 export function SiteHeader() {
   const pathname = usePathname();
   const hash = useSyncExternalStore(subscribeToHash, getHashSnapshot, getServerHashSnapshot);
-  const [sectionNavigationPending, setSectionNavigationPending] = useState(false);
+  const [navigationIntent, setNavigationIntent] = useState<"home" | "section" | null>(null);
   const page = pathname === "/closet" ? "closet" : pathname === "/" ? "home" : "default";
-  const isHome = pathname === "/" && hash === "" && !sectionNavigationPending;
+  const isHome = pathname === "/"
+    && (navigationIntent === "home" || (navigationIntent === null && hash === ""));
   const tone = isHome ? "inverse" : "default";
 
   useEffect(() => {
-    function syncSectionNavigation() {
-      setSectionNavigationPending(window.location.hash !== "");
+    function syncNavigation() {
+      setNavigationIntent(null);
     }
 
-    window.addEventListener("hashchange", syncSectionNavigation);
-    window.addEventListener("popstate", syncSectionNavigation);
+    window.addEventListener("hashchange", syncNavigation);
+    window.addEventListener("popstate", syncNavigation);
 
     return () => {
-      window.removeEventListener("hashchange", syncSectionNavigation);
-      window.removeEventListener("popstate", syncSectionNavigation);
+      window.removeEventListener("hashchange", syncNavigation);
+      window.removeEventListener("popstate", syncNavigation);
     };
   }, []);
 
@@ -57,7 +58,7 @@ export function SiteHeader() {
         className={styles.mark}
         href="/"
         aria-label="Electronic Wardrobe home"
-        onClick={() => setSectionNavigationPending(false)}
+        onClick={() => setNavigationIntent("home")}
       >
         EW—01
       </Link>
@@ -66,7 +67,7 @@ export function SiteHeader() {
           <Link
             key={item.href}
             href={item.href}
-            onClick={() => setSectionNavigationPending(item.href.startsWith("/#"))}
+            onClick={() => setNavigationIntent(item.href.startsWith("/#") ? "section" : null)}
           >
             {item.label}
           </Link>
@@ -77,7 +78,7 @@ export function SiteHeader() {
         <Link
           className={styles.headerAction}
           href="/closet"
-          onClick={() => setSectionNavigationPending(false)}
+          onClick={() => setNavigationIntent(null)}
         >
           Enter archive <span aria-hidden="true">↘</span>
         </Link>

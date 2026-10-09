@@ -85,7 +85,7 @@
   color: #f7f4ee;
 }
 
-.shell:has(main :target) .header {
+.shell:has(main :target) .header[data-tone="default"] {
   color: var(--color-ink);
 }
 
