@@ -76,7 +76,7 @@
 
 .headerAction { gap: 12px; }
 
-.header[data-page="home"][data-home="true"] {
+.header[data-page="home"][data-tone="inverse"] {
   position: absolute;
   right: 0;
   left: 0;

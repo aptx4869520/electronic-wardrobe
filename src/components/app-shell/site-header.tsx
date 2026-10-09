@@ -35,6 +35,7 @@ export function SiteHeader() {
   const [sectionNavigationPending, setSectionNavigationPending] = useState(false);
   const page = pathname === "/closet" ? "closet" : pathname === "/" ? "home" : "default";
   const isHome = pathname === "/" && hash === "" && !sectionNavigationPending;
+  const tone = isHome ? "inverse" : "default";
 
   useEffect(() => {
     function syncSectionNavigation() {
@@ -51,7 +52,7 @@ export function SiteHeader() {
   }, []);
 
   return (
-    <header className={styles.header} data-page={page} data-home={isHome}>
+    <header className={styles.header} data-page={page} data-tone={tone}>
       <Link
         className={styles.mark}
         href="/"
