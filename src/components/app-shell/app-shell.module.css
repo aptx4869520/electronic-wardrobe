@@ -64,7 +64,16 @@
   transform-origin: left center;
 }
 
-.headerAction { justify-self: end; gap: 12px; }
+.headerControls {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: clamp(12px, 1.4vw, 20px);
+}
+
+.closetViewSlot:empty { display: none; }
+
+.headerAction { gap: 12px; }
 
 .shell:has([data-home-page]) .header {
   position: absolute;

@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { motion, useReducedMotion } from "motion/react";
 import styles from "@/features/garments/components/closet.module.css";
 
@@ -8,12 +10,18 @@ interface ClosetViewToggleProps {
   readonly onChange: (value: ClosetViewMode) => void;
 }
 
-const modes: readonly ClosetViewMode[] = ["circle", "grid"];
+const modes: readonly ClosetViewMode[] = ["grid", "circle"];
+const portalTargetId = "closet-view-toggle-slot";
+const subscribeToClient = () => () => {};
 
 export function ClosetViewToggle({ value, onChange }: ClosetViewToggleProps) {
   const prefersReducedMotion = useReducedMotion();
+  const isClient = useSyncExternalStore(subscribeToClient, () => true, () => false);
+  const portalTarget = isClient ? document.getElementById(portalTargetId) : null;
 
-  return (
+  if (!portalTarget) return null;
+
+  return createPortal(
     <div className={styles.viewToggle} role="group" aria-label="Closet view">
       {modes.map((mode) => {
         const isActive = value === mode;
@@ -39,6 +47,7 @@ export function ClosetViewToggle({ value, onChange }: ClosetViewToggleProps) {
           </button>
         );
       })}
-    </div>
+    </div>,
+    portalTarget,
   );
 }

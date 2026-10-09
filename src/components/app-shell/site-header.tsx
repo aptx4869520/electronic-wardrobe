@@ -14,9 +14,12 @@ export function SiteHeader() {
       <nav className={styles.navigation} aria-label="Primary navigation">
         {navigation.map((item) => <Link key={item.href} href={item.href}>{item.label}</Link>)}
       </nav>
-      <Link className={styles.headerAction} href="/closet">
-        Enter archive <span aria-hidden="true">↘</span>
-      </Link>
+      <div className={styles.headerControls}>
+        <div id="closet-view-toggle-slot" className={styles.closetViewSlot} />
+        <Link className={styles.headerAction} href="/closet">
+          Enter archive <span aria-hidden="true">↘</span>
+        </Link>
+      </div>
     </header>
   );
 }

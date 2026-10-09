@@ -131,21 +131,19 @@
 }
 
 .viewToggle {
-  position: absolute;
-  z-index: 50;
-  top: 18px;
-  right: 20px;
+  position: relative;
   display: flex;
   padding: 2px;
   background: transparent;
   border-radius: 999px;
+  isolation: isolate;
 }
 
 .viewToggle button {
   position: relative;
-  min-width: 52px;
-  min-height: 34px;
-  padding: 0 9px;
+  min-width: 48px;
+  min-height: 30px;
+  padding: 0 8px;
   color: var(--color-muted);
   background: transparent;
   border: 0;
@@ -163,10 +161,10 @@
 .viewToggleThumb {
   position: absolute;
   inset: 1px;
-  background: rgb(255 255 255 / 66%);
+  background: rgb(255 255 255 / 70%);
   border-radius: 999px;
   box-shadow:
-    0 4px 16px rgb(25 23 20 / 10%),
+    0 4px 14px rgb(25 23 20 / 9%),
     0 1px 0 rgb(255 255 255 / 85%) inset;
   backdrop-filter: blur(14px) saturate(1.12);
 }
@@ -407,15 +405,10 @@
     font-size: 0.43rem;
   }
 
-  .viewToggle {
-    top: 12px;
-    right: 12px;
-  }
-
   .viewToggle button {
-    min-width: 48px;
-    min-height: 32px;
-    padding-inline: 7px;
+    min-width: 43px;
+    min-height: 28px;
+    padding-inline: 6px;
     font-size: 0.56rem;
   }
 
