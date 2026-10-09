@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSyncExternalStore } from "react";
 import styles from "@/components/app-shell/app-shell.module.css";
 
 const navigation = [
@@ -10,9 +11,28 @@ const navigation = [
   { href: "/#about", label: "About" },
 ] as const;
 
+function subscribeToHash(onStoreChange: () => void) {
+  window.addEventListener("hashchange", onStoreChange);
+  window.addEventListener("popstate", onStoreChange);
+
+  return () => {
+    window.removeEventListener("hashchange", onStoreChange);
+    window.removeEventListener("popstate", onStoreChange);
+  };
+}
+
+function getHashSnapshot() {
+  return window.location.hash;
+}
+
+function getServerHashSnapshot() {
+  return "";
+}
+
 export function SiteHeader() {
   const pathname = usePathname();
-  const isHome = pathname === "/";
+  const hash = useSyncExternalStore(subscribeToHash, getHashSnapshot, getServerHashSnapshot);
+  const isHome = pathname === "/" && hash === "";
 
   return (
     <header className={styles.header} data-home={isHome}>
