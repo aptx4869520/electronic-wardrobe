@@ -25,6 +25,7 @@
   padding-inline: var(--page-gutter);
   border-bottom: 1px solid var(--color-line);
   background: color-mix(in srgb, var(--color-canvas) 96%, transparent);
+  color: var(--color-ink);
 }
 
 .mark, .navigation a, .headerAction, .footer {
@@ -75,7 +76,7 @@
 
 .headerAction { gap: 12px; }
 
-.shell:has([data-home-page]) .header {
+.header[data-home="true"] {
   position: absolute;
   right: 0;
   left: 0;
