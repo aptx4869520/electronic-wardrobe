@@ -344,6 +344,8 @@
 }
 
 .detailOverlay {
+  --detail-center-shift: clamp(148px, 13vw, 206px);
+
   position: absolute;
   z-index: 80;
   inset: 0;
@@ -366,10 +368,13 @@
 
 .detailHeroAsset {
   position: absolute;
-  inset: 0;
-  width: min(64vh, 52vw, 680px);
+  top: 0;
+  bottom: 0;
+  left: calc(50% + var(--detail-center-shift));
+  width: min(52vh, 42vw, 520px);
   aspect-ratio: 1;
-  margin: auto;
+  margin-block: auto;
+  translate: -50% 0;
 }
 
 .detailImage {
@@ -390,7 +395,7 @@
   position: absolute;
   z-index: 2;
   bottom: clamp(18px, 3vh, 34px);
-  left: 50%;
+  left: calc(50% + var(--detail-center-shift));
   display: flex;
   gap: 8px;
   transform: translateX(-50%);
@@ -536,11 +541,13 @@
   }
 
   .detailOverlay {
+    --detail-center-shift: clamp(142px, 16vw, 162px);
+
     grid-template-columns: minmax(0, 1fr) minmax(270px, 34vw);
   }
 
   .detailHeroAsset {
-    width: min(56vh, 52vw, 520px);
+    width: min(48vh, 44vw, 440px);
   }
 }
 
@@ -584,6 +591,8 @@
   }
 
   .detailOverlay {
+    --detail-center-shift: 0px;
+
     display: block;
     padding: 8px;
     overflow-y: auto;
@@ -594,7 +603,7 @@
   }
 
   .detailHeroAsset {
-    width: min(78vw, 50vh, 430px);
+    width: min(72vw, 44vh, 360px);
   }
 
   .detailThumbnails {
