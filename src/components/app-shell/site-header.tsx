@@ -4,11 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import styles from "@/components/app-shell/app-shell.module.css";
+import { AuthNavAction } from "@/features/auth/components/auth-nav-action";
 
 const navigation = [
   { href: "/closet", label: "Closet" },
-  { href: "/#compose", label: "Compose" },
-  { href: "/#about", label: "About" },
+  { href: "/outfits", label: "Compose" },
 ] as const;
 
 function subscribeToHash(onStoreChange: () => void) {
@@ -33,11 +33,18 @@ export function SiteHeader() {
   const pathname = usePathname();
   const hash = useSyncExternalStore(subscribeToHash, getHashSnapshot, getServerHashSnapshot);
   const [navigationIntent, setNavigationIntent] = useState<"home" | "section" | null>(null);
-  const page = pathname === "/closet" ? "closet" : pathname === "/" ? "home" : "default";
+  const page = pathname === "/closet"
+    ? "closet"
+    : pathname === "/outfits"
+      ? "outfits"
+      : pathname === "/profile"
+        ? "profile"
+        : pathname === "/"
+          ? "home"
+          : "default";
   const isHome = pathname === "/"
     && (navigationIntent === "home" || (navigationIntent === null && hash === ""));
   const tone = isHome ? "inverse" : "default";
-
   useEffect(() => {
     function syncNavigation() {
       setNavigationIntent(null);
@@ -67,7 +74,8 @@ export function SiteHeader() {
           <Link
             key={item.href}
             href={item.href}
-            onClick={() => setNavigationIntent(item.href.startsWith("/#") ? "section" : null)}
+            aria-current={pathname === item.href ? "page" : undefined}
+            onClick={() => setNavigationIntent(null)}
           >
             {item.label}
           </Link>
@@ -75,13 +83,7 @@ export function SiteHeader() {
       </nav>
       <div className={styles.headerControls}>
         <div id="closet-view-toggle-slot" className={styles.closetViewSlot} />
-        <Link
-          className={styles.headerAction}
-          href="/closet"
-          onClick={() => setNavigationIntent(null)}
-        >
-          Enter archive <span aria-hidden="true">↘</span>
-        </Link>
+        <AuthNavAction />
       </div>
     </header>
   );

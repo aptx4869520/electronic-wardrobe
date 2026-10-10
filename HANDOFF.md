@@ -1,47 +1,246 @@
 # Handoff
 
+## Current status
+
+Phase 2A authentication foundation is implemented locally on branch `feature/closet-grid`. The
+assignment-demo journey now covers Landing, Closet, URL-backed garment detail, persistent Quiet
+Canvas Compose, Google Login, and a protected Profile summary. The current working tree contains the
+checkpoint and documentation. A dedicated development Firebase project is configured locally;
+no remote, pull request, deployment, release commit, or tag has been created.
+
+The local Phase 1 rendered stabilization matrix is complete. Real localhost Google sign-in,
+protected Profile rendering, reload-persistent session, and missing/forged-session denial are
+verified. Interactive logout also cleared the active session and denied the next direct Profile
+request. The Vercel Preview-domain pass is intentionally deferred.
+
 ## Completed
 
-Phase 1B Closet Archive: ten original local garment assets, repository-backed `/closet`,
-URL-based category filtering, persistent left index, and Circle/Grid Motion views. The original
-Closet state is preserved at local branch `archive/closet-v1` on commit `7d05063`.
+- Repository-backed `/closet` with category filtering and Circle/Grid views.
+- Interactive front/back garment detail presentation.
+- URL-backed selection through `/closet?item=<stable-garment-id>`.
+- Direct-link and reload restoration.
+- Browser Back closes a UI-opened modal; Forward reopens it.
+- Explicit Close and Escape remove only `item` and preserve `category`.
+- Invalid, duplicate, empty, unknown, or inaccessible `item` values are canonicalized without
+  exposing whether the record is missing or unauthorized.
+- Reusable `GarmentDetailContent` separated from native `GarmentDetailModal` behavior.
+- Owner-scoped garment access service separated from presentation components.
+- Native dialog focus containment, background inertness, scroll locking, focus restoration,
+  safe-area spacing, and explicit keyboard focus styling.
+- Server-first `/outfits` workspace with category filtering, add/remove, replacement conflicts,
+  Clear, fixed-layer preview, and recorded-look starters.
+- Two-column Quiet Canvas UI with neutral selection, compact selected-piece controls, and an
+  on-demand native naming dialog.
+- Validated create-only `Save look` flow backed by a versioned browser `OutfitRepository`; saved
+  records survive same-browser reloads and can be loaded again without overwriting existing looks.
+- Compose and Profile omit the shared footer; live computed-style checks confirmed it is not rendered
+  on either route.
+- Server-rendered `/profile` with repository-derived statistics, resolved outfit previews, and a
+  typographic monogram fallback for the unavailable optional avatar.
+- Desktop and narrow-screen navigation through Closet, Compose, and Profile.
+- Quiet Canvas `/login` with one Google action and explicit unconfigured/error feedback.
+- Firebase ID-token exchange through a same-origin Route Handler and five-day HttpOnly session cookie.
+- Fast Profile cookie-presence redirect plus authoritative Firebase Admin session verification before repository reads.
+- One-UID fail-closed bridge from Firebase identity to the existing `user_cielo` demo archive.
+- Header account action that shows Log in or Profile while the central navigation stays limited to Closet and Compose.
+- Real Profile logout that clears the server session instead of showing visual-only feedback.
+- Dominant left-side fitting canvas with a compact right-side name/brand/color/material/category garment search.
+- One-viewport desktop Compose with an independently keyboard-scrollable garment result region; mobile intentionally returns to natural document scrolling.
+- Minimal visible Compose copy: semantic section headings remain screen-reader accessible, while the interface exposes only functional search/filter, selection, load, clear, remove, and save controls.
+- Deterministic editorial flat-lay zones independent of click order: outerwear left of tops, bottoms and footwear continuing downward, and accessories at right.
 
-## Architecture changes
+## Product route map
 
-The `/closet` Server Component fetches through `GarmentRepository` and passes serializable
-records to one `ClosetGrid` client island. The filter reads `?category=` and updates browser
-history without adding a repository category method. `ClosetGrid` owns display mode and selected
-garment identity, while `GarmentCircleView`, `GarmentGridView`, and `ClosetViewToggle` isolate the
-interaction surfaces. Motion owns the 2D orbit and view continuity; GSAP remains isolated to Landing.
+```text
+/                                           Landing
+/closet                                     Closet archive
+/closet?category=tops                       shareable category
+/closet?item=garment_white_poplin_shirt     URL-backed detail modal
+/outfits                                    Quiet Canvas with same-browser saved looks
+/login                                      Google sign-in and configuration/error state
+/profile                                    authenticated personal archive summary
+```
+
+## URL contract
+
+```text
+/closet
+/closet?category=tops
+/closet?item=garment_white_poplin_shirt
+/closet?category=tops&item=garment_white_poplin_shirt
+```
+
+- `category` controls the archive filter. Missing or invalid values resolve to `all`.
+- `item` controls the detail modal. It must appear exactly once and match a stable ID in the
+  owner-scoped archive.
+- Opening an item uses `pushState` and preserves all other query parameters.
+- Close and Escape use `replaceState`, removing only `item`.
+- Back/Forward are driven by URL changes; component-local state is not the detail identity.
+- A valid item may open even when it is outside the active category. Closing returns to the same
+  filtered archive.
+
+## Architecture seams
+
+- `src/app/closet/page.tsx` loads the accessible archive through `loadGarmentArchive`.
+- `ClosetGrid` owns URL/history orchestration and resolves `item` against that archive.
+- `GarmentDetailModal` owns dialog lifecycle only.
+- `GarmentDetailContent` owns reusable front/back imagery and garment fields only.
+- Neither detail component imports a repository or reads the URL.
+- `src/app/outfits/page.tsx` composes the Server route; `loadOutfitWorkspace` hides the
+  cross-repository join and owner scope behind one interface, then serializes only garment IDs
+  resolved from that accessible archive.
+- `OutfitBuilder` owns interaction state and depends on the repository contract plus `saveOutfit`;
+  storage details remain inside `LocalStorageOutfitRepository`.
+- `src/features/auth` owns Firebase configuration, token exchange support, session reads, and the
+  temporary identity-to-owner mapping; feature UI receives only narrow auth state.
+- `src/app/profile/page.tsx` verifies the owner session before its single-use Server summary
+  composition, avoiding a shallow Profile service.
+- Existing User, Garment, Outfit, and repository contracts remain unchanged.
+
+The current owner bridge authorizes exactly the UID in `FIREBASE_DEMO_OWNER_UID` to read
+`user_cielo`. It must be removed when Firebase UID becomes the actual document owner. Public
+wardrobes and social sharing still require their own viewer/owner access policy.
+
+## Deferred hybrid routing
+
+The query-backed modal is accepted for `v0.1`, not a permanent restriction. ADR 0003 records the
+future migration to `/closet/[id]` plus Next.js Intercepting and Parallel Routes. The hard-navigation
+page and soft-navigation modal must reuse the current access service and detail content.
 
 ## Temporary decisions
 
-- Mock repositories remain in-memory singletons.
-- Garment cards and orbit pieces are intentionally non-navigating until the detail route exists.
-- Generated garment photographs are demo assets, stored locally and documented in `docs/ASSETS.md`.
-- Closet intentionally hides the shared footer and avoids outlined button states; future outlined controls require explicit art direction.
+- Server mock repositories are process-local in-memory singletons; restart restores seed records.
+- User-created outfits are versioned same-browser records. They do not synchronize to Profile,
+  other devices, or other origins; ADR 0004 records the future authenticated Firebase replacement.
+- There is no independent `/closet/[id]` page, route metadata, route loading state, or route 404 yet.
+- Generated garment assets remain local demo media.
+- Circle/Grid display mode and carousel position remain local state.
+- Unsaved Outfit Builder selection resets on reload; explicitly saved looks remain available in the
+  same browser and origin.
+- Profile uses a `CY` monogram until a valid avatar asset is added.
+- Closet and Compose remain public demo routes; Profile alone is protected until cloud repositories
+  can give all personal surfaces one authenticated owner boundary.
+- Firebase Auth uses ignored local development configuration; no credentials or linked UID are
+  checked into the repository. Missing values still keep Login disabled and owner data closed.
 
-## Known issues
+## Browser acceptance matrix
 
-- Avatar imagery remains a path contract only because Profile is not implemented yet.
-- The browser automation security policy could not be verified, so automated 1440px/390px
-  pixel inspection and live Back/Forward interaction remain pending. Build and HTTP evidence
-  are current; use the open local preview for visual review.
-- The full dependency audit contains development-only high severity transitive findings;
-  production dependencies remain the release gate.
+### URL and history
 
-## Tests performed
+- Directly open a valid `item` URL and confirm the correct garment modal appears.
+- Reload that URL and confirm the same garment is restored.
+- Open from Circle and Grid, then Back to close and Forward to reopen.
+- Close and Escape must preserve the active `category` and remain in Closet.
+- Verify empty, duplicate, unknown, and non-owned item IDs close safely and remove `item`.
 
-See `CURRENT_STATE.md` for the exact latest results.
+### Keyboard and dialog
 
-## Git status
+- Open from Circle and Grid using keyboard activation.
+- Confirm initial focus lands on the visible Close control.
+- Tab and Shift+Tab must remain within the native dialog.
+- Escape, Close, and browser Back must restore focus to the triggering garment.
+- A direct-link close with no trigger must focus the Closet collection region.
+- Background header, filters, garments, wheel, and touch interaction must be unavailable while
+  the modal is open.
 
-Expected working branch: `feature/closet-grid`. No remote, pull request, deployment, or tag has been created.
+### Responsive and motion
 
-## Latest checkpoint
+- Inspect at 1440×900, 1024×768, 768×1024, 390×844, 320×568, landscape mobile, and 200% zoom.
+- Confirm the Close control remains visible and the mobile detail panel scrolls through Notes.
+- Confirm front/back thumbnails expose pressed state and visible keyboard focus.
+- Confirm reduced motion removes transition delay without changing behavior.
 
-`style: refine closet controls and composition`
+### Outfit Builder
 
-## Next step
+- Load each recorded and browser-saved look and confirm the preview and selected list resolve the
+  same garment IDs.
+- Add and remove by pointer and keyboard; verify same-category replacement and dress/top/bottom
+  conflicts.
+- Filter every category, Clear, and confirm `Save look` stays disabled for an empty composition.
+- Confirm naming appears only after `Save look`; empty names cannot submit, Escape returns focus,
+  and a failed write keeps the dialog open without showing success.
+- Save a new name, confirm it appears in the saved-look selector, reload, and load the same garment
+  IDs again. Loading and modifying an existing look must create a new record rather than overwrite.
+- Confirm live announcements are concise, focus remains visible, jump links work on narrow screens,
+  transparent garments are not cropped, and the device-only persistence note remains visible.
 
-Build only Garment Detail from the existing repository and asset set. Stop before Outfit Builder.
+### Profile and navigation
+
+- Confirm Cielo Yu, `@cielo`, bio, 10 pieces, 6 categories, and 3 recorded looks are visible from
+  repository data.
+- Confirm the monogram replaces the absent avatar and outfit previews do not overlap their text.
+- Confirm Closet, Compose, and Profile remain reachable at every width with no horizontal overflow.
+- Confirm skip link, current-page indication, Open closet, and Compose a look are keyboard- and
+  touch-operable.
+
+### Authentication
+
+- With no Firebase environment values, confirm Login is disabled with an explicit unconfigured
+  status and direct Profile navigation returns to `/login?next=/profile&reason=session`.
+- With development credentials, sign in through the one linked Google account and confirm Header
+  changes from Log in to Profile without exposing email or display name.
+- Confirm an unlinked Firebase UID receives `AUTH_ACCOUNT_NOT_LINKED` and no session cookie.
+- Confirm Profile never renders `user_cielo` data for missing, forged, expired, revoked, or unlinked sessions.
+- Confirm Log out clears `ew_session`, returns to Login, and a subsequent Profile request is denied.
+- Repeat at desktop and 390 × 844 on localhost and one fixed Vercel Preview domain; confirm the
+  domain is authorized in Firebase before testing.
+
+### Build and smoke
+
+- Run `npm run lint`, `npm run typecheck`, and `npm run build`.
+- Confirm `/`, `/closet`, `/outfits`, `/profile`, a valid combined query, and an invalid item query
+  return HTTP 200.
+- Confirm front/back image requests return successfully.
+
+## Known limitations
+
+- Browser-created outfits are local to one browser/origin and are not included in the Server-rendered
+  Profile; authenticated Firebase persistence remains a later adapter.
+- Live Google authentication is verified on localhost. Vercel environment variables, one fixed
+  authorized Preview domain, and its authentication pass remain pending.
+- The local rendered acceptance matrix passed; repeat it on a Preview domain only when deployment is approved.
+- Transparent cutout/back PNG sources total approximately 35 MB; measure and convert only after
+  confirming actual transfer cost in the implemented multi-item Builder.
+- Development-only dependency audit findings remain; production dependencies are the release gate.
+
+## Validation performed
+
+- `npm run check` — passed: ESLint, TypeScript, and the production build completed successfully.
+- Quiet Canvas lint and no-cache TypeScript checks passed after both the data and UI phases.
+- Production build passed after the persistence integration; `/outfits` remains statically generated.
+- Chromium integration passed: create `Quiet Friday`, read back, reload, load the same two pieces,
+  Escape focus restoration, dress replacement, and 390 × 844 no-overflow inspection.
+- Production route output — `/`, `/_not-found`, `/closet`, and `/outfits` are statically generated;
+  `/api/auth/session`, `/login`, and `/profile` run at request time.
+- Production HTTP smoke — `/`, `/closet`, and `/outfits` returned HTTP 200; unauthenticated
+  `/profile` returned HTTP 307 to Login before owner data rendered.
+- Previous Garment Detail valid/invalid query and front/back image smoke checks remain passed on
+  this working tree.
+- Auth-specific lint, clean TypeScript, and production build passed without Firebase configuration.
+- Production output keeps `/`, `/closet`, and `/outfits` static; `/api/auth/session`, `/login`, and
+  `/profile` are request-time routes.
+- HTTP checks returned an anonymous `{ viewer: null }` state for a missing session, `403` for a
+  token POST without a valid same-origin header, and `503` for a same-origin exchange without server configuration.
+- Chromium at 390 × 844 showed Closet, Compose, and Log in together with no horizontal overflow;
+  direct Profile navigation resolved to Login and never rendered the owner archive.
+- Live localhost Firebase auth created the linked Google user, exchanged a fresh ID token for the
+  HttpOnly session, rendered the protected Profile, and preserved it across a full browser reload.
+- Missing and forged cookies both redirected Profile to Login without owner data; the forged-cookie
+  session read returned an anonymous viewer.
+- Interactive logout returned to Login; a subsequent direct Profile request redirected to
+  `/login?next=%2Fprofile&reason=session` without rendering owner data.
+- Garment Detail passed direct-link, reload, invalid-query cleanup, Circle/Grid history, focus-cycle,
+  focus-restoration, responsive, mobile-scroll, and reduced-motion checks. Profile and shared
+  navigation passed the documented desktop, tablet, mobile, and landscape widths without overflow.
+- `npm run check` passed after the return-path, modal focus-cycle, Compose focus-restoration, and
+  Profile current-page fixes.
+- Compose search and layout passed at 1440 × 900, 1024 × 768, 844 × 390, and 390 × 844. The
+  desktop document remained fixed while the focused result region scrolled; multi-word/category
+  intersection, no-results, saved-look loading, and Save dialog focus restoration also passed.
+- The Slate Blazer + Acid Rib Knit + Wide Ink Denim + Technical Mesh Trainers reference combination
+  passed desktop and mobile visual checks, including reverse click order and fixed category sorting.
+
+## Single next step
+
+Request release approval before committing or tagging the locally accepted assignment demo; leave
+Vercel deployment for its separately approved milestone.

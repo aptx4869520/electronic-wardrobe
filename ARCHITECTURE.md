@@ -51,9 +51,70 @@ Import drafts are not domain garments: incomplete values, unknown categories, in
 ## State
 
 - Server state: repository-backed feature data.
-- URL state: shareable filters or selections.
-- Local state: transient builder interactions in the first demo.
+- URL state: shareable Closet category and garment-detail selection through `category` and `item`.
+- Local state: Circle/Grid display mode, carousel position, and transient builder interactions in the first demo.
 - No global state library until a concrete cross-route need appears.
+
+## Authentication and owner identity
+
+Firebase Google authentication is isolated under `src/features/auth`. The Web SDK is loaded only by
+the login surface. Its ID token is exchanged by `/api/auth/session` for a Firebase Admin session
+cookie; continuing auth state comes from that HttpOnly cookie, not Firebase client persistence.
+
+`proxy.ts` checks only whether the Profile request carries the cookie and may redirect early. The
+security boundary remains `getOwnerSession()`, which verifies the cookie through Firebase Admin and
+resolves the verified UID before any owner-scoped repository read. Header state comes from the same
+session endpoint through a lightweight Client provider, keeping public routes static.
+
+While data remains mock-backed, `resolveOwnerId()` allows only `FIREBASE_DEMO_OWNER_UID` to map to
+`user_cielo`; every other UID fails closed. Once Firebase data adapters arrive, use Firebase UID as
+the domain owner ID and delete this bridge. See ADR 0005.
+
+## Garment detail navigation
+
+The `v0.1` Closet uses `/closet?item=<stable-garment-id>` as the source of truth for the
+detail modal. Opening a garment pushes a history entry; browser Back closes it, Forward reopens
+it, and a reload restores it. Explicit Close or Escape removes only `item` with `replaceState`,
+preserving `category` and keeping direct-link users inside the Closet.
+
+The Server route loads an owner-scoped garment archive through the garment access service. The
+client resolves `item` only against that already-scoped collection, so URL input never selects a
+garment outside the accessible archive. This is the demo identity boundary, not production
+authentication or authorization.
+
+`GarmentDetailContent` owns the reusable garment presentation. `GarmentDetailModal` owns native
+dialog behavior and modal lifecycle. Neither imports a repository or reads URL state.
+
+This query-backed modal is temporary navigation architecture, not a permanent prohibition on an
+independent detail page. When public wardrobes, sharing, route metadata, or social navigation need
+hard-navigation detail pages, add `/closet/[id]` and compose the same content through Next.js
+Intercepting Routes and a Parallel Route modal slot. See ADR 0003.
+
+## Outfit workspace
+
+`/outfits` is Server-first. `loadOutfitWorkspace(ownerId, repositories)` performs the two
+owner-scoped repository reads and resolves each recorded outfit's garment IDs against the same
+accessible archive. This keeps repository joins and missing-reference behavior outside the Client
+Component.
+
+`OutfitBuilder` receives the serializable workspace and owns transient composition state. Selecting
+a second garment in one category replaces the first; dresses conflict with separate tops and
+bottoms. `Save look` opens the naming dialog only on demand, then calls the `saveOutfit` service.
+
+For `v0.1`, `LocalStorageOutfitRepository` implements the existing repository contract and stores
+versioned browser records. A client composition root constructs the adapter; the service validates
+the owner-scoped garment IDs before calling `create()`, and the UI never imports Firebase or calls
+storage directly. Seed and browser-created looks
+are merged by stable ID in Compose. This is real same-browser reload persistence, not cloud sync;
+Profile remains server-backed until both surfaces share a future authenticated Firebase adapter.
+See ADR 0004.
+
+## Profile summary
+
+`/profile` remains a Server Component because it combines verified owner identity with repository
+reads and renders a summary. It derives counts and outfit previews from owner-scoped data and uses
+a typographic monogram while the optional avatar asset is unavailable. Do not add a profile service
+until the same summary logic has another caller such as a public wardrobe route.
 
 ## Images
 
@@ -70,4 +131,7 @@ The demo will use local assets behind `imageUrl`. Future storage providers must 
 
 ## Decisions
 
-See `docs/adr/` for decisions and revisit conditions.
+See `docs/adr/` for decisions and revisit conditions. ADR 0004 records the temporary browser
+persistence seam and the Firebase/Vercel migration boundary.
+ADR 0005 records the Firebase Google identity, session-cookie, Profile authorization, and temporary
+demo-owner mapping boundaries.

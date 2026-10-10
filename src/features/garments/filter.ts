@@ -32,3 +32,23 @@ export function countGarmentsByFilter(
     ? garments.length
     : garments.filter((garment) => garment.category === filter).length;
 }
+
+function normalizeSearchValue(value: string) {
+  return value.normalize("NFKD").toLocaleLowerCase("en");
+}
+
+export function matchesGarmentSearch(garment: Garment, query: string) {
+  const tokens = normalizeSearchValue(query).trim().split(/\s+/).filter(Boolean);
+  if (tokens.length === 0) return true;
+
+  const searchableText = normalizeSearchValue([
+    garment.name,
+    garment.brand,
+    garment.color,
+    garment.material,
+    garment.category,
+    GARMENT_FILTER_LABELS[garment.category],
+  ].filter(Boolean).join(" "));
+
+  return tokens.every((token) => searchableText.includes(token));
+}

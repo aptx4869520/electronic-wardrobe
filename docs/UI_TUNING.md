@@ -7,7 +7,7 @@ Visual values are centralized so small adjustments do not require searching thro
 | Page background | `--color-canvas` | `#f1efe9` | `src/app/globals.css` | Warm stone neutral with readable contrast |
 | Primary ink | `--color-ink` | `#0b0b0b` | `src/app/globals.css` | Near-black |
 | Accent | `--color-accent` | `#c9ff32` | `src/app/globals.css` | Auxiliary state only; keep out of primary visual mass |
-| Keyboard focus | `--color-focus` | `#335cff` | `src/app/globals.css` | Must contrast with canvas and ink |
+| Keyboard focus | `--color-focus` | `#0b0b0b` | `src/app/globals.css` | Neutral ink only; do not reintroduce blue focus outlines. Compose controls use subtle surface or 1px underline feedback and never thicken an existing rule on focus or selection |
 | Grid line | `--color-line` | `#cbc5bb` | `src/app/globals.css` | Subtle against canvas |
 | Layout maximum | `--layout-max` | `1600px` | `src/app/globals.css` | `1200px–1600px` |
 | Page gutter | `--page-gutter` | `20–48px` | `src/app/globals.css` | Adjust through its `clamp()` |
@@ -40,29 +40,75 @@ Visual values are centralized so small adjustments do not require searching thro
 
 | Detail | Control | Location | Suggested adjustment |
 | --- | --- | --- | --- |
-| Left rail width | `.collection grid-template-columns` | `src/features/garments/components/closet.module.css` | Current `138–184px`; mobile `98–116px` |
+| Reveal rail width | `.filterRail width` | `src/features/garments/components/closet.module.css` | Current `154–190px`; the resting rail leaves a `20px` handle visible |
 | Category row height | `.filterButton min-height` | same file | Current `42px`; mobile `38px` |
 | Category text size | `.filterButton font-size` | same file | Current desktop `0.72–0.86rem`; mobile `0.62–0.73rem` |
 | Selection dot | `.activeMarker` | same file | Current `4px`; it replaces the previous divider-like vertical rule |
 | Bubble transparency | `.viewToggleThumb background` | same file | Current white at `66%`; lower alpha for lighter glass |
 | Bubble blur | `.viewToggleThumb backdrop-filter` | same file | Current `14px`; useful range `10–20px` |
 | Bubble slide feel | active thumb `transition` | `src/features/garments/components/closet-view-toggle.tsx` | Current spring `360 / 27 / 0.65`; raise damping for a quieter settle |
-| Orbit horizontal radius | `radiusX` | `src/features/garments/components/garment-circle-view.tsx` | Current stage width × `0.255`, capped at `340px` |
-| Orbit vertical radius | `radiusY` | same file | Current stage height × `0.27`, capped at `238px`; this controls the apparent viewing angle |
-| Orbit focus scale | active `scale` | same file | Current `1.04`; useful range `1–1.08` |
-| Orbit depth fade | non-active `scale` and `opacity` | same file | Current minimum opacity `0.34`; raise it for a flatter orbit |
+| Mobile view-switch position | `.stage > .viewToggle` | Closet CSS | Current `12px` top / `14px` right; this is the fallback when the header controls are hidden |
+| Orbit radius | `radius` | `src/features/garments/components/garment-circle-view.tsx` | Shortest stage edge × `0.33`, clamped to `132–320px` |
+| Orbit depth scale | `scale` transform | same file | Current back/front range `0.66–1`; narrow it for a flatter orbit |
+| Orbit depth fade | `opacity` transform | same file | Current back/front range `0.38–1`; raise the minimum for a flatter orbit |
 | Orbit travel speed | item `transition.duration` | same file | Current `0.52s`; useful range `0.42–0.64s` |
 | Drag threshold | `info.offset.x` | same file | Current `36px`; lower it for a more sensitive swipe |
-| Wheel throttle | `lastWheelAt` comparison | same file | Current `220ms`; useful range `180–320ms` |
+| Orbit snap delay | `queueSnap` timeout | same file | Current `220ms`; useful range `180–320ms` |
 | Desktop grid columns | `.grid grid-template-columns` | Closet CSS | Current `4`, tablet `3`, mobile `2` |
 | Grid spacing | `.grid gap` | Closet CSS | First value is vertical rhythm; second is horizontal rhythm |
-| Image crop | `.media` aspect ratio and `.media img object-fit` | same file | Current `4 / 5` and `cover` |
+| Image crop | `.media` and `.garmentAsset img` | same file | Current square media with transparent garment contained inside |
 | Image hover speed | `.media img transition` | same file | Current `480ms`; useful range `320–600ms` |
 | Image hover amount | `.card:hover .media img` | same file | Current `1.018`; useful range `1.005–1.03` |
 | Filter marker speed | `MOTION.duration.state` | `src/lib/config/motion.ts` | Current `0.26s` |
 | Borderless button focus | `button:focus-visible` | `src/app/globals.css` | Uses opacity instead of a rectangular focus ring |
+| Detail canvas | `.detailOverlay` | Closet CSS | Native full-viewport dialog; keep safe-area padding and `overscroll-behavior` intact |
+| Detail close control | `.detailClose` | Closet CSS | Minimum `44px`; mobile position includes safe-area insets |
+| Detail thumbnail focus | `.detailThumbnail:focus-visible` | Closet CSS | Uses the global focus color with a `2px` ring; do not reduce its contrast |
 
 The Closet direction is a borderless personal index: quiet text controls, a compact center display, and one moving glass bubble. Outlined or boxed buttons are not the default; only use them when a future brief explicitly calls for that treatment.
+
+## Outfit Builder controls
+
+| Detail | Control | Location | Suggested adjustment |
+| --- | --- | --- | --- |
+| Desktop Quiet Canvas columns | `.workspace grid-template-columns` | `src/features/outfits/components/outfit-builder.module.css` | Current preview / picker ratio `1.75 / 0.68`; keep the fitting canvas dominant at left |
+| Desktop workspace height | App Shell outfits rule plus `.page` / `.workspace` | App Shell and Outfit Builder CSS | Desktop is locked to one viewport; preserve the complete `min-height: 0` chain before changing panel sizing |
+| Fitting stage height | `.canvas grid-template-rows` and `.lookStage` | Outfit Builder CSS | The stage uses the remaining right-panel height; mobile alone restores `min(560px, 118vw)` |
+| Garment result scroll | `.garmentList` | same file | Only the desktop result region scrolls; retain `overscroll-behavior: contain` and the focusable region label |
+| Search field | `.searchField` and `matchesGarmentSearch` | Outfit Builder CSS and `src/features/garments/filter.ts` | Search intersects with category filters and covers name, brand, color, material, and category without changing selection |
+| Garment composition | `.lookPiece[data-category]` position and size | same file | Editorial flat-lay zones: outerwear at upper-left of tops, bottoms below, footwear at the bottom, accessories at right; preserve breathing room and keep Motion limited to opacity |
+| Compose actions | `.selection`, `.selectionActions`, `.saveAction`, `.clearAction` | same file | Continue the fitting-stage surface through the action and selected-piece area so it reads as one canvas. Keep Save look as the softly elevated primary action and Clear as a neutral outlined secondary action beside it; do not return Clear to the canvas corner or underline it like navigation |
+| Garment result state | `.garmentList`, `.garmentOption`, `.optionState` | same file | Keep result rows content-height at every filter count; Selected uses a small ink dot and subtle surface, never a full-card frame. Add/Selected remains directly below the name |
+| Garment image height | `.garmentOption` and `.optionImage` | same file | Current `142px`, `124px` below 420px; keep targets at least `44px` |
+| Mobile collapse | `@media (max-width: 720px)` | same file | Preview → garment archive with natural document scrolling; the same percentage-based flat-lay zones scale with the stage |
+| Save dialog width | `.dialog` | `src/features/outfits/components/save-look-dialog.module.css` | Current `min(480px, 100vw - 32px)`; preserve mobile inset and native backdrop |
+
+The Builder direction is Quiet Canvas, not a dashboard: one dominant editorial flat-lay preview at left and a compact searchable archive at right. Visible copy is limited to functional controls and state; semantic headings remain available to assistive technology. Naming appears only after `Save look`. Do not add free drag, auto-save, overwrite, 3D, or extra confirmation states without a matching data contract.
+
+## Profile controls
+
+| Detail | Control | Location | Suggested adjustment |
+| --- | --- | --- | --- |
+| Identity split | `.identity grid-template-columns` | `src/features/profile/components/profile-page.module.css` | Current monogram / biography / statistics ratio `0.9 / 1.45 / 0.65` |
+| Monogram scale | `.monogram span font-size` | same file | Current `7rem–15rem`; mobile capped by `42vw` |
+| Outfit preview overlap | `.previewPiece left` and `width` | same file | Current `13%` step and `48%` width; check names remain unobstructed |
+| Mobile breakpoint | `@media (max-width: 700px)` | same file | Identity and recorded looks become one-column reading order |
+
+The Profile is a collection colophon rather than a social dashboard. Until a real avatar asset exists, the typographic monogram is intentional and should not be replaced with a broken image or generic gradient portrait.
+
+## Authentication controls
+
+| Detail | Control | Location | Suggested adjustment |
+| --- | --- | --- | --- |
+| Login composition | `.panel grid-template-columns` | `src/features/auth/components/login-panel.module.css` | Keep the sign-in action central and avoid dashboard cards |
+| Login title scale | `.copy h1 font-size` | same file | Current `3.5rem–8.8rem`; narrow screens use `17vw` with a `5.2rem` cap |
+| Google action width | `.googleButton width` | same file | Current maximum `420px`; preserve the `58px` target height |
+| Header account entry | `.headerAction` | `src/components/app-shell/app-shell.module.css` | Keep labels fixed to `Log in` / `Profile`; do not expose email in shared navigation |
+| Mobile header | header media query | same file | Three columns stay visible; only the Closet view portal is hidden below `720px` |
+
+Authentication follows Quiet Canvas: one identity action, one sentence of context, and inline status.
+Do not add an avatar menu, provider grid, account dashboard, or decorative sign-in card without a
+real product need.
 
 ## Motion stack boundary
 

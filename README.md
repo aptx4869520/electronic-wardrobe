@@ -4,7 +4,10 @@ Electronic Wardrobe is a long-lived digital closet and outfit platform. The firs
 
 ## Current milestone
 
-Phase 1B — Closet archive. Landing, shared shell, ten original garment assets, and the filterable Closet route are implemented. Garment detail is the next checkpoint.
+Phase 2A — Firebase Google authentication foundation. The assignment-demo journey remains intact,
+Profile fails closed behind a verified server session, and the localhost Google sign-in path is
+live-verified. The local Phase 1 rendered acceptance pass is complete; Vercel configuration is
+intentionally deferred.
 
 Read [CURRENT_STATE.md](./CURRENT_STATE.md) before starting work.
 
@@ -16,7 +19,20 @@ The only presentation-oriented demo is `v0.1.0-assignment-demo`:
 Landing → Closet → Garment detail → Outfit builder → Profile
 ```
 
-It will use mock data and local interaction through replaceable repository contracts. Authentication, Firebase, image upload, social actions, AI styling, analytics, 3D, and virtual try-on are out of scope for this release.
+It uses deterministic mock read adapters and local interaction through replaceable repository contracts. Compose additionally stores user-created looks in a versioned browser adapter so they survive reloads on the same device and origin. Firebase Google authentication is now present as a separate identity layer; image upload, cloud data persistence, social actions, AI styling, analytics, 3D, and virtual try-on remain out of scope.
+
+## Current routes and URL state
+
+- `/` — Landing.
+- `/closet` — Closet archive.
+- `/closet?category=tops` — shareable category filter.
+- `/closet?item=garment_white_poplin_shirt` — shareable garment detail modal.
+- `category` and `item` may be combined; closing detail preserves the active category.
+- `/outfits` — dominant left-side 2D fitting canvas, searchable garment archive at right, and create-only same-browser saved looks.
+- `/login` — Google sign-in and honest unconfigured/error states.
+- `/profile` — authenticated, repository-backed personal archive summary and recorded looks.
+
+The `item` query is the accepted `v0.1` modal contract, not a permanent replacement for an independent detail route. The planned hybrid-routing migration is recorded in [ADR 0003](./docs/adr/0003-use-query-backed-garment-detail-for-v0-1.md).
 
 ## Tech stack
 
@@ -27,11 +43,13 @@ It will use mock data and local interaction through replaceable repository contr
 - Mock repositories for the first demo
 - GSAP core for the bounded Landing hero sequence
 - Motion for Closet filtering and layout continuity
-- Firebase is a future adapter, not a UI dependency
+- Versioned browser persistence for `v0.1` outfits
+- Firebase Web/Auth and Admin SDKs for Google identity and server session cookies
+- Firebase remains outside garment/outfit/profile UI and is still a future data adapter
 
 ## Local development
 
-Requirements: Node.js 20 or newer and npm.
+Requirements: Node.js 22 or newer and npm.
 
 ```bash
 npm install
@@ -53,7 +71,11 @@ Run all three with `npm run check`.
 
 ## Environment variables
 
-`NEXT_PUBLIC_DATA_SOURCE=mock` is the only current setting. Firebase keys will be added only when the Firebase adapter is implemented.
+Copy `.env.example` and provide the Firebase Web config, Firebase Admin service-account values, and
+the one linked `FIREBASE_DEMO_OWNER_UID` when testing live login. Web config values prefixed with
+`NEXT_PUBLIC_` are public browser configuration. Admin values are server-only and must never be
+logged or exposed to the client. Without these values, the project still builds and `/login`
+displays a disabled, explicit unconfigured state.
 
 ## Architecture
 

@@ -1,15 +1,14 @@
 import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import type { Garment } from "@/features/garments/types";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/garments/components/closet.module.css";
 
-interface GarmentDetailViewProps {
+interface GarmentDetailContentProps {
   readonly garment: Garment;
   readonly reducedMotion: boolean;
-  readonly onClose: () => void;
 }
 
 interface GarmentImage {
@@ -26,7 +25,7 @@ function getGarmentImages(garment: Garment): readonly GarmentImage[] {
   ];
 }
 
-export function GarmentDetailView({ garment, reducedMotion, onClose }: GarmentDetailViewProps) {
+export function GarmentDetailContent({ garment, reducedMotion }: GarmentDetailContentProps) {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const images = getGarmentImages(garment);
   const activeImage = images[activeImageIndex] ?? images[0];
@@ -40,26 +39,8 @@ export function GarmentDetailView({ garment, reducedMotion, onClose }: GarmentDe
     ["Notes", garment.notes ?? "No notes yet"],
   ] as const;
 
-  useEffect(() => {
-    function handleKeyDown(event: globalThis.KeyboardEvent) {
-      if (event.key === "Escape") onClose();
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
-
   return (
-    <motion.div
-      className={styles.detailOverlay}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="garment-detail-title"
-      initial={reducedMotion ? false : { opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: reducedMotion ? 0 : 0.3, ease: MOTION.easing.enter }}
-    >
+    <>
       <div className={styles.detailStage}>
         <div className={styles.detailVisualColumn}>
           <motion.div
@@ -95,6 +76,7 @@ export function GarmentDetailView({ garment, reducedMotion, onClose }: GarmentDe
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: reducedMotion ? 0 : 0.34, delay: reducedMotion ? 0 : 0.2 }}
+            role="group"
             aria-label="Garment images"
           >
             {images.map((image, index) => (
@@ -126,7 +108,6 @@ export function GarmentDetailView({ garment, reducedMotion, onClose }: GarmentDe
             <p>Personal record</p>
             <h2 id="garment-detail-title">{garment.name}</h2>
           </div>
-          <button type="button" onClick={onClose} autoFocus>Close</button>
         </div>
 
         <dl className={styles.detailFields}>
@@ -142,6 +123,6 @@ export function GarmentDetailView({ garment, reducedMotion, onClose }: GarmentDe
           Editing, adding images, and deleting will be enabled with the signed-in wardrobe.
         </p>
       </motion.aside>
-    </motion.div>
+    </>
   );
 }

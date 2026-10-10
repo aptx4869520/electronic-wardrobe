@@ -2,8 +2,12 @@
 
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Garment } from "@/features/garments/types";
+import {
+  buildClosetUrl,
+  CLOSET_ITEM_PARAM,
+} from "@/features/garments/closet-url";
 import {
   countGarmentsByFilter,
   GARMENT_FILTER_LABELS,
@@ -13,8 +17,9 @@ import {
 } from "@/features/garments/filter";
 import { ClosetViewToggle, type ClosetViewMode } from "@/features/garments/components/closet-view-toggle";
 import { GarmentCircleView } from "@/features/garments/components/garment-circle-view";
-import { GarmentDetailView } from "@/features/garments/components/garment-detail-view";
+import { GarmentDetailModal } from "@/features/garments/components/garment-detail-modal";
 import { GarmentGridView } from "@/features/garments/components/garment-grid-view";
+import { resolveGarmentSelection } from "@/features/garments/services/garment-access";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/garments/components/closet.module.css";
 
@@ -25,34 +30,74 @@ interface ClosetGridProps {
 export function ClosetGrid({ garments }: ClosetGridProps) {
   const searchParams = useSearchParams();
   const prefersReducedMotion = useReducedMotion();
+  const collectionRef = useRef<HTMLElement>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
   const [viewMode, setViewMode] = useState<ClosetViewMode>("circle");
   const [selectedGarmentId, setSelectedGarmentId] = useState(garments[0]?.id);
-  const [detailGarmentId, setDetailGarmentId] = useState<string>();
+  const currentQuery = searchParams.toString();
   const activeFilter = parseGarmentFilter(searchParams.get("category"));
   const visibleGarments = activeFilter === "all"
     ? garments
     : garments.filter((garment) => garment.category === activeFilter);
-  const visibleSelectedId = visibleGarments.some((garment) => garment.id === selectedGarmentId)
-    ? selectedGarmentId
-    : visibleGarments[0]?.id;
-  const detailGarment = garments.find((garment) => garment.id === detailGarmentId);
+  const garmentSelection = resolveGarmentSelection(
+    garments,
+    searchParams.getAll(CLOSET_ITEM_PARAM),
+  );
+  const detailGarment = garmentSelection.kind === "resolved"
+    ? garmentSelection.garment
+    : undefined;
+  const visibleDetailId = visibleGarments.some((garment) => garment.id === detailGarment?.id)
+    ? detailGarment?.id
+    : undefined;
+  const visibleSelectedId = visibleDetailId
+    ?? (visibleGarments.some((garment) => garment.id === selectedGarmentId)
+      ? selectedGarmentId
+      : visibleGarments[0]?.id);
 
-  function openGarment(garment: Garment) {
+  useEffect(() => {
+    if (garmentSelection.kind !== "unavailable") return;
+    window.history.replaceState(
+      null,
+      "",
+      buildClosetUrl(currentQuery, { itemId: null }),
+    );
+  }, [currentQuery, garmentSelection.kind]);
+
+  function openGarment(garment: Garment, trigger: HTMLButtonElement) {
+    returnFocusRef.current = trigger;
     setSelectedGarmentId(garment.id);
-    setDetailGarmentId(garment.id);
+    window.history.pushState(
+      null,
+      "",
+      buildClosetUrl(currentQuery, { itemId: garment.id }),
+    );
+  }
+
+  function closeGarment() {
+    window.history.replaceState(
+      null,
+      "",
+      buildClosetUrl(currentQuery, { itemId: null }),
+    );
   }
 
   function selectFilter(filter: GarmentFilter) {
-    const url = new URL(window.location.href);
-
-    if (filter === "all") url.searchParams.delete("category");
-    else url.searchParams.set("category", filter);
-
-    window.history.pushState(null, "", `${url.pathname}${url.search}${url.hash}`);
+    window.history.pushState(
+      null,
+      "",
+      buildClosetUrl(currentQuery, {
+        category: filter === "all" ? null : filter,
+      }),
+    );
   }
 
   return (
-    <section className={styles.collection} aria-labelledby="collection-title">
+    <section
+      className={styles.collection}
+      aria-labelledby="collection-title"
+      ref={collectionRef}
+      tabIndex={-1}
+    >
       <h1 className={styles.srOnly} id="collection-title">Closet garment archive</h1>
 
       <aside className={styles.filterRail}>
@@ -123,11 +168,13 @@ export function ClosetGrid({ garments }: ClosetGridProps) {
 
         <AnimatePresence>
           {detailGarment ? (
-            <GarmentDetailView
+            <GarmentDetailModal
               key={detailGarment.id}
               garment={detailGarment}
               reducedMotion={Boolean(prefersReducedMotion)}
-              onClose={() => setDetailGarmentId(undefined)}
+              onClose={closeGarment}
+              returnFocusRef={returnFocusRef}
+              fallbackFocusRef={collectionRef}
             />
           ) : null}
         </AnimatePresence>

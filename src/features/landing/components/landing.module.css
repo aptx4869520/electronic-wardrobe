@@ -61,48 +61,6 @@
 
 .titleLine > span { display: block; }
 
-.heroSummary {
-  grid-area: summary;
-  display: grid;
-  gap: 24px;
-  align-self: end;
-  padding-top: 18px;
-  border-top: 1px solid rgb(255 255 255 / 48%);
-}
-
-.heroSummary > p {
-  margin: 0;
-  max-width: 36ch;
-  color: rgb(247 244 238 / 86%);
-  font-size: clamp(0.88rem, 1.05vw, 1rem);
-  line-height: 1.58;
-}
-
-.primaryAction, .finalCta a {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 28px;
-  min-height: 48px;
-  border-bottom: 1px solid var(--color-ink);
-  color: var(--color-ink);
-  font-size: 0.78rem;
-  font-weight: 620;
-  letter-spacing: 0.07em;
-  text-decoration: none;
-  text-transform: uppercase;
-  transition: gap 180ms ease-out;
-}
-
-.hero .primaryAction {
-  justify-self: start;
-  border-bottom-color: rgb(255 255 255 / 70%);
-  color: var(--color-inverse);
-}
-
-.primaryAction:hover, .primaryAction:focus-visible,
-.finalCta a:hover, .finalCta a:focus-visible { gap: 38px; }
-
 .heroMedia {
   position: absolute;
   inset: 0;
@@ -300,7 +258,17 @@
 }
 
 .finalCta h2 { max-width: 1100px; margin-block: 64px; }
-.finalCta a { border-color: var(--color-inverse); color: var(--color-inverse); }
+
+.finalSummary {
+  align-self: flex-end;
+  width: min(100%, 390px);
+  margin: 0;
+  padding-top: 18px;
+  border-top: 1px solid rgb(247 244 238 / 48%);
+  color: rgb(247 244 238 / 86%);
+  font-size: clamp(0.88rem, 1.05vw, 1rem);
+  line-height: 1.58;
+}
 
 @media (max-width: 1000px) {
   .heroCopy {
@@ -321,7 +289,6 @@
     gap: 18px;
   }
   .heroTitle { max-width: 9ch; font-size: clamp(3.7rem, 15vw, 6.5rem); }
-  .heroSummary { max-width: 420px; gap: 18px; }
   .heroImage { object-position: 61% center; }
   .heroIndex { padding-inline: 20px; }
   .archive, .compose { grid-template-columns: 1fr; min-height: auto; }
@@ -335,7 +302,6 @@
   .hero { min-height: max(700px, 100svh); }
   .heroCopy { bottom: 88px; }
   .heroTitle { font-size: clamp(3.2rem, 16.5vw, 5rem); }
-  .heroSummary > p { max-width: 31ch; }
   .heroIndex { min-height: 70px; }
   .scrollArrow { height: 24px; margin-bottom: 8px; }
   .archiveCopy, .composeHeading { min-height: 540px; padding-block: 54px; }

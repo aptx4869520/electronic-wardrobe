@@ -8,7 +8,7 @@ interface GarmentGridViewProps {
   readonly garments: readonly Garment[];
   readonly archive: readonly Garment[];
   readonly reducedMotion: boolean;
-  readonly onOpen: (garment: Garment) => void;
+  readonly onOpen: (garment: Garment, trigger: HTMLButtonElement) => void;
 }
 
 export function GarmentGridView({ garments, archive, reducedMotion, onOpen }: GarmentGridViewProps) {
@@ -42,7 +42,7 @@ export function GarmentGridView({ garments, archive, reducedMotion, onOpen }: Ga
                 <button
                   className={styles.cardButton}
                   type="button"
-                  onClick={() => onOpen(garment)}
+                  onClick={(event) => onOpen(garment, event.currentTarget)}
                   aria-label={`Open ${garment.name}`}
                 >
                   <div className={styles.media}>

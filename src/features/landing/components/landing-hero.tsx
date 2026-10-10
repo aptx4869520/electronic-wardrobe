@@ -80,14 +80,6 @@ export function LandingHero() {
           <span className={styles.titleLine}><span data-hero-title>A quiet space</span></span>
           <span className={styles.titleLine}><span data-hero-title>for what you wear.</span></span>
         </h1>
-        <div className={styles.heroSummary}>
-          <p data-hero-support>
-            Keep the pieces you own in view, then compose from what is already yours.
-          </p>
-          <Link className={styles.primaryAction} href="/closet" data-hero-support>
-            Enter the archive <span aria-hidden="true">↘</span>
-          </Link>
-        </div>
       </div>
 
       <div className={styles.heroIndex} data-hero-support>

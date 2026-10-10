@@ -16,7 +16,7 @@ interface GarmentCircleViewProps {
   readonly selectedId?: string;
   readonly onSelect: (garmentId: string) => void;
   readonly reducedMotion: boolean;
-  readonly onOpen: (garment: Garment) => void;
+  readonly onOpen: (garment: Garment, trigger: HTMLButtonElement) => void;
   readonly interactionDisabled?: boolean;
 }
 
@@ -40,7 +40,7 @@ interface CircleGarmentItemProps {
   readonly hydrated: boolean;
   readonly reducedMotion: boolean;
   readonly isActive: boolean;
-  readonly onOpen: (garment: Garment) => void;
+  readonly onOpen: (garment: Garment, trigger: HTMLButtonElement) => void;
 }
 
 function CircleGarmentItem({
@@ -83,7 +83,7 @@ function CircleGarmentItem({
         className={styles.circleItemButton}
         type="button"
         aria-label={`Open ${garment.name}`}
-        onClick={() => onOpen(garment)}
+        onClick={(event) => onOpen(garment, event.currentTarget)}
       >
         <motion.div
           className={`${styles.garmentAsset} ${styles.circleGarmentAsset}`}

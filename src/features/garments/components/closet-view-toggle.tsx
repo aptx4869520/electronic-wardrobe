@@ -13,15 +13,28 @@ interface ClosetViewToggleProps {
 const modes: readonly ClosetViewMode[] = ["grid", "circle"];
 const portalTargetId = "closet-view-toggle-slot";
 const subscribeToClient = () => () => {};
+const narrowViewportQuery = "(max-width: 720px)";
+
+function subscribeToNarrowViewport(onStoreChange: () => void) {
+  const media = window.matchMedia(narrowViewportQuery);
+  media.addEventListener("change", onStoreChange);
+  return () => media.removeEventListener("change", onStoreChange);
+}
+
+function getNarrowViewportSnapshot() {
+  return window.matchMedia(narrowViewportQuery).matches;
+}
 
 export function ClosetViewToggle({ value, onChange }: ClosetViewToggleProps) {
   const prefersReducedMotion = useReducedMotion();
   const isClient = useSyncExternalStore(subscribeToClient, () => true, () => false);
+  const isNarrowViewport = useSyncExternalStore(
+    subscribeToNarrowViewport,
+    getNarrowViewportSnapshot,
+    () => false,
+  );
   const portalTarget = isClient ? document.getElementById(portalTargetId) : null;
-
-  if (!portalTarget) return null;
-
-  return createPortal(
+  const control = (
     <div className={styles.viewToggle} role="group" aria-label="Closet view">
       {modes.map((mode) => {
         const isActive = value === mode;
@@ -47,7 +60,10 @@ export function ClosetViewToggle({ value, onChange }: ClosetViewToggleProps) {
           </button>
         );
       })}
-    </div>,
-    portalTarget,
+    </div>
   );
+
+  if (isNarrowViewport) return control;
+  if (!portalTarget) return null;
+  return createPortal(control, portalTarget);
 }

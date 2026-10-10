@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ClosetPage } from "@/features/garments/components/closet-page";
+import { loadGarmentArchive } from "@/features/garments/services/garment-access";
 import { repositories } from "@/lib/data/repositories";
 
 export const metadata: Metadata = {
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ClosetRoute() {
-  const garments = await repositories.garments.getByOwnerId("user_cielo");
+  const archive = await loadGarmentArchive("user_cielo", repositories.garments);
 
-  return <ClosetPage garments={garments} />;
+  return <ClosetPage garments={archive.garments} />;
 }

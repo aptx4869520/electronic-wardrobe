@@ -60,7 +60,9 @@
 }
 
 .navigation a:hover::after, .navigation a:focus-visible::after,
-.headerAction:hover::after, .headerAction:focus-visible::after {
+.navigation a[aria-current="page"]::after,
+.headerAction:hover::after, .headerAction:focus-visible::after,
+.headerAction[aria-current="page"]::after {
   scale: 1 1;
   transform-origin: left center;
 }
@@ -75,6 +77,18 @@
 .closetViewSlot:empty { display: none; }
 
 .headerAction { gap: 12px; }
+
+.authActionPlaceholder {
+  display: inline-flex;
+  align-items: center;
+  min-width: 76px;
+  min-height: 44px;
+  font-size: 0.72rem;
+  font-weight: 560;
+  letter-spacing: 0.08em;
+  opacity: 0;
+  text-transform: uppercase;
+}
 
 .header[data-page="home"][data-tone="inverse"] {
   position: absolute;
@@ -110,6 +124,26 @@
   display: none !important;
 }
 
+.shell:has(.header[data-page="home"]) .footer,
+.shell:has(.header[data-page="outfits"]) .footer,
+.shell:has(.header[data-page="profile"]) .footer {
+  display: none;
+}
+
+@media (min-width: 721px) {
+  .shell:has(.header[data-page="outfits"]) {
+    height: 100dvh;
+    min-height: 100dvh;
+    overflow: hidden;
+  }
+
+  .shell:has(.header[data-page="outfits"]) > main {
+    height: calc(100dvh - var(--header-height));
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+
 .footer {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -126,8 +160,22 @@
 .footer a { min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }
 
 @media (max-width: 720px) {
-  .header { grid-template-columns: 1fr auto; }
-  .navigation { display: none; }
+  .header {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: clamp(10px, 3vw, 18px);
+    padding-right: max(16px, env(safe-area-inset-right));
+    padding-left: max(16px, env(safe-area-inset-left));
+  }
+  .navigation {
+    justify-self: center;
+    gap: clamp(10px, 4vw, 22px);
+  }
+  .navigation a, .headerAction { font-size: 0.61rem; letter-spacing: 0.055em; }
+  .headerControls { display: flex; }
+  .closetViewSlot { display: none; }
+  .headerAction { gap: 0; }
+  .headerAction span[aria-hidden="true"] { display: none; }
+  .authActionPlaceholder { min-width: 42px; font-size: 0.61rem; }
   .footer { grid-template-columns: 1fr auto; min-height: 120px; }
   .footer nav { display: none; }
   .footer p:last-child { text-align: right; }

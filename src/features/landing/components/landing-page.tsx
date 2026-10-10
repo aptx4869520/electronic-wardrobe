@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { Garment } from "@/features/garments/types";
 import { LandingHero } from "@/features/landing/components/landing-hero";
 import type { Outfit } from "@/features/outfits/types";
@@ -61,7 +60,9 @@ export function LandingPage({ garments, outfits }: LandingPageProps) {
       <section className={styles.finalCta} id="about" aria-labelledby="final-title">
         <p className={styles.kicker}>Your wardrobe is already a collection.</p>
         <h2 id="final-title">Give it a place to live.</h2>
-        <Link href="/closet">Enter the archive <span aria-hidden="true">↘</span></Link>
+        <p className={styles.finalSummary}>
+          Keep the pieces you own in view, then compose from what is already yours.
+        </p>
       </section>
     </div>
   );
