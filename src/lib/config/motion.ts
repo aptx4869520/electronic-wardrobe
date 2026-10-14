@@ -42,4 +42,8 @@ export const MOTION = {
   media: {
     maxDevicePixelRatio: 2,
   },
+  film: {
+    // Share of the Film section that must be visible before the title film autoplays.
+    visibleThreshold: 0.5,
+  },
 } as const;

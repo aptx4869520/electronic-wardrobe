@@ -13,6 +13,10 @@ protected Profile rendering, reload-persistent session, and missing/forged-sessi
 verified. Interactive logout also cleared the active session and denied the next direct Profile
 request. The Vercel Preview-domain pass is intentionally deferred.
 
+Title film side slice (2026-10-14): branch `feature/title-film` adds the Landing Film section and its
+Remotion source in `video/`. It is local only — not merged, pushed, or deployed. See ADR 0008 and
+`video/README.md` for the render workflow.
+
 ## Completed
 
 - Repository-backed `/closet` with category filtering and Circle/Grid views.
@@ -242,5 +246,7 @@ page and soft-navigation modal must reuse the current access service and detail 
 
 ## Single next step
 
-Request release approval before committing or tagging the locally accepted assignment demo; leave
-Vercel deployment for its separately approved milestone.
+Review the title film locally on `feature/title-film` and decide whether to merge it into
+`feature/closet-grid`; then return to the release commit/tag decision. Keep Vercel deployment
+deferred until separately approved.
+

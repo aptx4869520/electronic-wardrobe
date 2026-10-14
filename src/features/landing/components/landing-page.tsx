@@ -1,4 +1,5 @@
 import type { Garment } from "@/features/garments/types";
+import { LandingFilm } from "@/features/landing/components/landing-film";
 import { LandingHero } from "@/features/landing/components/landing-hero";
 import type { Outfit } from "@/features/outfits/types";
 import styles from "@/features/landing/components/landing.module.css";
@@ -19,9 +20,9 @@ export function LandingPage({ garments, outfits }: LandingPageProps) {
   return (
     <div className={styles.page} data-home-page>
       <LandingHero />
+      <LandingFilm />
 
       <section className={styles.archive} id="archive" aria-labelledby="archive-title">
-        <div className={styles.sectionLabel}><p>Archive</p><span>01</span></div>
         <div className={styles.archiveCopy}>
           <p className={styles.kicker}>Every piece, held in view.</p>
           <h2 id="archive-title">A clear record of what belongs to you.</h2>
@@ -38,7 +39,6 @@ export function LandingPage({ garments, outfits }: LandingPageProps) {
       </section>
 
       <section className={styles.compose} id="compose" aria-labelledby="compose-title">
-        <div className={styles.sectionLabel}><p>Compose</p><span>02</span></div>
         <div className={styles.composeHeading}>
           <p className={styles.kicker}>Pieces become a point of view.</p>
           <h2 id="compose-title">Build an outfit from the archive you already own.</h2>

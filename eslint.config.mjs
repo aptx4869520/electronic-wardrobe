@@ -13,6 +13,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Remotion source project; it has its own lint and typecheck.
+    "video/**",
   ]),
 ]);
 

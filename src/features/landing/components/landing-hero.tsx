@@ -83,7 +83,7 @@ export function LandingHero() {
       </div>
 
       <div className={styles.heroIndex} data-hero-support>
-        <Link href="#archive" aria-label="Continue to the archive">
+        <Link href="#film" aria-label="Continue to the film">
           <span className={styles.scrollArrow} aria-hidden="true" />
         </Link>
       </div>

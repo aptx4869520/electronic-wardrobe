@@ -35,6 +35,17 @@ Visual values are centralized so small adjustments do not require searching thro
 | Bottom index shade | `.heroIndex background` | Landing CSS | Current transparent-to-black gradient at `34%`; lower it for a cleaner image edge |
 | Bottom arrow length | `.scrollArrow height` | Landing CSS | Current `28px` desktop / `24px` mobile |
 | Bottom arrow opacity | `.scrollArrow color` | Landing CSS | Current inverse text at `30%`; hover/focus rises to `58%` |
+| Bottom arrow target | `Link href` | `src/features/landing/components/landing-hero.tsx` | Current `#film`; use `#archive` to skip the film |
+
+## Landing film controls
+
+| Detail | Control | Location | Suggested adjustment |
+| --- | --- | --- | --- |
+| Autoplay trigger | `MOTION.film.visibleThreshold` | `src/lib/config/motion.ts` | Current `0.5` of the section visible; `0.3–0.7` is a useful range |
+| Film padding | `.filmFrame padding` | `src/features/landing/components/landing.module.css` | Current `24–64px` desktop / `20px` at ≤820px |
+| Replay / Play control | `.filmControl` | same file | Position, opacity `0.72`, and label style |
+| Film content and timing | timeline comments and `interpolate` ranges | `video/src/TitleFilm/TitleFilm.tsx` | Re-render after any change (see `video/README.md`) |
+| Film colors and type | `color`, `label`, `headline` | `video/src/TitleFilm/tokens.ts` | Keep in sync with `src/app/globals.css` |
 
 ## Closet-specific controls
 

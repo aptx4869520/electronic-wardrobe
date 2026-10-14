@@ -1,14 +1,16 @@
 # Current State
 
-Updated: 2026-10-10
+Updated: 2026-10-14
 
-Branch: `feature/closet-grid`
+Branch: `feature/title-film` (from `feature/closet-grid`; local only, not pushed or deployed)
 
 Version: `0.1.0` (pre-demo)
 
 ## Current milestone
 
 Phase 2A — Firebase Google authentication live-verified on localhost; Vercel verification pending
+
+Approved side slice (2026-10-14): Landing title film on `feature/title-film`, outside the Phase 2A scope by explicit user request.
 
 ## Completed
 
@@ -83,6 +85,9 @@ Phase 2A — Firebase Google authentication live-verified on localhost; Vercel v
 - Continued the fitting-stage surface behind Save look, Clear, and selected pieces so the left Compose workspace reads as one uninterrupted canvas instead of two stacked background blocks.
 - Kept filtered garment cards at content height so Add/Selected stays beneath each name; selected pieces use a small ink dot and subtle surface instead of a full black frame. Compose and its save dialog now use only neutral ink, 1px underline, surface, and shadow focus feedback without thickening existing rules, while the global focus token is ink rather than blue for future controls.
 - Removed the homepage Hero, Compose-section, and final-section text links; the landing page now ends directly on its black final field without the shared footer. The former Hero support line closes that final field, while the arrow-free Log in action mirrors the EW—01 page gutter.
+- Added a 10-second Landing title film between the Hero and Archive: authored in a separate Remotion project under `video/`, pre-rendered to WebM, MP4, and a final-frame poster in `public/video/`, and played by a native `<video>` in `LandingFilm` with no new site dependency (ADR 0008).
+- The film autoplays once, muted, at half visibility; pauses off-screen and resumes on return; holds the final frame with Replay; and never autoplays under reduced motion. The Hero scroll arrow now targets `#film`.
+- Removed the left section-label column (`Film`, `Archive 01`, `Compose 02`) from the Landing Film, Archive, and Compose sections; each section now spans the full page width, and Archive/Compose keep their two content columns (stacking to one column at ≤820px).
 
 ## Remaining before the assignment-demo tag
 
@@ -117,6 +122,8 @@ CSV, Excel, and Notion-export import remain intentionally deferred to the next m
 - Firebase credentials remain intentionally absent from the repository and exist only in the ignored local environment. Localhost sign-in is verified; Vercel environment configuration and Preview-domain authorization remain pending.
 - Browser extension attributes observed in the shared preview caused a hydration warning; the diff identifies injected `wotdisconnected` / `data-demoway-document-id` attributes rather than application markup.
 - Avatar imagery remains optional and unavailable; Profile intentionally renders a typographic monogram fallback.
+- The title film is 16:9; at phone width its small grid labels become decorative while the final title stays readable. A 4:5 mobile render is a possible follow-up.
+- Remotion is free for individuals and teams of up to three; a larger company adopting the project would need a Remotion company license.
 - Transparent Closet cutout and back PNG sources total approximately 35 MB; Next Image optimizes delivery, but actual Builder transfer cost should be measured during browser stabilization before production use.
 
 ## Do not touch
@@ -127,6 +134,8 @@ CSV, Excel, and Notion-export import remain intentionally deferred to the next m
 - Do not add social, AI, 3D, analytics, upload, or deployment work without a separately approved functional slice.
 
 ## Validation
+
+- Title film — `npm run check` passed (lint, TypeScript, production build; `/` stays static). Remotion `tsc` and ESLint passed in `video/`. Rendered files verified with ffprobe: 1920 × 1080, 30 fps, 10.0 s, H.264 1.28 MB and VP9 1.05 MB, no audio track. Headless Chromium confirmed autoplay at half visibility, off-screen pause and resume, Replay after the final frame, no autoplay under reduced motion, playback at 390 × 844 without horizontal overflow, and the Hero arrow target `#film`.
 
 - `npm run check` — passed after the Outfit Builder and Profile implementation: ESLint, TypeScript, and the production build all completed successfully.
 - Quiet Canvas data phase — ESLint and TypeScript passed after adding the versioned repository adapter and validated save service.
@@ -160,4 +169,4 @@ CSV, Excel, and Notion-export import remain intentionally deferred to the next m
 
 ## Next recommended task
 
-Decide whether to preserve the locally accepted assignment demo in a release commit/tag. Keep Vercel deployment deferred until separately approved.
+Review the title film locally on `feature/title-film` and decide whether to merge it into `feature/closet-grid`; then return to the release commit/tag decision. Keep Vercel deployment deferred until separately approved.
