@@ -31,6 +31,13 @@ function wrapIndex(index: number, length: number) {
   return ((index % length) + length) % length;
 }
 
+// Server and client trig/float math can differ in the last bit, so the
+// SSR-rendered orbit styles must be rounded or hydration sees a mismatch.
+function roundStyle(value: number, digits: number) {
+  const factor = 10 ** digits;
+  return Math.round(value * factor) / factor;
+}
+
 interface CircleGarmentItemProps {
   readonly garment: Garment;
   readonly index: number;
@@ -72,10 +79,10 @@ function CircleGarmentItem({
       style={hydrated
         ? { x, y, scale, opacity, zIndex: isActive ? 30 : 12 }
         : {
-            x: Math.cos(baseAngle) * radius,
-            y: Math.sin(baseAngle) * radius,
-            scale: initialScale,
-            opacity: initialOpacity,
+            x: roundStyle(Math.cos(baseAngle) * radius, 2),
+            y: roundStyle(Math.sin(baseAngle) * radius, 2),
+            scale: roundStyle(initialScale, 4),
+            opacity: roundStyle(initialOpacity, 4),
             zIndex: isActive ? 30 : 12,
           }}
     >

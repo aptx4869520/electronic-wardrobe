@@ -131,7 +131,7 @@ CSV, Excel, and Notion-export import remain intentionally deferred to the next m
 - P1: Public wardrobe and social navigation will require the ADR 0003 hybrid-routing migration and a real access policy.
 
 ## Known issues
-- The Closet circle view logs a React hydration mismatch on load (Motion style values rendered with different numeric precision on server and client). Seen on 2026-10-15 before opening any 3D view; not caused by the 3D work, not yet fixed.
+- Fixed 2026-10-15: the Closet circle view's intermittent hydration mismatch. Cause: pre-hydration orbit styles (`x`, `y`, `scale`, `opacity` from `Math.cos`/`Math.sin`) were serialized at full float precision, and server/client results can differ in the last bit (`0.43920473174376634` vs `0.4392047317437663`). `garment-circle-view.tsx` now rounds those static values (0.01 px, 1e-4); post-hydration Motion values are unchanged. Verified: headless Chromium, `/closet` and `/closet?item=garment_column_dress` at 1440×900 and 390×844, zero errors in 32 runs (5 of 12 failed before), including a simulated 1-ULP trig difference; rest and post-rotation screenshots pixel-identical to pre-fix; `npm run check` passed. Keep any new SSR-rendered float styles rounded.
 
 - The full dependency audit reports development-only high severity findings from tooling transitive dependencies. `npm audit --omit=dev` reports zero production vulnerabilities. Do not run `npm audit fix --force` without reviewing breaking changes.
 - The local Chromium matrix passed for Compose, Garment Detail, Profile, shared navigation, reduced motion, the documented viewports, landscape mobile, and a 720 × 450 viewport equivalent to 200% of 1440 × 900.
