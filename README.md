@@ -4,10 +4,14 @@ Electronic Wardrobe is a long-lived digital closet and outfit platform. The firs
 
 ## Current milestone
 
-Phase 2A — Firebase Google authentication foundation. The assignment-demo journey remains intact,
-Profile fails closed behind a verified server session, and the localhost Google sign-in path is
-live-verified. The local Phase 1 rendered acceptance pass is complete; Vercel configuration is
-intentionally deferred.
+Database foundation work on `feature/database-foundation` is the current checkpoint.
+Firebase Google sign-in and the server session remain the implemented identity layer; the first
+durable data adapter is planned for Supabase PostgreSQL. The provider-neutral schema and a server-only
+PostgreSQL transaction boundary now exist. Local tests verify idempotent Firebase identity → app user
+→ personal workspace bootstrap, including concurrent first access and rollback. There is still no
+Supabase Cloud connection, feature repository cutover, or new page behavior. The
+localhost sign-in path was previously live-verified; Vercel configuration and Preview verification
+remain unverified and deferred.
 
 Read [CURRENT_STATE.md](./CURRENT_STATE.md) before starting work.
 
@@ -45,11 +49,12 @@ The `item` query is the accepted `v0.1` modal contract, not a permanent replacem
 - Motion for Closet filtering and layout continuity
 - Versioned browser persistence for `v0.1` outfits
 - Firebase Web/Auth and Admin SDKs for Google identity and server session cookies
-- Firebase remains outside garment/outfit/profile UI and is still a future data adapter
+- `pg` server boundary for the locally verified identity and personal-workspace bootstrap
+- Supabase PostgreSQL is the chosen first durable adapter; feature repositories and route cutover remain pending
 
 ## Local development
 
-Requirements: Node.js 22 or newer and npm.
+Requirements: Node.js 22.12 or newer and npm.
 
 ```bash
 npm install
@@ -64,6 +69,7 @@ Open `http://localhost:3000`.
 ```bash
 npm run lint
 npm run typecheck
+npm test
 npm run build
 ```
 
@@ -74,7 +80,8 @@ Run all three with `npm run check`.
 Copy `.env.example` and provide the Firebase Web config, Firebase Admin service-account values, and
 the one linked `FIREBASE_DEMO_OWNER_UID` when testing live login. Web config values prefixed with
 `NEXT_PUBLIC_` are public browser configuration. Admin values are server-only and must never be
-logged or exposed to the client. Without these values, the project still builds and `/login`
+logged or exposed to the client. `DATABASE_URL` is also server-only; remote/serverless use must use
+the provider transaction-pooler URL with `sslmode=verify-full`. Without these values, the project still builds and `/login`
 displays a disabled, explicit unconfigured state.
 
 ## Architecture
@@ -83,13 +90,15 @@ displays a disabled, explicit unconfigured state.
 UI → Feature logic → Service → Repository contract → Data source
 ```
 
-See [ARCHITECTURE.md](./ARCHITECTURE.md), [ROADMAP.md](./ROADMAP.md), and [docs/UI_TUNING.md](./docs/UI_TUNING.md).
+See [ARCHITECTURE.md](./ARCHITECTURE.md), [DATA_PLATFORM.md](./docs/DATA_PLATFORM.md),
+[AI_DATA_WORKFLOW.md](./docs/AI_DATA_WORKFLOW.md), [ADR 0006](./docs/adr/0006-use-provider-neutral-postgres-data-platform.md),
+[ROADMAP.md](./ROADMAP.md), and [docs/UI_TUNING.md](./docs/UI_TUNING.md).
 
 ## Branches and releases
 
 - `main`: stable and releasable
 - `develop`: next release integration
-- `feature/*`, `fix/*`, `docs/*`, `refactor/*`: short-lived work branches
+- `feature/*`, `fix/*`, `refactor/*`, `docs/*`, `chore/*`: short-lived work branches
 - First preserved release: `v0.1.0-assignment-demo`
 
 Do not deploy, create a remote repository, or push without explicit approval.

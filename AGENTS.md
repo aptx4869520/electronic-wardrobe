@@ -2,7 +2,7 @@
 
 ## Required reading
 
-Before editing, read `README.md`, `AGENTS.md`, `PROJECT.md`, `CURRENT_STATE.md`, and `ARCHITECTURE.md` in that order.
+Before editing, read `README.md`, `AGENTS.md`, `PROJECT.md`, `CURRENT_STATE.md`, and `ARCHITECTURE.md` in that order. For identity, workspace, repository, migration, import, asset, or data-access work, also read `docs/DATA_PLATFORM.md`, `docs/AI_DATA_WORKFLOW.md`, and ADR 0006 before editing.
 
 ## Purpose
 
@@ -15,6 +15,7 @@ Build a digital wardrobe and outfit product that can evolve from one assignment 
 - Do not add Firebase, authentication, social, AI, analytics, 3D, or deployment work during the assignment demo unless the user changes scope.
 - Do not deploy, push, create cloud resources, delete data, or change production state without explicit approval.
 - Do not change domain contracts casually. Record meaningful architecture decisions in `docs/adr/`.
+- The current database-foundation checkpoint includes a local migration and database tests. Do not infer permission to connect Supabase Cloud, change secrets, implement a runtime adapter, migrate user data, or deploy from these files.
 
 ## Architecture
 
@@ -39,6 +40,7 @@ Feature code lives under `src/features/<feature>/`. Only truly shared primitives
 
 - Stable IDs are mandatory; never use array indexes as identity.
 - UI components must not import Firebase or source-specific parsers.
+- Firebase Auth/session remains the authentication boundary; Supabase PostgreSQL is the first planned durable data adapter. Keep application user IDs, Firebase UIDs, and workspace IDs distinct. Server code derives identity and membership before personal data access; client IDs are never authority. A Supabase service-role key bypasses RLS and requires explicit server authorization.
 - Excel and Notion imports enter through adapters. The first supported common path will be CSV exported from Excel or Notion; `.xlsx` and direct Notion API access are later adapters.
 - Import must follow parse → map → preview → validate → confirm → repository write. Never write immediately after file selection.
 
@@ -56,14 +58,14 @@ Feature code lives under `src/features/<feature>/`. Only truly shared primitives
 2. State scope, exclusions, architecture impact, temporary decisions, expected files, and validation.
 3. Inspect existing contracts before editing.
 4. Implement the smallest complete slice.
-5. Run the narrowest relevant checks; before a checkpoint run lint, typecheck, and build.
+5. Run the narrowest relevant checks. Documentation requires `git diff --check` and internal link/path review. Schema work requires migration replay plus positive and negative constraint tests on an isolated database. Before a TypeScript code checkpoint run lint, typecheck, and build, plus checks for the changed behavior.
 6. Update `CURRENT_STATE.md` and `HANDOFF.md` in the same checkpoint.
 7. Report changed files, temporary decisions, known limitations, checks, Git status, and the single next step.
 
 ## Definition of done
 
 - Requested behavior works.
-- TypeScript, lint, and build pass.
+- For code changes, TypeScript, lint, and build pass. For docs-only changes, formatting and internal links/paths pass review.
 - Desktop and basic mobile layout are checked when UI changed.
 - Temporary decisions and architecture debt are recorded.
 - `CURRENT_STATE.md` identifies exactly one next task.

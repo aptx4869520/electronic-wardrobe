@@ -1,9 +1,6 @@
-import { cookies } from "next/headers";
-import type { DecodedIdToken } from "firebase-admin/auth";
 import { AuthError } from "@/features/auth/auth-error";
-import { getFirebaseAdminAuth } from "@/features/auth/firebase-admin";
 import { resolveOwnerId } from "@/features/auth/services/owner-identity";
-import { AUTH_SESSION_COOKIE } from "@/features/auth/session-cookie";
+import { getVerifiedFirebaseSession } from "@/features/auth/verified-session";
 import type { AuthViewer } from "@/features/auth/types";
 
 export type OwnerSessionResult =
@@ -13,22 +10,13 @@ export type OwnerSessionResult =
   | { readonly kind: "account-not-linked" }
   | { readonly kind: "unavailable" };
 
-function toViewer(token: DecodedIdToken): AuthViewer {
-  return {
-    uid: token.uid,
-    displayName: typeof token.name === "string" ? token.name : null,
-    photoUrl: typeof token.picture === "string" ? token.picture : null,
-  };
-}
-
 export async function getOwnerSession(): Promise<OwnerSessionResult> {
-  const sessionCookie = (await cookies()).get(AUTH_SESSION_COOKIE)?.value;
-  if (!sessionCookie) return { kind: "unauthenticated" };
+  const session = await getVerifiedFirebaseSession();
+  if (session.kind !== "authenticated") return session;
 
   try {
-    const token = await getFirebaseAdminAuth().verifySessionCookie(sessionCookie, true);
-    const ownerId = resolveOwnerId(token.uid);
-    return { kind: "authenticated", viewer: toViewer(token), ownerId };
+    const ownerId = resolveOwnerId(session.providerSubject);
+    return { kind: "authenticated", viewer: session.viewer, ownerId };
   } catch (error) {
     if (error instanceof AuthError) {
       if (error.code === "AUTH_NOT_CONFIGURED") return { kind: "not-configured" };
@@ -36,10 +24,6 @@ export async function getOwnerSession(): Promise<OwnerSessionResult> {
       return { kind: "unavailable" };
     }
 
-    const code = typeof error === "object" && error && "code" in error
-      ? String(error.code)
-      : "";
-    if (code.startsWith("auth/")) return { kind: "unauthenticated" };
     return { kind: "unavailable" };
   }
 }

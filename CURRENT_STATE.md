@@ -2,7 +2,7 @@
 
 Updated: 2026-10-14
 
-Branch: `feature/3d-presentation` (from `feature/title-film`; local only, not pushed or deployed)
+Branch: `feature/midterm-integration` (merges `feature/3d-presentation` and `feature/database-foundation`; local only, not pushed or deployed)
 
 Version: `0.1.0` (pre-demo)
 
@@ -33,7 +33,64 @@ feedback are in [PROJECT.md](PROJECT.md); the approach is [ADR 0010](docs/adr/00
 
 ## Current milestone
 
-Phase 2A — Firebase Google authentication live-verified on localhost; Vercel verification pending
+Database foundation — locally verified account bootstrap checkpoint. Firebase Google authentication was live-verified
+on localhost in the prior milestone; Vercel configuration and Preview authentication are unverified.
+A provider-neutral PostgreSQL migration, server-only connection boundary, and transactional verified
+identity/personal-workspace bootstrap exist locally. No feature repository, Supabase Cloud connection,
+data cutover, or product-route behavior has been added here.
+This isolated local branch has not changed or pushed production/deployed code branches; the actual
+Vercel deployment-to-branch mapping remains unverified.
+
+## Direction decision (2026-10-14)
+
+PostgreSQL is the long-term data platform ([ADR 0007](docs/adr/0007-return-to-postgresql-after-firestore-trial.md)). The parallel Firestore trial is preserved on `feature/firebase-private-data` (`f06e124`) as a reference only: port its UI, services, validation, and test scenarios onto PostgreSQL adapters; never merge that branch. Open registration for every valid Firebase account is decided.
+
+## Garment repository checkpoint (2026-10-14)
+
+- Ported the Firestore trial's `CurrentMemberGarmentRepository` contract to `src/features/garments/repositories/current-member-garment-repository.ts`. A repository is bound to one `AuthorizedPersonalWorkspaceContext`; no method accepts an owner, user, or workspace ID. Deviation from the trial: `update` is `updateMetadata` and `primaryMediaId` is read-only until the image storage ADR.
+- Added `createPostgresCurrentMemberGarmentRepository` (workspace-scoped list with opaque `(created_at, id)` cursor at microsecond precision, get, create, metadata update, remove) and `RepositoryValidationError` / `RepositoryConflictError`.
+- Not wired to any route yet: Closet, Compose, and Profile still read mocks.
+- Evidence: `npm run test:db` against local Supabase passed 15/15 three consecutive times (10 new garment cases incl. cross-workspace denial, cursor ties, validation, outfit-in-use conflict, ready-front cover; 5 existing bootstrap cases). `npm run check` passed (lint, typecheck, 7 unit tests, build) in a non-iCloud copy of this tree.
+
+## Media decision checkpoint (2026-10-15)
+
+- [ADR 0009](docs/adr/0009-use-supabase-storage-for-garment-images.md): garment images live in a private Supabase Storage bucket; the server checks session and workspace, then issues signed upload and read URLs. Supabase pricing and `createSignedUploadUrl` behavior checked on 2026-10-15.
+- Ported the trial's media architecture and image import specification to [docs/MEDIA_ARCHITECTURE.md](docs/MEDIA_ARCHITECTURE.md) and [docs/IMAGE_IMPORT_CONSISTENCY.md](docs/IMAGE_IMPORT_CONSISTENCY.md). They supersede the earlier pasted specifications that assumed Firestore and Firebase Storage.
+- Documentation only: no bucket, migration, upload code, or route changed.
+
+## Outfit repository checkpoint (2026-10-15)
+
+- Ported `CurrentMemberOutfitRepository` from the Firestore trial and implemented it on PostgreSQL: outfit plus ordered `outfit_items` written in one transaction; 1–20 distinct garments; names 1–48 characters after trimming; client-generated `outfit_<uuid>` IDs where an identical retry returns the stored outfit and any other reuse (including another workspace's ID) is a conflict.
+- A missing garment and another member's garment fail identically through the workspace-scoped foreign key, so nothing about other workspaces leaks; a failed garment replacement leaves the outfit unchanged.
+- Extracted keyset cursor and PostgreSQL error helpers to `src/lib/server/database/page-cursor.ts`; the garment repository uses them too.
+- Evidence: `npm run test:db` passed 24/24 twice (5 bootstrap, 10 garment, 9 outfit); `npm run check` passed.
+
+## Database foundation checkpoint
+
+- ADR 0006 chooses Supabase PostgreSQL as the first durable adapter while retaining Firebase Auth/session.
+- [DATA_PLATFORM.md](./docs/DATA_PLATFORM.md) defines provider-neutral app identities, personal
+  workspaces and memberships, workspace-owned garments/outfits/assets, explicit front/back assets,
+  relational outfit items, server authorization, indexing/pagination, transactions, and scale gates.
+- [AI_DATA_WORKFLOW.md](./docs/AI_DATA_WORKFLOW.md) defines evidence, migration, authorization,
+  secret, validation, and handoff practices for subsequent data work.
+- `supabase/migrations/20261011130000_data_platform_foundation.sql` adds nine workspace-scoped
+  relations, same-workspace foreign keys, query indexes, canonical asset roles, default-deny RLS,
+  automatic update timestamps, and a deferred, serialized active-owner invariant.
+- `supabase/tests/database/data_platform_foundation_test.sql` records 27 pgTAP checks; all pass
+  against the native local Supabase PostgreSQL stack.
+- An embedded PostgreSQL compatibility run applied the migration and passed 12 direct integrity
+  checks as an independent secondary verification path.
+- Supabase CLI `v2.120.0` rebuilt the isolated database from zero, applied the migration and empty
+  seed, passed all 27 pgTAP checks, and reported no schema lint errors. No cloud login, link, or push occurred.
+- `src/lib/server/database` adds validated server-only `DATABASE_URL` handling, a one-connection
+  module pool, and a reusable transaction runner without exposing credentials to client code.
+- `getVerifiedFirebaseSession()` separates authoritative Firebase verification from the temporary
+  mock-owner bridge; current routes retain their existing behavior.
+- `bootstrapPersonalWorkspace()` atomically creates or reads the application user, Firebase identity,
+  personal workspace, and active owner membership. It performs one precise retry for a concurrent
+  first-access identity conflict and fails closed on incomplete ownership data.
+- `getPersonalWorkspaceSession()` composes verified Firebase identity with that context, but no route
+  or feature repository calls it yet.
 
 Approved side slice (2026-10-14): Landing title film on `feature/title-film`, outside the Phase 2A scope by explicit user request.
 
@@ -86,7 +143,7 @@ Approved side slice (2026-10-14): Landing title film on `feature/title-film`, ou
 - Replaced the fake Review state with an on-demand native naming dialog and a validated `saveOutfit` create path.
 - Added a versioned browser `OutfitRepository` adapter; new looks persist across reloads on the same browser/origin and can be loaded again from Compose.
 - Confirmed saved records by repository read-back before success feedback; the flow never overwrites an existing look.
-- Recorded the same-device persistence and future authenticated Firebase adapter boundary in ADR 0004.
+- Recorded the same-device persistence and then-anticipated Firebase adapter boundary in ADR 0004; ADR 0006 supersedes only that future adapter assumption.
 - Removed the shared footer from Compose and Profile while retaining it on routes where it supports navigation.
 - Added `/profile` as a repository-backed collection colophon with a typographic avatar fallback, derived archive statistics, and three resolved outfit previews.
 - Added `/login` as a Quiet Canvas Google sign-in surface with honest disabled, cancellation, domain, network, and account-link states.
@@ -96,7 +153,7 @@ Approved side slice (2026-10-14): Landing title film on `feature/title-film`, ou
 - Added a fail-closed `FIREBASE_DEMO_OWNER_UID` to `user_cielo` bridge; unlinked Google accounts cannot read the demo owner archive.
 - Reduced the central Header navigation to Closet and Compose; the right account action now resolves to Log in or Profile on desktop and mobile.
 - Added a real Profile logout action that clears the server cookie and returns to Login.
-- Recorded the identity, session, owner mapping, and deferred Firestore boundary in ADR 0005.
+- Recorded the identity, session, owner mapping, and then-anticipated Firestore boundary in ADR 0005; ADR 0006 supersedes only the future data-owner/Firestore assumption.
 - Connected a dedicated development Firebase project, enabled Google authentication, and linked one demo-owner UID through ignored local environment configuration.
 - Live-verified Google sign-in, the server ID-token exchange, protected Profile rendering, and session survival after a browser reload on localhost.
 - Connected the App Shell and Landing page into a complete Landing → Closet → Garment detail → Compose → Profile journey, including narrow-screen navigation.
@@ -114,10 +171,10 @@ Approved side slice (2026-10-14): Landing title film on `feature/title-film`, ou
 - The film autoplays once, muted, at half visibility; pauses off-screen and resumes on return; holds the final frame with Replay; and never autoplays under reduced motion. The Hero scroll arrow now targets `#film`.
 - Removed the left section-label column (`Film`, `Archive 01`, `Compose 02`) from the Landing Film, Archive, and Compose sections; each section now spans the full page width, and Archive/Compose keep their two content columns (stacking to one column at ≤820px).
 
-## Remaining before the assignment-demo tag
+## Deferred assignment-demo release items
 
-- Obtain explicit release approval before creating the assignment-demo commit or tag.
-- Repeat authentication on one fixed authorized Vercel Preview domain only when deployment is approved.
+- The assignment-demo commit/tag still requires explicit release approval.
+- Authentication on a fixed authorized Vercel Preview domain remains unverified and requires an approved deployment milestone.
 
 CSV, Excel, and Notion-export import remain intentionally deferred to the next milestone.
 
@@ -128,24 +185,33 @@ CSV, Excel, and Notion-export import remain intentionally deferred to the next m
 - Garment detail is a query-backed Closet modal for `v0.1`; there is no independent `/closet/[id]` page yet.
 - Circle/Grid mode and carousel position remain local state; garment detail identity is URL state.
 - A single verified Firebase UID may map to the fixed `user_cielo` demo owner. This temporary bridge is authentication and authorization for the mock archive, but not the production ownership model.
-- Closet and Compose remain public demo routes; Profile is private. This preserves the assignment journey until all three surfaces share authenticated Firebase repositories.
+- The durable account/workspace seam is implemented but intentionally dormant until a scoped feature
+  repository can replace the mock/browser path without exposing mixed ownership behavior.
+- Closet and Compose remain public demo routes; Profile is private. All personal surfaces need one authenticated workspace boundary before they use durable PostgreSQL records.
 - Unsaved Compose selection resets on reload by design. Explicitly saved looks persist only in the same browser/origin and are not yet reflected in the Server-rendered Profile.
 - Profile uses a `CY` monogram because the optional mock avatar path has no local asset yet.
 
 ## Architecture debt
 
 - P2: Import adapters are documented but not implemented.
-- P1: Replace browser-only Outfit persistence with an authenticated Firebase adapter so Compose and Profile share cross-device data.
-- P1: Replace the one-UID demo owner bridge with Firebase UID document ownership when Firestore repositories are implemented.
+- P1: Replace browser-only Outfit persistence with an authenticated server PostgreSQL adapter so Compose and Profile share cross-device data.
+- P1: Replace the one-UID demo owner bridge at the authenticated feature cutover; the provider-neutral
+  identity/workspace bootstrap is implemented, but current routes still use the mock bridge.
 - P1: Public wardrobe and social navigation will require the ADR 0003 hybrid-routing migration and a real access policy.
 
 ## Known issues
 - Fixed 2026-10-15: the Closet circle view's intermittent hydration mismatch. Cause: pre-hydration orbit styles (`x`, `y`, `scale`, `opacity` from `Math.cos`/`Math.sin`) were serialized at full float precision, and server/client results can differ in the last bit (`0.43920473174376634` vs `0.4392047317437663`). `garment-circle-view.tsx` now rounds those static values (0.01 px, 1e-4); post-hydration Motion values are unchanged. Verified: headless Chromium, `/closet` and `/closet?item=garment_column_dress` at 1440×900 and 390×844, zero errors in 32 runs (5 of 12 failed before), including a simulated 1-ULP trig difference; rest and post-rotation screenshots pixel-identical to pre-fix; `npm run check` passed. Keep any new SSR-rendered float styles rounded.
 
+- Resolved 2026-10-14: deleting a workspace that had outfits failed because PostgreSQL ran the garment cascade before the outfit cascade while `outfit_items -> garments` is `ON DELETE RESTRICT`. Migration `20261014130000_delete_workspace_outfits_first.sql` deletes a workspace's outfits in a `BEFORE DELETE` trigger; deleting a garment that an outfit uses on its own is still rejected.
+- Resolved 2026-10-14: this worktree moved from the iCloud-synced `~/Documents/Codex/...` to `~/Git/electronic-wardrobe-worktrees/database-foundation`; dataless `node_modules` had stalled ESLint. Keep worktrees outside `~/Documents` and `~/Desktop`.
+
 - The full dependency audit reports development-only high severity findings from tooling transitive dependencies. `npm audit --omit=dev` reports zero production vulnerabilities. Do not run `npm audit fix --force` without reviewing breaking changes.
 - The local Chromium matrix passed for Compose, Garment Detail, Profile, shared navigation, reduced motion, the documented viewports, landscape mobile, and a 720 × 450 viewport equivalent to 200% of 1440 × 900.
-- Browser-created outfits are same-device data. They do not appear in Profile, live-sync across open tabs, synchronize across devices, or survive clearing site data; ADR 0004 records the Firebase migration seam.
+- Browser-created outfits are same-device data. They do not appear in Profile, live-sync across open tabs, synchronize across devices, or survive clearing site data; ADR 0004 records current behavior and ADR 0006 supersedes its future adapter direction.
 - Firebase credentials remain intentionally absent from the repository and exist only in the ignored local environment. Localhost sign-in is verified; Vercel environment configuration and Preview-domain authorization remain pending.
+- The dormant durable session currently models automatic account creation for any valid Firebase-project
+  user, while the live mock flow permits one configured UID. Open registration versus allowlist/invitation
+  must be decided before a product route adopts the durable seam.
 - Browser extension attributes observed in the shared preview caused a hydration warning; the diff identifies injected `wotdisconnected` / `data-demoway-document-id` attributes rather than application markup.
 - Avatar imagery remains optional and unavailable; Profile intentionally renders a typographic monogram fallback.
 - The title film is 16:9; at phone width its small grid labels become decorative while the final title stays readable. A 4:5 mobile render is a possible follow-up.
@@ -154,15 +220,25 @@ CSV, Excel, and Notion-export import remain intentionally deferred to the next m
 
 ## Do not touch
 
-- Do not import Firebase into garment, outfit, or profile UI; keep it inside the authentication or future data adapter boundary.
+- Do not import Firebase or Supabase into garment, outfit, or profile UI; keep provider code inside authentication or server data adapters.
 - Do not bypass the `saveOutfit` validation service or repository adapter when extending persistence.
-- Do not bypass `getOwnerSession()` or accept owner identity from client input for protected data.
+- Do not bypass `getVerifiedFirebaseSession()` / `getPersonalWorkspaceSession()` or accept owner or
+  workspace identity from client input for durable protected data.
 - Do not add social, AI, 3D, analytics, upload, or deployment work without a separately approved functional slice.
 
 ## Validation
 
 - Title film — `npm run check` passed (lint, TypeScript, production build; `/` stays static). Remotion `tsc` and ESLint passed in `video/`. Rendered files verified with ffprobe: 1920 × 1080, 30 fps, 10.0 s, H.264 1.28 MB and VP9 1.05 MB, no audio track. Headless Chromium confirmed autoplay at half visibility, off-screen pause and resume, Replay after the final frame, no autoplay under reduced motion, playback at 390 × 844 without horizontal overflow, and the Hero arrow target `#film`.
 
+- Account-bootstrap integration — native local Supabase PostgreSQL passed first creation, repeat
+  idempotency/profile preservation, ten concurrent first-access calls, two-account separation,
+  fail-closed incomplete ownership, and full rollback after a simulated late write failure.
+- Database configuration unit tests — seven cases passed for missing, local, remote-without-SSL,
+  remote-with-verified-TLS, non-PostgreSQL, duplicate-SSL, and host/TLS-override URLs. Integration tests remain opt-in through
+  `TEST_DATABASE_URL`; the default test command skips them when no database is explicitly selected.
+- Current checkpoint — ESLint, TypeScript, unit tests, and the Next production build passed. Route
+  output stayed unchanged: `/`, `/closet`, and `/outfits` static; auth, Login, and Profile dynamic.
+- Database documentation checkpoint — `git diff --check` and changed-Markdown internal link/path review passed; no build, migration, cloud test, or runtime check was run for this docs-only change.
 - `npm run check` — passed after the Outfit Builder and Profile implementation: ESLint, TypeScript, and the production build all completed successfully.
 - Quiet Canvas data phase — ESLint and TypeScript passed after adding the versioned repository adapter and validated save service.
 - Quiet Canvas UI phase — ESLint and TypeScript passed after the two-column refactor and native naming dialog.
@@ -193,7 +269,8 @@ CSV, Excel, and Notion-export import remain intentionally deferred to the next m
 - Auth rendered check — Chromium confirmed direct `/profile` navigation resolves to `/login?next=/profile&reason=session`, the unconfigured message and disabled Google action are visible, and the 390 × 844 header retains Closet, Compose, and Log in without horizontal overflow.
 - Live Firebase auth — the development Google provider created the linked user, the server exchanged its ID token for the HttpOnly session cookie, `/profile` rendered the owner archive, and a full browser reload preserved the authenticated Profile state.
 
-## Next recommended task
+## Single next task
 
-Try both 3D views on a physical phone and in Safari, tune `MOTION.turntable` with the owner, then decide
-whether a dedicated model page is worth building before the 2026-10-26 midterm.
+Make the midterm build public for classmates by 2026-10-26: cut Closet, Compose, and Profile over to
+the PostgreSQL repositories behind the verified Firebase session, add own-photo garment upload through
+Supabase Storage (docs/MEDIA_ARCHITECTURE.md steps 1–4), then deploy with the owner's cloud approvals.

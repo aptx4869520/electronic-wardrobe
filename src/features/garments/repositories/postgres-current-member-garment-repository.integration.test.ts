@@ -1,0 +1,267 @@
+import { randomUUID } from "node:crypto";
+import { Pool } from "pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  bootstrapPersonalWorkspace,
+  type AuthorizedPersonalWorkspaceContext,
+} from "@/features/auth/services/bootstrap-personal-workspace";
+import type {
+  CurrentMemberGarment,
+  CurrentMemberGarmentRepository,
+} from "@/features/garments/repositories/current-member-garment-repository";
+import { createPostgresCurrentMemberGarmentRepository } from "@/features/garments/repositories/postgres-current-member-garment-repository";
+import {
+  RepositoryConflictError,
+  RepositoryEntityNotFoundError,
+  RepositoryValidationError,
+} from "@/lib/errors/repository-error";
+import {
+  createTransactionRunner,
+  type SqlTransaction,
+  type TransactionRunner,
+} from "@/lib/server/database/transaction";
+
+// Runs against the isolated local Supabase database only. Without TEST_DATABASE_URL the
+// suite is skipped, so `npm test` stays green on machines without Docker.
+const connectionString = process.env.TEST_DATABASE_URL;
+const testPrefix = `garment-repo-${randomUUID()}`;
+
+function isExpectedLocalDatabase(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "postgresql:"
+      && url.hostname === "127.0.0.1"
+      && url.port === "54322"
+      && url.pathname === "/postgres"
+      && !url.search;
+  } catch {
+    return false;
+  }
+}
+
+if (connectionString && !isExpectedLocalDatabase(connectionString)) {
+  throw new Error(
+    "TEST_DATABASE_URL must target the isolated local Supabase database at 127.0.0.1:54322/postgres",
+  );
+}
+
+const describeDatabase = connectionString ? describe : describe.skip;
+const pool = connectionString ? new Pool({ connectionString, max: 6 }) : null;
+
+function transactionRunner(clientPool: Pool): TransactionRunner {
+  return createTransactionRunner(async () => {
+    const client = await clientPool.connect();
+    return client as unknown as SqlTransaction & { release(destroy?: boolean): void };
+  });
+}
+
+describeDatabase("PostgreSQL CurrentMemberGarmentRepository", () => {
+  const clientPool = pool as Pool;
+  const runTransaction = transactionRunner(clientPool);
+  let memberA: AuthorizedPersonalWorkspaceContext;
+  let memberB: AuthorizedPersonalWorkspaceContext;
+  let repoA: CurrentMemberGarmentRepository;
+  let repoB: CurrentMemberGarmentRepository;
+
+  const workspaceGarmentIds = async (workspaceId: string) =>
+    (await clientPool.query<{ id: string }>(
+      "select id from public.garments where workspace_id = $1 order by id",
+      [workspaceId],
+    )).rows.map((row) => row.id);
+
+  beforeAll(async () => {
+    const identity = (suffix: string) => ({
+      provider: "firebase" as const,
+      providerSubject: `${testPrefix}-${suffix}`,
+      displayName: `Member ${suffix}`,
+      avatarUrl: null,
+    });
+    memberA = await bootstrapPersonalWorkspace(runTransaction, identity("a"));
+    memberB = await bootstrapPersonalWorkspace(runTransaction, identity("b"));
+    repoA = createPostgresCurrentMemberGarmentRepository(runTransaction, memberA);
+    repoB = createPostgresCurrentMemberGarmentRepository(runTransaction, memberB);
+  });
+
+  afterAll(async () => {
+    const users = await clientPool.query<{ app_user_id: string }>(
+      `select app_user_id from public.auth_identities
+        where provider = 'firebase' and provider_subject like $1`,
+      [`${testPrefix}%`],
+    );
+    const appUserIds = users.rows.map((row) => row.app_user_id);
+    if (appUserIds.length > 0) {
+      // Workspaces cascade to outfits, garments, assets, and their join rows; the
+      // workspaces_delete_outfits_first trigger removes outfits before garments.
+      await clientPool.query(
+        "delete from public.workspaces where created_by_app_user_id = any($1::text[])",
+        [appUserIds],
+      );
+      await clientPool.query("delete from public.app_users where id = any($1::text[])", [appUserIds]);
+    }
+    await clientPool.end();
+  });
+
+  it("creates a garment and reads it back with normalized optional fields", async () => {
+    const created = await repoA.create({ name: "Column Dress", category: "dresses", brand: "Atelier" });
+
+    expect(created.id).toMatch(/^garment_[0-9a-f-]{36}$/);
+    expect(created).toMatchObject({
+      name: "Column Dress",
+      brand: "Atelier",
+      category: "dresses",
+      color: null,
+      material: null,
+      season: null,
+      notes: null,
+      primaryMediaId: null,
+    });
+    expect(new Date(created.createdAt).toISOString()).toBe(created.createdAt);
+    expect(created.updatedAt).toBe(created.createdAt);
+    expect(await repoA.getById(created.id)).toEqual(created);
+  });
+
+  it("rejects invalid input without writing anything", async () => {
+    const before = await workspaceGarmentIds(memberA.workspaceId);
+
+    await expect(repoA.create({ name: "   ", category: "tops" })).rejects.toBeInstanceOf(RepositoryValidationError);
+    await expect(
+      repoA.create({ name: "Cape", category: "capes" as never }),
+    ).rejects.toBeInstanceOf(RepositoryValidationError);
+
+    expect(await workspaceGarmentIds(memberA.workspaceId)).toEqual(before);
+  });
+
+  it("pages newest first and stays stable when timestamps are identical", async () => {
+    const pager = createPostgresCurrentMemberGarmentRepository(
+      runTransaction,
+      await bootstrapPersonalWorkspace(runTransaction, {
+        provider: "firebase",
+        providerSubject: `${testPrefix}-pager`,
+        displayName: null,
+        avatarUrl: null,
+      }),
+    );
+    const created: CurrentMemberGarment[] = [];
+    for (const name of ["One", "Two", "Three", "Four", "Five"]) {
+      created.push(await pager.create({ name, category: "tops" }));
+    }
+    // Force a three-way timestamp tie so ordering must fall back to the ID.
+    await clientPool.query(
+      "update public.garments set created_at = '2026-01-01T00:00:00Z' where id = any($1::text[])",
+      [created.slice(1, 4).map((garment) => garment.id)],
+    );
+
+    const seen: string[] = [];
+    let cursor: string | undefined;
+    let pages = 0;
+    do {
+      const page = await pager.listPage({ limit: 2, after: cursor });
+      expect(page.items.length).toBeLessThanOrEqual(2);
+      seen.push(...page.items.map((garment) => garment.id));
+      cursor = page.nextCursor ?? undefined;
+      pages += 1;
+    } while (cursor && pages < 10);
+
+    const expected = await clientPool.query<{ id: string }>(
+      `select id from public.garments where id = any($1::text[])
+        order by created_at desc, id desc`,
+      [created.map((garment) => garment.id)],
+    );
+    expect(seen).toEqual(expected.rows.map((row) => row.id));
+    expect(pages).toBe(3);
+  });
+
+  it("rejects malformed cursors and out-of-range page sizes", async () => {
+    await expect(repoA.listPage({ after: "not-a-cursor" })).rejects.toBeInstanceOf(RepositoryValidationError);
+    await expect(repoA.listPage({ limit: 0 })).rejects.toBeInstanceOf(RepositoryValidationError);
+    await expect(repoA.listPage({ limit: 101 })).rejects.toBeInstanceOf(RepositoryValidationError);
+  });
+
+  it("updates only the supplied metadata and advances updatedAt", async () => {
+    const garment = await repoA.create({
+      name: "Slate Blazer",
+      category: "outerwear",
+      brand: "North",
+      color: "slate",
+    });
+    await clientPool.query(
+      "update public.garments set created_at = created_at - interval '1 minute', updated_at = updated_at - interval '1 minute' where id = $1",
+      [garment.id],
+    );
+    const before = await repoA.getById(garment.id);
+
+    const updated = await repoA.updateMetadata(garment.id, { name: "Slate Wool Blazer", brand: null });
+
+    expect(updated).toMatchObject({ name: "Slate Wool Blazer", brand: null, color: "slate", category: "outerwear" });
+    expect(updated.createdAt).toBe(before?.createdAt);
+    expect(updated.updatedAt > updated.createdAt).toBe(true);
+  });
+
+  it("reports a missing garment on update and remove", async () => {
+    await expect(repoA.updateMetadata("garment_missing", { name: "X" })).rejects.toBeInstanceOf(
+      RepositoryEntityNotFoundError,
+    );
+    await expect(repoA.remove("garment_missing")).rejects.toBeInstanceOf(RepositoryEntityNotFoundError);
+  });
+
+  it("removes a garment", async () => {
+    const garment = await repoA.create({ name: "Mesh Trainers", category: "footwear" });
+
+    await repoA.remove(garment.id);
+
+    expect(await repoA.getById(garment.id)).toBeNull();
+    await expect(repoA.remove(garment.id)).rejects.toBeInstanceOf(RepositoryEntityNotFoundError);
+  });
+
+  it("never exposes or changes another member's garment", async () => {
+    const garment = await repoA.create({ name: "Private Coat", category: "outerwear" });
+
+    expect(await repoB.getById(garment.id)).toBeNull();
+    const pageB = await repoB.listPage({ limit: 100 });
+    expect(pageB.items.map((item) => item.id)).not.toContain(garment.id);
+    await expect(repoB.updateMetadata(garment.id, { name: "Stolen" })).rejects.toBeInstanceOf(
+      RepositoryEntityNotFoundError,
+    );
+    await expect(repoB.remove(garment.id)).rejects.toBeInstanceOf(RepositoryEntityNotFoundError);
+
+    expect(await repoA.getById(garment.id)).toMatchObject({ name: "Private Coat" });
+  });
+
+  it("refuses to remove a garment that an outfit still uses", async () => {
+    const garment = await repoA.create({ name: "Structural Tote", category: "accessories" });
+    const outfitId = `outfit_${randomUUID()}`;
+    await clientPool.query(
+      "insert into public.outfits (id, workspace_id, name) values ($1, $2, 'Evening Column')",
+      [outfitId, memberA.workspaceId],
+    );
+    await clientPool.query(
+      "insert into public.outfit_items (workspace_id, outfit_id, garment_id, position) values ($1, $2, $3, 0)",
+      [memberA.workspaceId, outfitId, garment.id],
+    );
+
+    await expect(repoA.remove(garment.id)).rejects.toBeInstanceOf(RepositoryConflictError);
+    expect(await repoA.getById(garment.id)).not.toBeNull();
+  });
+
+  it("reports the ready front image as primaryMediaId", async () => {
+    const garment = await repoA.create({ name: "Ink Denim", category: "bottoms" });
+    const assetId = `asset_${randomUUID()}`;
+    await clientPool.query(
+      `insert into public.assets (id, workspace_id, storage_provider, storage_key, mime_type, byte_size, lifecycle_state)
+       values ($1, $2, 'test', $3, 'image/webp', 1024, 'pending')`,
+      [assetId, memberA.workspaceId, `${testPrefix}/${assetId}.webp`],
+    );
+    await clientPool.query(
+      "insert into public.garment_assets (workspace_id, garment_id, asset_id, role) values ($1, $2, $3, 'front')",
+      [memberA.workspaceId, garment.id, assetId],
+    );
+
+    // A front image still uploading is not a cover yet.
+    expect((await repoA.getById(garment.id))?.primaryMediaId).toBeNull();
+
+    await clientPool.query("update public.assets set lifecycle_state = 'ready' where id = $1", [assetId]);
+    expect((await repoA.getById(garment.id))?.primaryMediaId).toBe(assetId);
+    const listed = (await repoA.listPage({ limit: 100 })).items.find((item) => item.id === garment.id);
+    expect(listed?.primaryMediaId).toBe(assetId);
+  });
+});
