@@ -206,6 +206,10 @@ page and soft-navigation modal must reuse the current access service and detail 
 - Transparent cutout/back PNG sources total approximately 35 MB; measure and convert only after
   confirming actual transfer cost in the implemented multi-item Builder.
 - Development-only dependency audit findings remain; production dependencies are the release gate.
+- Server-rendered float styles must be rounded. `Math.cos`/`Math.sin` results differ in the last bit
+  between Node, V8 JIT tiers, and JavaScriptCore, so full-precision SSR style strings cause
+  intermittent hydration mismatches. `GarmentCircleView` rounds its pre-hydration orbit styles
+  (0.01 px, 1e-4); see `CURRENT_STATE.md` Known issues.
 
 ## Validation performed
 
@@ -243,6 +247,11 @@ page and soft-navigation modal must reuse the current access service and detail 
   intersection, no-results, saved-look loading, and Save dialog focus restoration also passed.
 - The Slate Blazer + Acid Rib Knit + Wide Ink Denim + Technical Mesh Trainers reference combination
   passed desktop and mobile visual checks, including reverse click order and fixed category sorting.
+- Circle hydration fix (2026-10-15): zero console errors in 32 headless Chromium loads of `/closet`
+  and `/closet?item=garment_column_dress` at 1440 × 900 and 390 × 844 (5 of 12 failed before),
+  including a simulated 1-ULP trig difference, and in the in-app Chromium pane. Node and macOS
+  JavaScriptCore (`jsc`) differ in 6 of 55 raw orbit values for 1–10 garments but match in all 55
+  after rounding; the nearest value sits 2.3e-6 from a rounding boundary. Safari itself was not opened.
 
 ## Single next step
 
