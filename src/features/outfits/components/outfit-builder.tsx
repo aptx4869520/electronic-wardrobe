@@ -11,6 +11,7 @@ import {
 } from "@/features/garments/filter";
 import type { Garment, GarmentCategory } from "@/features/garments/types";
 import { SaveLookDialog } from "@/features/outfits/components/save-look-dialog";
+import { LookTurntableLoader } from "@/features/presentation-3d/components/look-turntable-loader";
 import type { OutfitRepository } from "@/features/outfits/repositories/outfit-repository";
 import { saveOutfit } from "@/features/outfits/services/save-outfit";
 import type { OutfitWorkspace } from "@/features/outfits/services/outfit-workspace";
@@ -82,6 +83,7 @@ export function OutfitBuilder({ workspace }: OutfitBuilderProps) {
   const [activeFilter, setActiveFilter] = useState<GarmentFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
+  const [show3d, setShow3d] = useState(false);
   const [savedLooks, setSavedLooks] = useState<readonly Outfit[]>(workspace.savedLooks);
   const [announcement, setAnnouncement] = useState("");
   const [saveMessage, setSaveMessage] = useState("");
@@ -208,6 +210,33 @@ export function OutfitBuilder({ workspace }: OutfitBuilderProps) {
     }
   }
 
+  // The 2D flat-lay look; also the fallback while the 3D view loads or when WebGL is unavailable.
+  const flatLook = (
+    <AnimatePresence initial={false}>
+      {selectedGarments.map((garment) => (
+        <motion.figure
+          className={styles.lookPiece}
+          data-category={garment.category}
+          key={garment.id}
+          initial={prefersReducedMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{
+            duration: prefersReducedMotion ? 0 : MOTION.duration.state,
+            ease: MOTION.easing.enter,
+          }}
+        >
+          <Image
+            src={garment.imageUrl}
+            alt={garment.name}
+            fill
+            sizes="(max-width: 760px) 84vw, 62vw"
+          />
+        </motion.figure>
+      ))}
+    </AnimatePresence>
+  );
+
   return (
     <div className={styles.page}>
       <h1 className={styles.srOnly}>Compose</h1>
@@ -220,29 +249,24 @@ export function OutfitBuilder({ workspace }: OutfitBuilderProps) {
           </p>
 
           <div className={styles.lookStage} data-empty={selectedGarments.length === 0}>
-            <AnimatePresence initial={false}>
-              {selectedGarments.map((garment) => (
-                <motion.figure
-                  className={styles.lookPiece}
-                  data-category={garment.category}
-                  key={garment.id}
-                  initial={prefersReducedMotion ? false : { opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{
-                    duration: prefersReducedMotion ? 0 : MOTION.duration.state,
-                    ease: MOTION.easing.enter,
-                  }}
-                >
-                  <Image
-                    src={garment.imageUrl}
-                    alt={garment.name}
-                    fill
-                    sizes="(max-width: 760px) 84vw, 62vw"
-                  />
-                </motion.figure>
-              ))}
-            </AnimatePresence>
+            {selectedGarments.length > 0 ? (
+              <button
+                className={styles.viewToggle}
+                type="button"
+                aria-pressed={show3d}
+                aria-label={show3d ? "Show flat look" : "Show 3D look"}
+                onClick={() => setShow3d((value) => !value)}
+              >
+                {show3d ? "2D" : "3D"}
+              </button>
+            ) : null}
+            {show3d && selectedGarments.length > 0 ? (
+              <LookTurntableLoader
+                garments={selectedGarments}
+                reducedMotion={Boolean(prefersReducedMotion)}
+                fallback={flatLook}
+              />
+            ) : flatLook}
             {selectedGarments.length === 0 ? (
               <p className={styles.emptyCanvas}>Choose a piece to begin.</p>
             ) : null}

@@ -2,6 +2,7 @@ import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
+import { garmentBackImageUrl } from "@/features/garments/garment-images";
 import { GarmentTurntableLoader } from "@/features/presentation-3d/components/garment-turntable-loader";
 import type { Garment } from "@/features/garments/types";
 import { MOTION } from "@/lib/config/motion";
@@ -18,7 +19,7 @@ interface GarmentImage {
 }
 
 function getGarmentImages(garment: Garment): readonly GarmentImage[] {
-  const backImage = garment.imageUrl.replace("/cutouts/", "/backs/");
+  const backImage = garmentBackImageUrl(garment);
 
   return [
     { label: "Front", src: garment.imageUrl },

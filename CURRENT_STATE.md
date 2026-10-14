@@ -20,7 +20,16 @@ feedback are in [PROJECT.md](PROJECT.md); the approach is [ADR 0010](docs/adr/00
 - Evidence: Playwright Chromium (SwiftShader WebGL) at 1440×900 and 390×844 rendered the canvas,
   rotated 180° to the shirt's real back (yoke, no buttons), and kept the page free of horizontal
   overflow. `npm run check` passed. Not yet checked on a physical phone or in Safari.
-- Next: the outfit (look) 3D view on the Compose page.
+- Compose has a 2D/3D switch on the look stage. 3D shows the look as **layered floating tiers** in body
+  order (outerwear, top or dress, bottoms, footwear; accessories beside the upper body), each a
+  double-sided card with a slight depth offset and a gentle bob, rotated together. The camera frames
+  the stack for any number of pieces and any aspect ratio; the 2D flat-lay is the fallback.
+- Shared viewer parts live in `src/features/presentation-3d/components/turntable-parts.tsx`; the tier
+  layout is the pure function `layoutLook` in `src/features/presentation-3d/look-layout.ts`. Both
+  viewers share one production chunk (240 KB gzip). Horizontal drags rotate; vertical swipes scroll.
+- Evidence: Playwright Chromium at 1440×900 and 390×844 rendered a five-piece look and a dress look,
+  rotated to the side and back, switched back to 2D (canvas removed), with no page errors and no
+  horizontal overflow. `npm run check` passed. Touch rotation not yet tried on a physical phone.
 
 ## Current milestone
 
@@ -186,4 +195,5 @@ CSV, Excel, and Notion-export import remain intentionally deferred to the next m
 
 ## Next recommended task
 
-Build the outfit (look) 3D view on the Compose page with the same double-sided cards, stacked in body order and rotated together, for the 2026-10-26 midterm.
+Try both 3D views on a physical phone and in Safari, tune `MOTION.turntable` with the owner, then decide
+whether a dedicated model page is worth building before the 2026-10-26 midterm.

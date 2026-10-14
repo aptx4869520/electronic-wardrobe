@@ -255,5 +255,6 @@ page and soft-navigation modal must reuse the current access service and detail 
 
 ## Single next step
 
-Build the outfit (look) 3D view on the Compose page (see CURRENT_STATE.md and ADR 0010). The garment
-detail 3D view is done on `feature/3d-presentation`; PostgreSQL work continues on `feature/database-foundation`.
+Garment detail and Compose look 3D views are done on `feature/3d-presentation` (ADR 0010). Next: try
+them on a physical phone and Safari and tune with the owner. PostgreSQL work continues on
+`feature/database-foundation`.

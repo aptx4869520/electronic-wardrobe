@@ -47,7 +47,7 @@ Visual values are centralized so small adjustments do not require searching thro
 | Film content and timing | timeline comments and `interpolate` ranges | `video/src/TitleFilm/TitleFilm.tsx` | Re-render after any change (see `video/README.md`) |
 | Film colors and type | `color`, `label`, `headline` | `video/src/TitleFilm/tokens.ts` | Keep in sync with `src/app/globals.css` |
 
-## Garment 3D view controls
+## Garment and look 3D view controls
 
 All values live in `MOTION.turntable` in `src/lib/config/motion.ts` (ADR 0010).
 
@@ -58,11 +58,18 @@ All values live in `MOTION.turntable` in `src/lib/config/motion.ts` (ADR 0010).
 | Card curvature | `cardCurve` | Current `0.06` card widths; `0` is flat, above `0.12` looks bent |
 | Gap between faces | `cardGap` | Current `0.012`; raise only if the faces flicker |
 | Starting zoom | `cameraDistance` | Current `2.6`; smaller shows the garment larger |
-| Zoom limits | `minDistance`, `maxDistance` | Current `1.7`–`4` |
+| Zoom limits | `minZoomRatio`, `maxZoomRatio` | Current `0.65`–`1.55` × the starting distance (garment and look) |
 | Vertical tilt range | `minPolarAngle`, `maxPolarAngle` | Current `1.15`–`1.85` rad; keeps the view near eye level |
 | Floor shadow | `shadowOpacity` | Current `0.22` |
 | 3D button style | `.detailThumbnail3d` | `src/features/garments/components/closet.module.css` |
 | "Drag to rotate" hint | `.hint` | `src/features/presentation-3d/components/presentation-3d.module.css` |
+| Touch behavior | `.turntable touch-action` | Same file; `pan-y` lets vertical swipes scroll the page while horizontal drags rotate |
+| Look tier spacing | `lookTierGap` | Current `0.02` card heights between floating tiers; negative values overlap them |
+| Look layer depth | `lookTierDepth` | Current `0.06`; how far neighbouring tiers sit forward/back when turned |
+| Look floating motion | `lookFloatAmplitude`, `lookFloatSpeed` | Current `0.012` card heights at `0.18` cycles/s; off under reduced motion |
+| Look framing | `lookFitPadding` | Current `1.18`; larger leaves more space around the stack |
+| Look card sizes and order | `CARD_SCALE`, `TIER_ORDER` | `src/features/presentation-3d/look-layout.ts`; accessories float beside the upper body |
+| Look 2D/3D switch | `.viewToggle` | `src/features/outfits/components/outfit-builder.module.css` |
 
 ## Closet-specific controls
 
