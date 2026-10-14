@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(27);
+select plan(29);
 
 select has_table('public', 'app_users', 'app_users exists');
 select has_table('public', 'auth_identities', 'auth_identities exists');
@@ -198,6 +198,21 @@ select ok(
     '23514'
   ),
   'the last active workspace owner cannot be removed'
+);
+
+select ok(
+  test_helpers.throws_sqlstate(
+    $$delete from public.garments where workspace_id = 'workspace_a' and id = 'garment_a'$$,
+    '23503'
+  ),
+  'a garment used by an outfit cannot be deleted on its own'
+);
+
+-- Deleting a workspace must cascade through outfits, outfit items, and garments in one
+-- statement; an immediately checked RESTRICT would reject it before outfit_items cascade.
+select lives_ok(
+  $$delete from public.workspaces where id = 'workspace_a'$$,
+  'a workspace that has outfits can be deleted with all of its data'
 );
 
 select * from finish();

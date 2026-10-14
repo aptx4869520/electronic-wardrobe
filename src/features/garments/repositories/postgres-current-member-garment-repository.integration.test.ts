@@ -90,14 +90,8 @@ describeDatabase("PostgreSQL CurrentMemberGarmentRepository", () => {
     );
     const appUserIds = users.rows.map((row) => row.app_user_id);
     if (appUserIds.length > 0) {
-      // Delete outfits first: outfit_items -> garments is ON DELETE RESTRICT, which is checked
-      // immediately, so a workspace with outfits cannot be removed in one cascade.
-      await clientPool.query(
-        `delete from public.outfits where workspace_id in
-           (select id from public.workspaces where created_by_app_user_id = any($1::text[]))`,
-        [appUserIds],
-      );
-      // Workspaces cascade to garments, assets, and their join rows.
+      // Workspaces cascade to outfits, garments, assets, and their join rows; the
+      // workspaces_delete_outfits_first trigger removes outfits before garments.
       await clientPool.query(
         "delete from public.workspaces where created_by_app_user_id = any($1::text[])",
         [appUserIds],

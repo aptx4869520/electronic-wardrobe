@@ -158,8 +158,8 @@ CSV, Excel, and Notion-export import remain intentionally deferred to the next m
 
 ## Known issues
 
-- Schema: `outfit_items_garment_workspace_fk` is `ON DELETE RESTRICT`, checked immediately, so deleting a workspace that has any outfit fails before the outfit cascade runs. Proposed fix (not applied, schema changes need approval): a forward migration changing it to `NO ACTION`, which still blocks deleting a garment used by an outfit but lets a workspace cascade complete.
-- Environment: this worktree lives under `~/Documents`, which iCloud syncs. `node_modules` files are evicted to the cloud (dataless), so ESLint and other full-tree reads stall for minutes, and iCloud creates conflict copies such as `routes.d 3.ts`. Move the worktree outside iCloud-synced folders.
+- Resolved 2026-10-14: deleting a workspace that had outfits failed because PostgreSQL ran the garment cascade before the outfit cascade while `outfit_items -> garments` is `ON DELETE RESTRICT`. Migration `20261014130000_delete_workspace_outfits_first.sql` deletes a workspace's outfits in a `BEFORE DELETE` trigger; deleting a garment that an outfit uses on its own is still rejected.
+- Resolved 2026-10-14: this worktree moved from the iCloud-synced `~/Documents/Codex/...` to `~/Git/electronic-wardrobe-worktrees/database-foundation`; dataless `node_modules` had stalled ESLint. Keep worktrees outside `~/Documents` and `~/Desktop`.
 
 - The full dependency audit reports development-only high severity findings from tooling transitive dependencies. `npm audit --omit=dev` reports zero production vulnerabilities. Do not run `npm audit fix --force` without reviewing breaking changes.
 - The local Chromium matrix passed for Compose, Garment Detail, Profile, shared navigation, reduced motion, the documented viewports, landscape mobile, and a 720 × 450 viewport equivalent to 200% of 1440 × 900.
