@@ -1,5 +1,16 @@
 # Roadmap
 
+Product goals, audience, teacher feedback, and scope live in [PROJECT.md](PROJECT.md).
+
+## Course schedule (2026)
+
+- **Midterm 2026-10-26 — outline.** 3D presentation (double-sided garment cards and rotating looks)
+  on the demo wardrobe first; then garment and outfit pages on PostgreSQL with own-photo upload,
+  demonstrable locally or on a preview.
+- **Final 2026-11-16 — refinement and real use.** Classmates use it with their own garments: cloud
+  deployment (Supabase and Vercel, with approval), automatic background removal, social sharing and
+  collaborative styling, optional AI 3D models for selected garments, polish.
+
 ## Now — v0.1 Assignment Demo
 
 1. Foundation checkpoint. ✅
@@ -31,9 +42,9 @@ Notion users can first import a database exported as CSV. Direct Notion API inte
 
 - Social posts, follows, likes, comments, and sharing.
 - Style analytics and AI styling behind provider-neutral services.
-- 360° / 3D garment experiments and virtual try-on research.
+- Virtual try-on research (3D presentation itself moved to the midterm; see PROJECT.md).
 
 ## Explicitly not now
 
-- Cloud schema rollout, additional OAuth providers, live social graph, AI providers, 3D infrastructure, or deployment without approval.
+- Cloud schema rollout, additional OAuth providers, live social graph, AI providers, or deployment without approval.
 - Outbox, read models, partitioning, and connector sync infrastructure before measured needs or an implemented consumer justify them.

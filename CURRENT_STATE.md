@@ -236,7 +236,9 @@ CSV, Excel, and Notion-export import remain intentionally deferred to the next m
 
 ## Single next task
 
-Media step 1 from docs/MEDIA_ARCHITECTURE.md: add a migration for `width`, `height`, and
-`processor_version` on `assets`, then implement workspace-scoped asset and cover-link repositories with
-local integration tests (pending, ready, replacement, cross-workspace denial, cleanup state). No Storage
-adapter, route, or cloud project yet.
+After the owner confirms the 3D presentation strategy in PROJECT.md, record it as an ADR and build the
+base tier (double-sided garment cards and rotating looks) on the demo wardrobe on its own branch, for
+the 2026-10-26 midterm.
+
+Parallel line (may be handed to Codex): media step 1 from docs/MEDIA_ARCHITECTURE.md — `assets` metadata
+migration and asset / cover-link repositories with local integration tests.
