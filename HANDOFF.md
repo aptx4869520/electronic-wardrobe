@@ -2,16 +2,36 @@
 
 ## Current status
 
-Phase 2A authentication foundation is implemented locally on branch `feature/closet-grid`. The
-assignment-demo journey now covers Landing, Closet, URL-backed garment detail, persistent Quiet
-Canvas Compose, Google Login, and a protected Profile summary. The current working tree contains the
-checkpoint and documentation. A dedicated development Firebase project is configured locally;
-no remote, pull request, deployment, release commit, or tag has been created.
+The current branch is `feature/database-foundation` at the locally verified account-bootstrap
+checkpoint. The assignment-demo journey still covers Landing, Closet, URL-backed garment detail,
+same-browser Quiet Canvas Compose, Google Login, and a protected Profile summary. Firebase Auth/session
+remains implemented; ADR 0006 selects Supabase PostgreSQL as the first durable data adapter.
+The local PostgreSQL migration, server-only connection/transaction boundary, and atomic verified
+identity → app user → personal workspace bootstrap now exist. No feature repository, Supabase Cloud
+connection, data cutover, or product-route behavior was created. Deployment,
+Vercel configuration, and Preview authentication are unverified from this branch; no commit, push, or
+release tag was made for this checkpoint. No production/deployed code branch was changed or pushed;
+the branch Vercel deploys is not established by local evidence.
 
 The local Phase 1 rendered stabilization matrix is complete. Real localhost Google sign-in,
 protected Profile rendering, reload-persistent session, and missing/forged-session denial are
 verified. Interactive logout also cleared the active session and denied the next direct Profile
-request. The Vercel Preview-domain pass is intentionally deferred.
+request. The Vercel Preview-domain pass remains deferred and unverified.
+
+The durable contract is in [DATA_PLATFORM.md](./docs/DATA_PLATFORM.md), with execution rules in
+[AI_DATA_WORKFLOW.md](./docs/AI_DATA_WORKFLOW.md). ADR 0006 supersedes only ADR 0004/0005's future
+Firestore/Firebase data-adapter assumptions; it keeps their current browser persistence and Firebase
+authentication/session decisions intact.
+
+The migration applied successfully in both an embedded PostgreSQL compatibility environment and the
+native isolated Supabase PostgreSQL stack. The embedded pass covered 12 direct integrity checks;
+Supabase CLI `v2.120.0` rebuilt the database from zero, passed all 27 pgTAP checks, and reported no
+schema lint errors. No cloud login, project link, push, or deployment occurred.
+
+Local integration tests also verified first/repeated account bootstrap, preservation of the original
+profile claims, ten concurrent calls for one Firebase subject, separation of two subjects, rejection
+of incomplete ownership state, and transaction rollback. The durable session seam is not used by a
+route yet, so the browser-visible behavior remains unchanged.
 
 ## Completed
 
@@ -91,14 +111,17 @@ request. The Vercel Preview-domain pass is intentionally deferred.
   resolved from that accessible archive.
 - `OutfitBuilder` owns interaction state and depends on the repository contract plus `saveOutfit`;
   storage details remain inside `LocalStorageOutfitRepository`.
-- `src/features/auth` owns Firebase configuration, token exchange support, session reads, and the
-  temporary identity-to-owner mapping; feature UI receives only narrow auth state.
+- `src/features/auth` owns Firebase configuration, token exchange support, session reads, the
+  temporary identity-to-owner mapping, and the dormant personal-workspace session seam; feature UI
+  receives only narrow auth state.
 - `src/app/profile/page.tsx` verifies the owner session before its single-use Server summary
   composition, avoiding a shallow Profile service.
 - Existing User, Garment, Outfit, and repository contracts remain unchanged.
 
-The current owner bridge authorizes exactly the UID in `FIREBASE_DEMO_OWNER_UID` to read
-`user_cielo`. It must be removed when Firebase UID becomes the actual document owner. Public
+The current owner bridge still authorizes exactly the UID in `FIREBASE_DEMO_OWNER_UID` to read
+`user_cielo`. It remains demo-only. `getVerifiedFirebaseSession()` now separates Firebase proof from
+that bridge, while `getPersonalWorkspaceSession()` can produce a durable app-user/personal-workspace
+context without accepting a client owner ID. No current route calls the durable seam. Public
 wardrobes and social sharing still require their own viewer/owner access policy.
 
 ## Deferred hybrid routing
@@ -111,17 +134,21 @@ page and soft-navigation modal must reuse the current access service and detail 
 
 - Server mock repositories are process-local in-memory singletons; restart restores seed records.
 - User-created outfits are versioned same-browser records. They do not synchronize to Profile,
-  other devices, or other origins; ADR 0004 records the future authenticated Firebase replacement.
+  other devices, or other origins; ADR 0004 records current behavior and ADR 0006 supersedes its
+  future Firebase data-adapter assumption.
 - There is no independent `/closet/[id]` page, route metadata, route loading state, or route 404 yet.
 - Generated garment assets remain local demo media.
 - Circle/Grid display mode and carousel position remain local state.
 - Unsaved Outfit Builder selection resets on reload; explicitly saved looks remain available in the
   same browser and origin.
 - Profile uses a `CY` monogram until a valid avatar asset is added.
-- Closet and Compose remain public demo routes; Profile alone is protected until cloud repositories
-  can give all personal surfaces one authenticated owner boundary.
+- Closet and Compose remain public demo routes; Profile alone is protected until a server PostgreSQL
+  adapter gives all personal surfaces one authenticated workspace boundary.
 - Firebase Auth uses ignored local development configuration; no credentials or linked UID are
   checked into the repository. Missing values still keep Login disabled and owner data closed.
+- The unused durable session auto-creates a personal workspace for any valid Firebase-project user;
+  the active mock session still allowlists one UID. Decide open registration versus an explicit
+  allowlist/invitation policy before wiring the durable session into a route.
 
 ## Browser acceptance matrix
 
@@ -195,7 +222,7 @@ page and soft-navigation modal must reuse the current access service and detail 
 ## Known limitations
 
 - Browser-created outfits are local to one browser/origin and are not included in the Server-rendered
-  Profile; authenticated Firebase persistence remains a later adapter.
+  Profile; authenticated PostgreSQL persistence remains unimplemented.
 - Live Google authentication is verified on localhost. Vercel environment variables, one fixed
   authorized Preview domain, and its authentication pass remain pending.
 - The local rendered acceptance matrix passed; repeat it on a Preview domain only when deployment is approved.
@@ -205,6 +232,21 @@ page and soft-navigation modal must reuse the current access service and detail 
 
 ## Validation performed
 
+- Server account boundary — seven database-configuration unit cases passed, including rejection of
+  duplicate SSL modes and driver host/TLS overrides. Native local PostgreSQL
+  integration passed first/repeat bootstrap, provider-profile preservation, ten-call concurrency,
+  separate accounts, fail-closed incomplete ownership, and late-failure rollback.
+- Current checkpoint — ESLint, clean TypeScript, unit tests, and production build passed. The route
+  classification remained `/`, `/closet`, and `/outfits` static; auth, Login, and Profile dynamic.
+- Database documentation checkpoint — `git diff --check` and changed-Markdown internal link/path review passed; no build, migration, cloud test, or runtime check was run for this docs-only change.
+- PostgreSQL compatibility checkpoint — the complete migration applied in an isolated in-memory
+  PGlite/PostgreSQL environment; all nine tables had RLS enabled, and 12 positive/negative checks
+  passed for bootstrap, identity uniqueness, personal-workspace uniqueness, same-workspace asset and
+  outfit links, canonical image roles, valid asset roles, duplicate outfit membership, last-owner
+  rejection, and valid owner transfer.
+- Supabase CLI `v2.120.0` generated the local configuration. A local Colima/Docker runtime then
+  completed `db reset --local`, all 27 pgTAP checks, and `db lint --local --level warning`; lint
+  returned no schema errors. No cloud login, project link, push, or deployment was attempted.
 - `npm run check` — passed: ESLint, TypeScript, and the production build completed successfully.
 - Quiet Canvas lint and no-cache TypeScript checks passed after both the data and UI phases.
 - Production build passed after the persistence integration; `/outfits` remains statically generated.
@@ -242,5 +284,5 @@ page and soft-navigation modal must reuse the current access service and detail 
 
 ## Single next step
 
-Request release approval before committing or tagging the locally accepted assignment demo; leave
-Vercel deployment for its separately approved milestone.
+Implement and locally integration-test a server-only, workspace-scoped PostgreSQL `GarmentRepository`
+adapter without switching Closet, Compose, Profile, Vercel, or any cloud project to it.

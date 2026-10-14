@@ -10,7 +10,7 @@ Keep the assignment demo quick to build while preserving replaceable data bounda
 App route → feature UI → hook / feature service → repository contract → data-source adapter
 ```
 
-The UI depends on domain types and repository contracts, never on Firebase, CSV, Excel, Notion, or mock storage details.
+The UI depends on domain types and repository contracts, never on Firebase, Supabase, PostgreSQL, CSV, Excel, Notion, or mock storage details.
 
 ## Planned feature layout
 
@@ -34,7 +34,7 @@ Repository contracts live with their owning feature. `src/lib/data/repositories.
 
 ## Data source selection
 
-`NEXT_PUBLIC_DATA_SOURCE=mock` will select the first demo adapter. A future Firebase adapter must implement the same repository contract. Database schema and security rules will be re-evaluated before Firebase work begins.
+`NEXT_PUBLIC_DATA_SOURCE=mock` selects the current demo adapter. Supabase PostgreSQL is the first planned durable adapter, through server-only repositories. A provider-neutral migration, constraint tests, a bounded `pg` pool, and a transactional account/workspace bootstrap now exist. No garment/outfit PostgreSQL repository, cloud connection, or application cutover exists yet. See [DATA_PLATFORM.md](./docs/DATA_PLATFORM.md) and [ADR 0006](./docs/adr/0006-use-provider-neutral-postgres-data-platform.md). ADR 0006 supersedes the older future-Firestore adapter assumptions without changing Firebase Auth/session.
 
 ## Import boundary
 
@@ -61,14 +61,19 @@ Firebase Google authentication is isolated under `src/features/auth`. The Web SD
 the login surface. Its ID token is exchanged by `/api/auth/session` for a Firebase Admin session
 cookie; continuing auth state comes from that HttpOnly cookie, not Firebase client persistence.
 
-`proxy.ts` checks only whether the Profile request carries the cookie and may redirect early. The
-security boundary remains `getOwnerSession()`, which verifies the cookie through Firebase Admin and
-resolves the verified UID before any owner-scoped repository read. Header state comes from the same
+`proxy.ts` checks only whether the Profile request carries the cookie and may redirect early.
+`getVerifiedFirebaseSession()` is the shared authoritative Firebase-cookie verifier. The current mock
+boundary `getOwnerSession()` composes it with the temporary demo mapping, while the unused durable
+boundary `getPersonalWorkspaceSession()` composes it with the transactional database bootstrap.
+Header state comes from the same
 session endpoint through a lightweight Client provider, keeping public routes static.
 
 While data remains mock-backed, `resolveOwnerId()` allows only `FIREBASE_DEMO_OWNER_UID` to map to
-`user_cielo`; every other UID fails closed. Once Firebase data adapters arrive, use Firebase UID as
-the domain owner ID and delete this bridge. See ADR 0005.
+`user_cielo`; every other UID fails closed. The durable bootstrap resolves the verified Firebase UID
+through `auth_identities` to `app_users`, then requires the creator's active owner membership in the
+personal workspace. Firebase UID does not become the domain owner ID. Remove the demo
+bridge only with that tested cutover. See ADR 0005 for current session behavior and ADR 0006 for
+the superseding data-ownership direction.
 
 ## Garment detail navigation
 
@@ -106,8 +111,8 @@ versioned browser records. A client composition root constructs the adapter; the
 the owner-scoped garment IDs before calling `create()`, and the UI never imports Firebase or calls
 storage directly. Seed and browser-created looks
 are merged by stable ID in Compose. This is real same-browser reload persistence, not cloud sync;
-Profile remains server-backed until both surfaces share a future authenticated Firebase adapter.
-See ADR 0004.
+Profile remains server-backed until both surfaces share a future authenticated server adapter.
+See ADR 0004 for current browser behavior and ADR 0006 for the superseding data-adapter direction.
 
 ## Profile summary
 
@@ -118,7 +123,8 @@ until the same summary logic has another caller such as a public wardrobe route.
 
 ## Images
 
-The demo will use local assets behind `imageUrl`. Future storage providers must not change garment UI contracts.
+The demo uses local assets behind `imageUrl`. The durable model records front/back assets explicitly
+and resolves storage locators in a server adapter; the garment UI must not depend on bucket paths.
 
 ## Motion ownership
 
@@ -131,7 +137,7 @@ The demo will use local assets behind `imageUrl`. Future storage providers must 
 
 ## Decisions
 
-See `docs/adr/` for decisions and revisit conditions. ADR 0004 records the temporary browser
-persistence seam and the Firebase/Vercel migration boundary.
-ADR 0005 records the Firebase Google identity, session-cookie, Profile authorization, and temporary
-demo-owner mapping boundaries.
+See `docs/adr/` for decisions and revisit conditions. ADR 0004 records temporary browser persistence;
+ADR 0005 records Firebase Google identity, session-cookie, Profile authorization, and the demo-owner
+bridge. ADR 0006 supersedes only their future Firebase/Firestore data-adapter assumptions and records
+the PostgreSQL identity, workspace, and authorization direction.

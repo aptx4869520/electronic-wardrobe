@@ -15,12 +15,15 @@ This is the only milestone that needs a presentation-oriented Demo. Later milest
 ## Next — Functional wardrobe
 
 - Firebase Google authentication and server session boundary. ✅ Development project and localhost sign-in verified; Vercel configuration deferred.
+- Database foundation documentation. ✅ ADR 0006, data contract, AI workflow, and handoff on `feature/database-foundation`.
+- First local PostgreSQL migration/schema contract. ✅ Supabase CLI replay, all 27 pgTAP checks, and schema lint pass against the isolated local stack; no cloud connection.
+- Server-only PostgreSQL connection and transactional Firebase identity/personal-workspace bootstrap. ✅ Local integration tests cover first use, idempotency, concurrency, account separation, fail-closed integrity, and rollback; no route cutover.
+- Workspace-scoped garment and outfit repositories, followed by an authenticated route cutover.
 - CSV import with mapping, preview, validation, confirmation, and duplicate handling.
 - `.xlsx` import adapter.
-- Replace the one-UID demo owner bridge with Firebase UID ownership.
+- Replace the one-UID demo owner bridge only when personal routes cut over to the verified Firebase identity → app user → workspace context.
 - Garment create, update, and delete.
 - Image upload and authenticated cloud outfits; migrate the browser adapter without changing UI contracts.
-- Re-evaluate and implement the production data adapter.
 
 Notion users can first import a database exported as CSV. Direct Notion API integration is evaluated only after the file workflow is reliable.
 
@@ -32,4 +35,5 @@ Notion users can first import a database exported as CSV. Direct Notion API inte
 
 ## Explicitly not now
 
-- Production Firestore schema, additional OAuth providers, live social graph, AI providers, 3D infrastructure, or deployment without approval.
+- Cloud schema rollout, additional OAuth providers, live social graph, AI providers, 3D infrastructure, or deployment without approval.
+- Outbox, read models, partitioning, and connector sync infrastructure before measured needs or an implemented consumer justify them.
