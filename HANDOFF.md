@@ -285,6 +285,6 @@ page and soft-navigation modal must reuse the current access service and detail 
 ## Single next step
 
 The PostgreSQL garment repository is implemented and integration-tested (see CURRENT_STATE.md).
-The outfit repository is also done (2026-10-15). Next: ADR 0009 for Supabase Storage and the
-PostgreSQL version of the media architecture and image import specification.
+The outfit repository is also done (2026-10-15). ADR 0009 (Supabase Storage) and the media docs are
+written. Next: media step 1 (asset metadata migration and repositories) per docs/MEDIA_ARCHITECTURE.md.
 PostgreSQL is final per ADR 0007; use `feature/firebase-private-data` only as a porting reference.

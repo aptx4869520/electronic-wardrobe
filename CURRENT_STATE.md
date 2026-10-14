@@ -27,6 +27,12 @@ PostgreSQL is the long-term data platform ([ADR 0007](docs/adr/0007-return-to-po
 - Not wired to any route yet: Closet, Compose, and Profile still read mocks.
 - Evidence: `npm run test:db` against local Supabase passed 15/15 three consecutive times (10 new garment cases incl. cross-workspace denial, cursor ties, validation, outfit-in-use conflict, ready-front cover; 5 existing bootstrap cases). `npm run check` passed (lint, typecheck, 7 unit tests, build) in a non-iCloud copy of this tree.
 
+## Media decision checkpoint (2026-10-15)
+
+- [ADR 0009](docs/adr/0009-use-supabase-storage-for-garment-images.md): garment images live in a private Supabase Storage bucket; the server checks session and workspace, then issues signed upload and read URLs. Supabase pricing and `createSignedUploadUrl` behavior checked on 2026-10-15.
+- Ported the trial's media architecture and image import specification to [docs/MEDIA_ARCHITECTURE.md](docs/MEDIA_ARCHITECTURE.md) and [docs/IMAGE_IMPORT_CONSISTENCY.md](docs/IMAGE_IMPORT_CONSISTENCY.md). They supersede the earlier pasted specifications that assumed Firestore and Firebase Storage.
+- Documentation only: no bucket, migration, upload code, or route changed.
+
 ## Outfit repository checkpoint (2026-10-15)
 
 - Ported `CurrentMemberOutfitRepository` from the Firestore trial and implemented it on PostgreSQL: outfit plus ordered `outfit_items` written in one transaction; 1–20 distinct garments; names 1–48 characters after trimming; client-generated `outfit_<uuid>` IDs where an identical retry returns the stored outfit and any other reuse (including another workspace's ID) is a conflict.
@@ -230,7 +236,7 @@ CSV, Excel, and Notion-export import remain intentionally deferred to the next m
 
 ## Single next task
 
-Write ADR 0009 choosing Supabase Storage for garment images (server-issued signed upload and read URLs
-after session and workspace checks; private bucket), verify current Supabase Storage documentation and
-pricing first, and port `docs/MEDIA_ARCHITECTURE.md` plus the image import specification from the
-Firestore trial onto PostgreSQL and Supabase Storage. Documentation only; no cloud project.
+Media step 1 from docs/MEDIA_ARCHITECTURE.md: add a migration for `width`, `height`, and
+`processor_version` on `assets`, then implement workspace-scoped asset and cover-link repositories with
+local integration tests (pending, ready, replacement, cross-workspace denial, cleanup state). No Storage
+adapter, route, or cloud project yet.
