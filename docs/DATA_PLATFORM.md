@@ -42,7 +42,7 @@ The initial connection is server-only. `DATABASE_URL` is parsed only in the serv
 
 The bootstrap accepts only the provider subject produced by the verified server session. One transaction creates `app_users`, `auth_identities`, the personal workspace, and its active owner membership. Repeated access reads the same context without overwriting later profile edits. A first-access race is arbitrated by the identity unique constraint and one bounded retry; unrelated uniqueness failures are not retried. Existing incomplete or non-owner records fail closed instead of silently granting ownership.
 
-`getPersonalWorkspaceSession()` currently expresses automatic account creation for any valid Firebase-project session, while the active mock route still permits only `FIREBASE_DEMO_OWNER_UID`. Before any route adopts the durable seam, choose and document either open registration or an explicit allowlist/invitation policy; do not accidentally combine both policies.
+`getPersonalWorkspaceSession()` currently expresses automatic account creation for any valid Firebase-project session, while the active mock route still permits only `FIREBASE_DEMO_OWNER_UID`. Open registration is decided (ADR 0007): every valid Firebase account gets its own application user and personal workspace. Remove the `FIREBASE_DEMO_OWNER_UID` allowlist when routes adopt the durable seam; do not combine both policies.
 
 ## Query and growth contract
 

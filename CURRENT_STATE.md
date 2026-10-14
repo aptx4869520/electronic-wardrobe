@@ -1,6 +1,6 @@
 # Current State
 
-Updated: 2026-10-12
+Updated: 2026-10-14
 
 Branch: `feature/database-foundation`
 
@@ -15,6 +15,10 @@ identity/personal-workspace bootstrap exist locally. No feature repository, Supa
 data cutover, or product-route behavior has been added here.
 This isolated local branch has not changed or pushed production/deployed code branches; the actual
 Vercel deployment-to-branch mapping remains unverified.
+
+## Direction decision (2026-10-14)
+
+PostgreSQL is the long-term data platform ([ADR 0007](docs/adr/0007-return-to-postgresql-after-firestore-trial.md)). The parallel Firestore trial is preserved on `feature/firebase-private-data` (`f06e124`) as a reference only: port its UI, services, validation, and test scenarios onto PostgreSQL adapters; never merge that branch. Open registration for every valid Firebase account is decided.
 
 ## Database foundation checkpoint
 
@@ -210,4 +214,6 @@ CSV, Excel, and Notion-export import remain intentionally deferred to the next m
 ## Single next task
 
 Implement and locally integration-test a server-only, workspace-scoped PostgreSQL `GarmentRepository`
-adapter without switching Closet, Compose, Profile, Vercel, or any cloud project to it.
+adapter without switching Closet, Compose, Profile, Vercel, or any cloud project to it. Use the
+Firestore trial's garment repository tests on `feature/firebase-private-data` as the scenario checklist,
+including cross-account denial.
