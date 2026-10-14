@@ -20,6 +20,13 @@ Vercel deployment-to-branch mapping remains unverified.
 
 PostgreSQL is the long-term data platform ([ADR 0007](docs/adr/0007-return-to-postgresql-after-firestore-trial.md)). The parallel Firestore trial is preserved on `feature/firebase-private-data` (`f06e124`) as a reference only: port its UI, services, validation, and test scenarios onto PostgreSQL adapters; never merge that branch. Open registration for every valid Firebase account is decided.
 
+## Garment repository checkpoint (2026-10-14)
+
+- Ported the Firestore trial's `CurrentMemberGarmentRepository` contract to `src/features/garments/repositories/current-member-garment-repository.ts`. A repository is bound to one `AuthorizedPersonalWorkspaceContext`; no method accepts an owner, user, or workspace ID. Deviation from the trial: `update` is `updateMetadata` and `primaryMediaId` is read-only until the image storage ADR.
+- Added `createPostgresCurrentMemberGarmentRepository` (workspace-scoped list with opaque `(created_at, id)` cursor at microsecond precision, get, create, metadata update, remove) and `RepositoryValidationError` / `RepositoryConflictError`.
+- Not wired to any route yet: Closet, Compose, and Profile still read mocks.
+- Evidence: `npm run test:db` against local Supabase passed 15/15 three consecutive times (10 new garment cases incl. cross-workspace denial, cursor ties, validation, outfit-in-use conflict, ready-front cover; 5 existing bootstrap cases). `npm run check` passed (lint, typecheck, 7 unit tests, build) in a non-iCloud copy of this tree.
+
 ## Database foundation checkpoint
 
 - ADR 0006 chooses Supabase PostgreSQL as the first durable adapter while retaining Firebase Auth/session.
@@ -151,6 +158,9 @@ CSV, Excel, and Notion-export import remain intentionally deferred to the next m
 
 ## Known issues
 
+- Schema: `outfit_items_garment_workspace_fk` is `ON DELETE RESTRICT`, checked immediately, so deleting a workspace that has any outfit fails before the outfit cascade runs. Proposed fix (not applied, schema changes need approval): a forward migration changing it to `NO ACTION`, which still blocks deleting a garment used by an outfit but lets a workspace cascade complete.
+- Environment: this worktree lives under `~/Documents`, which iCloud syncs. `node_modules` files are evicted to the cloud (dataless), so ESLint and other full-tree reads stall for minutes, and iCloud creates conflict copies such as `routes.d 3.ts`. Move the worktree outside iCloud-synced folders.
+
 - The full dependency audit reports development-only high severity findings from tooling transitive dependencies. `npm audit --omit=dev` reports zero production vulnerabilities. Do not run `npm audit fix --force` without reviewing breaking changes.
 - The local Chromium matrix passed for Compose, Garment Detail, Profile, shared navigation, reduced motion, the documented viewports, landscape mobile, and a 720 × 450 viewport equivalent to 200% of 1440 × 900.
 - Browser-created outfits are same-device data. They do not appear in Profile, live-sync across open tabs, synchronize across devices, or survive clearing site data; ADR 0004 records current behavior and ADR 0006 supersedes its future adapter direction.
@@ -213,7 +223,6 @@ CSV, Excel, and Notion-export import remain intentionally deferred to the next m
 
 ## Single next task
 
-Implement and locally integration-test a server-only, workspace-scoped PostgreSQL `GarmentRepository`
-adapter without switching Closet, Compose, Profile, Vercel, or any cloud project to it. Use the
-Firestore trial's garment repository tests on `feature/firebase-private-data` as the scenario checklist,
-including cross-account denial.
+Implement and locally integration-test the workspace-scoped PostgreSQL `OutfitRepository` (outfit plus
+`outfit_items` in one transaction, same-workspace garments only), porting the Firestore trial's outfit
+scenarios. Do not switch any route or cloud project.

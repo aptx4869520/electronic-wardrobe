@@ -1,0 +1,55 @@
+import type { GarmentCategory, GarmentSeason } from "@/features/garments/types";
+
+// Ported from the Firestore trial (feature/firebase-private-data, f06e124) so its UI and
+// services can move onto PostgreSQL unchanged. A repository instance is bound to one
+// authorized member context when it is created; no method accepts an owner, user, or
+// workspace ID, so callers cannot redirect a read or write to someone else's data.
+
+export interface CurrentMemberGarment {
+  readonly id: string;
+  readonly name: string;
+  readonly brand: string | null;
+  readonly category: GarmentCategory;
+  readonly color: string | null;
+  readonly material: string | null;
+  readonly season: GarmentSeason | null;
+  readonly notes: string | null;
+  // The garment's canonical front image asset, or null. Read-only here: choosing a cover
+  // belongs to the media repository once the image storage ADR is decided (ADR 0007).
+  readonly primaryMediaId: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface CreateCurrentMemberGarmentInput {
+  readonly name: string;
+  readonly brand?: string | null;
+  readonly category: GarmentCategory;
+  readonly color?: string | null;
+  readonly material?: string | null;
+  readonly season?: GarmentSeason | null;
+  readonly notes?: string | null;
+}
+
+export type UpdateCurrentMemberGarmentMetadataInput = Partial<CreateCurrentMemberGarmentInput>;
+
+export interface CurrentMemberGarmentPageOptions {
+  readonly limit?: number;
+  // Opaque value from a previous page's `nextCursor`.
+  readonly after?: string;
+}
+
+export interface CurrentMemberGarmentPage {
+  readonly items: readonly CurrentMemberGarment[];
+  readonly nextCursor: string | null;
+}
+
+export interface CurrentMemberGarmentRepository {
+  // Newest first, ties broken by ID, so pages stay stable when timestamps match.
+  listPage(options?: CurrentMemberGarmentPageOptions): Promise<CurrentMemberGarmentPage>;
+  // Returns null both for missing garments and for garments in another member's workspace.
+  getById(id: string): Promise<CurrentMemberGarment | null>;
+  create(input: CreateCurrentMemberGarmentInput): Promise<CurrentMemberGarment>;
+  updateMetadata(id: string, input: UpdateCurrentMemberGarmentMetadataInput): Promise<CurrentMemberGarment>;
+  remove(id: string): Promise<void>;
+}

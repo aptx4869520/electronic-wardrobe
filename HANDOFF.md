@@ -284,6 +284,6 @@ page and soft-navigation modal must reuse the current access service and detail 
 
 ## Single next step
 
-Implement and locally integration-test a server-only, workspace-scoped PostgreSQL `GarmentRepository`
-adapter without switching Closet, Compose, Profile, Vercel, or any cloud project to it.
+The PostgreSQL garment repository is implemented and integration-tested (see CURRENT_STATE.md).
+Next: implement and locally integration-test the workspace-scoped PostgreSQL `OutfitRepository`.
 PostgreSQL is final per ADR 0007; use `feature/firebase-private-data` only as a porting reference.
