@@ -46,4 +46,22 @@ export const MOTION = {
     // Share of the Film section that must be visible before the title film autoplays.
     visibleThreshold: 0.5,
   },
+  turntable: {
+    // Auto-rotation in OrbitControls units (2.0 ≈ one turn per 30 s at 60 fps); off under reduced motion.
+    autoRotateSpeed: 1.1,
+    // Seconds after the last drag before auto-rotation resumes.
+    autoRotateResumeDelay: 4,
+    // Forward bulge of the card's centre relative to its edges, in card widths.
+    cardCurve: 0.06,
+    // Gap between the front and back faces, in card widths; keeps the faces from flickering.
+    cardGap: 0.012,
+    cameraDistance: 2.6,
+    minDistance: 1.7,
+    maxDistance: 4,
+    // Vertical orbit limits in radians from straight up; keeps the camera near eye level.
+    minPolarAngle: 1.15,
+    maxPolarAngle: 1.85,
+    // Darkness of the soft floor shadow (0–1).
+    shadowOpacity: 0.22,
+  },
 } as const;

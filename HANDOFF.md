@@ -246,7 +246,5 @@ page and soft-navigation modal must reuse the current access service and detail 
 
 ## Single next step
 
-Review the title film locally on `feature/title-film` and decide whether to merge it into
-`feature/closet-grid`; then return to the release commit/tag decision. Keep Vercel deployment
-deferred until separately approved.
-
+Build the outfit (look) 3D view on the Compose page (see CURRENT_STATE.md and ADR 0010). The garment
+detail 3D view is done on `feature/3d-presentation`; PostgreSQL work continues on `feature/database-foundation`.

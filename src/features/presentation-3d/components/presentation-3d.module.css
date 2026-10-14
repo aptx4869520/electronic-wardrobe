@@ -1,0 +1,24 @@
+.turntable {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  touch-action: none; /* dragging rotates the garment instead of scrolling the page */
+  cursor: grab;
+}
+
+.turntable:active { cursor: grabbing; }
+
+.hint {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.68rem;
+  font-weight: 560;
+  letter-spacing: 0.1em;
+  text-align: center;
+  text-transform: uppercase;
+  pointer-events: none;
+}

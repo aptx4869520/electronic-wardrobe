@@ -472,6 +472,17 @@
   transform: translateY(-3px);
 }
 
+/* Text-labelled thumbnail that opens the 3D view; matches the image thumbnails' size and states. */
+.detailThumbnail3d {
+  display: grid;
+  place-items: center;
+  color: var(--color-ink);
+  font-size: 0.72rem;
+  font-weight: 560;
+  letter-spacing: 0.1em;
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+
 .detailPanel {
   display: flex;
   flex-direction: column;

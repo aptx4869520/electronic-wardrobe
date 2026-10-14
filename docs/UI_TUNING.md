@@ -47,6 +47,23 @@ Visual values are centralized so small adjustments do not require searching thro
 | Film content and timing | timeline comments and `interpolate` ranges | `video/src/TitleFilm/TitleFilm.tsx` | Re-render after any change (see `video/README.md`) |
 | Film colors and type | `color`, `label`, `headline` | `video/src/TitleFilm/tokens.ts` | Keep in sync with `src/app/globals.css` |
 
+## Garment 3D view controls
+
+All values live in `MOTION.turntable` in `src/lib/config/motion.ts` (ADR 0010).
+
+| Detail | Control | Suggested adjustment |
+| --- | --- | --- |
+| Auto-rotation speed | `autoRotateSpeed` | Current `1.1`; `2.0` is about one turn per 30 s; off under reduced motion |
+| Pause after dragging | `autoRotateResumeDelay` | Current `4` s before auto-rotation resumes |
+| Card curvature | `cardCurve` | Current `0.06` card widths; `0` is flat, above `0.12` looks bent |
+| Gap between faces | `cardGap` | Current `0.012`; raise only if the faces flicker |
+| Starting zoom | `cameraDistance` | Current `2.6`; smaller shows the garment larger |
+| Zoom limits | `minDistance`, `maxDistance` | Current `1.7`–`4` |
+| Vertical tilt range | `minPolarAngle`, `maxPolarAngle` | Current `1.15`–`1.85` rad; keeps the view near eye level |
+| Floor shadow | `shadowOpacity` | Current `0.22` |
+| 3D button style | `.detailThumbnail3d` | `src/features/garments/components/closet.module.css` |
+| "Drag to rotate" hint | `.hint` | `src/features/presentation-3d/components/presentation-3d.module.css` |
+
 ## Closet-specific controls
 
 | Detail | Control | Location | Suggested adjustment |

@@ -2,7 +2,7 @@
 
 ## Required reading
 
-Before editing, read `README.md`, `AGENTS.md`, `CURRENT_STATE.md`, and `ARCHITECTURE.md` in that order.
+Before editing, read `README.md`, `AGENTS.md`, `PROJECT.md`, `CURRENT_STATE.md`, and `ARCHITECTURE.md` in that order.
 
 ## Purpose
 
@@ -33,7 +33,7 @@ Feature code lives under `src/features/<feature>/`. Only truly shared primitives
 - Keep keyboard focus, semantic HTML, contrast, and narrow-screen behavior intact.
 - Treat Awwwards quality as a craft bar, never as an award claim. One authored hero moment is stronger than motion everywhere.
 - CSS owns hover, focus, and press; Motion may own shared-layout product transitions; GSAP may own hero and justified scroll choreography. Never let two systems control the same transform.
-- Do not add Three.js unless spatial depth is essential to the approved concept. It is out of scope for `v0.1`.
+- 3D presentation is a teacher-prioritized midterm feature (see `PROJECT.md`). Three.js / React Three Fiber are allowed for it once its ADR is accepted; keep them inside the 3D feature, load them only where the viewer renders, and keep a 2D fallback for every garment.
 
 ## Data and imports
 

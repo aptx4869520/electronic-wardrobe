@@ -2,9 +2,25 @@
 
 Updated: 2026-10-14
 
-Branch: `feature/title-film` (from `feature/closet-grid`; local only, not pushed or deployed)
+Branch: `feature/3d-presentation` (from `feature/title-film`; local only, not pushed or deployed)
 
 Version: `0.1.0` (pre-demo)
+
+## 3D presentation checkpoint (2026-10-15)
+
+Product direction, audience, deadlines (midterm 2026-10-26, final 2026-11-16), and the teacher's 3D-first
+feedback are in [PROJECT.md](PROJECT.md); the approach is [ADR 0010](docs/adr/0010-present-garments-as-double-sided-3d-cards.md).
+
+- Garment detail has a **3D** option next to Front and Back: a double-sided card (front cutout and back
+  cutout, slight curve, soft floor shadow) rendered with `three` 0.186.1 and `@react-three/fiber` 9.8.1;
+  drag to rotate 360°, zoom, auto-rotation that pauses while dragging and is off under reduced motion.
+- The viewer loads only when 3D is opened (`next/dynamic`, client only): Three.js is absent from the
+  initial page scripts; the production 3D chunk is 915 KB raw / 240 KB gzip. Loading, texture failure,
+  and missing WebGL show the 2D front image.
+- Evidence: Playwright Chromium (SwiftShader WebGL) at 1440×900 and 390×844 rendered the canvas,
+  rotated 180° to the shirt's real back (yoke, no buttons), and kept the page free of horizontal
+  overflow. `npm run check` passed. Not yet checked on a physical phone or in Safari.
+- Next: the outfit (look) 3D view on the Compose page.
 
 ## Current milestone
 
@@ -115,6 +131,7 @@ CSV, Excel, and Notion-export import remain intentionally deferred to the next m
 - P1: Public wardrobe and social navigation will require the ADR 0003 hybrid-routing migration and a real access policy.
 
 ## Known issues
+- The Closet circle view logs a React hydration mismatch on load (Motion style values rendered with different numeric precision on server and client). Seen on 2026-10-15 before opening any 3D view; not caused by the 3D work, not yet fixed.
 
 - The full dependency audit reports development-only high severity findings from tooling transitive dependencies. `npm audit --omit=dev` reports zero production vulnerabilities. Do not run `npm audit fix --force` without reviewing breaking changes.
 - The local Chromium matrix passed for Compose, Garment Detail, Profile, shared navigation, reduced motion, the documented viewports, landscape mobile, and a 720 × 450 viewport equivalent to 200% of 1440 × 900.
@@ -169,4 +186,4 @@ CSV, Excel, and Notion-export import remain intentionally deferred to the next m
 
 ## Next recommended task
 
-Review the title film locally on `feature/title-film` and decide whether to merge it into `feature/closet-grid`; then return to the release commit/tag decision. Keep Vercel deployment deferred until separately approved.
+Build the outfit (look) 3D view on the Compose page with the same double-sided cards, stacked in body order and rotated together, for the 2026-10-26 midterm.
