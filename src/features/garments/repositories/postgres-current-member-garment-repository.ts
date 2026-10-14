@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import type { DatabaseError } from "pg";
 import type { AuthorizedPersonalWorkspaceContext } from "@/features/auth/services/bootstrap-personal-workspace";
 import type {
   CreateCurrentMemberGarmentInput,
@@ -15,10 +14,16 @@ import {
   RepositoryEntityNotFoundError,
   RepositoryValidationError,
 } from "@/lib/errors/repository-error";
+import {
+  decodePageCursor,
+  encodePageCursor,
+  exactCreatedAtSql,
+  FOREIGN_KEY_VIOLATION,
+  isDatabaseError,
+  isValidationDatabaseError,
+  pageSize,
+} from "@/lib/server/database/page-cursor";
 import type { SqlTransaction, TransactionRunner } from "@/lib/server/database/transaction";
-
-const DEFAULT_PAGE_SIZE = 24;
-const MAX_PAGE_SIZE = 100;
 
 // Columns callers may change through updateMetadata, mapped to their table columns.
 const METADATA_COLUMNS = {
@@ -53,7 +58,7 @@ interface GarmentRow {
 const SELECT_GARMENTS = `
   select g.id, g.name, g.brand, g.category, g.color, g.material, g.season, g.notes,
          g.created_at, g.updated_at,
-         to_char(g.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as created_at_exact,
+         ${exactCreatedAtSql("g")} as created_at_exact,
          (select ga.asset_id
             from public.garment_assets ga
             join public.assets a on a.workspace_id = ga.workspace_id and a.id = ga.asset_id
@@ -82,55 +87,8 @@ function toGarment(row: GarmentRow): CurrentMemberGarment {
   };
 }
 
-interface Cursor {
-  readonly createdAt: string;
-  readonly id: string;
-}
-
-const CURSOR_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/;
-
-function encodeCursor(row: GarmentRow): string {
-  return Buffer.from(JSON.stringify([row.created_at_exact, row.id])).toString("base64url");
-}
-
-function decodeCursor(value: string): Cursor {
-  try {
-    const parsed: unknown = JSON.parse(Buffer.from(value, "base64url").toString("utf8"));
-    if (
-      Array.isArray(parsed)
-      && parsed.length === 2
-      && typeof parsed[0] === "string"
-      && CURSOR_TIMESTAMP.test(parsed[0])
-      && typeof parsed[1] === "string"
-      && parsed[1].trim() !== ""
-    ) {
-      return { createdAt: parsed[0], id: parsed[1] };
-    }
-  } catch {
-    // Fall through to the validation error below.
-  }
-  throw new RepositoryValidationError("Invalid garment page cursor");
-}
-
-function pageSize(limit: number | undefined): number {
-  if (limit === undefined) return DEFAULT_PAGE_SIZE;
-  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_PAGE_SIZE) {
-    throw new RepositoryValidationError(`Page size must be an integer from 1 to ${MAX_PAGE_SIZE}`);
-  }
-  return limit;
-}
-
-// PostgreSQL error classes for rejected input: check/not-null violations, bad text
-// representation, and values too long for a column.
-const VALIDATION_CODES = new Set(["23514", "23502", "22P02", "22001"]);
-const FOREIGN_KEY_VIOLATION = "23503";
-
-function isDatabaseError(error: unknown): error is DatabaseError {
-  return typeof error === "object" && error !== null && typeof (error as DatabaseError).code === "string";
-}
-
 function translateWriteError(error: unknown): never {
-  if (isDatabaseError(error) && error.code && VALIDATION_CODES.has(error.code)) {
+  if (isValidationDatabaseError(error)) {
     throw new RepositoryValidationError("Garment data was rejected by the data store");
   }
   throw error;
@@ -156,7 +114,7 @@ export function createPostgresCurrentMemberGarmentRepository(
   return {
     async listPage(options: CurrentMemberGarmentPageOptions = {}): Promise<CurrentMemberGarmentPage> {
       const limit = pageSize(options.limit);
-      const cursor = options.after === undefined ? null : decodeCursor(options.after);
+      const cursor = options.after === undefined ? null : decodePageCursor(options.after);
 
       return runTransaction(async (transaction) => {
         const values: unknown[] = [workspaceId];
@@ -173,7 +131,7 @@ export function createPostgresCurrentMemberGarmentRepository(
         const last = pageRows.at(-1);
         return {
           items: pageRows.map(toGarment),
-          nextCursor: rows.length > limit && last ? encodeCursor(last) : null,
+          nextCursor: rows.length > limit && last ? encodePageCursor(last.created_at_exact, last.id) : null,
         };
       });
     },

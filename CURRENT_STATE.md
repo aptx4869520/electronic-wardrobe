@@ -27,6 +27,13 @@ PostgreSQL is the long-term data platform ([ADR 0007](docs/adr/0007-return-to-po
 - Not wired to any route yet: Closet, Compose, and Profile still read mocks.
 - Evidence: `npm run test:db` against local Supabase passed 15/15 three consecutive times (10 new garment cases incl. cross-workspace denial, cursor ties, validation, outfit-in-use conflict, ready-front cover; 5 existing bootstrap cases). `npm run check` passed (lint, typecheck, 7 unit tests, build) in a non-iCloud copy of this tree.
 
+## Outfit repository checkpoint (2026-10-15)
+
+- Ported `CurrentMemberOutfitRepository` from the Firestore trial and implemented it on PostgreSQL: outfit plus ordered `outfit_items` written in one transaction; 1–20 distinct garments; names 1–48 characters after trimming; client-generated `outfit_<uuid>` IDs where an identical retry returns the stored outfit and any other reuse (including another workspace's ID) is a conflict.
+- A missing garment and another member's garment fail identically through the workspace-scoped foreign key, so nothing about other workspaces leaks; a failed garment replacement leaves the outfit unchanged.
+- Extracted keyset cursor and PostgreSQL error helpers to `src/lib/server/database/page-cursor.ts`; the garment repository uses them too.
+- Evidence: `npm run test:db` passed 24/24 twice (5 bootstrap, 10 garment, 9 outfit); `npm run check` passed.
+
 ## Database foundation checkpoint
 
 - ADR 0006 chooses Supabase PostgreSQL as the first durable adapter while retaining Firebase Auth/session.
@@ -223,6 +230,7 @@ CSV, Excel, and Notion-export import remain intentionally deferred to the next m
 
 ## Single next task
 
-Implement and locally integration-test the workspace-scoped PostgreSQL `OutfitRepository` (outfit plus
-`outfit_items` in one transaction, same-workspace garments only), porting the Firestore trial's outfit
-scenarios. Do not switch any route or cloud project.
+Write ADR 0009 choosing Supabase Storage for garment images (server-issued signed upload and read URLs
+after session and workspace checks; private bucket), verify current Supabase Storage documentation and
+pricing first, and port `docs/MEDIA_ARCHITECTURE.md` plus the image import specification from the
+Firestore trial onto PostgreSQL and Supabase Storage. Documentation only; no cloud project.
