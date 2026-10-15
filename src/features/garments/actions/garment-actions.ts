@@ -5,7 +5,7 @@ import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-
 import { GARMENT_CATEGORIES, GARMENT_SEASONS } from "@/features/garments/constants";
 import { createPostgresCurrentMemberGarmentRepository } from "@/features/garments/repositories/postgres-current-member-garment-repository";
 import type { GarmentCategory, GarmentSeason } from "@/features/garments/types";
-import { garmentImageServiceFor } from "@/features/media/server/garment-image-service";
+import { garmentImageServiceFor, warmUpGarmentPhotoModels } from "@/features/media/server/garment-image-service";
 import { GarmentImageUploadError } from "@/features/media/services/garment-image-upload";
 import {
   RepositoryConflictError,
@@ -130,4 +130,10 @@ export async function deleteGarment(input: unknown): Promise<ActionResult> {
   revalidatePath("/closet");
   revalidatePath("/outfits");
   return { ok: true };
+}
+
+// Called when the add-a-piece screen opens, so the hanger model is awake by the time photos
+// are submitted. Members only; repeated calls within a few minutes are ignored.
+export async function prepareGarmentPhotoProcessing(): Promise<void> {
+  if (await memberContext()) await warmUpGarmentPhotoModels();
 }

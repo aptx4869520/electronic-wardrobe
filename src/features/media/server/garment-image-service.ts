@@ -3,7 +3,9 @@ import type { AuthorizedPersonalWorkspaceContext } from "@/features/auth/service
 import { createPostgresCurrentMemberGarmentMediaRepository } from "@/features/media/repositories/postgres-current-member-garment-media-repository";
 import { createGarmentImageService, type GarmentImageService } from "@/features/media/services/garment-image-upload";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
+import { createPostgresCurrentMemberGarmentRepository } from "@/features/garments/repositories/postgres-current-member-garment-repository";
 import { createReplicateBackgroundRemover } from "@/lib/server/media/replicate-background-remover";
+import { createReplicateGarmentMasker } from "@/lib/server/media/replicate-garment-masker";
 import {
   createSupabaseMediaObjectStore,
   readSupabaseStorageConfig,
@@ -22,5 +24,20 @@ export function garmentImageServiceFor(context: AuthorizedPersonalWorkspaceConte
     media: createPostgresCurrentMemberGarmentMediaRepository(runPostgresTransaction, context),
     store: createSupabaseMediaObjectStore(readSupabaseStorageConfig()),
     remover: token ? createReplicateBackgroundRemover({ token }) : null,
+    masker: token ? createReplicateGarmentMasker({ token }) : null,
+    garments: createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context),
   });
 }
+
+const WARM_UP_INTERVAL_MS = 3 * 60 * 1000;
+let lastWarmUpAt = 0;
+
+// Best effort and per server instance: enough to keep a cold model from adding a minute to the
+// first upload after an idle period, without paying for a warm-up on every page view.
+export async function warmUpGarmentPhotoModels(): Promise<void> {
+  const token = process.env.REPLICATE_API_TOKEN?.trim();
+  if (!token || Date.now() - lastWarmUpAt < WARM_UP_INTERVAL_MS) return;
+  lastWarmUpAt = Date.now();
+  await createReplicateGarmentMasker({ token }).warmUp();
+}
+

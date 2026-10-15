@@ -6,7 +6,10 @@ import {
   type GarmentImageRole,
 } from "@/features/media/repositories/current-member-garment-media-repository";
 import type { GarmentImageUrls } from "@/features/wardrobe/member-wardrobe";
+import type { CurrentMemberGarmentRepository } from "@/features/garments/repositories/current-member-garment-repository";
+import type { GarmentCategory } from "@/features/garments/types";
 import type { BackgroundRemover } from "@/lib/server/media/background-remover";
+import type { GarmentMasker } from "@/lib/server/media/garment-masker";
 import {
   inspectSourceImage,
   processCutout,
@@ -47,6 +50,10 @@ export interface GarmentImageServiceDependencies {
   readonly store: MediaObjectStore;
   // Null when no provider is configured; uploads then keep the photo.
   readonly remover: BackgroundRemover | null;
+  // Removes hangers and clips (ADR 0011 addendum). Null skips that step.
+  readonly masker?: GarmentMasker | null;
+  // Reads the garment's category, which tells the masker what to look for.
+  readonly garments?: Pick<CurrentMemberGarmentRepository, "getById">;
   readonly now?: () => Date;
 }
 
@@ -81,6 +88,7 @@ function parseSourceKey(workspaceId: string, key: string) {
 
 export function createGarmentImageService(dependencies: GarmentImageServiceDependencies) {
   const { context, media, store, remover } = dependencies;
+  const masker = dependencies.masker ?? null;
   const now = dependencies.now ?? (() => new Date());
 
   // The provider fetches a short-lived signed URL, so the photo is never stored on its side.
@@ -92,13 +100,33 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
     return isPrivateHost(sourceUrl) ? toRemovalDataUri(source) : sourceUrl;
   }
 
-  async function produceDisplayImage(sourceKey: string, source: Uint8Array): Promise<{ image: ProcessedImage; processorVersion: string }> {
+  async function garmentMask(input: string, category: GarmentCategory | null): Promise<Uint8Array | undefined> {
+    if (!masker || !category) return undefined;
+    try {
+      return await masker.maskGarment(input, category);
+    } catch (error) {
+      console.warn("Hanger removal skipped:", (error as Error)?.name, (error as Error)?.message);
+      return undefined;
+    }
+  }
+
+  async function produceDisplayImage(
+    sourceKey: string,
+    source: Uint8Array,
+    category: GarmentCategory | null,
+  ): Promise<{ image: ProcessedImage; processorVersion: string }> {
     if (remover) {
       try {
         const removalInput = await removalSource(sourceKey, source);
         if (removalInput) {
-          const cutout = await remover.removeBackground(removalInput);
-          return { image: await processCutout(cutout), processorVersion: remover.version };
+          // Both models read the same source, so they run side by side.
+          const [cutout, mask] = await Promise.all([
+            remover.removeBackground(removalInput),
+            garmentMask(removalInput, category),
+          ]);
+          const image = await processCutout(cutout, mask);
+          const processorVersion = image.maskApplied && masker ? `${remover.version}+${masker.version}` : remover.version;
+          return { image, processorVersion };
         }
       } catch (error) {
         // Logged so fallbacks are visible in server logs; no keys or image data are included.
@@ -182,7 +210,8 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
         throw new GarmentImageUploadError("invalid-image", "This file is not a supported photo.");
       }
 
-      const { image, processorVersion } = await produceDisplayImage(pending.storageKey, source);
+      const garment = dependencies.garments ? await dependencies.garments.getById(target.garmentId) : null;
+      const { image, processorVersion } = await produceDisplayImage(pending.storageKey, source, garment?.category ?? null);
       const displayKey = `${assetPrefix(context.workspaceId, target.garmentId, target.role, input.assetId)}/display.webp`;
       await store.write(displayKey, image.bytes, image.mimeType);
       const { replaced } = await media.completeUpload({

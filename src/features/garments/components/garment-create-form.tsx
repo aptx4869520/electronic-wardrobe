@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { createGarment } from "@/features/garments/actions/garment-actions";
+import { createGarment, prepareGarmentPhotoProcessing } from "@/features/garments/actions/garment-actions";
 import { GARMENT_CATEGORIES, GARMENT_SEASONS } from "@/features/garments/constants";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import type { GarmentCategory } from "@/features/garments/types";
@@ -94,6 +94,9 @@ export function GarmentCreateForm() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    void prepareGarmentPhotoProcessing().catch(() => undefined);
+  }, []);
+  useEffect(() => {
     photosRef.current = photos;
   }, [photos]);
   useEffect(() => () => {
@@ -157,10 +160,29 @@ export function GarmentCreateForm() {
         <p className={styles.eyebrow}>New piece</p>
         <h1>Add to your wardrobe</h1>
         <p>
-          Hang or lay the whole garment against a plain wall or floor, with all of it in the frame.
-          The background is removed automatically so it can stand in your closet and turn in 3D.
+          Take one photo of the front and, if you like, one of the back. The background is removed
+          automatically so the piece can stand in your closet and turn around in 3D.
         </p>
       </header>
+
+      <section className={styles.guide} aria-labelledby="photo-guide-title">
+        <h2 id="photo-guide-title">How to photograph a piece</h2>
+        <ul>
+          <li>
+            <strong>Lay it flat if you can.</strong> A bed, table, or clean floor gives the cleanest
+            result. Hanging it on a wall also works: hangers, clips, and hooks are removed
+            automatically, but a clip that covers the fabric can leave a small gap.
+          </li>
+          <li><strong>Keep the whole piece in the frame.</strong> Nothing cut off at the edges, no close-ups.</li>
+          <li>
+            <strong>Use a plain background that contrasts with it.</strong> Dark clothes on a light
+            surface, light clothes on a dark one. Avoid patterned bedding or busy walls.
+          </li>
+          <li><strong>Shoot straight on in soft daylight.</strong> Avoid flash and strong shadows.</li>
+          <li><strong>One piece per photo.</strong> For the back, turn the same piece over and shoot again from the same spot.</li>
+          <li>Without a back photo, the 3D view shows the front on both sides.</li>
+        </ul>
+      </section>
 
       <div className={styles.photos}>
         <PhotoField

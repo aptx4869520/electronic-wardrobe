@@ -79,4 +79,30 @@ describe("garment image processing", () => {
     expect(uri.startsWith("data:image/jpeg;base64,")).toBe(true);
     expect(Buffer.from(uri.split(",")[1] as string, "base64").byteLength).toBeLessThanOrEqual(900_000);
   });
+
+  it("erases what the garment mask excludes, such as a hanger above the garment", async () => {
+    // Garment box plus a thin "hanger" bar above it, both opaque in the cutout.
+    const garment = await sharp({ create: { width: 400, height: 500, channels: 4, background: { r: 30, g: 30, b: 30, alpha: 1 } } }).png().toBuffer();
+    const hanger = await sharp({ create: { width: 500, height: 30, channels: 4, background: { r: 90, g: 90, b: 90, alpha: 1 } } }).png().toBuffer();
+    const png = new Uint8Array(await sharp({ create: { width: 800, height: 900, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+      .composite([{ input: hanger, left: 150, top: 100 }, { input: garment, left: 200, top: 200 }]).png().toBuffer());
+    const whiteBox = await sharp({ create: { width: 400, height: 500, channels: 3, background: "#fff" } }).png().toBuffer();
+    const mask = new Uint8Array(await sharp({ create: { width: 800, height: 900, channels: 3, background: "#000" } })
+      .composite([{ input: whiteBox, left: 200, top: 200 }]).jpeg().toBuffer());
+
+    const withMask = await processCutout(png, mask);
+    const withoutMask = await processCutout(png);
+    expect(withMask.maskApplied).toBe(true);
+    // Without the hanger the framed subject is taller than wide, so the canvas is smaller.
+    expect(withMask.width).toBeLessThan(withoutMask.width);
+  });
+
+  it("ignores a garment mask that would erase most of the cutout", async () => {
+    const png = await cutout({ width: 600, height: 800, box: { left: 100, top: 100, width: 400, height: 600 } });
+    const almostEmpty = new Uint8Array(await sharp({ create: { width: 600, height: 800, channels: 3, background: "#000" } }).jpeg().toBuffer());
+    const result = await processCutout(png, almostEmpty);
+    expect(result.maskApplied).toBe(false);
+    expect(await alphaAt(result.bytes, result.width / 2, result.height / 2)).toBe(255);
+  });
 });
+

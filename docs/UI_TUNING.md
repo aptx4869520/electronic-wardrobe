@@ -153,3 +153,17 @@ real product need.
 - Three.js: excluded from `v0.1`; reconsider only with a specific spatial narrative and static fallback.
 
 The intended rhythm is one strong hero followed by restrained support motion. GSAP owns the Landing sequence; Motion owns the Closet interaction, so the two libraries never animate the same element. The Circle view deliberately stays 2D rather than adding Three.js before a spatial narrative requires it.
+
+## Type scale (decided 2026-10-15)
+
+Display-size type belongs only to the Landing hero (`.heroTitle` in `landing.module.css`). Every
+other heading uses the tokens in `src/app/globals.css`:
+
+| Token | Value | Used for |
+|---|---|---|
+| `--type-title` | 1.375rem | Page and section titles (Landing sections, Login, Profile, Closet detail, dialogs, add-a-piece) |
+| `--type-heading` | 1.05rem | Sub-headings, look names, statistics |
+
+Change the tokens to retune every page at once. Do not reintroduce `clamp()` display sizes outside
+the hero; the owner prefers restrained type on working screens.
+

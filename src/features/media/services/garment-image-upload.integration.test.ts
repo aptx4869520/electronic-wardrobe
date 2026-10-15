@@ -75,6 +75,18 @@ describeFlow("garment image upload flow (local database and Storage)", () => {
     : (null as never);
   const removerMode = { fail: false };
   const remover = fakeRemover(removerMode);
+  // A fake masker: white where the fake remover's garment rectangle is; records the category.
+  const maskCategories: string[] = [];
+  const masker = {
+    version: "fake-masker-v1",
+    async warmUp() {},
+    async maskGarment(_source: string, category: string) {
+      maskCategories.push(category);
+      const white = await sharp({ create: { width: 200, height: 300, channels: 3, background: "#fff" } }).png().toBuffer();
+      return new Uint8Array(await sharp({ create: { width: 600, height: 800, channels: 3, background: "#000" } })
+        .composite([{ input: white, left: 200, top: 250 }]).jpeg().toBuffer());
+    },
+  };
   let member: AuthorizedPersonalWorkspaceContext;
 
   const service = (now?: () => Date) => createGarmentImageService({
@@ -82,6 +94,8 @@ describeFlow("garment image upload flow (local database and Storage)", () => {
     media: createPostgresCurrentMemberGarmentMediaRepository(runTransaction, member),
     store,
     remover,
+    masker,
+    garments: createPostgresCurrentMemberGarmentRepository(runTransaction, member),
     now,
   });
 
@@ -126,7 +140,8 @@ describeFlow("garment image upload flow (local database and Storage)", () => {
 
     expect(finalized).toEqual({ garmentId: garment.id, role: "front", backgroundRemoved: true });
     const record = await objectKeys(begun.assetId);
-    expect(record).toMatchObject({ lifecycle_state: "ready", processor_version: "fake-remover-v1" });
+    expect(record).toMatchObject({ lifecycle_state: "ready", processor_version: "fake-remover-v1+fake-masker-v1" });
+    expect(maskCategories.at(-1)).toBe("bottoms");
     expect(record?.storage_key).toMatch(new RegExp(`/garments/${garment.id}/front/${begun.assetId}/display\\.webp$`));
     // The source photo is not kept.
     expect(await store.stat(record?.storage_key.replace("display.webp", "source.jpg") as string)).toBeNull();

@@ -518,10 +518,10 @@
 .detailPanelHeader h2 {
   max-width: 12ch;
   margin: 0;
-  font-size: clamp(1.35rem, 2.2vw, 2.2rem);
-  font-weight: 430;
-  line-height: 0.98;
-  letter-spacing: -0.045em;
+  font-size: var(--type-title);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
 }
 
 .detailFields {
@@ -695,9 +695,9 @@
 
 .emptyWardrobe h1 {
   margin: 0 0 16px;
-  font-size: clamp(1.6rem, 4vw, 2.4rem);
-  font-weight: 560;
-  letter-spacing: -0.02em;
+  font-size: var(--type-title);
+  font-weight: 540;
+  letter-spacing: -0.01em;
 }
 
 .emptyWardrobe p {
