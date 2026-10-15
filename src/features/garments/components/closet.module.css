@@ -734,3 +734,64 @@
   color: var(--color-ink);
   font-weight: 560;
 }
+
+.emptyWardrobe .addFirst,
+.addPiece {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 14px;
+  background: var(--color-ink);
+  color: var(--color-inverse);
+  font-size: 0.8rem;
+  font-weight: 560;
+  text-decoration: none;
+}
+
+.emptyWardrobe .addFirst {
+  margin-top: 28px;
+}
+
+/* A member's persistent entry point for adding garments. */
+.addPiece {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  z-index: 5;
+  border-radius: 999px;
+  box-shadow: 0 8px 20px rgb(11 11 11 / 18%);
+  transform: translateX(-50%);
+}
+
+.detailActions {
+  display: grid;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 28px;
+}
+
+.detailActions button {
+  justify-self: start;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid rgb(244 242 237 / 28%);
+  border-radius: 12px;
+  background: transparent;
+  color: #f4f2ed;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.detailActions .detailDanger {
+  border-color: #e06a5f;
+  background: #b3261e;
+}
+
+.detailActions p {
+  min-height: 1em;
+  margin: 0;
+  color: rgb(244 242 237 / 70%);
+  font-size: 0.74rem;
+}

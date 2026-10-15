@@ -8,6 +8,7 @@ import styles from "@/features/garments/components/closet.module.css";
 interface GarmentDetailModalProps {
   readonly garment: Garment;
   readonly reducedMotion: boolean;
+  readonly canEdit: boolean;
   readonly onClose: () => void;
   readonly returnFocusRef: RefObject<HTMLElement | null>;
   readonly fallbackFocusRef: RefObject<HTMLElement | null>;
@@ -16,6 +17,7 @@ interface GarmentDetailModalProps {
 export function GarmentDetailModal({
   garment,
   reducedMotion,
+  canEdit,
   onClose,
   returnFocusRef,
   fallbackFocusRef,
@@ -86,7 +88,7 @@ export function GarmentDetailModal({
       <button className={styles.detailClose} type="button" onClick={onClose} autoFocus>
         Close
       </button>
-      <GarmentDetailContent garment={garment} reducedMotion={reducedMotion} />
+      <GarmentDetailContent garment={garment} reducedMotion={reducedMotion} canEdit={canEdit} />
     </motion.dialog>
   );
 }

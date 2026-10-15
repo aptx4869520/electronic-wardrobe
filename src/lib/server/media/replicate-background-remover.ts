@@ -45,7 +45,7 @@ export function createReplicateBackgroundRemover(options: ReplicateRemoverOption
   return {
     version: "replicate-851labs-a029dff3",
 
-    async removeBackground(sourceUrl) {
+    async removeBackground(source) {
       const deadline = Date.now() + timeoutMs;
       let prediction: Prediction | null = null;
 
@@ -58,7 +58,7 @@ export function createReplicateBackgroundRemover(options: ReplicateRemoverOption
           headers: { ...headers, Prefer: `wait=${waitSeconds}` },
           body: JSON.stringify({
             version: REPLICATE_BACKGROUND_MODEL_VERSION,
-            input: { image: sourceUrl, format: "png" },
+            input: { image: source, format: "png" },
           }),
         });
         const body = await readJson(response);

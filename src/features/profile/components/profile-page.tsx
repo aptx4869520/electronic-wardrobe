@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { GarmentImage } from "@/features/garments/components/garment-image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { Garment } from "@/features/garments/types";
@@ -78,7 +78,7 @@ export function ProfilePage({ displayName, garmentCount, categoryCount, outfits 
                     style={{ "--preview-index": garmentIndex } as CSSProperties}
                     key={garment.id}
                   >
-                    <Image src={garment.imageUrl} alt="" fill sizes="(max-width: 700px) 34vw, 18vw" />
+                    <GarmentImage src={garment.imageUrl} alt="" fill sizes="(max-width: 700px) 34vw, 18vw" />
                   </figure>
                 ))}
               </div>

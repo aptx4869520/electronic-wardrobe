@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { GarmentImage } from "@/features/garments/components/garment-image";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useMemo, useRef, useState } from "react";
@@ -180,7 +180,7 @@ export function OutfitBuilder({ workspace, mode }: OutfitBuilderProps) {
             ease: MOTION.easing.enter,
           }}
         >
-          <Image
+          <GarmentImage
             src={garment.imageUrl}
             alt={garment.name}
             fill
@@ -264,7 +264,7 @@ export function OutfitBuilder({ workspace, mode }: OutfitBuilderProps) {
                 {selectedGarments.map((garment) => (
                   <li key={garment.id}>
                     <span className={styles.selectedImage}>
-                      <Image src={garment.imageUrl} alt="" fill sizes="56px" />
+                      <GarmentImage src={garment.imageUrl} alt="" fill sizes="56px" />
                     </span>
                     <strong>{garment.name}</strong>
                     <button type="button" onClick={() => removeSelectedGarment(garment)}>
@@ -349,7 +349,7 @@ export function OutfitBuilder({ workspace, mode }: OutfitBuilderProps) {
                   key={garment.id}
                 >
                   <span className={styles.optionImage}>
-                    <Image src={garment.imageUrl} alt="" fill sizes="(max-width: 760px) 42vw, 180px" />
+                    <GarmentImage src={garment.imageUrl} alt="" fill sizes="(max-width: 760px) 42vw, 180px" />
                   </span>
                   <span className={styles.optionCopy}>{garment.name}</span>
                   <span className={styles.optionState} aria-hidden="true">

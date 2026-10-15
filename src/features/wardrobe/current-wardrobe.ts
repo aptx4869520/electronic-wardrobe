@@ -4,6 +4,10 @@ import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-
 import type { AuthViewer } from "@/features/auth/types";
 import { createPostgresCurrentMemberGarmentRepository } from "@/features/garments/repositories/postgres-current-member-garment-repository";
 import type { Garment } from "@/features/garments/types";
+import {
+  garmentImageServiceFor,
+  isGarmentImageStorageConfigured,
+} from "@/features/media/server/garment-image-service";
 import { createPostgresCurrentMemberOutfitRepository } from "@/features/outfits/repositories/postgres-current-member-outfit-repository";
 import type { Outfit } from "@/features/outfits/types";
 import { loadMemberWardrobe } from "@/features/wardrobe/member-wardrobe";
@@ -57,6 +61,10 @@ export const getCurrentWardrobe = cache(async (): Promise<CurrentWardrobe> => {
       ownerId: context.workspaceId,
       garments: createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context),
       outfits: createPostgresCurrentMemberOutfitRepository(runPostgresTransaction, context),
+      // Without Storage configured, member garments show the placeholder image.
+      resolveImages: isGarmentImageStorageConfigured()
+        ? (garments) => garmentImageServiceFor(context).readImageUrls(garments.map((garment) => garment.id))
+        : undefined,
     });
     return {
       kind: "member",

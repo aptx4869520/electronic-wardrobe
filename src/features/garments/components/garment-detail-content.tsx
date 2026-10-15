@@ -1,6 +1,8 @@
-import Image from "next/image";
+import { GarmentImage } from "@/features/garments/components/garment-image";
 import { AnimatePresence, motion } from "motion/react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { deleteGarment } from "@/features/garments/actions/garment-actions";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import { garmentBackImageUrl } from "@/features/garments/garment-images";
 import { GarmentTurntableLoader } from "@/features/presentation-3d/components/garment-turntable-loader";
@@ -11,6 +13,8 @@ import styles from "@/features/garments/components/closet.module.css";
 interface GarmentDetailContentProps {
   readonly garment: Garment;
   readonly reducedMotion: boolean;
+  // True for a signed-in member's own garment; the demo wardrobe is read-only.
+  readonly canEdit?: boolean;
 }
 
 interface GarmentImage {
@@ -20,6 +24,8 @@ interface GarmentImage {
 
 function getGarmentImages(garment: Garment): readonly GarmentImage[] {
   const backImage = garmentBackImageUrl(garment);
+  // A garment photographed only from the front has no separate back image to offer.
+  if (backImage === garment.imageUrl) return [{ label: "Front", src: garment.imageUrl }];
 
   return [
     { label: "Front", src: garment.imageUrl },
@@ -27,13 +33,50 @@ function getGarmentImages(garment: Garment): readonly GarmentImage[] {
   ];
 }
 
-export function GarmentDetailContent({ garment, reducedMotion }: GarmentDetailContentProps) {
+function DeleteGarmentControl({ garmentId }: { readonly garmentId: string }) {
+  const router = useRouter();
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  async function remove() {
+    setBusy(true);
+    setMessage("");
+    const result = await deleteGarment({ garmentId });
+    if (!result.ok) {
+      setMessage(result.message);
+      setBusy(false);
+      setConfirming(false);
+      return;
+    }
+    router.replace("/closet");
+    router.refresh();
+  }
+
+  return (
+    <div className={styles.detailActions}>
+      {confirming ? (
+        <>
+          <button type="button" className={styles.detailDanger} onClick={remove} disabled={busy}>
+            {busy ? "Deleting…" : "Delete permanently"}
+          </button>
+          <button type="button" onClick={() => setConfirming(false)} disabled={busy}>Keep</button>
+        </>
+      ) : (
+        <button type="button" onClick={() => setConfirming(true)}>Delete piece</button>
+      )}
+      <p role="status" aria-live="polite">{message}</p>
+    </div>
+  );
+}
+
+export function GarmentDetailContent({ garment, reducedMotion, canEdit = false }: GarmentDetailContentProps) {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [show3d, setShow3d] = useState(false);
   const images = getGarmentImages(garment);
   const activeImage = images[activeImageIndex] ?? images[0];
   const frontImage = (
-    <Image
+    <GarmentImage
       src={images[0].src}
       alt={`${garment.name} — ${images[0].label}`}
       fill
@@ -79,7 +122,7 @@ export function GarmentDetailContent({ garment, reducedMotion }: GarmentDetailCo
                     fallback={frontImage}
                   />
                 ) : (
-                  <Image
+                  <GarmentImage
                     src={activeImage.src}
                     alt={`${garment.name} — ${activeImage.label}`}
                     fill
@@ -111,9 +154,9 @@ export function GarmentDetailContent({ garment, reducedMotion }: GarmentDetailCo
                   setShow3d(false);
                   setActiveImageIndex(index);
                 }}
-                key={image.src}
+                key={image.label}
               >
-                <Image src={image.src} alt="" fill sizes="72px" />
+                <GarmentImage src={image.src} alt="" fill sizes="72px" />
               </button>
             ))}
             <button
@@ -153,9 +196,11 @@ export function GarmentDetailContent({ garment, reducedMotion }: GarmentDetailCo
           ))}
         </dl>
 
-        <p className={styles.detailPanelNote}>
-          Editing, adding images, and deleting will be enabled with the signed-in wardrobe.
-        </p>
+        {canEdit ? (
+          <DeleteGarmentControl garmentId={garment.id} />
+        ) : (
+          <p className={styles.detailPanelNote}>Demo piece. Sign in to build your own wardrobe.</p>
+        )}
       </motion.aside>
     </>
   );

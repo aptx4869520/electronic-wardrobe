@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import type { DecodedIdToken } from "firebase-admin/auth";
 import { AuthError } from "@/features/auth/auth-error";
 import { getFirebaseAdminAuth } from "@/features/auth/firebase-admin";
@@ -26,6 +27,8 @@ function toViewer(token: DecodedIdToken): AuthViewer {
 export async function getVerifiedFirebaseSession(): Promise<VerifiedFirebaseSessionResult> {
   const sessionCookie = (await cookies()).get(AUTH_SESSION_COOKIE)?.value;
   if (!sessionCookie) return { kind: "unauthenticated" };
+  // Verification reads the clock (token expiry), so it must run per request, never in a prerender.
+  await connection();
 
   try {
     const token = await getFirebaseAdminAuth().verifySessionCookie(sessionCookie, true);

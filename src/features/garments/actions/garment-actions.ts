@@ -1,0 +1,133 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
+import { GARMENT_CATEGORIES, GARMENT_SEASONS } from "@/features/garments/constants";
+import { createPostgresCurrentMemberGarmentRepository } from "@/features/garments/repositories/postgres-current-member-garment-repository";
+import type { GarmentCategory, GarmentSeason } from "@/features/garments/types";
+import { garmentImageServiceFor } from "@/features/media/server/garment-image-service";
+import { GarmentImageUploadError } from "@/features/media/services/garment-image-upload";
+import {
+  RepositoryConflictError,
+  RepositoryEntityNotFoundError,
+  RepositoryValidationError,
+} from "@/lib/errors/repository-error";
+import { runPostgresTransaction } from "@/lib/server/database/postgres";
+
+export type ActionResult<Data = Record<never, never>> =
+  | ({ readonly ok: true } & Data)
+  | { readonly ok: false; readonly message: string; readonly signInRequired?: boolean };
+
+const UNAVAILABLE = "This is unavailable right now. Try again in a moment.";
+const MAX_TEXT = 120;
+
+async function memberContext() {
+  const session = await getPersonalWorkspaceSession();
+  if (session.kind === "authenticated") return session.context;
+  return null;
+}
+
+function signInRequired<Data>(): ActionResult<Data> {
+  return { ok: false, message: "Sign in to manage your wardrobe.", signInRequired: true };
+}
+
+function optionalText(value: unknown): string | null | undefined {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "string" || value.length > MAX_TEXT) return undefined;
+  return value.trim() || null;
+}
+
+export async function createGarment(input: unknown): Promise<ActionResult<{ readonly garmentId: string }>> {
+  const draft = (input ?? {}) as Record<string, unknown>;
+  const name = typeof draft.name === "string" ? draft.name.trim() : "";
+  const brand = optionalText(draft.brand);
+  const color = optionalText(draft.color);
+  const season = draft.season === undefined || draft.season === "" ? null : draft.season;
+  if (
+    !name
+    || name.length > MAX_TEXT
+    || !GARMENT_CATEGORIES.includes(draft.category as GarmentCategory)
+    || brand === undefined
+    || color === undefined
+    || (season !== null && !GARMENT_SEASONS.includes(season as GarmentSeason))
+  ) {
+    return { ok: false, message: "Check the name and category, then try again." };
+  }
+
+  const context = await memberContext();
+  if (!context) return signInRequired();
+  try {
+    const garment = await createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context).create({
+      name,
+      category: draft.category as GarmentCategory,
+      brand,
+      color,
+      season: season as GarmentSeason | null,
+    });
+    return { ok: true, garmentId: garment.id };
+  } catch (error) {
+    if (error instanceof RepositoryValidationError) {
+      return { ok: false, message: "Check the name and category, then try again." };
+    }
+    return { ok: false, message: UNAVAILABLE };
+  }
+}
+
+export async function beginGarmentImageUpload(
+  input: unknown,
+): Promise<ActionResult<{ readonly assetId: string; readonly uploadUrl: string }>> {
+  const request = (input ?? {}) as Record<string, unknown>;
+  const context = await memberContext();
+  if (!context) return signInRequired();
+  try {
+    const begun = await garmentImageServiceFor(context).begin({
+      garmentId: String(request.garmentId ?? ""),
+      role: String(request.role ?? ""),
+      mimeType: String(request.mimeType ?? ""),
+      byteSize: Number(request.byteSize),
+    });
+    return { ok: true, ...begun };
+  } catch (error) {
+    if (error instanceof GarmentImageUploadError) return { ok: false, message: error.message };
+    return { ok: false, message: UNAVAILABLE };
+  }
+}
+
+export async function finalizeGarmentImageUpload(
+  input: unknown,
+): Promise<ActionResult<{ readonly backgroundRemoved: boolean }>> {
+  const request = (input ?? {}) as Record<string, unknown>;
+  const context = await memberContext();
+  if (!context) return signInRequired();
+  try {
+    const result = await garmentImageServiceFor(context).finalize({ assetId: String(request.assetId ?? "") });
+    revalidatePath("/closet");
+    revalidatePath("/outfits");
+    return { ok: true, backgroundRemoved: result.backgroundRemoved };
+  } catch (error) {
+    if (error instanceof GarmentImageUploadError) return { ok: false, message: error.message };
+    return { ok: false, message: UNAVAILABLE };
+  }
+}
+
+export async function deleteGarment(input: unknown): Promise<ActionResult> {
+  const garmentId = String((input as { garmentId?: unknown } | null)?.garmentId ?? "");
+  if (!/^garment_[0-9a-f-]{36}$/.test(garmentId)) return { ok: false, message: "This piece could not be found." };
+  const context = await memberContext();
+  if (!context) return signInRequired();
+  try {
+    await createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context).remove(garmentId);
+  } catch (error) {
+    if (error instanceof RepositoryConflictError) {
+      return { ok: false, message: "This piece is part of a saved look. Remove it from the look first." };
+    }
+    if (error instanceof RepositoryEntityNotFoundError) return { ok: false, message: "This piece could not be found." };
+    return { ok: false, message: UNAVAILABLE };
+  }
+  // The images are queued for cleanup in the same transaction; removing the objects now is a
+  // convenience, and anything left is removed on a later pass.
+  await garmentImageServiceFor(context).cleanUp().catch(() => undefined);
+  revalidatePath("/closet");
+  revalidatePath("/outfits");
+  return { ok: true };
+}

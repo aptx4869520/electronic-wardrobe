@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { GarmentImage } from "@/features/garments/components/garment-image";
 import { AnimatePresence, motion } from "motion/react";
 import type { Garment } from "@/features/garments/types";
 import { MOTION } from "@/lib/config/motion";
@@ -51,7 +51,7 @@ export function GarmentGridView({ garments, archive, reducedMotion, onOpen }: Ga
                       layoutId={`garment-asset-${garment.id}`}
                       transition={transition}
                     >
-                      <Image
+                      <GarmentImage
                         src={garment.imageUrl}
                         alt={`${garment.color ?? ""} ${garment.name}`.trim()}
                         fill

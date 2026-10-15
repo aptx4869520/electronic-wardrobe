@@ -11,6 +11,7 @@ import {
   inspectSourceImage,
   processCutout,
   processPhoto,
+  toRemovalDataUri,
   type ProcessedImage,
 } from "@/lib/server/media/garment-image-processing";
 import type { MediaObjectStore } from "@/lib/server/media/media-object-store";
@@ -62,6 +63,16 @@ function assetPrefix(workspaceId: string, garmentId: string, role: GarmentImageR
   return `workspaces/${workspaceId}/garments/${garmentId}/${role}/${assetId}`;
 }
 
+function isPrivateHost(url: string): boolean {
+  const { hostname } = new URL(url);
+  return hostname === "localhost"
+    || hostname.endsWith(".localhost")
+    || hostname === "127.0.0.1"
+    || hostname === "[::1]"
+    || hostname.startsWith("192.168.")
+    || hostname.startsWith("10.");
+}
+
 function parseSourceKey(workspaceId: string, key: string) {
   const match = /^workspaces\/([^/]+)\/garments\/([^/]+)\/(front|back)\/(asset_[^/]+)\/source\.(jpg|png|webp)$/.exec(key);
   if (!match || match[1] !== workspaceId) return null;
@@ -72,16 +83,26 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
   const { context, media, store, remover } = dependencies;
   const now = dependencies.now ?? (() => new Date());
 
+  // The provider fetches a short-lived signed URL, so the photo is never stored on its side.
+  // Local Storage (development) is unreachable from the internet; send the bytes instead.
+  async function removalSource(sourceKey: string, source: Uint8Array): Promise<string | null> {
+    const urls = await store.createSignedReadUrls([sourceKey], MEDIA_POLICY.removalSourceUrlSeconds);
+    const sourceUrl = urls.get(sourceKey);
+    if (!sourceUrl) return null;
+    return isPrivateHost(sourceUrl) ? toRemovalDataUri(source) : sourceUrl;
+  }
+
   async function produceDisplayImage(sourceKey: string, source: Uint8Array): Promise<{ image: ProcessedImage; processorVersion: string }> {
     if (remover) {
       try {
-        const urls = await store.createSignedReadUrls([sourceKey], MEDIA_POLICY.removalSourceUrlSeconds);
-        const sourceUrl = urls.get(sourceKey);
-        if (sourceUrl) {
-          const cutout = await remover.removeBackground(sourceUrl);
+        const removalInput = await removalSource(sourceKey, source);
+        if (removalInput) {
+          const cutout = await remover.removeBackground(removalInput);
           return { image: await processCutout(cutout), processorVersion: remover.version };
         }
-      } catch {
+      } catch (error) {
+        // Logged so fallbacks are visible in server logs; no keys or image data are included.
+        console.warn("Background removal fell back to the photo:", (error as Error)?.name, (error as Error)?.message);
         // Throttled, out of credit, timed out, or nothing recognized: keep the photo instead.
       }
     }

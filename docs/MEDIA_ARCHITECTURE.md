@@ -166,6 +166,24 @@ rows; its objects must be queued for the same cleanup, never left as unreference
 List and detail pages request signed read URLs from the server for the `ready` assets they display,
 in one batch per page. URLs are short-lived, never stored, and re-requested when they expire.
 
+## Background removal and display images (ADR 0011, implemented 2026-10-15)
+
+The implementation differs from the original cover-only plan in three places:
+
+- **The browser uploads the photo, not the final image.** It decodes, orients, and resizes the photo
+  to a 2048 px JPEG (EXIF and GPS dropped) and PUTs it to `.../{role}/{assetId}/source.jpg`.
+- **Finalize processes it on the server.** `garment-image-upload.ts` verifies the stored object, sends
+  a 10-minute signed read URL to Replicate (or, when Storage is local and unreachable from the
+  internet, a JPEG data URI under 1 MB), cleans the soft alpha, trims to the garment, and frames it as
+  a square transparent WebP (max 1280 px) at `.../display.webp`, matching the demo cutouts and the
+  1 × 1 3D card. If removal is unavailable the photo is framed the same way (`photo-v1`) and the
+  fallback is logged with `console.warn`. The source object is then deleted.
+- **Front and back.** Both roles use the same flow; `garment_assets` holds at most one of each.
+
+Cost guards: 60 uploads per member per rolling day (counted from `assets.created_at`), and the
+remover's 45 s budget honours Replicate's `retry_after`. Replicate throttles to 6 predictions per
+minute (burst 1) while the account balance is below US$5.
+
 ## Quotas and cost
 
 Per-object limits (type, bytes, pixels) apply from the first upload. A per-workspace quota becomes
@@ -206,6 +224,9 @@ feature, never to the 2D image allowlist.
 ## Incremental implementation
 
 Each step keeps routes unchanged until the cutover step.
+
+Status 2026-10-15: steps 1–4 implemented on `feature/midterm-integration`; step 5 is the Preview
+deployment with real phones.
 
 1. **Asset metadata and repositories.** Migration for `width`, `height`, `processor_version`;
    workspace-scoped asset and cover-link repositories with integration tests (pending, ready,

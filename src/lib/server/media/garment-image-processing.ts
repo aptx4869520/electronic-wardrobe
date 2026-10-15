@@ -64,6 +64,17 @@ async function toSquareWebp(image: Sharp, width: number, height: number): Promis
   return { bytes, mimeType: "image/webp", width: edge, height: edge, checksum: sha256(bytes) };
 }
 
+// A JPEG data URI under the provider's recommended 1 MB, for sources the provider cannot fetch.
+export async function toRemovalDataUri(source: Uint8Array): Promise<string> {
+  let edge = 2048;
+  let bytes = await sharp(source).rotate().resize(edge, edge, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 86 }).toBuffer();
+  while (bytes.byteLength > 900_000 && edge > 800) {
+    edge = Math.round(edge * 0.8);
+    bytes = await sharp(source).rotate().resize(edge, edge, { fit: "inside" }).jpeg({ quality: 82 }).toBuffer();
+  }
+  return `data:image/jpeg;base64,${bytes.toString("base64")}`;
+}
+
 // Cleans the provider's PNG cutout and frames the garment on a square transparent canvas.
 export async function processCutout(png: Uint8Array): Promise<ProcessedImage> {
   const { data, info } = await sharp(png, { limitInputPixels: MAX_SOURCE_PIXELS })

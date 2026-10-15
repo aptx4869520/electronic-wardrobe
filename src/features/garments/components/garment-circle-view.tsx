@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { GarmentImage } from "@/features/garments/components/garment-image";
 import {
   motion,
   useMotionValue,
@@ -99,7 +99,7 @@ function CircleGarmentItem({
             ? { duration: 0 }
             : { duration: 0.52, ease: MOTION.easing.enter }}
         >
-          <Image
+          <GarmentImage
             src={garment.imageUrl}
             alt=""
             fill

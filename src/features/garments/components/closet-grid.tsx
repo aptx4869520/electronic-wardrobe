@@ -25,9 +25,10 @@ import styles from "@/features/garments/components/closet.module.css";
 
 interface ClosetGridProps {
   readonly garments: readonly Garment[];
+  readonly canEdit: boolean;
 }
 
-export function ClosetGrid({ garments }: ClosetGridProps) {
+export function ClosetGrid({ garments, canEdit }: ClosetGridProps) {
   const searchParams = useSearchParams();
   const prefersReducedMotion = useReducedMotion();
   const collectionRef = useRef<HTMLElement>(null);
@@ -172,6 +173,7 @@ export function ClosetGrid({ garments }: ClosetGridProps) {
               key={detailGarment.id}
               garment={detailGarment}
               reducedMotion={Boolean(prefersReducedMotion)}
+              canEdit={canEdit}
               onClose={closeGarment}
               returnFocusRef={returnFocusRef}
               fallbackFocusRef={collectionRef}

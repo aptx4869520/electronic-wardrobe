@@ -3,9 +3,10 @@
 export interface BackgroundRemover {
   // Recorded in assets.processor_version for images this remover produced.
   readonly version: string;
-  // `sourceUrl` must be readable by the provider for a few minutes (a signed read URL).
+  // `source` is a URL the provider can read for a few minutes (a signed read URL) or, when the
+  // storage is not reachable from the internet (local development), a data URI under 1 MB.
   // Resolves to PNG bytes with an alpha channel.
-  removeBackground(sourceUrl: string): Promise<Uint8Array>;
+  removeBackground(source: string): Promise<Uint8Array>;
 }
 
 // The provider could not produce a cutout right now (throttled, out of credit, timed out, or

@@ -5,6 +5,7 @@ import {
   ImageProcessingError,
   inspectSourceImage,
   processCutout,
+  toRemovalDataUri,
   processPhoto,
 } from "@/lib/server/media/garment-image-processing";
 
@@ -68,5 +69,14 @@ describe("garment image processing", () => {
     const gif = new Uint8Array(await sharp({ create: { width: 4, height: 4, channels: 3, background: "#000" } }).gif().toBuffer());
     await expect(inspectSourceImage(gif)).rejects.toBeInstanceOf(ImageProcessingError);
     await expect(inspectSourceImage(new TextEncoder().encode("<svg/>"))).rejects.toBeInstanceOf(ImageProcessingError);
+  });
+
+  it("encodes a removal source as a JPEG data URI under 1 MB", async () => {
+    const noisy = new Uint8Array(await sharp(Buffer.from(Array.from({ length: 2400 * 3000 * 3 }, () => Math.floor(Math.random() * 256))), {
+      raw: { width: 2400, height: 3000, channels: 3 },
+    }).png().toBuffer());
+    const uri = await toRemovalDataUri(noisy);
+    expect(uri.startsWith("data:image/jpeg;base64,")).toBe(true);
+    expect(Buffer.from(uri.split(",")[1] as string, "base64").byteLength).toBeLessThanOrEqual(900_000);
   });
 });
