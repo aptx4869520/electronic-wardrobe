@@ -25,7 +25,9 @@ garments. Decisions: ADR 0007, 0009, 0010–0014.
 - Hanger mask model cold-starts (30–83 s); mitigated by warm-up and a 25 s budget.
 - Not yet tested on a physical phone or in Safari; HEIC uploads untested on iPhone.
 - Garments uploaded before a fix keep their old image; delete and re-upload to reprocess.
-- Model fit: blazer/coat flare off the shoulders; female bust pierces the dress and knit (asset fix, ADR 0014).
+- Model fit (refit 2026-10-16, ADR 0014 update): no more body piercing and outer layers sit on the shoulders.
+  Remaining: TRELLIS meshes are ragged (shirt, blazer lapels), black garments keep baked white highlights,
+  and the puff-sleeved knit still shows patches through an open blazer.
 
 ## 試過但放棄的做法與原因
 - Firestore trial (`feature/firebase-private-data`): superseded by ADR 0007/0009; never merge.
@@ -37,7 +39,8 @@ garments. Decisions: ADR 0007, 0009, 0010–0014.
 - `src/features/media/services/garment-image-upload.ts` — upload, removal, hanger mask, fallback.
 - `src/features/presentation-3d/sway-motion.ts` + `components/turntable-parts.tsx` — 3D motion.
 - `src/lib/config/public-env-guard.ts` — build fails if a NEXT_PUBLIC_ value looks like a secret.
-- `src/features/model-studio/` — Model page; assets from `~/Git/electronic-wardrobe-assets/scripts`.
+- `src/features/model-studio/` — Model page; assets from `~/Git/electronic-wardrobe-assets/scripts`
+  (`fit_garments.py -- female male`, then `gltf-transform optimize` into `public/models/garments`).
 
 ## 注意事項
 - Never paste multi-line or secret values into `NEXT_PUBLIC_*` (an `.env` blob leaked once; keys rotated).
@@ -47,6 +50,7 @@ garments. Decisions: ADR 0007, 0009, 0010–0014.
 - Do not run `next build` while `next dev` is running: the dev server then serves a stale header
   (hydration mismatch) until restarted.
 - The in-app browser pane throttles WebGL when hidden; a blank 3D screenshot is not proof of a bug.
+- Garment layering lives in the fitted models (layer offsets), not in the viewer; do not scale tops in code.
 
 ## 下一步
 1. Owner uploads one new hanging garment on the Preview → expect cutout without background or hanger →

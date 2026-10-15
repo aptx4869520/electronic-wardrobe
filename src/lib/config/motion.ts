@@ -93,8 +93,6 @@ export const MOTION = {
     maxPolarAngle: 1.75,
     // Slow turn before the first drag (OrbitControls units); stops for good once the visitor drags.
     idleRotateSpeed: 0.7,
-    // A top worn under outerwear is drawn this much slimmer so it stays inside the outer layer.
-    tuckedTopScale: 0.9,
     mannequinColor: "#e6e2da",
   },
 } as const;

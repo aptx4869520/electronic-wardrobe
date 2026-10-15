@@ -37,3 +37,14 @@ versions of the demo garments, switchable live and rotatable through 360°.
 - Fit quality is limited by single-pass shrinkwrap: loose outerwear flares away from the shoulders and
   the female bust can pierce close-fitting tops and the dress. Improving it means re-running the
   Blender scripts with per-body offsets, not changing the web code.
+
+## Update 2026-10-16: refit
+
+The owner approved fixing the fit before the midterm. `fit_garments.py` now decimates first, pulls the
+upper body of tops, dresses and outerwear towards the torso surface plus a layer offset (tops 0.8 cm,
+dresses 1 cm, outerwear 4 cm at half strength so collars keep their shape), adds 0.6 cm on the female
+body, then pushes everything out of the body and splits any face that still passes through it. The
+Corrective Smooth step was removed: it undid the push and caused the bust holes. Because layering is
+now in the models, the viewer no longer shrinks a top worn under outerwear. Ray-cast layering against
+the fitted tops was tried and dropped: on the armless shoulders it flung outerwear into spikes.
+Models grew from about 9.4 MB to 12 MB for 20 garments.

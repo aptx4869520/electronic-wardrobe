@@ -64,7 +64,8 @@ function makeMatte(material: Material) {
   standard.needsUpdate = true;
 }
 
-function Garment({ url, tuck }: { readonly url: string; readonly tuck: boolean }) {
+// Layering is built into the fitted models: tops sit close to the body, outerwear further out.
+function Garment({ url }: { readonly url: string }) {
   const { scene } = useModel(url);
 
   useEffect(() => {
@@ -74,13 +75,7 @@ function Garment({ url, tuck }: { readonly url: string; readonly tuck: boolean }
     }
   }, [scene]);
 
-  // A top worn under outerwear is drawn slightly slimmer so it stays inside the outer layer.
-  const scale = tuck ? STUDIO.tuckedTopScale : 1;
-  return (
-    <group scale={[scale, 1, scale]}>
-      <primitive object={scene} />
-    </group>
-  );
+  return <primitive object={scene} />;
 }
 
 function StudioControls({ onInteract }: { readonly onInteract: () => void }) {
@@ -161,10 +156,7 @@ export default function ModelStage({ body, look, onLoadingChange, onInteract, fa
           </Suspense>
           {garments.map((garment) => (
             <Suspense key={`${body}-${garment.id}`} fallback={<Pending onChange={report} />}>
-              <Garment
-                url={garmentModelUrl(body, garment)}
-                tuck={garment.slot === "top" && Boolean(look.outer)}
-              />
+              <Garment url={garmentModelUrl(body, garment)} />
             </Suspense>
           ))}
           <FloorShadow y={0.002} width={0.9} />
