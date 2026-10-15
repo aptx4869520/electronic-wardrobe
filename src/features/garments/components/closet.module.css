@@ -684,3 +684,53 @@
     transition-duration: 0.01ms;
   }
 }
+
+/* Member wardrobe with no pieces yet. */
+.emptyWardrobe {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 120px var(--page-gutter);
+  text-align: center;
+}
+
+.emptyWardrobe h1 {
+  margin: 0 0 16px;
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  font-weight: 560;
+  letter-spacing: -0.02em;
+}
+
+.emptyWardrobe p {
+  margin: 0;
+  color: var(--color-muted);
+  line-height: 1.6;
+}
+
+.emptyWardrobe .emptyEyebrow {
+  margin-bottom: 16px;
+  font: 500 0.64rem/1 var(--font-geist-mono), monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Tells signed-out visitors that they are browsing the demo wardrobe. */
+.demoNotice {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  z-index: 5;
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+  box-shadow: 0 6px 18px rgb(11 11 11 / 12%);
+  color: var(--color-muted);
+  font-size: 0.74rem;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.demoNotice a {
+  color: var(--color-ink);
+  font-weight: 560;
+}

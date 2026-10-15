@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   GARMENT_FILTER_LABELS,
   GARMENT_FILTERS,
@@ -12,16 +13,17 @@ import {
 import type { Garment, GarmentCategory } from "@/features/garments/types";
 import { SaveLookDialog } from "@/features/outfits/components/save-look-dialog";
 import { LookTurntableLoader } from "@/features/presentation-3d/components/look-turntable-loader";
-import type { OutfitRepository } from "@/features/outfits/repositories/outfit-repository";
-import { saveOutfit } from "@/features/outfits/services/save-outfit";
+import { saveLook } from "@/features/outfits/actions/save-look";
+import { validateLookDraft } from "@/features/outfits/services/save-outfit";
 import type { OutfitWorkspace } from "@/features/outfits/services/outfit-workspace";
 import type { Outfit } from "@/features/outfits/types";
 import { MOTION } from "@/lib/config/motion";
-import { createClientOutfitRepository } from "@/lib/data/client-repositories";
 import styles from "@/features/outfits/components/outfit-builder.module.css";
 
 interface OutfitBuilderProps {
   readonly workspace: OutfitWorkspace;
+  // Visitors browse the demo wardrobe and must sign in to save; members save to their workspace.
+  readonly mode: "demo" | "member";
 }
 
 const CATEGORY_CONFLICTS: Partial<Record<GarmentCategory, readonly GarmentCategory[]>> = {
@@ -74,11 +76,7 @@ function newestFirst(a: Outfit, b: Outfit) {
   return b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id);
 }
 
-function persistenceErrorMessage() {
-  return "Looks could not be saved on this device. Check browser storage and try again.";
-}
-
-export function OutfitBuilder({ workspace }: OutfitBuilderProps) {
+export function OutfitBuilder({ workspace, mode }: OutfitBuilderProps) {
   const prefersReducedMotion = useReducedMotion();
   const [activeFilter, setActiveFilter] = useState<GarmentFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -87,35 +85,12 @@ export function OutfitBuilder({ workspace }: OutfitBuilderProps) {
   const [savedLooks, setSavedLooks] = useState<readonly Outfit[]>(workspace.savedLooks);
   const [announcement, setAnnouncement] = useState("");
   const [saveMessage, setSaveMessage] = useState("");
-  const [storageMessage, setStorageMessage] = useState("");
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
-  const outfitRepositoryRef = useRef<OutfitRepository | null>(null);
+  // Reused until a save succeeds, so a retried save cannot create a duplicate look.
+  const pendingLookIdRef = useRef<string | null>(null);
   const garmentButtonRefs = useRef(new Map<string, HTMLButtonElement>());
   const filterButtonRefs = useRef(new Map<GarmentFilter, HTMLButtonElement>());
   const clearButtonRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadSavedLooks() {
-      try {
-        const repository = createClientOutfitRepository(
-          workspace.savedLooks,
-        );
-        outfitRepositoryRef.current = repository;
-        const looks = await repository.getByOwnerId(workspace.ownerId);
-        if (!cancelled) {
-          setSavedLooks(looks);
-          setStorageMessage("");
-        }
-      } catch {
-        if (!cancelled) setStorageMessage(persistenceErrorMessage());
-      }
-    }
-
-    void loadSavedLooks();
-    return () => { cancelled = true; };
-  }, [workspace.ownerId, workspace.savedLooks]);
 
   const selectedGarments = useMemo(
     () => selectedIds
@@ -171,43 +146,22 @@ export function OutfitBuilder({ workspace }: OutfitBuilderProps) {
   }
 
   async function handleSave(name: string) {
-    let repository = outfitRepositoryRef.current;
-    if (!repository) {
-      try {
-        repository = createClientOutfitRepository(
-          workspace.savedLooks,
-        );
-        outfitRepositoryRef.current = repository;
-      } catch {
-        throw new Error(persistenceErrorMessage());
-      }
-    }
+    const draft = { name, garmentIds: selectedGarments.map((garment) => garment.id) };
+    validateLookDraft(draft, workspace.garments);
 
-    try {
-      const created = await saveOutfit(
-        {
-          ownerId: workspace.ownerId,
-          name,
-          garmentIds: selectedGarments.map((garment) => garment.id),
-          accessibleGarments: workspace.garments,
-        },
-        { outfits: repository },
-      );
-      const persisted = await repository.getById(created.id);
-      if (!persisted) throw new Error("The saved look could not be read back.");
+    pendingLookIdRef.current ??= `outfit_${crypto.randomUUID()}`;
+    const result = await saveLook({ id: pendingLookIdRef.current, ...draft });
+    if (!result.ok) throw new Error(result.message);
 
-      setSavedLooks((current) => [
-        persisted,
-        ...current.filter((look) => look.id !== persisted.id),
-      ].sort(newestFirst));
-      setStorageMessage("");
-      setSaveMessage(`Saved “${persisted.name}” on this device.`);
-      setAnnouncement(`Saved ${persisted.name}.`);
-      setIsSaveDialogOpen(false);
-    } catch (error) {
-      if (error instanceof Error && error.message) throw error;
-      throw new Error(persistenceErrorMessage());
-    }
+    pendingLookIdRef.current = null;
+    const saved = result.look;
+    setSavedLooks((current) => [
+      saved,
+      ...current.filter((look) => look.id !== saved.id),
+    ].sort(newestFirst));
+    setSaveMessage(`Saved “${saved.name}”.`);
+    setAnnouncement(`Saved ${saved.name}.`);
+    setIsSaveDialogOpen(false);
   }
 
   // The 2D flat-lay look; also the fallback while the 3D view loads or when WebGL is unavailable.
@@ -276,14 +230,23 @@ export function OutfitBuilder({ workspace }: OutfitBuilderProps) {
             <div className={styles.selectionHeader}>
               <h3 className={styles.srOnly} id="selected-pieces-title">Selected</h3>
               <div className={styles.selectionActions}>
-                <button
-                  className={styles.saveAction}
-                  type="button"
-                  disabled={selectedGarments.length === 0}
-                  onClick={() => setIsSaveDialogOpen(true)}
-                >
-                  Save look
-                </button>
+                {mode === "member" ? (
+                  <button
+                    className={styles.saveAction}
+                    type="button"
+                    disabled={selectedGarments.length === 0}
+                    onClick={() => {
+                      pendingLookIdRef.current = null;
+                      setIsSaveDialogOpen(true);
+                    }}
+                  >
+                    Save look
+                  </button>
+                ) : (
+                  <Link className={styles.saveAction} href="/login?next=/outfits">
+                    Sign in to save
+                  </Link>
+                )}
                 <button
                   ref={clearButtonRef}
                   className={styles.clearAction}
@@ -312,10 +275,9 @@ export function OutfitBuilder({ workspace }: OutfitBuilderProps) {
               </ul>
             ) : null}
 
-            {storageMessage || saveMessage ? (
+            {saveMessage ? (
               <div className={styles.persistenceStatus} aria-live="polite">
-                {storageMessage ? <p className={styles.errorText}>{storageMessage}</p> : null}
-                {saveMessage ? <p>{saveMessage}</p> : null}
+                <p>{saveMessage}</p>
               </div>
             ) : null}
           </section>

@@ -113,20 +113,18 @@ Remotion source in `video/`. It is local only — not merged, pushed, or deploye
 - `src/app/outfits/page.tsx` composes the Server route; `loadOutfitWorkspace` hides the
   cross-repository join and owner scope behind one interface, then serializes only garment IDs
   resolved from that accessible archive.
-- `OutfitBuilder` owns interaction state and depends on the repository contract plus `saveOutfit`;
-  storage details remain inside `LocalStorageOutfitRepository`.
+- `OutfitBuilder` owns interaction state; it validates with `validateLookDraft` and saves members'
+  looks through the `saveLook` Server Action. Visitors see a sign-in link instead of Save.
 - `src/features/auth` owns Firebase configuration, token exchange support, session reads, the
-  temporary identity-to-owner mapping, and the dormant personal-workspace session seam; feature UI
+  and the personal-workspace session seam; feature UI
   receives only narrow auth state.
 - `src/app/profile/page.tsx` verifies the owner session before its single-use Server summary
   composition, avoiding a shallow Profile service.
 - Existing User, Garment, Outfit, and repository contracts remain unchanged.
 
-The current owner bridge still authorizes exactly the UID in `FIREBASE_DEMO_OWNER_UID` to read
-`user_cielo`. It remains demo-only. `getVerifiedFirebaseSession()` now separates Firebase proof from
-that bridge, while `getPersonalWorkspaceSession()` can produce a durable app-user/personal-workspace
-context without accepting a client owner ID. No current route calls the durable seam. Public
-wardrobes and social sharing still require their own viewer/owner access policy.
+The single-UID owner bridge is removed. `getCurrentWardrobe()` serves the demo wardrobe to visitors
+and each signed-in member's own PostgreSQL workspace otherwise (ADR 0011). Public wardrobes and
+social sharing still require their own viewer/owner access policy.
 
 ## Deferred hybrid routing
 

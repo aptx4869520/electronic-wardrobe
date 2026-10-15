@@ -1,27 +1,9 @@
-import type { GarmentRepository } from "@/features/garments/repositories/garment-repository";
 import type { Garment } from "@/features/garments/types";
-
-type OwnerScopedGarmentReader = Pick<GarmentRepository, "getByOwnerId">;
-
-export interface GarmentArchive {
-  readonly ownerId: string;
-  readonly garments: readonly Garment[];
-}
 
 export type GarmentSelection =
   | { readonly kind: "closed" }
   | { readonly kind: "resolved"; readonly garment: Garment }
   | { readonly kind: "unavailable" };
-
-export async function loadGarmentArchive(
-  ownerId: string,
-  repository: OwnerScopedGarmentReader,
-): Promise<GarmentArchive> {
-  return {
-    ownerId,
-    garments: await repository.getByOwnerId(ownerId),
-  };
-}
 
 export function resolveGarmentSelection(
   accessibleGarments: readonly Garment[],

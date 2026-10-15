@@ -1,19 +1,10 @@
 import type { Garment } from "@/features/garments/types";
-import type { OutfitRepository } from "@/features/outfits/repositories/outfit-repository";
-import type { Outfit } from "@/features/outfits/types";
+import {
+  CURRENT_MEMBER_OUTFIT_MAX_GARMENTS,
+  CURRENT_MEMBER_OUTFIT_NAME_MAX_LENGTH,
+} from "@/features/outfits/repositories/current-member-outfit-repository";
 
-export const OUTFIT_NAME_MAX_LENGTH = 48;
-
-interface SaveOutfitRepositories {
-  readonly outfits: Pick<OutfitRepository, "create">;
-}
-
-interface SaveOutfitInput {
-  readonly ownerId: string;
-  readonly name: string;
-  readonly garmentIds: readonly string[];
-  readonly accessibleGarments: readonly Garment[];
-}
+export const OUTFIT_NAME_MAX_LENGTH = CURRENT_MEMBER_OUTFIT_NAME_MAX_LENGTH;
 
 export class OutfitValidationError extends Error {
   constructor(message: string) {
@@ -22,55 +13,51 @@ export class OutfitValidationError extends Error {
   }
 }
 
-function hasCategoryConflict(garments: readonly Garment[]) {
+export interface LookDraft {
+  readonly name: string;
+  readonly garmentIds: readonly string[];
+}
+
+function hasCategoryConflict(garments: readonly Pick<Garment, "category">[]) {
   const categories = new Set(garments.map((garment) => garment.category));
   if (categories.size !== garments.length) return true;
   return categories.has("dresses")
     && (categories.has("tops") || categories.has("bottoms"));
 }
 
-export async function saveOutfit(
-  input: SaveOutfitInput,
-  repositories: SaveOutfitRepositories,
-): Promise<Outfit> {
-  const name = input.name.trim();
+// Product rules for a look, shared by the Compose screen and the save action on the server.
+// `accessibleGarments` must contain only garments the current member may use.
+export function validateLookDraft(
+  draft: LookDraft,
+  accessibleGarments: readonly Pick<Garment, "id" | "category">[],
+): { readonly name: string; readonly garmentIds: readonly string[] } {
+  const name = draft.name.trim();
   if (!name) throw new OutfitValidationError("Enter a name for this look.");
-  if (name.length > OUTFIT_NAME_MAX_LENGTH) {
+  if (Array.from(name).length > OUTFIT_NAME_MAX_LENGTH) {
     throw new OutfitValidationError(
       `Keep the look name within ${OUTFIT_NAME_MAX_LENGTH} characters.`,
     );
   }
-  if (input.garmentIds.length === 0) {
+  if (draft.garmentIds.length === 0) {
     throw new OutfitValidationError("Add at least one piece before saving.");
   }
-
-  const uniqueIds = new Set(input.garmentIds);
-  if (uniqueIds.size !== input.garmentIds.length) {
+  if (draft.garmentIds.length > CURRENT_MEMBER_OUTFIT_MAX_GARMENTS) {
+    throw new OutfitValidationError(
+      `A look can hold up to ${CURRENT_MEMBER_OUTFIT_MAX_GARMENTS} pieces.`,
+    );
+  }
+  if (new Set(draft.garmentIds).size !== draft.garmentIds.length) {
     throw new OutfitValidationError("A look cannot contain the same piece twice.");
   }
 
-  const accessibleIds = new Set(
-    input.accessibleGarments
-      .filter((garment) => garment.ownerId === input.ownerId)
-      .map((garment) => garment.id),
-  );
-  if (input.garmentIds.some((garmentId) => !accessibleIds.has(garmentId))) {
+  const garmentById = new Map(accessibleGarments.map((garment) => [garment.id, garment]));
+  const selected = draft.garmentIds.map((id) => garmentById.get(id));
+  if (selected.some((garment) => !garment)) {
     throw new OutfitValidationError("This look includes an unavailable piece.");
   }
-
-  const garmentById = new Map(
-    input.accessibleGarments.map((garment) => [garment.id, garment]),
-  );
-  const selectedGarments = input.garmentIds
-    .map((garmentId) => garmentById.get(garmentId))
-    .filter((garment): garment is Garment => Boolean(garment));
-  if (hasCategoryConflict(selectedGarments)) {
+  if (hasCategoryConflict(selected as Pick<Garment, "category">[])) {
     throw new OutfitValidationError("This look includes conflicting garment categories.");
   }
 
-  return repositories.outfits.create({
-    ownerId: input.ownerId,
-    name,
-    garmentIds: [...input.garmentIds],
-  });
+  return { name, garmentIds: [...draft.garmentIds] };
 }

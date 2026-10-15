@@ -4,7 +4,7 @@ Status: locally verified schema and identity-bootstrap checkpoint, 2026-10-12. T
 
 ## Current boundary and vocabulary
 
-Firebase Auth proves who signed in. `getVerifiedFirebaseSession()` now isolates that verification from the temporary demo-owner mapping. `getPersonalWorkspaceSession()` can resolve a verified identity through the database bootstrap, but no route calls it yet. `getOwnerSession()` still maps one configured UID to mock `user_cielo`; mock repositories and browser outfit storage remain active. Closet and Compose still show public demo data, and Profile still reads mock records. Do not describe those routes or browser-saved looks as PostgreSQL-backed or cross-device.
+Firebase Auth proves who signed in. `getPersonalWorkspaceSession()` resolves the verified identity through the database bootstrap, and `getCurrentWardrobe()` uses it for Closet, Compose, and Profile: signed-in members read and save their own workspace in PostgreSQL; signed-out visitors browse the read-only mock demo wardrobe (ADR 0011). Browser outfit storage and the single-UID demo bridge were removed. Garment images are not stored yet: member garments show a placeholder until the media workflow lands.
 
 An **application user** is the provider-neutral account record. An **auth identity** links a verified provider subject, initially `firebase` plus UID, to that account. A **workspace** is the tenant and data ownership boundary; each user initially gets one personal workspace. A **membership** grants a user a role in a workspace. A garment, outfit, or asset belongs to a workspace, not directly to an auth provider or a user. A client may request a workspace, but the server must verify membership before using it.
 
@@ -42,7 +42,7 @@ The initial connection is server-only. `DATABASE_URL` is parsed only in the serv
 
 The bootstrap accepts only the provider subject produced by the verified server session. One transaction creates `app_users`, `auth_identities`, the personal workspace, and its active owner membership. Repeated access reads the same context without overwriting later profile edits. A first-access race is arbitrated by the identity unique constraint and one bounded retry; unrelated uniqueness failures are not retried. Existing incomplete or non-owner records fail closed instead of silently granting ownership.
 
-`getPersonalWorkspaceSession()` currently expresses automatic account creation for any valid Firebase-project session, while the active mock route still permits only `FIREBASE_DEMO_OWNER_UID`. Open registration is decided (ADR 0007): every valid Firebase account gets its own application user and personal workspace. Remove the `FIREBASE_DEMO_OWNER_UID` allowlist when routes adopt the durable seam; do not combine both policies.
+Open registration is live in code (ADR 0007): every valid Firebase-project session gets its own application user and personal workspace. The former `FIREBASE_DEMO_OWNER_UID` allowlist is removed.
 
 ## Query and growth contract
 

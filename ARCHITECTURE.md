@@ -62,18 +62,20 @@ the login surface. Its ID token is exchanged by `/api/auth/session` for a Fireba
 cookie; continuing auth state comes from that HttpOnly cookie, not Firebase client persistence.
 
 `proxy.ts` checks only whether the Profile request carries the cookie and may redirect early.
-`getVerifiedFirebaseSession()` is the shared authoritative Firebase-cookie verifier. The current mock
-boundary `getOwnerSession()` composes it with the temporary demo mapping, while the unused durable
-boundary `getPersonalWorkspaceSession()` composes it with the transactional database bootstrap.
-Header state comes from the same
-session endpoint through a lightweight Client provider, keeping public routes static.
+`getVerifiedFirebaseSession()` is the shared authoritative Firebase-cookie verifier.
+`getPersonalWorkspaceSession()` composes it with the transactional database bootstrap, so any valid
+Firebase account gets its own application user and personal workspace (open registration, ADR 0007).
+Header state comes from the same session endpoint through a lightweight Client provider.
 
-While data remains mock-backed, `resolveOwnerId()` allows only `FIREBASE_DEMO_OWNER_UID` to map to
-`user_cielo`; every other UID fails closed. The durable bootstrap resolves the verified Firebase UID
-through `auth_identities` to `app_users`, then requires the creator's active owner membership in the
-personal workspace. Firebase UID does not become the domain owner ID. Remove the demo
-bridge only with that tested cutover. See ADR 0005 for current session behavior and ADR 0006 for
-the superseding data-ownership direction.
+`getCurrentWardrobe()` (`src/features/wardrobe/current-wardrobe.ts`) is what Closet, Compose, and
+Profile read. Signed-out visitors get the read-only demo wardrobe from the mock fixtures; a signed-in
+member gets their own workspace from PostgreSQL; a signed-in member whose workspace cannot be loaded
+gets an error state, never the demo (ADR 0011). Closet and Compose stream it inside `<Suspense>`
+after a static shell. Looks are saved by the `saveLook` Server Action, which derives the workspace
+from the verified session only. The bootstrap resolves the verified Firebase UID through
+`auth_identities` to `app_users`, then requires the creator's active owner membership in the
+personal workspace; the Firebase UID never becomes the domain owner ID. See ADR 0005 for session
+behavior and ADR 0006 for data ownership.
 
 ## Garment detail navigation
 

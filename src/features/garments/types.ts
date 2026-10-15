@@ -14,6 +14,8 @@ export interface Garment {
   readonly season?: GarmentSeason;
   readonly notes?: string;
   readonly imageUrl: string;
+  // Back image; demo garments derive it from `imageUrl` (see garment-images.ts).
+  readonly backImageUrl?: string;
   readonly createdAt: string;
   readonly updatedAt: string;
 }

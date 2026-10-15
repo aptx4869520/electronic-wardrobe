@@ -22,7 +22,3 @@ export function getFirebaseAdminConfig(): FirebaseAdminConfigResult {
     config: { projectId, clientEmail, privateKey },
   };
 }
-
-export function getFirebaseDemoOwnerUid(): string | null {
-  return process.env.FIREBASE_DEMO_OWNER_UID || null;
-}

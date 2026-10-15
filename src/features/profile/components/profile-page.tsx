@@ -3,7 +3,6 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { Garment } from "@/features/garments/types";
 import type { Outfit } from "@/features/outfits/types";
-import type { User } from "@/features/profile/types";
 import { LogoutButton } from "@/features/auth/components/logout-button";
 import styles from "@/features/profile/components/profile-page.module.css";
 
@@ -13,7 +12,7 @@ interface ProfileOutfit {
 }
 
 interface ProfilePageProps {
-  readonly user: User;
+  readonly displayName: string;
   readonly garmentCount: number;
   readonly categoryCount: number;
   readonly outfits: readonly ProfileOutfit[];
@@ -28,19 +27,19 @@ function getInitials(displayName: string) {
     .join("");
 }
 
-export function ProfilePage({ user, garmentCount, categoryCount, outfits }: ProfilePageProps) {
+export function ProfilePage({ displayName, garmentCount, categoryCount, outfits }: ProfilePageProps) {
   return (
     <div className={styles.page}>
       <section className={styles.identity} aria-labelledby="profile-title">
         <div className={styles.monogram} aria-hidden="true">
-          <span>{getInitials(user.displayName)}</span>
+          <span>{getInitials(displayName)}</span>
           <small>Personal archive</small>
         </div>
 
         <div className={styles.identityCopy}>
-          <p className={styles.eyebrow}>Collection colophon / @{user.username}</p>
-          <h1 id="profile-title">{user.displayName}</h1>
-          <p className={styles.bio}>{user.bio ?? "A personal record of garments and composed looks."}</p>
+          <p className={styles.eyebrow}>Collection colophon</p>
+          <h1 id="profile-title">{displayName}</h1>
+          <p className={styles.bio}>A personal record of garments and composed looks.</p>
           <div className={styles.profileActions}>
             <Link href="/closet">Open closet <span aria-hidden="true">↘</span></Link>
             <Link href="/outfits">Compose a look <span aria-hidden="true">↘</span></Link>
@@ -61,6 +60,9 @@ export function ProfilePage({ user, garmentCount, categoryCount, outfits }: Prof
           <h2 id="recorded-looks-title">Looks in the archive.</h2>
         </header>
 
+        {outfits.length === 0 ? (
+          <p className={styles.bio}>No looks yet. Compose one from your pieces and save it.</p>
+        ) : null}
         <ol className={styles.lookList}>
           {outfits.map(({ outfit, garments }, outfitIndex) => (
             <li key={outfit.id}>

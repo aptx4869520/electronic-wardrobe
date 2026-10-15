@@ -1,32 +1,23 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
-import { getOwnerSession } from "@/features/auth/session";
+import { redirect } from "next/navigation";
 import type { Garment } from "@/features/garments/types";
 import { ProfilePage } from "@/features/profile/components/profile-page";
-import { repositories } from "@/lib/data/repositories";
+import { getCurrentWardrobe } from "@/features/wardrobe/current-wardrobe";
+import { WardrobeUnavailable } from "@/features/wardrobe/components/wardrobe-unavailable";
 
 export const metadata: Metadata = {
   title: "Profile — Electronic Wardrobe",
-  description: "A summary of Cielo's personal garment archive and recorded looks.",
+  description: "A summary of your personal garment archive and recorded looks.",
 };
 
 export const instant = false;
 
 export default async function ProfileRoute() {
-  const session = await getOwnerSession();
-  if (session.kind === "unauthenticated") redirect("/login?next=/profile&reason=session");
-  if (session.kind === "not-configured") redirect("/login?next=/profile&reason=not-configured");
-  if (session.kind === "account-not-linked") redirect("/login?next=/profile&reason=session");
-  if (session.kind === "unavailable") redirect("/login?next=/profile&reason=unavailable");
+  const wardrobe = await getCurrentWardrobe();
+  if (wardrobe.kind === "demo") redirect("/login?next=/profile&reason=session");
+  if (wardrobe.kind === "unavailable") return <WardrobeUnavailable reason={wardrobe.reason} />;
 
-  const ownerId = session.ownerId;
-  const [user, garments, outfits] = await Promise.all([
-    repositories.users.getById(ownerId),
-    repositories.garments.getByOwnerId(ownerId),
-    repositories.outfits.getByOwnerId(ownerId),
-  ]);
-  if (!user) notFound();
-
+  const { garments, outfits, viewer } = wardrobe;
   const garmentById = new Map(garments.map((garment) => [garment.id, garment]));
   const profileOutfits = outfits.map((outfit) => ({
     outfit,
@@ -37,7 +28,7 @@ export default async function ProfileRoute() {
 
   return (
     <ProfilePage
-      user={user}
+      displayName={viewer.displayName ?? "Wardrobe owner"}
       garmentCount={garments.length}
       categoryCount={new Set(garments.map((garment) => garment.category)).size}
       outfits={profileOutfits}

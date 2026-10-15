@@ -85,7 +85,7 @@ export function SaveLookDialog({ open, onDismiss, onSave }: SaveLookDialogProps)
         </label>
 
         <p id="save-look-note" className={styles.note}>
-          This creates a new look and keeps it in this browser. Existing looks are not changed.
+          This creates a new look in your wardrobe. Existing looks are not changed.
         </p>
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
 

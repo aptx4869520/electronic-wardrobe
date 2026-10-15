@@ -1,0 +1,106 @@
+import type {
+  CurrentMemberGarment,
+  CurrentMemberGarmentRepository,
+} from "@/features/garments/repositories/current-member-garment-repository";
+import type { Garment } from "@/features/garments/types";
+import type {
+  CurrentMemberOutfit,
+  CurrentMemberOutfitRepository,
+} from "@/features/outfits/repositories/current-member-outfit-repository";
+import type { Outfit } from "@/features/outfits/types";
+
+// Shown until a garment has a ready front image.
+export const GARMENT_IMAGE_PLACEHOLDER = "/garment-placeholder.svg";
+
+// The whole wardrobe is loaded at once while members own only a few dozen pieces. This cap
+// keeps one request bounded; paging in the UI replaces it before wardrobes grow past it.
+export const MEMBER_WARDROBE_MAX_ITEMS = 500;
+const PAGE_LIMIT = 100;
+
+export interface GarmentImageUrls {
+  readonly front: string;
+  readonly back?: string;
+}
+
+export interface MemberWardrobe {
+  readonly garments: readonly Garment[];
+  readonly outfits: readonly Outfit[];
+}
+
+interface Page<Item> {
+  readonly items: readonly Item[];
+  readonly nextCursor: string | null;
+}
+
+async function collectPages<Item>(
+  listPage: (options: { limit: number; after?: string }) => Promise<Page<Item>>,
+): Promise<Item[]> {
+  const items: Item[] = [];
+  let after: string | undefined;
+  do {
+    const page = await listPage({ limit: PAGE_LIMIT, after });
+    items.push(...page.items);
+    after = page.nextCursor ?? undefined;
+  } while (after && items.length < MEMBER_WARDROBE_MAX_ITEMS);
+  return items.slice(0, MEMBER_WARDROBE_MAX_ITEMS);
+}
+
+// `ownerId` on the UI types labels the workspace the record came from; authorization never
+// relies on it (the repositories are already bound to the member's workspace).
+export function toGarmentView(
+  garment: CurrentMemberGarment,
+  ownerId: string,
+  images: GarmentImageUrls | undefined,
+): Garment {
+  return {
+    id: garment.id,
+    ownerId,
+    name: garment.name,
+    brand: garment.brand ?? undefined,
+    category: garment.category,
+    color: garment.color ?? undefined,
+    material: garment.material ?? undefined,
+    season: garment.season ?? undefined,
+    notes: garment.notes ?? undefined,
+    imageUrl: images?.front ?? GARMENT_IMAGE_PLACEHOLDER,
+    backImageUrl: images?.back,
+    createdAt: garment.createdAt,
+    updatedAt: garment.updatedAt,
+  };
+}
+
+export function toOutfitView(
+  outfit: CurrentMemberOutfit,
+  ownerId: string,
+  visibleGarmentIds: ReadonlySet<string>,
+): Outfit {
+  return {
+    id: outfit.id,
+    ownerId,
+    name: outfit.name,
+    garmentIds: outfit.garmentIds.filter((id) => visibleGarmentIds.has(id)),
+    createdAt: outfit.createdAt,
+    updatedAt: outfit.updatedAt,
+  };
+}
+
+export async function loadMemberWardrobe(input: {
+  readonly ownerId: string;
+  readonly garments: Pick<CurrentMemberGarmentRepository, "listPage">;
+  readonly outfits: Pick<CurrentMemberOutfitRepository, "listPage">;
+  readonly resolveImages?: (
+    garments: readonly CurrentMemberGarment[],
+  ) => Promise<ReadonlyMap<string, GarmentImageUrls>>;
+}): Promise<MemberWardrobe> {
+  const [garments, outfits] = await Promise.all([
+    collectPages((options) => input.garments.listPage(options)),
+    collectPages((options) => input.outfits.listPage(options)),
+  ]);
+  const images = input.resolveImages ? await input.resolveImages(garments) : new Map();
+  const visibleGarmentIds = new Set(garments.map((garment) => garment.id));
+
+  return {
+    garments: garments.map((garment) => toGarmentView(garment, input.ownerId, images.get(garment.id))),
+    outfits: outfits.map((outfit) => toOutfitView(outfit, input.ownerId, visibleGarmentIds)),
+  };
+}

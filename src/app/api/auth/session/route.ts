@@ -1,10 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { AuthError } from "@/features/auth/auth-error";
 import { getFirebaseAdminAuth } from "@/features/auth/firebase-admin";
-import { resolveOwnerId } from "@/features/auth/services/owner-identity";
-import { getOwnerSession } from "@/features/auth/session";
 import { AUTH_SESSION_COOKIE, AUTH_SESSION_MAX_AGE_SECONDS } from "@/features/auth/session-cookie";
 import type { AuthErrorCode, AuthErrorResponse } from "@/features/auth/types";
+import { getVerifiedFirebaseSession } from "@/features/auth/verified-session";
 
 const MAX_ID_TOKEN_LENGTH = 12_000;
 const RECENT_LOGIN_SECONDS = 5 * 60;
@@ -24,12 +23,11 @@ function isSameOrigin(request: NextRequest) {
 }
 
 export async function GET() {
-  const session = await getOwnerSession();
+  const session = await getVerifiedFirebaseSession();
   if (session.kind === "authenticated") {
     return noStoreJson({ viewer: session.viewer });
   }
   if (session.kind === "not-configured") return errorResponse("AUTH_NOT_CONFIGURED", 503);
-  if (session.kind === "account-not-linked") return errorResponse("AUTH_ACCOUNT_NOT_LINKED", 403);
   if (session.kind === "unavailable") return errorResponse("AUTH_UNAVAILABLE", 503);
   return noStoreJson({ viewer: null });
 }
@@ -52,7 +50,6 @@ export async function POST(request: NextRequest) {
       return errorResponse("AUTH_RECENT_LOGIN_REQUIRED", 401);
     }
 
-    resolveOwnerId(token.uid);
     const sessionCookie = await auth.createSessionCookie(body.idToken, {
       expiresIn: AUTH_SESSION_MAX_AGE_SECONDS * 1000,
     });
@@ -69,7 +66,6 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (error instanceof AuthError) {
       if (error.code === "AUTH_NOT_CONFIGURED") return errorResponse(error.code, 503);
-      if (error.code === "AUTH_ACCOUNT_NOT_LINKED") return errorResponse(error.code, 403);
     }
     return errorResponse("AUTH_INVALID_TOKEN", 401);
   }

@@ -19,7 +19,6 @@ const errorMessages: Record<string, string> = {
   "auth/network-request-failed": "Check your connection and try again.",
   "auth/unauthorized-domain": "Sign-in is unavailable on this domain.",
   AUTH_NOT_CONFIGURED: "Sign-in has not been configured for this environment yet.",
-  AUTH_ACCOUNT_NOT_LINKED: "This Google account is not linked to this archive.",
   AUTH_RECENT_LOGIN_REQUIRED: "Please try signing in again.",
   AUTH_INVALID_TOKEN: "The sign-in could not be verified. Please try again.",
   AUTH_UNAVAILABLE: "Sign-in is temporarily unavailable. Please try again.",

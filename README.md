@@ -77,8 +77,10 @@ Run all three with `npm run check`.
 
 ## Environment variables
 
-Copy `.env.example` and provide the Firebase Web config, Firebase Admin service-account values, and
-the one linked `FIREBASE_DEMO_OWNER_UID` when testing live login. Web config values prefixed with
+Copy `.env.example` and provide the Firebase Web config and Firebase Admin service-account values
+when testing live login; any Google account can sign in and gets its own workspace. Locally,
+`DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres` points at the local Supabase
+stack. Web config values prefixed with
 `NEXT_PUBLIC_` are public browser configuration. Admin values are server-only and must never be
 logged or exposed to the client. `DATABASE_URL` is also server-only; remote/serverless use must use
 the provider transaction-pooler URL with `sslmode=verify-full`. Without these values, the project still builds and `/login`
