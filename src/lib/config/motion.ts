@@ -80,4 +80,21 @@ export const MOTION = {
     // Look view: extra space around the stack when the camera frames it.
     lookFitPadding: 1.18,
   },
+  modelStudio: {
+    // Camera framing for a 1.6–1.7 m mannequin standing at the origin (metres).
+    fov: 26,
+    cameraHeight: 1.0,
+    cameraDistance: 4.4,
+    targetHeight: 0.86,
+    // Zoom range and how far the view may tilt above or below eye level (radians from straight up).
+    minDistance: 2.4,
+    maxDistance: 6,
+    minPolarAngle: 1.2,
+    maxPolarAngle: 1.75,
+    // Slow turn before the first drag (OrbitControls units); stops for good once the visitor drags.
+    idleRotateSpeed: 0.7,
+    // A top worn under outerwear is drawn this much slimmer so it stays inside the outer layer.
+    tuckedTopScale: 0.9,
+    mannequinColor: "#e6e2da",
+  },
 } as const;

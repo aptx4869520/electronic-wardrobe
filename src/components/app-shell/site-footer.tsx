@@ -8,6 +8,7 @@ export function SiteFooter() {
       <nav aria-label="Footer navigation">
         <Link href="/closet">Closet</Link>
         <Link href="/outfits">Compose</Link>
+        <Link href="/model">Model</Link>
         <Link href="/profile">Profile</Link>
       </nav>
       <p>v0.1 / Local prototype</p>

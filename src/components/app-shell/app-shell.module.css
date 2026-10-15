@@ -126,8 +126,24 @@
 
 .shell:has(.header[data-page="home"]) .footer,
 .shell:has(.header[data-page="outfits"]) .footer,
+.shell:has(.header[data-page="model"]) .footer,
 .shell:has(.header[data-page="profile"]) .footer {
   display: none;
+}
+
+/* Model: the studio fills the viewport below the header. */
+@media (min-width: 721px) {
+  .shell:has(.header[data-page="model"]) {
+    height: 100dvh;
+    min-height: 100dvh;
+    overflow: hidden;
+  }
+
+  .shell:has(.header[data-page="model"]) > main {
+    height: calc(100dvh - var(--header-height));
+    min-height: 0;
+    overflow: hidden;
+  }
 }
 
 @media (min-width: 721px) {

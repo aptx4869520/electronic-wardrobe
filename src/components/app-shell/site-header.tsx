@@ -9,6 +9,7 @@ import { AuthNavAction } from "@/features/auth/components/auth-nav-action";
 const navigation = [
   { href: "/closet", label: "Closet" },
   { href: "/outfits", label: "Compose" },
+  { href: "/model", label: "Model" },
 ] as const;
 
 function subscribeToHash(onStoreChange: () => void) {
@@ -37,7 +38,9 @@ export function SiteHeader() {
     ? "closet"
     : pathname === "/outfits"
       ? "outfits"
-      : pathname === "/profile"
+      : pathname === "/model"
+        ? "model"
+        : pathname === "/profile"
         ? "profile"
         : pathname === "/"
           ? "home"

@@ -1,12 +1,13 @@
 # Current State
 
-Updated: 2026-10-15 · Branch: `feature/midterm-integration` (pushed; Vercel Preview builds from it)
+Updated: 2026-10-16 · Branch: `feature/midterm-integration` (pushed; Vercel Preview builds from it)
 Earlier checkpoints and validation evidence: [docs/archive/CURRENT_STATE-until-2026-10-15.md](docs/archive/CURRENT_STATE-until-2026-10-15.md).
 
 ## 目標
 Public midterm release by 2026-10-26 ([PROJECT.md](PROJECT.md)): classmates browse a demo wardrobe without
 signing in, sign in with Google to build their own wardrobe from photos (background and hanger removed),
-compose looks, and view them in 3D. Decisions: ADR 0007, 0009, 0010–0013.
+compose looks, and view them in 3D. A Model page dresses a display mannequin in AI-generated 3D demo
+garments. Decisions: ADR 0007, 0009, 0010–0014.
 
 ## 目前狀態
 - Preview works end to end (owner-verified 2026-10-15): branch domain
@@ -15,6 +16,8 @@ compose looks, and view them in 3D. Decisions: ADR 0007, 0009, 0010–0013.
 - Cloud: Supabase `ieadpsrroowrjdlgnszz` (ap-south-1, migrations applied, matches local); Vercel
   functions pinned to `bom1`; Firebase project `ew-01-8fa9a` (not `react-accounting-pt`).
 - 3D is sway-and-flip (ADR 0013); no reduced-motion variants anywhere.
+- `/model` (ADR 0014): female/male mannequin, 10 demo garments, live switching, 360° orbit, look in URL.
+  Browser-checked on desktop and mobile width on localhost; not yet on the Preview.
 - Production (`electronic-wardrobe-01.vercel.app`) still serves old `feature/closet-grid`.
 
 ## 已知問題
@@ -22,6 +25,7 @@ compose looks, and view them in 3D. Decisions: ADR 0007, 0009, 0010–0013.
 - Hanger mask model cold-starts (30–83 s); mitigated by warm-up and a 25 s budget.
 - Not yet tested on a physical phone or in Safari; HEIC uploads untested on iPhone.
 - Garments uploaded before a fix keep their old image; delete and re-upload to reprocess.
+- Model fit: blazer/coat flare off the shoulders; female bust pierces the dress and knit (asset fix, ADR 0014).
 
 ## 試過但放棄的做法與原因
 - Firestore trial (`feature/firebase-private-data`): superseded by ADR 0007/0009; never merge.
@@ -33,12 +37,16 @@ compose looks, and view them in 3D. Decisions: ADR 0007, 0009, 0010–0013.
 - `src/features/media/services/garment-image-upload.ts` — upload, removal, hanger mask, fallback.
 - `src/features/presentation-3d/sway-motion.ts` + `components/turntable-parts.tsx` — 3D motion.
 - `src/lib/config/public-env-guard.ts` — build fails if a NEXT_PUBLIC_ value looks like a secret.
+- `src/features/model-studio/` — Model page; assets from `~/Git/electronic-wardrobe-assets/scripts`.
 
 ## 注意事項
 - Never paste multi-line or secret values into `NEXT_PUBLIC_*` (an `.env` blob leaked once; keys rotated).
 - Env changes on Vercel need a redeploy (an empty commit to the branch is enough).
 - `DATABASE_SSL_ROOT_CERT` (Supabase root CA) is required for verify-full TLS to the pooler.
 - `ownerId` on UI types is a label only; never authorize with it.
+- Do not run `next build` while `next dev` is running: the dev server then serves a stale header
+  (hydration mismatch) until restarted.
+- The in-app browser pane throttles WebGL when hidden; a blank 3D screenshot is not proof of a bug.
 
 ## 下一步
 1. Owner uploads one new hanging garment on the Preview → expect cutout without background or hanger →
@@ -49,6 +57,6 @@ compose looks, and view them in 3D. Decisions: ADR 0007, 0009, 0010–0013.
 4. Real-phone and Safari pass with a second Google account.
 
 ## 驗證方式
-- `npm run check` — passed 2026-10-15 (39 unit tests).
+- `npm run check` — passed 2026-10-16 (46 unit tests).
 - Integration (local Supabase): `TEST_DATABASE_URL=… TEST_SUPABASE_URL=… TEST_SUPABASE_SERVICE_ROLE_KEY=… npm run test:db` — 41/41.
 - Preview probes: forged session cookie → 200 `{viewer:null}`; forged ID token → 401.
