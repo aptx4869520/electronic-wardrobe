@@ -18,13 +18,12 @@ export function LandingFilm() {
     const video = videoRef.current;
     if (!section || !video) return;
 
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let hasAutoplayed = false;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          if (!hasAutoplayed && !reducedMotion) {
+          if (!hasAutoplayed) {
             hasAutoplayed = true;
             void video.play().catch(() => setState("idle"));
           } else if (video.dataset.resume === "true") {

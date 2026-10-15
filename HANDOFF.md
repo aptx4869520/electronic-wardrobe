@@ -177,7 +177,6 @@ page and soft-navigation modal must reuse the current access service and detail 
 - Inspect at 1440×900, 1024×768, 768×1024, 390×844, 320×568, landscape mobile, and 200% zoom.
 - Confirm the Close control remains visible and the mobile detail panel scrolls through Notes.
 - Confirm front/back thumbnails expose pressed state and visible keyboard focus.
-- Confirm reduced motion removes transition delay without changing behavior.
 
 ### Outfit Builder
 

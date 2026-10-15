@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import styles from "@/features/garments/components/closet.module.css";
 
 export type ClosetViewMode = "circle" | "grid";
@@ -26,7 +26,6 @@ function getNarrowViewportSnapshot() {
 }
 
 export function ClosetViewToggle({ value, onChange }: ClosetViewToggleProps) {
-  const prefersReducedMotion = useReducedMotion();
   const isClient = useSyncExternalStore(subscribeToClient, () => true, () => false);
   const isNarrowViewport = useSyncExternalStore(
     subscribeToNarrowViewport,
@@ -50,9 +49,7 @@ export function ClosetViewToggle({ value, onChange }: ClosetViewToggleProps) {
               <motion.span
                 className={styles.viewToggleThumb}
                 layoutId="closet-view-thumb"
-                transition={prefersReducedMotion
-                  ? { duration: 0 }
-                  : { type: "spring", stiffness: 360, damping: 27, mass: 0.65 }}
+                transition={{ type: "spring", stiffness: 360, damping: 27, mass: 0.65 }}
                 aria-hidden="true"
               />
             ) : null}

@@ -2,7 +2,7 @@
 
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import Link from "next/link";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useRef, useState } from "react";
 import {
   GARMENT_FILTER_LABELS,
@@ -77,7 +77,6 @@ function newestFirst(a: Outfit, b: Outfit) {
 }
 
 export function OutfitBuilder({ workspace, mode }: OutfitBuilderProps) {
-  const prefersReducedMotion = useReducedMotion();
   const [activeFilter, setActiveFilter] = useState<GarmentFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
@@ -172,11 +171,11 @@ export function OutfitBuilder({ workspace, mode }: OutfitBuilderProps) {
           className={styles.lookPiece}
           data-category={garment.category}
           key={garment.id}
-          initial={prefersReducedMotion ? false : { opacity: 0 }}
+          initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{
-            duration: prefersReducedMotion ? 0 : MOTION.duration.state,
+            duration: MOTION.duration.state,
             ease: MOTION.easing.enter,
           }}
         >

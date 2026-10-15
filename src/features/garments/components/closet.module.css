@@ -676,15 +676,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .filterButton,
-  .media .garmentAsset,
-  .circleGarmentAsset,
-  .filterRail {
-    transition-duration: 0.01ms;
-  }
-}
-
 /* Member wardrobe with no pieces yet. */
 .emptyWardrobe {
   max-width: 520px;

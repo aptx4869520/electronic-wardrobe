@@ -12,7 +12,6 @@ import styles from "@/features/garments/components/closet.module.css";
 
 interface GarmentDetailContentProps {
   readonly garment: Garment;
-  readonly reducedMotion: boolean;
   // True for a signed-in member's own garment; the demo wardrobe is read-only.
   readonly canEdit?: boolean;
 }
@@ -70,7 +69,7 @@ function DeleteGarmentControl({ garmentId }: { readonly garmentId: string }) {
   );
 }
 
-export function GarmentDetailContent({ garment, reducedMotion, canEdit = false }: GarmentDetailContentProps) {
+export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetailContentProps) {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [show3d, setShow3d] = useState(false);
   const images = getGarmentImages(garment);
@@ -100,18 +99,16 @@ export function GarmentDetailContent({ garment, reducedMotion, canEdit = false }
           <motion.div
             className={styles.detailHeroAsset}
             layoutId={`garment-asset-${garment.id}`}
-            transition={reducedMotion
-              ? { duration: 0 }
-              : { type: "spring", stiffness: 190, damping: 26, mass: 0.9 }}
+            transition={{ type: "spring", stiffness: 190, damping: 26, mass: 0.9 }}
           >
             <AnimatePresence initial={false} mode="wait">
               <motion.div
                 className={styles.detailImage}
                 key={show3d ? "3d" : activeImage.src}
-                initial={reducedMotion ? false : { opacity: 0, scale: 0.985 }}
+                initial={{ opacity: 0, scale: 0.985 }}
                 animate={{ opacity: 1, scale: 1 }}
-                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 1.015 }}
-                transition={{ duration: reducedMotion ? 0 : 0.24, ease: MOTION.easing.enter }}
+                exit={{ opacity: 0, scale: 1.015 }}
+                transition={{ duration: 0.24, ease: MOTION.easing.enter }}
               >
                 {show3d ? (
                   <GarmentTurntableLoader
@@ -135,10 +132,10 @@ export function GarmentDetailContent({ garment, reducedMotion, canEdit = false }
 
           <motion.div
             className={styles.detailThumbnails}
-            initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
-            transition={{ duration: reducedMotion ? 0 : 0.34, delay: reducedMotion ? 0 : 0.2 }}
+            transition={{ duration: 0.34, delay: 0.2 }}
             role="group"
             aria-label="Garment images"
           >
@@ -174,10 +171,10 @@ export function GarmentDetailContent({ garment, reducedMotion, canEdit = false }
 
       <motion.aside
         className={styles.detailPanel}
-        initial={reducedMotion ? false : { x: "104%" }}
+        initial={{ x: "104%" }}
         animate={{ x: 0 }}
-        exit={reducedMotion ? { opacity: 0 } : { x: "104%" }}
-        transition={{ duration: reducedMotion ? 0 : 0.48, delay: reducedMotion ? 0 : 0.08, ease: MOTION.easing.enter }}
+        exit={{ x: "104%" }}
+        transition={{ duration: 0.48, delay: 0.08, ease: MOTION.easing.enter }}
       >
         <div className={styles.detailPanelHeader}>
           <div>

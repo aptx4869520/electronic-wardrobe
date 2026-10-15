@@ -11,51 +11,45 @@ export function LandingHero() {
   const root = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
-    const media = gsap.matchMedia();
+    const context = gsap.context(() => {
+      const timeline = gsap.timeline({ defaults: { ease: "power3.out" } });
 
-    media.add("(prefers-reduced-motion: no-preference)", () => {
-      const context = gsap.context(() => {
-        const timeline = gsap.timeline({ defaults: { ease: "power3.out" } });
+      timeline
+        .fromTo(
+          "[data-hero-media]",
+          { clipPath: "inset(0 0 12% 0)" },
+          { clipPath: "inset(0 0 0% 0)", duration: MOTION.duration.hero },
+        )
+        .fromTo(
+          "[data-hero-image]",
+          { scale: MOTION.scale.mediaReveal },
+          { scale: 1, duration: MOTION.duration.hero },
+          "<",
+        )
+        .fromTo(
+          "[data-hero-title]",
+          { yPercent: 110 },
+          {
+            yPercent: 0,
+            duration: MOTION.duration.section,
+            stagger: MOTION.stagger.text,
+          },
+          "<+0.12",
+        )
+        .fromTo(
+          "[data-hero-support]",
+          { autoAlpha: 0, y: MOTION.distance.sm },
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: MOTION.duration.state,
+            stagger: MOTION.stagger.cards,
+          },
+          "-=0.28",
+        );
+    }, root);
 
-        timeline
-          .fromTo(
-            "[data-hero-media]",
-            { clipPath: "inset(0 0 12% 0)" },
-            { clipPath: "inset(0 0 0% 0)", duration: MOTION.duration.hero },
-          )
-          .fromTo(
-            "[data-hero-image]",
-            { scale: MOTION.scale.mediaReveal },
-            { scale: 1, duration: MOTION.duration.hero },
-            "<",
-          )
-          .fromTo(
-            "[data-hero-title]",
-            { yPercent: 110 },
-            {
-              yPercent: 0,
-              duration: MOTION.duration.section,
-              stagger: MOTION.stagger.text,
-            },
-            "<+0.12",
-          )
-          .fromTo(
-            "[data-hero-support]",
-            { autoAlpha: 0, y: MOTION.distance.sm },
-            {
-              autoAlpha: 1,
-              y: 0,
-              duration: MOTION.duration.state,
-              stagger: MOTION.stagger.cards,
-            },
-            "-=0.28",
-          );
-      }, root);
-
-      return () => context.revert();
-    });
-
-    return () => media.revert();
+    return () => context.revert();
   }, []);
 
   return (

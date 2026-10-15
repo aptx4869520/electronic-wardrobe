@@ -70,7 +70,3 @@ select:focus-visible {
 @media (max-width: 720px) {
   :root { --header-height: 56px; }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-}

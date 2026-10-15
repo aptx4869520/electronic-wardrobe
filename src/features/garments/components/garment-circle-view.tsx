@@ -15,7 +15,6 @@ interface GarmentCircleViewProps {
   readonly garments: readonly Garment[];
   readonly selectedId?: string;
   readonly onSelect: (garmentId: string) => void;
-  readonly reducedMotion: boolean;
   readonly onOpen: (garment: Garment, trigger: HTMLButtonElement) => void;
   readonly interactionDisabled?: boolean;
 }
@@ -45,7 +44,6 @@ interface CircleGarmentItemProps {
   readonly radius: number;
   readonly rotation: MotionValue<number>;
   readonly hydrated: boolean;
-  readonly reducedMotion: boolean;
   readonly isActive: boolean;
   readonly onOpen: (garment: Garment, trigger: HTMLButtonElement) => void;
 }
@@ -57,7 +55,6 @@ function CircleGarmentItem({
   radius,
   rotation,
   hydrated,
-  reducedMotion,
   isActive,
   onOpen,
 }: CircleGarmentItemProps) {
@@ -95,9 +92,7 @@ function CircleGarmentItem({
         <motion.div
           className={`${styles.garmentAsset} ${styles.circleGarmentAsset}`}
           layoutId={`garment-asset-${garment.id}`}
-          transition={reducedMotion
-            ? { duration: 0 }
-            : { duration: 0.52, ease: MOTION.easing.enter }}
+          transition={{ duration: 0.52, ease: MOTION.easing.enter }}
         >
           <GarmentImage
             src={garment.imageUrl}
@@ -116,7 +111,6 @@ export function GarmentCircleView({
   garments,
   selectedId,
   onSelect,
-  reducedMotion,
   onOpen,
   interactionDisabled = false,
 }: GarmentCircleViewProps) {
@@ -127,9 +121,7 @@ export function GarmentCircleView({
   const activeIndex = Math.max(0, garments.findIndex((garment) => garment.id === selectedId));
   const angleStep = (Math.PI * 2) / Math.max(garments.length, 1);
   const targetRotation = useMotionValue(-activeIndex * angleStep);
-  const renderedRotation = useSpring(targetRotation, reducedMotion
-    ? { stiffness: 1000, damping: 100, mass: 0.01 }
-    : { stiffness: 52, damping: 17, mass: 1.08 });
+  const renderedRotation = useSpring(targetRotation, { stiffness: 52, damping: 17, mass: 1.08 });
   const garmentSetKey = garments.map((garment) => garment.id).join("|");
 
   useEffect(() => {
@@ -167,8 +159,8 @@ export function GarmentCircleView({
       const snapped = Math.round(targetRotation.get() / angleStep) * angleStep;
       targetRotation.set(snapped);
       updateSelection(snapped);
-    }, reducedMotion ? 0 : 220);
-  }, [angleStep, reducedMotion, targetRotation, updateSelection]);
+    }, 220);
+  }, [angleStep, targetRotation, updateSelection]);
 
   const step = useCallback((direction: number) => {
     if (!garments.length) return;
@@ -235,10 +227,10 @@ export function GarmentCircleView({
       aria-roledescription="carousel"
       aria-label="Circle garment view. Use arrow keys, mouse wheel, or drag to browse."
       onKeyDown={handleKeyDown}
-      initial={reducedMotion ? false : { opacity: 0, scale: 0.985 }}
+      initial={{ opacity: 0, scale: 0.985 }}
       animate={{ opacity: 1, scale: 1 }}
-      exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.985 }}
-      transition={{ duration: reducedMotion ? 0 : 0.26, ease: MOTION.easing.enter }}
+      exit={{ opacity: 0, scale: 0.985 }}
+      transition={{ duration: 0.26, ease: MOTION.easing.enter }}
     >
       <div
         className={styles.circleOrbit}
@@ -278,7 +270,6 @@ export function GarmentCircleView({
               radius={radius}
               rotation={renderedRotation}
               hydrated={hydrated}
-              reducedMotion={reducedMotion}
               isActive={index === activeIndex}
               onOpen={onOpen}
             />

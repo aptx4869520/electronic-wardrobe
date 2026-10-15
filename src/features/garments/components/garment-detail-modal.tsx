@@ -7,7 +7,6 @@ import styles from "@/features/garments/components/closet.module.css";
 
 interface GarmentDetailModalProps {
   readonly garment: Garment;
-  readonly reducedMotion: boolean;
   readonly canEdit: boolean;
   readonly onClose: () => void;
   readonly returnFocusRef: RefObject<HTMLElement | null>;
@@ -16,7 +15,6 @@ interface GarmentDetailModalProps {
 
 export function GarmentDetailModal({
   garment,
-  reducedMotion,
   canEdit,
   onClose,
   returnFocusRef,
@@ -75,10 +73,10 @@ export function GarmentDetailModal({
       ref={dialogRef}
       className={styles.detailOverlay}
       aria-labelledby="garment-detail-title"
-      initial={reducedMotion ? false : { opacity: 0 }}
+      initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: reducedMotion ? 0 : 0.3, ease: MOTION.easing.enter }}
+      transition={{ duration: 0.3, ease: MOTION.easing.enter }}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
@@ -88,7 +86,7 @@ export function GarmentDetailModal({
       <button className={styles.detailClose} type="button" onClick={onClose} autoFocus>
         Close
       </button>
-      <GarmentDetailContent garment={garment} reducedMotion={reducedMotion} canEdit={canEdit} />
+      <GarmentDetailContent garment={garment} canEdit={canEdit} />
     </motion.dialog>
   );
 }

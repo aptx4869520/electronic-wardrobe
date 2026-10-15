@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import type { Garment } from "@/features/garments/types";
 import {
@@ -30,7 +30,6 @@ interface ClosetGridProps {
 
 export function ClosetGrid({ garments, canEdit }: ClosetGridProps) {
   const searchParams = useSearchParams();
-  const prefersReducedMotion = useReducedMotion();
   const collectionRef = useRef<HTMLElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const [viewMode, setViewMode] = useState<ClosetViewMode>("circle");
@@ -122,7 +121,7 @@ export function ClosetGrid({ garments, canEdit }: ClosetGridProps) {
                     <motion.span
                       className={styles.activeMarker}
                       layoutId="active-filter"
-                      transition={{ duration: prefersReducedMotion ? 0 : MOTION.duration.state, ease: MOTION.easing.emphasis }}
+                      transition={{ duration: MOTION.duration.state, ease: MOTION.easing.emphasis }}
                       aria-hidden="true"
                     />
                   ) : null}
@@ -145,7 +144,6 @@ export function ClosetGrid({ garments, canEdit }: ClosetGridProps) {
                   garments={visibleGarments}
                   selectedId={visibleSelectedId}
                   onSelect={setSelectedGarmentId}
-                  reducedMotion={Boolean(prefersReducedMotion)}
                   onOpen={openGarment}
                   interactionDisabled={Boolean(detailGarment)}
                 />
@@ -154,7 +152,6 @@ export function ClosetGrid({ garments, canEdit }: ClosetGridProps) {
                   key="grid"
                   garments={visibleGarments}
                   archive={garments}
-                  reducedMotion={Boolean(prefersReducedMotion)}
                   onOpen={openGarment}
                 />
               )}
@@ -172,7 +169,6 @@ export function ClosetGrid({ garments, canEdit }: ClosetGridProps) {
             <GarmentDetailModal
               key={detailGarment.id}
               garment={detailGarment}
-              reducedMotion={Boolean(prefersReducedMotion)}
               canEdit={canEdit}
               onClose={closeGarment}
               returnFocusRef={returnFocusRef}
