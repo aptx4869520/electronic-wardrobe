@@ -1,4 +1,8 @@
 import type { NextConfig } from "next";
+import { assertPublicEnvIsSafe } from "./src/lib/config/public-env-guard";
+
+// Fails the build before any NEXT_PUBLIC_ value that looks like a secret reaches the browser.
+assertPublicEnvIsSafe(process.env);
 
 const nextConfig: NextConfig = {
   // Keep production validation from replacing the chunks used by a running dev preview.
