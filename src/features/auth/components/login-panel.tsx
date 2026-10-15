@@ -30,7 +30,7 @@ function getErrorCode(error: unknown): string {
 
 export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
   const router = useRouter();
-  const { status, refresh } = useAuthSession();
+  const { status } = useAuthSession();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState(initialNotice ?? "");
   const isConfigured = getFirebaseClientConfig().configured;
@@ -61,9 +61,8 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
       }
 
       await signOut(auth);
-      await refresh();
-      router.replace(returnPath);
-      router.refresh();
+      // Full page load so nothing rendered for the previous visitor survives in the router cache.
+      window.location.replace(returnPath);
     } catch (error) {
       if (auth) await signOut(auth).catch(() => undefined);
       const code = getErrorCode(error);

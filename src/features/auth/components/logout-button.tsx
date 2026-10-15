@@ -1,13 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useAuthSession } from "@/features/auth/components/auth-session-provider";
 import styles from "@/features/profile/components/profile-page.module.css";
 
 export function LogoutButton() {
-  const router = useRouter();
-  const { refresh } = useAuthSession();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -21,9 +17,9 @@ export function LogoutButton() {
         credentials: "same-origin",
       });
       if (!response.ok) throw new Error("logout failed");
-      await refresh();
-      router.replace("/login");
-      router.refresh();
+      // A full page load, not a client navigation: the client router cache still holds pages
+      // rendered for the signed-in member, and a soft navigation could show them again.
+      window.location.replace("/login");
     } catch {
       setMessage("Log out could not be completed. Please try again.");
       setIsSubmitting(false);
