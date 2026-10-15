@@ -8,7 +8,6 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import {
   garmentModelUrl,
-  hiddenParts,
   lookGarments,
   mannequinUrl,
   type ModelBody,
@@ -34,21 +33,22 @@ function meshesOf(root: Object3D): Mesh[] {
   return meshes;
 }
 
-const mannequinMaterial = new MeshStandardMaterial({ color: STUDIO.mannequinColor, roughness: 0.85, metalness: 0 });
+// Garments are shown on an invisible body (ADR 0015); the mannequin appears only as a faint
+// outline while nothing is worn, so the stage is never empty.
+const mannequinMaterial = new MeshStandardMaterial({
+  color: STUDIO.mannequinColor,
+  roughness: 0.85,
+  metalness: 0,
+  transparent: true,
+  opacity: STUDIO.emptyMannequinOpacity,
+});
 
-function Mannequin({ body, look }: { readonly body: ModelBody; readonly look: ModelLook }) {
+function Mannequin({ body }: { readonly body: ModelBody }) {
   const { scene } = useModel(mannequinUrl(body));
-  const hidden = hiddenParts(look);
 
   useEffect(() => {
     for (const mesh of meshesOf(scene)) mesh.material = mannequinMaterial;
   }, [scene]);
-
-  useEffect(() => {
-    scene.traverse((child) => {
-      if (child.name.startsWith("part_")) child.visible = !hidden.has(child.name as never);
-    });
-  }, [scene, hidden]);
 
   return <primitive object={scene} />;
 }
@@ -151,14 +151,19 @@ export default function ModelStage({ body, look, onLoadingChange, onInteract, fa
           <hemisphereLight args={["#ffffff", "#b8b2a8", 1.5]} />
           <directionalLight position={[2.5, 4, 3]} intensity={1.6} />
           <directionalLight position={[-3, 2, -2.5]} intensity={0.6} />
-          <Suspense fallback={<Pending onChange={report} />}>
-            <Mannequin body={body} look={look} />
-          </Suspense>
-          {garments.map((garment) => (
-            <Suspense key={`${body}-${garment.id}`} fallback={<Pending onChange={report} />}>
-              <Garment url={garmentModelUrl(body, garment)} />
+          {garments.length === 0 && (
+            <Suspense fallback={<Pending onChange={report} />}>
+              <Mannequin body={body} />
             </Suspense>
-          ))}
+          )}
+          {garments.map((garment) => {
+            const url = garmentModelUrl(body, garment, look);
+            return (
+              <Suspense key={url} fallback={<Pending onChange={report} />}>
+                <Garment url={url} />
+              </Suspense>
+            );
+          })}
           <FloorShadow y={0.002} width={0.9} />
           <StudioControls onInteract={onInteract} />
         </Canvas>

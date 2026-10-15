@@ -6,8 +6,8 @@ Earlier checkpoints and validation evidence: [docs/archive/CURRENT_STATE-until-2
 ## 目標
 Public midterm release by 2026-10-26 ([PROJECT.md](PROJECT.md)): classmates browse a demo wardrobe without
 signing in, sign in with Google to build their own wardrobe from photos (background and hanger removed),
-compose looks, and view them in 3D. A Model page dresses a display mannequin in AI-generated 3D demo
-garments. Decisions: ADR 0007, 0009, 0010–0014.
+compose looks, and view them in 3D. A Model page shows AI-generated 3D demo garments on an invisible
+body. Decisions: ADR 0007, 0009, 0010–0015.
 
 ## 目前狀態
 - Preview works end to end (owner-verified 2026-10-15): branch domain
@@ -16,7 +16,8 @@ garments. Decisions: ADR 0007, 0009, 0010–0014.
 - Cloud: Supabase `ieadpsrroowrjdlgnszz` (ap-south-1, migrations applied, matches local); Vercel
   functions pinned to `bom1`; Firebase project `ew-01-8fa9a` (not `react-accounting-pt`).
 - 3D is sway-and-flip (ADR 0013); no reduced-motion variants anywhere.
-- `/model` (ADR 0014): female/male mannequin, 10 demo garments, live switching, 360° orbit, look in URL.
+- `/model` (ADR 0014, 0015): 10 demo garments placed rigidly on an invisible female/male body, inner
+  layers trimmed under outerwear, faint mannequin only when empty; live switching, 360° orbit, look in URL.
   Browser-checked on desktop and mobile width on localhost; not yet on the Preview.
 - Production (`electronic-wardrobe-01.vercel.app`) still serves old `feature/closet-grid`.
 
@@ -25,14 +26,13 @@ garments. Decisions: ADR 0007, 0009, 0010–0014.
 - Hanger mask model cold-starts (30–83 s); mitigated by warm-up and a 25 s budget.
 - Not yet tested on a physical phone or in Safari; HEIC uploads untested on iPhone.
 - Garments uploaded before a fix keep their old image; delete and re-upload to reprocess.
-- Model fit (refit 2026-10-16, ADR 0014 update): no more body piercing and outer layers sit on the shoulders.
-  Remaining: TRELLIS meshes are ragged (shirt, blazer lapels), black garments keep baked white highlights,
-  and the puff-sleeved knit still shows patches through an open blazer.
+- Model: the acid knit under the slate blazer drapes over the lapels; under the coat it shows small specks.
 
 ## 試過但放棄的做法與原因
 - Firestore trial (`feature/firebase-private-data`): superseded by ADR 0007/0009; never merge.
 - Browser background removal (AGPL / 115 MB models): ADR 0011. firebase-admin 14: ERR_REQUIRE_ESM on Vercel; pinned 13.10.0.
 - Free 360° orbit for flat cards: edge-on sliver; replaced by sway-and-flip (ADR 0013).
+- Reshaping 3D garments onto the mannequin (shrinkwrap, conform-and-push): tore meshes (ADR 0015).
 
 ## 關鍵檔案
 - `src/features/wardrobe/current-wardrobe.ts` — visitor/member/unavailable resolution.
@@ -40,7 +40,8 @@ garments. Decisions: ADR 0007, 0009, 0010–0014.
 - `src/features/presentation-3d/sway-motion.ts` + `components/turntable-parts.tsx` — 3D motion.
 - `src/lib/config/public-env-guard.ts` — build fails if a NEXT_PUBLIC_ value looks like a secret.
 - `src/features/model-studio/` — Model page; assets from `~/Git/electronic-wardrobe-assets/scripts`
-  (`fit_garments.py -- female male`, then `gltf-transform optimize` into `public/models/garments`).
+  (`fit_garments.py -- female male`, `nest_inner.py -- female male`, then `gltf-transform optimize`
+  every GLB in `out/rigid` into `public/models/garments`, keeping the `under-*` folders).
 
 ## 注意事項
 - Never paste multi-line or secret values into `NEXT_PUBLIC_*` (an `.env` blob leaked once; keys rotated).
@@ -50,7 +51,7 @@ garments. Decisions: ADR 0007, 0009, 0010–0014.
 - Do not run `next build` while `next dev` is running: the dev server then serves a stale header
   (hydration mismatch) until restarted.
 - The in-app browser pane throttles WebGL when hidden; a blank 3D screenshot is not proof of a bug.
-- Garment layering lives in the fitted models (layer offsets), not in the viewer; do not scale tops in code.
+- Layering lives in the trimmed `under-<outer>` models, not in the viewer; do not scale tops in code.
 
 ## 下一步
 1. Owner uploads one new hanging garment on the Preview → expect cutout without background or hanger →

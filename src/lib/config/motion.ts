@@ -94,5 +94,7 @@ export const MOTION = {
     // Slow turn before the first drag (OrbitControls units); stops for good once the visitor drags.
     idleRotateSpeed: 0.7,
     mannequinColor: "#e6e2da",
+    // The mannequin shows only while nothing is worn, as a faint outline.
+    emptyMannequinOpacity: 0.22,
   },
 } as const;
