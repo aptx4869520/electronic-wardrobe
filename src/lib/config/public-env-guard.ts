@@ -16,6 +16,9 @@ export function findPublicEnvProblems(
   const problems: PublicEnvProblem[] = [];
   for (const [name, value] of Object.entries(environment)) {
     if (!name.startsWith("NEXT_PUBLIC_") || !value) continue;
+    // Vercel injects its own system variables under this prefix (for example the multi-line
+    // NEXT_PUBLIC_VERCEL_GIT_COMMIT_MESSAGE). They hold deployment metadata, not our settings.
+    if (name.startsWith("NEXT_PUBLIC_VERCEL_")) continue;
     if (/[\r\n]|\\n/.test(value)) problems.push({ name, reason: "contains a line break" });
     else if (/(^|\s)[A-Z][A-Z0-9_]{2,}=/.test(value)) problems.push({ name, reason: "contains another variable assignment" });
     else if (SECRET_MARKERS.some((marker) => value.includes(marker))) problems.push({ name, reason: "looks like a secret" });

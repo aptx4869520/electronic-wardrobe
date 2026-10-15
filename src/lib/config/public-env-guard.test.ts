@@ -8,6 +8,7 @@ describe("public environment guard", () => {
       NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: "example.firebaseapp.com",
       FIREBASE_PRIVATE_KEY: "-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----",
       NEXT_PUBLIC_EMPTY: "",
+      NEXT_PUBLIC_VERCEL_GIT_COMMIT_MESSAGE: "fix: something\n\nDetails with KEY=value",
     })).toEqual([]);
   });
 
