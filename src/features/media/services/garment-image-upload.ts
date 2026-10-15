@@ -1,0 +1,227 @@
+import { randomUUID } from "node:crypto";
+import type { AuthorizedPersonalWorkspaceContext } from "@/features/auth/services/bootstrap-personal-workspace";
+import {
+  GARMENT_IMAGE_ROLES,
+  type CurrentMemberGarmentMediaRepository,
+  type GarmentImageRole,
+} from "@/features/media/repositories/current-member-garment-media-repository";
+import type { GarmentImageUrls } from "@/features/wardrobe/member-wardrobe";
+import type { BackgroundRemover } from "@/lib/server/media/background-remover";
+import {
+  inspectSourceImage,
+  processCutout,
+  processPhoto,
+  type ProcessedImage,
+} from "@/lib/server/media/garment-image-processing";
+import type { MediaObjectStore } from "@/lib/server/media/media-object-store";
+
+// One place for the upload limits (docs/MEDIA_ARCHITECTURE.md "Image preprocessing policy").
+export const MEDIA_POLICY = {
+  sourceMimeTypes: ["image/jpeg", "image/png", "image/webp"] as const,
+  maxSourceBytes: 10 * 1024 * 1024,
+  // Background removals per member per rolling day (ADR 0011 cost guard).
+  dailyUploadLimit: 60,
+  readUrlSeconds: 60 * 60,
+  removalSourceUrlSeconds: 10 * 60,
+  photoProcessorVersion: "photo-v1",
+} as const;
+
+export type GarmentImageUploadErrorCode =
+  | "invalid-request"
+  | "quota-exceeded"
+  | "upload-missing"
+  | "invalid-image"
+  | "not-found";
+
+export class GarmentImageUploadError extends Error {
+  constructor(readonly code: GarmentImageUploadErrorCode, message: string) {
+    super(message);
+    this.name = "GarmentImageUploadError";
+  }
+}
+
+export interface GarmentImageServiceDependencies {
+  readonly context: AuthorizedPersonalWorkspaceContext;
+  readonly media: CurrentMemberGarmentMediaRepository;
+  readonly store: MediaObjectStore;
+  // Null when no provider is configured; uploads then keep the photo.
+  readonly remover: BackgroundRemover | null;
+  readonly now?: () => Date;
+}
+
+const ASSET_ID = /^asset_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const EXTENSIONS: Record<(typeof MEDIA_POLICY.sourceMimeTypes)[number], string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+// Object keys are built only here. The garment and role are part of the key, so finalize can
+// recover them from the server's own record instead of trusting the browser.
+function assetPrefix(workspaceId: string, garmentId: string, role: GarmentImageRole, assetId: string) {
+  return `workspaces/${workspaceId}/garments/${garmentId}/${role}/${assetId}`;
+}
+
+function parseSourceKey(workspaceId: string, key: string) {
+  const match = /^workspaces\/([^/]+)\/garments\/([^/]+)\/(front|back)\/(asset_[^/]+)\/source\.(jpg|png|webp)$/.exec(key);
+  if (!match || match[1] !== workspaceId) return null;
+  return { garmentId: match[2], role: match[3] as GarmentImageRole, assetId: match[4] };
+}
+
+export function createGarmentImageService(dependencies: GarmentImageServiceDependencies) {
+  const { context, media, store, remover } = dependencies;
+  const now = dependencies.now ?? (() => new Date());
+
+  async function produceDisplayImage(sourceKey: string, source: Uint8Array): Promise<{ image: ProcessedImage; processorVersion: string }> {
+    if (remover) {
+      try {
+        const urls = await store.createSignedReadUrls([sourceKey], MEDIA_POLICY.removalSourceUrlSeconds);
+        const sourceUrl = urls.get(sourceKey);
+        if (sourceUrl) {
+          const cutout = await remover.removeBackground(sourceUrl);
+          return { image: await processCutout(cutout), processorVersion: remover.version };
+        }
+      } catch {
+        // Throttled, out of credit, timed out, or nothing recognized: keep the photo instead.
+      }
+    }
+    return { image: await processPhoto(source), processorVersion: MEDIA_POLICY.photoProcessorVersion };
+  }
+
+  return {
+    // Step 1 of an upload: checks the request and quota, records a pending asset, and returns a
+    // single-use URL the browser PUTs the (already resized) photo to.
+    async begin(input: { garmentId: string; role: string; mimeType: string; byteSize: number }) {
+      if (
+        !GARMENT_IMAGE_ROLES.includes(input.role as GarmentImageRole)
+        || !(MEDIA_POLICY.sourceMimeTypes as readonly string[]).includes(input.mimeType)
+        || !Number.isInteger(input.byteSize)
+        || input.byteSize < 1
+        || input.byteSize > MEDIA_POLICY.maxSourceBytes
+        || !/^garment_[0-9a-f-]{36}$/.test(input.garmentId)
+      ) {
+        throw new GarmentImageUploadError("invalid-request", "Choose a JPEG, PNG, or WebP photo under 10 MB.");
+      }
+      const since = new Date(now().getTime() - 24 * 60 * 60 * 1000);
+      if (await media.countUploadsSince(since) >= MEDIA_POLICY.dailyUploadLimit) {
+        throw new GarmentImageUploadError("quota-exceeded", "You have reached today's photo limit. Try again tomorrow.");
+      }
+
+      const role = input.role as GarmentImageRole;
+      const assetId = `asset_${randomUUID()}`;
+      const extension = EXTENSIONS[input.mimeType as keyof typeof EXTENSIONS];
+      const sourceKey = `${assetPrefix(context.workspaceId, input.garmentId, role, assetId)}/source.${extension}`;
+      try {
+        await media.beginUpload({
+          assetId,
+          garmentId: input.garmentId,
+          storageProvider: store.provider,
+          sourceKey,
+          mimeType: input.mimeType,
+          byteSize: input.byteSize,
+        });
+      } catch (error) {
+        if (error instanceof Error && error.name === "RepositoryEntityNotFoundError") {
+          throw new GarmentImageUploadError("not-found", "This garment is no longer available.");
+        }
+        throw error;
+      }
+      const { url } = await store.createSignedUpload(sourceKey);
+      return { assetId, uploadUrl: url };
+    },
+
+    // Step 2, after the browser upload: verifies the stored bytes, removes the background (or
+    // keeps the photo), stores the display image, and makes it the garment's image.
+    async finalize(input: { assetId: string }) {
+      if (!ASSET_ID.test(input.assetId)) {
+        throw new GarmentImageUploadError("invalid-request", "This upload could not be found.");
+      }
+      const pending = await media.getPending(input.assetId);
+      const target = pending && parseSourceKey(context.workspaceId, pending.storageKey);
+      if (!pending || !target || target.assetId !== input.assetId) {
+        throw new GarmentImageUploadError("not-found", "This upload could not be found.");
+      }
+
+      const stored = await store.stat(pending.storageKey);
+      if (!stored) {
+        throw new GarmentImageUploadError("upload-missing", "The photo did not finish uploading. Try again.");
+      }
+      if (stored.byteSize > MEDIA_POLICY.maxSourceBytes || stored.contentType !== pending.mimeType) {
+        await media.markFailed(input.assetId);
+        await store.remove([pending.storageKey]);
+        throw new GarmentImageUploadError("invalid-image", "This file is not a supported photo.");
+      }
+
+      const source = await store.read(pending.storageKey);
+      try {
+        await inspectSourceImage(source);
+      } catch {
+        await media.markFailed(input.assetId);
+        await store.remove([pending.storageKey]);
+        throw new GarmentImageUploadError("invalid-image", "This file is not a supported photo.");
+      }
+
+      const { image, processorVersion } = await produceDisplayImage(pending.storageKey, source);
+      const displayKey = `${assetPrefix(context.workspaceId, target.garmentId, target.role, input.assetId)}/display.webp`;
+      await store.write(displayKey, image.bytes, image.mimeType);
+      const { replaced } = await media.completeUpload({
+        assetId: input.assetId,
+        garmentId: target.garmentId,
+        role: target.role,
+        storageKey: displayKey,
+        mimeType: image.mimeType,
+        byteSize: image.bytes.byteLength,
+        checksum: image.checksum,
+        width: image.width,
+        height: image.height,
+        processorVersion,
+      });
+
+      // Best-effort cleanup: the source photo is not kept, and a replaced image's object is
+      // removed now or later from the `deleting` queue.
+      await store.remove([pending.storageKey]).catch(() => undefined);
+      if (replaced) {
+        try {
+          await store.remove([replaced.storageKey]);
+          await media.forgetDeleted(replaced.assetId);
+        } catch {
+          // Left in `deleting` for a later cleanup pass.
+        }
+      }
+
+      return {
+        garmentId: target.garmentId,
+        role: target.role,
+        backgroundRemoved: processorVersion !== MEDIA_POLICY.photoProcessorVersion,
+      };
+    },
+
+    // Signed read URLs for the ready images of these garments (one batch per page).
+    async readImageUrls(garmentIds: readonly string[]): Promise<ReadonlyMap<string, GarmentImageUrls>> {
+      const images = await media.listGarmentImages(garmentIds);
+      const keys = [...images.values()].flatMap((set) => [set.front?.storageKey, set.back?.storageKey])
+        .filter((key): key is string => Boolean(key));
+      const urls = await store.createSignedReadUrls(keys, MEDIA_POLICY.readUrlSeconds);
+      const result = new Map<string, GarmentImageUrls>();
+      for (const [garmentId, set] of images) {
+        const front = set.front && urls.get(set.front.storageKey);
+        const back = set.back && urls.get(set.back.storageKey);
+        if (front) result.set(garmentId, { front, back: back || undefined });
+        else if (back) result.set(garmentId, { front: back });
+      }
+      return result;
+    },
+
+    // Removes objects of replaced or deleted images; safe to repeat.
+    async cleanUp(limit = 20) {
+      const queued = await media.listDeleting(limit);
+      for (const item of queued) {
+        await store.remove([item.storageKey]);
+        await media.forgetDeleted(item.assetId);
+      }
+      return queued.length;
+    },
+  };
+}
+
+export type GarmentImageService = ReturnType<typeof createGarmentImageService>;
