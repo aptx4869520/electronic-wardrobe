@@ -1,11 +1,13 @@
 export interface DatabaseConfig {
   readonly connectionString: string;
-  readonly ssl: false | { readonly rejectUnauthorized: true };
+  // `ca` pins the provider's root certificate when it is not in Node's default trust store
+  // (Supabase's poolers are signed by Supabase's own root CA).
+  readonly ssl: false | { readonly rejectUnauthorized: true; readonly ca?: string };
 }
 
 export type DatabaseConfigResult =
   | { readonly configured: true; readonly config: DatabaseConfig }
-  | { readonly configured: false; readonly reason: "missing" | "invalid" | "ssl-required" };
+  | { readonly configured: false; readonly reason: "missing" | "invalid" | "ssl-required" | "invalid-root-cert" };
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 const DRIVER_OVERRIDE_PARAMETERS = [
@@ -46,12 +48,18 @@ export function parseDatabaseConfig(
     return { configured: false, reason: "invalid" };
   }
 
+  // Optional PEM root certificate, e.g. Supabase's "prod-ca-2021.crt". It is public, not a secret.
+  const rootCert = environment.DATABASE_SSL_ROOT_CERT?.replace(/\\n/g, "\n").trim();
+  if (rootCert && !/^-----BEGIN CERTIFICATE-----[\s\S]+-----END CERTIFICATE-----$/.test(rootCert)) {
+    return { configured: false, reason: "invalid-root-cert" };
+  }
+
   url.searchParams.delete("sslmode");
   return {
     configured: true,
     config: {
       connectionString: url.toString(),
-      ssl: isLocal ? false : { rejectUnauthorized: true },
+      ssl: isLocal ? false : { rejectUnauthorized: true, ...(rootCert ? { ca: rootCert } : {}) },
     },
   };
 }

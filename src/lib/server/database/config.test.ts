@@ -35,6 +35,20 @@ describe("parseDatabaseConfig", () => {
     }
   });
 
+  it("pins a provided PEM root certificate while keeping full verification", () => {
+    const pem = "-----BEGIN CERTIFICATE-----\nMIIBroot\n-----END CERTIFICATE-----";
+    const remote = "postgresql://user:secret@pooler.example.com:6543/postgres?sslmode=verify-full";
+    const result = parseDatabaseConfig({ DATABASE_URL: remote, DATABASE_SSL_ROOT_CERT: pem });
+    expect(result.configured && result.config.ssl).toEqual({ rejectUnauthorized: true, ca: pem });
+
+    // Hosting dashboards often store multi-line values with literal \n sequences.
+    const escaped = parseDatabaseConfig({ DATABASE_URL: remote, DATABASE_SSL_ROOT_CERT: pem.replace(/\n/g, "\\n") });
+    expect(escaped.configured && escaped.config.ssl).toEqual({ rejectUnauthorized: true, ca: pem });
+
+    expect(parseDatabaseConfig({ DATABASE_URL: remote, DATABASE_SSL_ROOT_CERT: "not a certificate" }))
+      .toEqual({ configured: false, reason: "invalid-root-cert" });
+  });
+
   it("rejects non-PostgreSQL URLs", () => {
     expect(parseDatabaseConfig({ DATABASE_URL: "https://example.com/database" })).toEqual({
       configured: false,
