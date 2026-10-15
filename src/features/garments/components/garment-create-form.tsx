@@ -35,7 +35,6 @@ const SEASON_LABELS: Record<(typeof GARMENT_SEASONS)[number], string> = {
 function PhotoField({
   role,
   label,
-  hint,
   required,
   photo,
   disabled,
@@ -43,7 +42,6 @@ function PhotoField({
 }: {
   readonly role: Role;
   readonly label: string;
-  readonly hint: string;
   readonly required: boolean;
   readonly photo: ChosenPhoto | null;
   readonly disabled: boolean;
@@ -64,7 +62,6 @@ function PhotoField({
         {label}
         {required ? null : <small> (optional)</small>}
       </span>
-      <span className={styles.photoHint}>{hint}</span>
       <input
         type="file"
         name={`${role}Photo`}
@@ -188,7 +185,6 @@ export function GarmentCreateForm() {
         <PhotoField
           role="front"
           label="Front photo"
-          hint="The whole front, straight on"
           required={!uploaded.front}
           photo={photos.front}
           disabled={busy || uploaded.front}
@@ -197,7 +193,6 @@ export function GarmentCreateForm() {
         <PhotoField
           role="back"
           label="Back photo"
-          hint="Shown when the piece turns around"
           required={false}
           photo={photos.back}
           disabled={busy || uploaded.back}
@@ -249,11 +244,6 @@ export function GarmentCreateForm() {
           </select>
         </label>
       </div>
-
-      <p className={styles.privacy}>
-        Photos are stored privately for your account. To remove the background they are sent to
-        Replicate, a processing service, and are not kept there.
-      </p>
 
       <div className={styles.actions}>
         <button className={styles.submit} type="submit" disabled={busy}>

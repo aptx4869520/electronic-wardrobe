@@ -9,6 +9,7 @@ import {
   FloorShadow,
   GarmentCard,
   supportsWebGL,
+  SwayRig,
   TurntableControls,
   ViewerErrorBoundary,
 } from "@/features/presentation-3d/components/turntable-parts";
@@ -69,7 +70,7 @@ export default function LookTurntable({ garments, reducedMotion, fallback }: Loo
   const names = garments.map((garment) => garment.name).join(", ");
 
   return (
-    <div className={styles.turntable} role="img" aria-label={`Look with ${names}, 3D view. Drag to rotate.`}>
+    <div className={styles.turntable} role="img" aria-label={`Look with ${names}, 3D view. Drag to turn, tap to see the back.`}>
       <ViewerErrorBoundary fallback={fallback}>
         <Suspense fallback={fallback}>
           <Canvas
@@ -78,21 +79,22 @@ export default function LookTurntable({ garments, reducedMotion, fallback }: Loo
             gl={{ alpha: true, antialias: true }}
             camera={{ position: [0, 0, TURNTABLE.cameraDistance], fov: 30 }}
           >
-            {layout.items.map((item) => {
-              const garment = byId.get(item.id);
-              return garment ? (
-                <FloatingTier key={item.id} item={item} garment={garment} reducedMotion={reducedMotion} />
-              ) : null;
-            })}
+            <SwayRig reducedMotion={reducedMotion}>
+              {layout.items.map((item) => {
+                const garment = byId.get(item.id);
+                return garment ? (
+                  <FloatingTier key={item.id} item={item} garment={garment} reducedMotion={reducedMotion} />
+                ) : null;
+              })}
+            </SwayRig>
             <FloorShadow y={layout.floorY} width={Math.min(1.1, layout.width)} />
             <TurntableControls
-              reducedMotion={reducedMotion}
               fit={{ height: layout.height, width: layout.width, padding: TURNTABLE.lookFitPadding }}
             />
           </Canvas>
         </Suspense>
       </ViewerErrorBoundary>
-      <p className={styles.hint} aria-hidden="true">Drag to rotate</p>
+      <p className={styles.hint} aria-hidden="true">Drag to turn · Tap to flip</p>
     </div>
   );
 }

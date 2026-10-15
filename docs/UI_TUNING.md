@@ -53,13 +53,16 @@ All values live in `MOTION.turntable` in `src/lib/config/motion.ts` (ADR 0010).
 
 | Detail | Control | Suggested adjustment |
 | --- | --- | --- |
-| Auto-rotation speed | `autoRotateSpeed` | Current `1.1`; `2.0` is about one turn per 30 s; off under reduced motion |
-| Pause after dragging | `autoRotateResumeDelay` | Current `4` s before auto-rotation resumes |
+| Idle sway range | `swayAmplitude` | Current `0.6` rad (about ±35°) either side of the side facing the viewer; off under reduced motion |
+| Idle sway speed | `swaySpeed` | Current `0.12` full sways per second |
+| Pause after a drag or tap | `swayResumeDelay` | Current `2.5` s before the sway fades back in |
+| Drag sensitivity | `dragRadiansPerPixel` | Current `0.012`; releasing past a quarter turn flips to the other side |
+| Settle speed | `settleRate` | Current `7`; higher snaps to front or back faster |
+| Tap threshold | `tapMaxPixels` | Current `6` px; a shorter press counts as a tap and flips the garment |
 | Card curvature | `cardCurve` | Current `0.06` card widths; `0` is flat, above `0.12` looks bent |
 | Gap between faces | `cardGap` | Current `0.012`; raise only if the faces flicker |
 | Starting zoom | `cameraDistance` | Current `2.6`; smaller shows the garment larger |
 | Zoom limits | `minZoomRatio`, `maxZoomRatio` | Current `0.65`–`1.55` × the starting distance (garment and look) |
-| Vertical tilt range | `minPolarAngle`, `maxPolarAngle` | Current `1.15`–`1.85` rad; keeps the view near eye level |
 | Floor shadow | `shadowOpacity` | Current `0.22` |
 | 3D button style | `.detailThumbnail3d` | `src/features/garments/components/closet.module.css` |
 | "Drag to rotate" hint | `.hint` | `src/features/presentation-3d/components/presentation-3d.module.css` |

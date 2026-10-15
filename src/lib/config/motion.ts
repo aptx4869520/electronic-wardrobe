@@ -47,10 +47,18 @@ export const MOTION = {
     visibleThreshold: 0.5,
   },
   turntable: {
-    // Auto-rotation in OrbitControls units (2.0 ≈ one turn per 30 s at 60 fps); off under reduced motion.
-    autoRotateSpeed: 1.1,
-    // Seconds after the last drag before auto-rotation resumes.
-    autoRotateResumeDelay: 4,
+    // Idle sway: the garment turns gently either side of the side facing the viewer, like a piece
+    // on a hanger. Radians each way (0.6 ≈ 35°) and full sways per second. Off under reduced motion.
+    swayAmplitude: 0.6,
+    swaySpeed: 0.12,
+    // Seconds after the last drag or tap before the sway fades back in.
+    swayResumeDelay: 2.5,
+    // Drag sensitivity in radians per pixel; releasing past a quarter turn flips to the other side.
+    dragRadiansPerPixel: 0.012,
+    // How quickly the card settles onto a side after a drag or a tap-to-flip (higher is faster).
+    settleRate: 7,
+    // A pointer press that moves less than this many pixels is a tap, which flips the garment.
+    tapMaxPixels: 6,
     // Forward bulge of the card's centre relative to its edges, in card widths.
     cardCurve: 0.06,
     // Gap between the front and back faces, in card widths; keeps the faces from flickering.
@@ -60,9 +68,6 @@ export const MOTION = {
     // Zoom limits as multiples of the starting distance (applies to garment and look views).
     minZoomRatio: 0.65,
     maxZoomRatio: 1.55,
-    // Vertical orbit limits in radians from straight up; keeps the camera near eye level.
-    minPolarAngle: 1.15,
-    maxPolarAngle: 1.85,
     // Darkness of the soft floor shadow (0–1).
     shadowOpacity: 0.22,
     // Look view: vertical gap between floating tiers, in card heights.

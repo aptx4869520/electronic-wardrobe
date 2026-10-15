@@ -9,9 +9,11 @@ import {
   PlaneGeometry,
   SRGBColorSpace,
   TextureLoader,
+  type Group,
   type Texture,
 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { advanceSway, createSwayState, releaseSway } from "@/features/presentation-3d/sway-motion";
 import { MOTION } from "@/lib/config/motion";
 
 // Shared building blocks for the garment and look 3D viewers (ADR 0010).
@@ -105,8 +107,8 @@ export function FloorShadow({ y, width = 0.9 }: { readonly y: number; readonly w
   );
 }
 
-// three's own OrbitControls, driven by the render loop. Auto-rotation pauses while the member drags
-// and resumes after a short idle period; reduced motion turns it off entirely.
+// Zoom only: three's OrbitControls with rotation turned off. The garment itself turns (SwayRig),
+// so the camera stays at eye level and a card is never left resting edge-on.
 export interface TurntableFit {
   readonly height: number;
   readonly width: number;
@@ -116,13 +118,7 @@ export interface TurntableFit {
 // When `fit` is given, the camera is placed so a subject of that size fills the canvas with padding,
 // for both its height and its width at the canvas's aspect ratio. Without it, the camera keeps the
 // distance set on the Canvas.
-export function TurntableControls({
-  reducedMotion,
-  fit,
-}: {
-  readonly reducedMotion: boolean;
-  readonly fit?: TurntableFit;
-}) {
+export function TurntableControls({ fit }: { readonly fit?: TurntableFit }) {
   const camera = useThree((state) => state.camera);
   const element = useThree((state) => state.gl.domElement);
   const aspect = useThree((state) => state.size.width / Math.max(1, state.size.height));
@@ -130,7 +126,6 @@ export function TurntableControls({
   const fitWidth = fit?.width;
   const fitPadding = fit?.padding;
   const controlsRef = useRef<OrbitControls | null>(null);
-  const resumeAt = useRef(0);
 
   useEffect(() => {
     if (fitHeight !== undefined && fitWidth !== undefined && fitPadding !== undefined && "fov" in camera) {
@@ -142,43 +137,87 @@ export function TurntableControls({
     }
 
     const controls = new OrbitControls(camera, element);
+    controls.enableRotate = false;
     controls.enablePan = false;
     controls.enableDamping = true;
     controls.minDistance = camera.position.length() * TURNTABLE.minZoomRatio;
     controls.maxDistance = camera.position.length() * TURNTABLE.maxZoomRatio;
-    controls.minPolarAngle = TURNTABLE.minPolarAngle;
-    controls.maxPolarAngle = TURNTABLE.maxPolarAngle;
-    controls.autoRotateSpeed = TURNTABLE.autoRotateSpeed;
-    controls.autoRotate = !reducedMotion;
-
-    const pause = () => {
-      controls.autoRotate = false;
-      resumeAt.current = Number.POSITIVE_INFINITY;
-    };
-    const scheduleResume = () => {
-      resumeAt.current = performance.now() + TURNTABLE.autoRotateResumeDelay * 1000;
-    };
-    controls.addEventListener("start", pause);
-    controls.addEventListener("end", scheduleResume);
     controlsRef.current = controls;
     return () => {
-      controls.removeEventListener("start", pause);
-      controls.removeEventListener("end", scheduleResume);
       controls.dispose();
       controlsRef.current = null;
     };
-  }, [camera, element, reducedMotion, aspect, fitHeight, fitWidth, fitPadding]);
+  }, [camera, element, aspect, fitHeight, fitWidth, fitPadding]);
 
-  useFrame(() => {
-    const controls = controlsRef.current;
-    if (!controls) return;
-    if (!reducedMotion && !controls.autoRotate && performance.now() >= resumeAt.current) {
-      controls.autoRotate = true;
-    }
-    controls.update();
-  });
+  useFrame(() => controlsRef.current?.update());
 
   return null;
+}
+
+// Turns its children around the vertical axis: a gentle idle sway either side of the side facing
+// the viewer, drag to turn, release past a quarter turn (or tap) to flip to the other side. The
+// rest positions are only ever front-on or back-on, so a flat card never rests edge-on.
+export function SwayRig({
+  reducedMotion,
+  children,
+}: {
+  readonly reducedMotion: boolean;
+  readonly children: ReactNode;
+}) {
+  const group = useRef<Group>(null);
+  const element = useThree((state) => state.gl.domElement);
+  const motion = useRef(createSwayState(reducedMotion));
+  const pointer = useRef({ id: -1, startX: 0, startOffset: 0, travelled: 0 });
+
+  useEffect(() => {
+    const state = motion.current;
+    const drag = pointer.current;
+
+    function onDown(event: PointerEvent) {
+      if (drag.id !== -1 || (event.pointerType === "mouse" && event.button !== 0)) return;
+      drag.id = event.pointerId;
+      drag.startX = event.clientX;
+      drag.startOffset = state.offset;
+      drag.travelled = 0;
+      state.swayWeight = 0;
+      element.setPointerCapture(event.pointerId);
+    }
+
+    function onMove(event: PointerEvent) {
+      if (event.pointerId !== drag.id) return;
+      const dx = event.clientX - drag.startX;
+      drag.travelled = Math.max(drag.travelled, Math.abs(dx));
+      state.offset = drag.startOffset + dx * TURNTABLE.dragRadiansPerPixel;
+    }
+
+    function onUp(event: PointerEvent) {
+      if (event.pointerId !== drag.id) return;
+      drag.id = -1;
+      if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
+      releaseSway(state, drag.travelled, performance.now(), TURNTABLE, reducedMotion);
+    }
+
+    element.addEventListener("pointerdown", onDown);
+    element.addEventListener("pointermove", onMove);
+    element.addEventListener("pointerup", onUp);
+    element.addEventListener("pointercancel", onUp);
+    return () => {
+      element.removeEventListener("pointerdown", onDown);
+      element.removeEventListener("pointermove", onMove);
+      element.removeEventListener("pointerup", onUp);
+      element.removeEventListener("pointercancel", onUp);
+    };
+  }, [element, reducedMotion]);
+
+  useFrame((_, delta) => {
+    const state = motion.current;
+    if (!group.current) return;
+    group.current.rotation.y = pointer.current.id === -1
+      ? advanceSway(state, delta, performance.now(), TURNTABLE, reducedMotion)
+      : state.side + state.offset;
+  });
+
+  return <group ref={group}>{children}</group>;
 }
 
 // Texture or WebGL failures inside the canvas fall back to the 2D view instead of breaking the page.

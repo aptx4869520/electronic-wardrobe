@@ -6,6 +6,7 @@ import {
   FloorShadow,
   GarmentCard,
   supportsWebGL,
+  SwayRig,
   TurntableControls,
   ViewerErrorBoundary,
 } from "@/features/presentation-3d/components/turntable-parts";
@@ -34,7 +35,7 @@ export default function GarmentTurntable({
   if (!webgl) return <>{fallback}</>;
 
   return (
-    <div className={styles.turntable} role="img" aria-label={`${label}, 3D view. Drag to rotate.`}>
+    <div className={styles.turntable} role="img" aria-label={`${label}, 3D view. Drag to turn, tap to see the other side.`}>
       <ViewerErrorBoundary fallback={fallback}>
         <Suspense fallback={fallback}>
           <Canvas
@@ -43,13 +44,15 @@ export default function GarmentTurntable({
             gl={{ alpha: true, antialias: true }}
             camera={{ position: [0, 0, MOTION.turntable.cameraDistance], fov: 30 }}
           >
-            <GarmentCard frontSrc={frontSrc} backSrc={backSrc} />
+            <SwayRig reducedMotion={reducedMotion}>
+              <GarmentCard frontSrc={frontSrc} backSrc={backSrc} />
+            </SwayRig>
             <FloorShadow y={-0.52} />
-            <TurntableControls reducedMotion={reducedMotion} />
+            <TurntableControls />
           </Canvas>
         </Suspense>
       </ViewerErrorBoundary>
-      <p className={styles.hint} aria-hidden="true">Drag to rotate</p>
+      <p className={styles.hint} aria-hidden="true">Drag to turn · Tap to flip</p>
     </div>
   );
 }
