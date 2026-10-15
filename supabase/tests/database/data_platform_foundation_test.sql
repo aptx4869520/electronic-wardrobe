@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(29);
+select plan(32);
 
 select has_table('public', 'app_users', 'app_users exists');
 select has_table('public', 'auth_identities', 'auth_identities exists');
@@ -93,12 +93,13 @@ values
   ('garment_b', 'workspace_b', 'B coat', 'outerwear');
 
 insert into public.assets (
-  id, workspace_id, storage_provider, storage_key, mime_type, byte_size, lifecycle_state
+  id, workspace_id, storage_provider, storage_key, mime_type, byte_size, lifecycle_state,
+  width, height, processor_version
 )
 values
-  ('asset_a', 'workspace_a', 'supabase', 'a/front.webp', 'image/webp', 100, 'ready'),
-  ('asset_a2', 'workspace_a', 'supabase', 'a/front-2.webp', 'image/webp', 100, 'ready'),
-  ('asset_b', 'workspace_b', 'supabase', 'b/front.webp', 'image/webp', 100, 'ready');
+  ('asset_a', 'workspace_a', 'supabase', 'a/front.webp', 'image/webp', 100, 'ready', 800, 800, 'test'),
+  ('asset_a2', 'workspace_a', 'supabase', 'a/front-2.webp', 'image/webp', 100, 'ready', 800, 800, 'test'),
+  ('asset_b', 'workspace_b', 'supabase', 'b/front.webp', 'image/webp', 100, 'ready', 800, 800, 'test');
 
 insert into public.outfits (id, workspace_id, name)
 values
@@ -206,6 +207,31 @@ select ok(
     '23503'
   ),
   'a garment used by an outfit cannot be deleted on its own'
+);
+
+select ok(
+  test_helpers.throws_sqlstate(
+    $$insert into public.assets
+      (id, workspace_id, storage_provider, storage_key, mime_type, byte_size, lifecycle_state)
+      values ('asset_no_size', 'workspace_a', 'supabase', 'a/no-size.webp', 'image/webp', 100, 'ready')$$,
+    '23514'
+  ),
+  'a ready asset must record its width, height, and processor version'
+);
+
+select lives_ok(
+  $$insert into public.assets
+    (id, workspace_id, storage_provider, storage_key, mime_type, byte_size, lifecycle_state)
+    values ('asset_pending', 'workspace_a', 'supabase', 'a/pending.jpg', 'image/jpeg', 100, 'pending')$$,
+  'a pending asset may omit image metadata until it is processed'
+);
+
+select ok(
+  test_helpers.throws_sqlstate(
+    $$update public.assets set width = 0 where id = 'asset_a'$$,
+    '23514'
+  ),
+  'asset dimensions must be positive'
 );
 
 -- Deleting a workspace must cascade through outfits, outfit items, and garments in one

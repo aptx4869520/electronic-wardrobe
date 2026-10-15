@@ -259,7 +259,7 @@ describeDatabase("PostgreSQL CurrentMemberGarmentRepository", () => {
     // A front image still uploading is not a cover yet.
     expect((await repoA.getById(garment.id))?.primaryMediaId).toBeNull();
 
-    await clientPool.query("update public.assets set lifecycle_state = 'ready' where id = $1", [assetId]);
+    await clientPool.query("update public.assets set lifecycle_state = 'ready', width = 800, height = 800, processor_version = 'test' where id = $1", [assetId]);
     expect((await repoA.getById(garment.id))?.primaryMediaId).toBe(assetId);
     const listed = (await repoA.listPage({ limit: 100 })).items.find((item) => item.id === garment.id);
     expect(listed?.primaryMediaId).toBe(assetId);

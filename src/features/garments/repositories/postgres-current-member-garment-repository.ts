@@ -207,6 +207,15 @@ export function createPostgresCurrentMemberGarmentRepository(
     async remove(id: string): Promise<void> {
       try {
         await runTransaction(async (transaction) => {
+          // The cascade removes only the garment's image links. Queue its image records for
+          // object cleanup in the same transaction, so a rejected delete leaves them untouched.
+          await transaction.query(
+            `update public.assets set lifecycle_state = 'deleting'
+              where workspace_id = $1
+                and id in (select asset_id from public.garment_assets
+                            where workspace_id = $1 and garment_id = $2)`,
+            [workspaceId, id],
+          );
           const result = await transaction.query(
             "delete from public.garments where workspace_id = $1 and id = $2",
             [workspaceId, id],
