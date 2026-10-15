@@ -53,7 +53,7 @@ All values live in `MOTION.turntable` in `src/lib/config/motion.ts` (ADR 0010).
 
 | Detail | Control | Suggested adjustment |
 | --- | --- | --- |
-| Idle sway range | `swayAmplitude` | Current `0.6` rad (about ±35°) either side of the side facing the viewer; off under reduced motion |
+| Idle sway range | `swayAmplitude` | Current `0.6` rad (about ±35°) either side of the side facing the viewer |
 | Idle sway speed | `swaySpeed` | Current `0.12` full sways per second |
 | Pause after a drag or tap | `swayResumeDelay` | Current `2.5` s before the sway fades back in |
 | Drag sensitivity | `dragRadiansPerPixel` | Current `0.012`; releasing past a quarter turn flips to the other side |
@@ -69,7 +69,7 @@ All values live in `MOTION.turntable` in `src/lib/config/motion.ts` (ADR 0010).
 | Touch behavior | `.turntable touch-action` | Same file; `pan-y` lets vertical swipes scroll the page while horizontal drags rotate |
 | Look tier spacing | `lookTierGap` | Current `0.02` card heights between floating tiers; negative values overlap them |
 | Look layer depth | `lookTierDepth` | Current `0.06`; how far neighbouring tiers sit forward/back when turned |
-| Look floating motion | `lookFloatAmplitude`, `lookFloatSpeed` | Current `0.012` card heights at `0.18` cycles/s; off under reduced motion |
+| Look floating motion | `lookFloatAmplitude`, `lookFloatSpeed` | Current `0.012` card heights at `0.18` cycles/s |
 | Look framing | `lookFitPadding` | Current `1.18`; larger leaves more space around the stack |
 | Look card sizes and order | `CARD_SCALE`, `TIER_ORDER` | `src/features/presentation-3d/look-layout.ts`; accessories float beside the upper body |
 | Look 2D/3D switch | `.viewToggle` | `src/features/outfits/components/outfit-builder.module.css` |

@@ -157,16 +157,10 @@ export function TurntableControls({ fit }: { readonly fit?: TurntableFit }) {
 // Turns its children around the vertical axis: a gentle idle sway either side of the side facing
 // the viewer, drag to turn, release past a quarter turn (or tap) to flip to the other side. The
 // rest positions are only ever front-on or back-on, so a flat card never rests edge-on.
-export function SwayRig({
-  reducedMotion,
-  children,
-}: {
-  readonly reducedMotion: boolean;
-  readonly children: ReactNode;
-}) {
+export function SwayRig({ children }: { readonly children: ReactNode }) {
   const group = useRef<Group>(null);
   const element = useThree((state) => state.gl.domElement);
-  const motion = useRef(createSwayState(reducedMotion));
+  const motion = useRef(createSwayState());
   const pointer = useRef({ id: -1, startX: 0, startOffset: 0, travelled: 0 });
 
   useEffect(() => {
@@ -194,7 +188,7 @@ export function SwayRig({
       if (event.pointerId !== drag.id) return;
       drag.id = -1;
       if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
-      releaseSway(state, drag.travelled, performance.now(), TURNTABLE, reducedMotion);
+      releaseSway(state, drag.travelled, performance.now(), TURNTABLE);
     }
 
     element.addEventListener("pointerdown", onDown);
@@ -207,13 +201,13 @@ export function SwayRig({
       element.removeEventListener("pointerup", onUp);
       element.removeEventListener("pointercancel", onUp);
     };
-  }, [element, reducedMotion]);
+  }, [element]);
 
   useFrame((_, delta) => {
     const state = motion.current;
     if (!group.current) return;
     group.current.rotation.y = pointer.current.id === -1
-      ? advanceSway(state, delta, performance.now(), TURNTABLE, reducedMotion)
+      ? advanceSway(state, delta, performance.now(), TURNTABLE)
       : state.side + state.offset;
   });
 

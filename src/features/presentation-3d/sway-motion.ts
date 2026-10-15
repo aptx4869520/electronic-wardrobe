@@ -17,8 +17,8 @@ export interface SwayState {
   resumeAt: number; // ms timestamp before which the idle sway stays faded out
 }
 
-export function createSwayState(reducedMotion: boolean): SwayState {
-  return { side: 0, offset: 0, phase: 0, swayWeight: reducedMotion ? 0 : 1, resumeAt: 0 };
+export function createSwayState(): SwayState {
+  return { side: 0, offset: 0, phase: 0, swayWeight: 1, resumeAt: 0 };
 }
 
 // A drag of `travelledPixels` (largest horizontal distance) has just ended at the current offset.
@@ -29,7 +29,6 @@ export function releaseSway(
   travelledPixels: number,
   now: number,
   settings: SwaySettings,
-  reducedMotion: boolean,
 ): void {
   if (travelledPixels < settings.tapMaxPixels) {
     state.side += Math.PI;
@@ -39,7 +38,6 @@ export function releaseSway(
     state.side += turns * Math.PI;
     state.offset -= turns * Math.PI;
   }
-  if (reducedMotion) state.offset = 0;
   state.resumeAt = now + settings.swayResumeDelay * 1000;
 }
 
@@ -49,13 +47,12 @@ export function advanceSway(
   deltaSeconds: number,
   now: number,
   settings: SwaySettings,
-  reducedMotion: boolean,
 ): number {
   const step = Math.min(deltaSeconds, 0.1);
   state.offset *= Math.exp(-settings.settleRate * step);
-  const swaying = !reducedMotion && now >= state.resumeAt;
+  const swaying = now >= state.resumeAt;
   state.swayWeight = Math.min(1, Math.max(0, state.swayWeight + (swaying ? step : -step * 4)));
-  if (!reducedMotion) state.phase += step * settings.swaySpeed * Math.PI * 2;
+  state.phase += step * settings.swaySpeed * Math.PI * 2;
   return state.side + state.offset + Math.sin(state.phase) * settings.swayAmplitude * state.swayWeight;
 }
 

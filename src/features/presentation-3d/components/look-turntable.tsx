@@ -21,25 +21,22 @@ const TURNTABLE = MOTION.turntable;
 
 export interface LookTurntableProps {
   readonly garments: readonly Garment[];
-  readonly reducedMotion: boolean;
   // Shown while textures load, when they fail, and when WebGL is unavailable.
   readonly fallback: ReactNode;
 }
 
-// One tier of the look. It bobs gently on its own phase; reduced motion keeps it still.
+// One tier of the look. It bobs gently on its own phase.
 function FloatingTier({
   item,
   garment,
-  reducedMotion,
 }: {
   readonly item: LookLayoutItem;
   readonly garment: Garment;
-  readonly reducedMotion: boolean;
 }) {
   const group = useRef<Group>(null);
 
   useFrame(({ clock }) => {
-    if (!group.current || reducedMotion) return;
+    if (!group.current) return;
     const phase = clock.elapsedTime * TURNTABLE.lookFloatSpeed * Math.PI * 2 + item.tier * 1.3;
     group.current.position.y = Math.sin(phase) * TURNTABLE.lookFloatAmplitude * item.scale;
   });
@@ -56,7 +53,7 @@ function FloatingTier({
   );
 }
 
-export default function LookTurntable({ garments, reducedMotion, fallback }: LookTurntableProps) {
+export default function LookTurntable({ garments, fallback }: LookTurntableProps) {
   // This module only renders on the client (loaded with ssr: false), so the check can run once here.
   const [webgl] = useState(supportsWebGL);
   const layout = useMemo(
@@ -79,11 +76,11 @@ export default function LookTurntable({ garments, reducedMotion, fallback }: Loo
             gl={{ alpha: true, antialias: true }}
             camera={{ position: [0, 0, TURNTABLE.cameraDistance], fov: 30 }}
           >
-            <SwayRig reducedMotion={reducedMotion}>
+            <SwayRig>
               {layout.items.map((item) => {
                 const garment = byId.get(item.id);
                 return garment ? (
-                  <FloatingTier key={item.id} item={item} garment={garment} reducedMotion={reducedMotion} />
+                  <FloatingTier key={item.id} item={item} garment={garment} />
                 ) : null;
               })}
             </SwayRig>

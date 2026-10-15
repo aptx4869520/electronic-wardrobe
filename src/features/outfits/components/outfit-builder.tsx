@@ -217,7 +217,6 @@ export function OutfitBuilder({ workspace, mode }: OutfitBuilderProps) {
             {show3d && selectedGarments.length > 0 ? (
               <LookTurntableLoader
                 garments={selectedGarments}
-                reducedMotion={Boolean(prefersReducedMotion)}
                 fallback={flatLook}
               />
             ) : flatLook}

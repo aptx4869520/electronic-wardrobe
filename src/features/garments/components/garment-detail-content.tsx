@@ -118,7 +118,6 @@ export function GarmentDetailContent({ garment, reducedMotion, canEdit = false }
                     frontSrc={images[0].src}
                     backSrc={images[1]?.src ?? images[0].src}
                     label={garment.name}
-                    reducedMotion={reducedMotion}
                     fallback={frontImage}
                   />
                 ) : (

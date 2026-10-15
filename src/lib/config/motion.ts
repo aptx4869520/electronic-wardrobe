@@ -48,7 +48,7 @@ export const MOTION = {
   },
   turntable: {
     // Idle sway: the garment turns gently either side of the side facing the viewer, like a piece
-    // on a hanger. Radians each way (0.6 ≈ 35°) and full sways per second. Off under reduced motion.
+    // on a hanger. Radians each way (0.6 ≈ 35°) and full sways per second.
     swayAmplitude: 0.6,
     swaySpeed: 0.12,
     // Seconds after the last drag or tap before the sway fades back in.

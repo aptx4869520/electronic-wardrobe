@@ -17,7 +17,6 @@ export interface GarmentTurntableProps {
   readonly frontSrc: string;
   readonly backSrc: string;
   readonly label: string;
-  readonly reducedMotion: boolean;
   // Shown while textures load, when they fail, and when WebGL is unavailable.
   readonly fallback: ReactNode;
 }
@@ -26,7 +25,6 @@ export default function GarmentTurntable({
   frontSrc,
   backSrc,
   label,
-  reducedMotion,
   fallback,
 }: GarmentTurntableProps) {
   // This module only renders on the client (loaded with ssr: false), so the check can run once here.
@@ -44,7 +42,7 @@ export default function GarmentTurntable({
             gl={{ alpha: true, antialias: true }}
             camera={{ position: [0, 0, MOTION.turntable.cameraDistance], fov: 30 }}
           >
-            <SwayRig reducedMotion={reducedMotion}>
+            <SwayRig>
               <GarmentCard frontSrc={frontSrc} backSrc={backSrc} />
             </SwayRig>
             <FloorShadow y={-0.52} />
