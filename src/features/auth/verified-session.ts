@@ -46,6 +46,9 @@ export async function getVerifiedFirebaseSession(): Promise<VerifiedFirebaseSess
       ? String(error.code)
       : "";
     if (code.startsWith("auth/")) return { kind: "unauthenticated" };
+    // Not a bad cookie: the Admin SDK itself failed (for example a malformed service-account key).
+    // Log the error type and message only; they never contain the key or the cookie.
+    console.error("Firebase session verification unavailable:", code || (error as Error)?.name, (error as Error)?.message);
     return { kind: "unavailable" };
   }
 }

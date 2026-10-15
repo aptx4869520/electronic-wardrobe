@@ -67,6 +67,12 @@ export async function POST(request: NextRequest) {
     if (error instanceof AuthError) {
       if (error.code === "AUTH_NOT_CONFIGURED") return errorResponse(error.code, 503);
     }
+    const code = typeof error === "object" && error && "code" in error ? String(error.code) : "";
+    // A rejected token has an auth/ code; anything else means the server setup is broken.
+    if (!code.startsWith("auth/")) {
+      console.error("Firebase session exchange failed:", code || (error as Error)?.name, (error as Error)?.message);
+      return errorResponse("AUTH_UNAVAILABLE", 503);
+    }
     return errorResponse("AUTH_INVALID_TOKEN", 401);
   }
 }

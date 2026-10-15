@@ -70,7 +70,7 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
       if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
         setMessage("");
       } else {
-        setMessage(errorMessages[code] ?? "Sign-in could not be completed. Please try again.");
+        setMessage(errorMessages[code] ?? `Sign-in could not be completed${code ? ` (${code})` : ""}. Please try again.`);
       }
       setIsSubmitting(false);
     }
