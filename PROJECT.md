@@ -71,7 +71,7 @@ cutouts and back photos, so the 3D work can start before uploads exist. The medi
 | 1 Digital wardrobe | Login, profile, garment CRUD with photos, category, search, filter | UI on mocks; PostgreSQL repositories done; upload pending |
 | 2 Outfit system | Outfit builder, save, edit, detail | UI on mocks; PostgreSQL repository done |
 | 3D presentation | Base and Look tiers above | **Moved forward by teacher feedback; midterm** |
-| 3 Social | Public/private wardrobe, user search, follow, permissions | Final |
+| 3 Social | Mutual friends via invite link, per-friend sharing, read-only friend wardrobe (ADR 0023) | Minimal version at midterm; search and more at final |
 | 4 Collaborative styling | View a friend's wardrobe, style them, send a proposal, accept/save | Final (the intended end point) |
 | 5 Wardrobe intelligence | Calendar, wear count, cost per wear, dashboard | Bonus |
 | AI | Garment recognition, auto-tagging, styling from owned garments only, similarity | Bonus |

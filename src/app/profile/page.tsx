@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import type { Garment } from "@/features/garments/types";
+import { FriendsPanel } from "@/features/friends/components/friends-panel";
+import { getCurrentFriends } from "@/features/friends/current-friends";
 import { ProfilePage } from "@/features/profile/components/profile-page";
 import { getCurrentWardrobe } from "@/features/wardrobe/current-wardrobe";
 import { WardrobeUnavailable } from "@/features/wardrobe/components/wardrobe-unavailable";
@@ -18,6 +20,7 @@ export default async function ProfileRoute() {
   if (wardrobe.kind === "unavailable") return <WardrobeUnavailable reason={wardrobe.reason} />;
 
   const { garments, outfits, viewer } = wardrobe;
+  const friends = await getCurrentFriends();
   const garmentById = new Map(garments.map((garment) => [garment.id, garment]));
   const profileOutfits = outfits.map((outfit) => ({
     outfit,
@@ -32,6 +35,7 @@ export default async function ProfileRoute() {
       garmentCount={garments.length}
       categoryCount={new Set(garments.map((garment) => garment.category)).size}
       outfits={profileOutfits}
+      friends={friends ? <FriendsPanel {...friends} /> : null}
     />
   );
 }

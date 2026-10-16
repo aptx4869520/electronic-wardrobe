@@ -1,6 +1,6 @@
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { Garment } from "@/features/garments/types";
 import type { Outfit } from "@/features/outfits/types";
 import { LogoutButton } from "@/features/auth/components/logout-button";
@@ -16,6 +16,8 @@ interface ProfilePageProps {
   readonly garmentCount: number;
   readonly categoryCount: number;
   readonly outfits: readonly ProfileOutfit[];
+  // The friends panel, rendered by the route (it needs the member's session).
+  readonly friends?: ReactNode;
 }
 
 function getInitials(displayName: string) {
@@ -27,7 +29,7 @@ function getInitials(displayName: string) {
     .join("");
 }
 
-export function ProfilePage({ displayName, garmentCount, categoryCount, outfits }: ProfilePageProps) {
+export function ProfilePage({ displayName, garmentCount, categoryCount, outfits, friends }: ProfilePageProps) {
   return (
     <div className={styles.page}>
       <section className={styles.identity} aria-labelledby="profile-title">
@@ -53,6 +55,8 @@ export function ProfilePage({ displayName, garmentCount, categoryCount, outfits 
           <div><dt>Recorded looks</dt><dd>{String(outfits.length).padStart(2, "0")}</dd></div>
         </dl>
       </section>
+
+      {friends}
 
       <section className={styles.looks} aria-labelledby="recorded-looks-title">
         <header className={styles.looksHeader}>

@@ -1,0 +1,36 @@
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
+import { InviteCard } from "@/features/friends/components/invite-card";
+import { createPostgresFriendRepository } from "@/features/friends/repositories/postgres-friend-repository";
+import { WardrobeUnavailable } from "@/features/wardrobe/components/wardrobe-unavailable";
+import { runPostgresTransaction } from "@/lib/server/database/postgres";
+
+export const metadata: Metadata = {
+  title: "Friend invite — Electronic Wardrobe",
+  description: "Accept a friend's invite to share wardrobes.",
+};
+
+export const instant = false;
+
+interface InviteProps {
+  readonly searchParams: Promise<{ readonly code?: string | string[] }>;
+}
+
+// /invite?code=<code>: someone's invite link (ADR 0023).
+export default async function InviteRoute({ searchParams }: InviteProps) {
+  const params = await searchParams;
+  const code = Array.isArray(params.code) ? params.code[0] : params.code;
+  if (!code) notFound();
+  const session = await getPersonalWorkspaceSession();
+  if (session.kind === "unauthenticated" || session.kind === "auth-not-configured") {
+    redirect(`/login?next=${encodeURIComponent(`/invite?code=${code}`)}`);
+  }
+  if (session.kind !== "authenticated") return <WardrobeUnavailable reason="unavailable" />;
+
+  const inviter = await createPostgresFriendRepository(runPostgresTransaction, session.context.appUserId)
+    .findByInviteCode(code);
+  if (!inviter) notFound();
+  if (inviter.id === session.context.appUserId) redirect("/profile");
+  return <InviteCard userId={inviter.id} name={inviter.displayName} />;
+}

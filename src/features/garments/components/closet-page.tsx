@@ -7,10 +7,12 @@ import styles from "@/features/garments/components/closet.module.css";
 interface ClosetPageProps {
   readonly garments: readonly Garment[];
   // "demo": a signed-out visitor browsing the read-only demo wardrobe.
-  readonly mode: "demo" | "member";
+  // "friend": a friend's wardrobe they share with the member, read-only (ADR 0023).
+  readonly mode: "demo" | "member" | "friend";
+  readonly ownerName?: string;
 }
 
-export function ClosetPage({ garments, mode }: ClosetPageProps) {
+export function ClosetPage({ garments, mode, ownerName }: ClosetPageProps) {
   if (mode === "member" && garments.length === 0) {
     return (
       <div className={styles.page} data-closet-page>
@@ -24,6 +26,19 @@ export function ClosetPage({ garments, mode }: ClosetPageProps) {
     );
   }
 
+  if (mode === "friend" && garments.length === 0) {
+    return (
+      <div className={styles.page} data-closet-page>
+        <div className={styles.emptyWardrobe}>
+          <p className={styles.emptyEyebrow}>{ownerName}&rsquo;s wardrobe</p>
+          <h1>Nothing here yet.</h1>
+          <p>Pieces {ownerName} adds will appear here.</p>
+          <Link className={styles.addFirst} href="/profile">Back to friends</Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.page} data-closet-page>
       <Suspense fallback={<p className={styles.loading}>Preparing archive…</p>}>
@@ -32,6 +47,10 @@ export function ClosetPage({ garments, mode }: ClosetPageProps) {
       {mode === "demo" ? (
         <p className={styles.demoNotice}>
           Demo wardrobe · <Link href="/login?next=/closet">Sign in to build yours</Link>
+        </p>
+      ) : mode === "friend" ? (
+        <p className={styles.demoNotice}>
+          {ownerName}&rsquo;s wardrobe · <Link href="/profile">Back to friends</Link>
         </p>
       ) : (
         <Link className={styles.addPiece} href="/closet/new">+ Add piece</Link>

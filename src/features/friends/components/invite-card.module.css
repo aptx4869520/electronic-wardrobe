@@ -1,0 +1,63 @@
+.card {
+  width: min(100% - 2 * var(--page-gutter), 520px);
+  margin: clamp(48px, 10vw, 120px) auto;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--color-muted);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.card h1 {
+  margin: 16px 0 0;
+  font-size: var(--type-title);
+  font-weight: 540;
+  line-height: 1.25;
+}
+
+.body,
+.message {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: 24px;
+}
+
+.actions a {
+  color: var(--color-ink);
+  font-size: 0.86rem;
+  text-underline-offset: 3px;
+}
+
+.primary {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--color-ink);
+  color: var(--color-inverse);
+  font: inherit;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.message {
+  min-height: 1.5em;
+}

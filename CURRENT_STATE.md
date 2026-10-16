@@ -7,7 +7,7 @@ Earlier checkpoints and validation evidence: [docs/archive/CURRENT_STATE-until-2
 Public midterm release by 2026-10-26 ([PROJECT.md](PROJECT.md)): classmates browse a demo wardrobe without
 signing in, sign in with Google to build their own wardrobe from photos (background and hanger removed),
 compose looks, and view them in 3D. A Model page shows AI-generated 3D demo garments on an invisible
-body. Decisions: ADR 0007, 0009, 0010–0022. Friends: proposal in docs/proposals/0001-friends.md.
+body. Decisions: ADR 0007, 0009, 0010–0022. Friends: ADR 0023 (minimal version built).
 
 ## 目前狀態
 - Preview works end to end (owner-verified 2026-10-15): branch domain
@@ -65,8 +65,9 @@ body. Decisions: ADR 0007, 0009, 0010–0022. Friends: proposal in docs/proposal
   depth step (`LAYER`, `layerDepthStep`) covers small overlaps; do not scale garments in code.
 
 ## 下一步
-0. Owner reviews the friends proposal (docs/proposals/0001-friends.md) and asks the teacher which
-   rules to use; friends need a migration, so nothing is built before that.
+0. Friends (ADR 0023): apply `supabase/migrations/20261016150000_friendships.sql` to the cloud database
+   (owner approval) → profile shows a Friends panel; then test invite → accept → view → unshare with
+   two Google accounts. If the panel is missing, the migration is not applied.
 1. Owner uploads one new hanging garment on the Preview → expect cutout without background or hanger →
    if not, check Vercel Logs for "fell back" or "Hanger removal skipped".
 2. Edit details / replace photos from garment detail (reuses begin/finalize) → browser test.
