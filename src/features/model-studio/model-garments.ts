@@ -2,8 +2,9 @@ import { mockGarments } from "@/mocks/garments";
 
 // The Model studio shows 3D garments generated from the demo wardrobe's photos (TRELLIS on
 // Replicate) on an invisible body: each garment is scaled to a real-world size and placed, never
-// reshaped, and shows its own front and back photos (ADR 0015, 0016). A top, dress or bottom worn
-// under outerwear uses a copy trimmed to what shows through it, and visitors can resize any piece. The pipeline and its scripts live outside
+// reshaped, and shows its own front and back photos (ADR 0015, 0016). Shoes, bottoms and the upper
+// body are stacked with a gap so they never cross; a top or dress under outerwear uses a copy
+// trimmed to what shows through it, and visitors can resize any piece (ADR 0017, 0018). The pipeline and its scripts live outside
 // the repository in ~/Git/electronic-wardrobe-assets; this module only describes the exported files
 // in public/models.
 
@@ -60,7 +61,7 @@ const BY_ID = new Map(MODEL_GARMENTS.map((garment) => [garment.id, garment]));
 
 
 // Layers that can sit under outerwear have a trimmed copy per outer garment.
-const NESTED_SLOTS: ReadonlySet<ModelSlot> = new Set(["top", "dress", "bottom"]);
+const NESTED_SLOTS: ReadonlySet<ModelSlot> = new Set(["top", "dress"]);
 
 export function garmentModelUrl(garment: ModelGarment, look: ModelLook = {}): string {
   const outer = look.outer ? BY_ID.get(look.outer) : undefined;
@@ -120,6 +121,41 @@ export function decodeLook(value: string | null | undefined): ModelLook {
     if (BY_ID.has(id) && !lookGarments(look).some((garment) => garment.id === id)) look = toggleGarment(look, id);
   }
   return look;
+}
+
+// The outfit is stacked from the floor up: shoes, then bottoms (with the bag beside them), then
+// the upper body. A group is lifted only as far as it needs to clear the one below by `gap`.
+export type StackGroup = "feet" | "legs" | "torso";
+export const STACK_GROUP: Readonly<Record<ModelSlot, StackGroup>> = {
+  shoes: "feet",
+  bottom: "legs",
+  bag: "legs",
+  top: "torso",
+  dress: "torso",
+  outer: "torso",
+};
+const STACK_ORDER: readonly StackGroup[] = ["feet", "legs", "torso"];
+
+export interface Extent {
+  readonly min: number;
+  readonly max: number;
+}
+
+export interface Stack {
+  readonly lifts: Readonly<Record<StackGroup, number>>;
+  readonly top: number;
+}
+
+export function stackOutfit(extents: Partial<Record<StackGroup, Extent>>, gap: number): Stack {
+  const lifts: Record<StackGroup, number> = { feet: 0, legs: 0, torso: 0 };
+  let below: number | undefined;
+  for (const group of STACK_ORDER) {
+    const extent = extents[group];
+    if (!extent) continue;
+    lifts[group] = below === undefined ? 0 : Math.max(0, below + gap - extent.min);
+    below = extent.max + lifts[group];
+  }
+  return { lifts, top: below ?? 0 };
 }
 
 // Per-garment size in percent, set by the visitor to settle how layers sit (ADR 0017). Only sizes

@@ -1,8 +1,18 @@
 "use client";
 
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
-import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Box3, DoubleSide, Matrix4, Vector3, type Material, type Mesh, type MeshStandardMaterial, type Object3D } from "three";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  Box3,
+  DoubleSide,
+  Matrix4,
+  Vector3,
+  type Group,
+  type Material,
+  type Mesh,
+  type MeshStandardMaterial,
+  type Object3D,
+} from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -10,15 +20,21 @@ import {
   garmentModelUrl,
   LAYER,
   lookGarments,
+  STACK_GROUP,
+  stackOutfit,
+  type Extent,
   type ModelLook,
   type ModelSizes,
   type ModelSlot,
+  type StackGroup,
 } from "@/features/model-studio/model-garments";
+import { advanceSway, createSwayState, flipSway, limitDrag, releaseSway } from "@/features/presentation-3d/sway-motion";
 import { FloorShadow, supportsWebGL, ViewerErrorBoundary } from "@/features/presentation-3d/components/turntable-parts";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/model-studio/components/model-studio.module.css";
 
 const STUDIO = MOTION.modelStudio;
+const SWAY = MOTION.turntable;
 
 function useModel(url: string) {
   return useLoader(GLTFLoader, url, (loader) => {
@@ -62,9 +78,8 @@ function dress(material: Material, layer: number) {
   standard.needsUpdate = true;
 }
 
-// The point a garment grows from when resized: shoes stay on the floor, everything else keeps its
-// top edge (collar, waistband, bag handles) where it is.
-function resizePivot(scene: Object3D, slot: ModelSlot): Vector3 {
+// The garment's bounds in its own model space, independent of where the stage has moved it.
+function modelBounds(scene: Object3D): Box3 {
   scene.updateMatrixWorld(true);
   const toScene = new Matrix4().copy(scene.matrixWorld).invert();
   const box = new Box3();
@@ -73,20 +88,27 @@ function resizePivot(scene: Object3D, slot: ModelSlot): Vector3 {
     const part = mesh.geometry.boundingBox?.clone();
     if (part) box.union(part.applyMatrix4(new Matrix4().multiplyMatrices(toScene, mesh.matrixWorld)));
   }
-  const centre = box.getCenter(new Vector3());
-  return new Vector3(centre.x, slot === "shoes" ? box.min.y : box.max.y, centre.z);
+  return box;
 }
 
 interface GarmentProps {
   readonly url: string;
   readonly slot: ModelSlot;
   readonly scale: number;
+  readonly lift: number;
+  readonly onExtent: (url: string, extent: Extent | null) => void;
 }
 
-function Garment({ url, slot, scale }: GarmentProps) {
+// A resized garment grows from its top edge (collar, waistband, bag handles); shoes from the floor.
+function Garment({ url, slot, scale, lift, onExtent }: GarmentProps) {
   const { scene } = useModel(url);
   const layer = LAYER[slot];
-  const pivot = useMemo(() => resizePivot(scene, slot), [scene, slot]);
+  const bounds = useMemo(() => modelBounds(scene), [scene]);
+  const fromFloor = slot === "shoes";
+  const pivot = useMemo(() => {
+    const centre = bounds.getCenter(new Vector3());
+    return new Vector3(centre.x, fromFloor ? bounds.min.y : bounds.max.y, centre.z);
+  }, [bounds, fromFloor]);
 
   useEffect(() => {
     for (const mesh of meshesOf(scene)) {
@@ -95,8 +117,16 @@ function Garment({ url, slot, scale }: GarmentProps) {
     }
   }, [scene, layer]);
 
+  useEffect(() => {
+    const height = (bounds.max.y - bounds.min.y) * scale;
+    onExtent(url, fromFloor
+      ? { min: bounds.min.y, max: bounds.min.y + height }
+      : { min: bounds.max.y - height, max: bounds.max.y });
+    return () => onExtent(url, null);
+  }, [url, bounds, scale, fromFloor, onExtent]);
+
   return (
-    <group position={pivot} scale={scale}>
+    <group position={[pivot.x, pivot.y + lift, pivot.z]} scale={scale}>
       <group position={[-pivot.x, -pivot.y, -pivot.z]}>
         <primitive object={scene} />
       </group>
@@ -104,34 +134,111 @@ function Garment({ url, slot, scale }: GarmentProps) {
   );
 }
 
-function StudioControls({ onInteract }: { readonly onInteract: () => void }) {
+// Turns the outfit like the wardrobe's cards: an idle sway either side of the side facing the
+// viewer, a drag that stops short of the sides (generated garments are only reliable front and
+// back), a tap or the Flip button to turn to the other side.
+interface OutfitRigProps {
+  readonly flips: number;
+  readonly onInteract: () => void;
+  readonly children: ReactNode;
+}
+
+function OutfitRig({ flips, onInteract, children }: OutfitRigProps) {
+  const group = useRef<Group>(null);
+  const element = useThree((state) => state.gl.domElement);
+  const motion = useRef(createSwayState());
+  const pointer = useRef({ id: -1, startX: 0, startOffset: 0, travelled: 0 });
+  const seenFlips = useRef(flips);
+
+  useEffect(() => {
+    if (flips === seenFlips.current) return;
+    seenFlips.current = flips;
+    flipSway(motion.current, performance.now(), SWAY);
+  }, [flips]);
+
+  useEffect(() => {
+    const state = motion.current;
+    const drag = pointer.current;
+
+    function onDown(event: PointerEvent) {
+      if (drag.id !== -1 || (event.pointerType === "mouse" && event.button !== 0)) return;
+      drag.id = event.pointerId;
+      drag.startX = event.clientX;
+      drag.startOffset = state.offset;
+      drag.travelled = 0;
+      state.swayWeight = 0;
+      element.setPointerCapture(event.pointerId);
+      onInteract();
+    }
+
+    function onMove(event: PointerEvent) {
+      if (event.pointerId !== drag.id) return;
+      const dx = event.clientX - drag.startX;
+      drag.travelled = Math.max(drag.travelled, Math.abs(dx));
+      state.offset = limitDrag(drag.startOffset + dx * SWAY.dragRadiansPerPixel, STUDIO.turnLimit);
+    }
+
+    function onUp(event: PointerEvent) {
+      if (event.pointerId !== drag.id) return;
+      drag.id = -1;
+      if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
+      releaseSway(state, drag.travelled, performance.now(), SWAY);
+    }
+
+    element.addEventListener("pointerdown", onDown);
+    element.addEventListener("pointermove", onMove);
+    element.addEventListener("pointerup", onUp);
+    element.addEventListener("pointercancel", onUp);
+    return () => {
+      element.removeEventListener("pointerdown", onDown);
+      element.removeEventListener("pointermove", onMove);
+      element.removeEventListener("pointerup", onUp);
+      element.removeEventListener("pointercancel", onUp);
+    };
+  }, [element, onInteract]);
+
+  useFrame((_, delta) => {
+    const state = motion.current;
+    if (!group.current) return;
+    group.current.rotation.y = pointer.current.id === -1
+      ? advanceSway(state, delta, performance.now(), { ...SWAY, swayAmplitude: STUDIO.swayAmplitude })
+      : state.side + state.offset;
+  });
+
+  return <group ref={group}>{children}</group>;
+}
+
+// Frames the stacked outfit, whatever its height, and lets the visitor zoom; turning is the rig's.
+function StudioCamera({ height, onInteract }: { readonly height: number; readonly onInteract: () => void }) {
   const camera = useThree((state) => state.camera);
   const element = useThree((state) => state.gl.domElement);
+  const aspect = useThree((state) => state.size.width / Math.max(1, state.size.height));
   const controlsRef = useRef<OrbitControls | null>(null);
 
   useEffect(() => {
+    const centre = height / 2;
+    if ("fov" in camera) {
+      const halfFov = (camera.fov * Math.PI) / 360;
+      const byHeight = height / 2 / Math.tan(halfFov);
+      const byWidth = STUDIO.frameWidth / 2 / (Math.tan(halfFov) * aspect);
+      camera.position.set(0, centre, Math.max(byHeight, byWidth) * STUDIO.framePadding);
+      camera.lookAt(0, centre, 0);
+    }
     const controls = new OrbitControls(camera, element);
-    controls.target.set(0, STUDIO.targetHeight, 0);
+    controls.target.set(0, centre, 0);
+    controls.enableRotate = false;
     controls.enablePan = false;
     controls.enableDamping = true;
-    controls.minDistance = STUDIO.minDistance;
-    controls.maxDistance = STUDIO.maxDistance;
-    controls.minPolarAngle = STUDIO.minPolarAngle;
-    controls.maxPolarAngle = STUDIO.maxPolarAngle;
-    controls.autoRotate = true;
-    controls.autoRotateSpeed = STUDIO.idleRotateSpeed;
-    const stopIdle = () => {
-      controls.autoRotate = false;
-      onInteract();
-    };
-    controls.addEventListener("start", stopIdle);
+    controls.minDistance = camera.position.distanceTo(controls.target) * STUDIO.minZoomRatio;
+    controls.maxDistance = camera.position.distanceTo(controls.target) * STUDIO.maxZoomRatio;
+    controls.addEventListener("start", onInteract);
     controlsRef.current = controls;
     return () => {
-      controls.removeEventListener("start", stopIdle);
+      controls.removeEventListener("start", onInteract);
       controls.dispose();
       controlsRef.current = null;
     };
-  }, [camera, element, onInteract]);
+  }, [camera, element, aspect, height, onInteract]);
 
   useFrame(() => controlsRef.current?.update());
   return null;
@@ -149,19 +256,42 @@ function Pending({ onChange }: { readonly onChange: (delta: number) => void }) {
 export interface ModelStageProps {
   readonly look: ModelLook;
   readonly sizes: ModelSizes;
+  readonly flips: number;
   readonly onLoadingChange: (loading: boolean) => void;
   readonly onInteract: () => void;
   readonly fallback: ReactNode;
 }
 
-export default function ModelStage({ look, sizes, onLoadingChange, onInteract, fallback }: ModelStageProps) {
+export default function ModelStage({ look, sizes, flips, onLoadingChange, onInteract, fallback }: ModelStageProps) {
   const [webgl] = useState(supportsWebGL);
   const pending = useRef(0);
   const report = useMemo(() => (delta: number) => {
     pending.current += delta;
     onLoadingChange(pending.current > 0);
   }, [onLoadingChange]);
-  const garments = lookGarments(look);
+  const [extents, setExtents] = useState<Readonly<Record<string, Extent>>>({});
+  const onExtent = useCallback((url: string, extent: Extent | null) => {
+    setExtents((current) => {
+      const next = { ...current };
+      if (extent) next[url] = extent;
+      else delete next[url];
+      return next;
+    });
+  }, []);
+  const garments = lookGarments(look).map((garment) => ({ garment, url: garmentModelUrl(garment, look) }));
+
+  const groupExtents: Partial<Record<StackGroup, Extent>> = {};
+  for (const { garment, url } of garments) {
+    const extent = extents[url];
+    if (!extent) continue;
+    const group = STACK_GROUP[garment.slot];
+    const known = groupExtents[group];
+    groupExtents[group] = known
+      ? { min: Math.min(known.min, extent.min), max: Math.max(known.max, extent.max) }
+      : extent;
+  }
+  const stack = stackOutfit(groupExtents, STUDIO.stackGap);
+  const frameHeight = Math.max(stack.top, STUDIO.minFrameHeight);
 
   if (!webgl) return <>{fallback}</>;
 
@@ -172,21 +302,26 @@ export default function ModelStage({ look, sizes, onLoadingChange, onInteract, f
           flat
           dpr={[1, MOTION.media.maxDevicePixelRatio]}
           gl={{ alpha: true, antialias: true }}
-          camera={{ position: [0, STUDIO.cameraHeight, STUDIO.cameraDistance], fov: STUDIO.fov }}
+          camera={{ position: [0, 0.7, 4], fov: STUDIO.fov }}
         >
           <hemisphereLight args={["#ffffff", "#b8b2a8", 1.5]} />
           <directionalLight position={[2.5, 4, 3]} intensity={1.6} />
           <directionalLight position={[-3, 2, -2.5]} intensity={0.6} />
-          {garments.map((garment) => {
-            const url = garmentModelUrl(garment, look);
-            return (
+          <OutfitRig flips={flips} onInteract={onInteract}>
+            {garments.map(({ garment, url }) => (
               <Suspense key={url} fallback={<Pending onChange={report} />}>
-                <Garment url={url} slot={garment.slot} scale={(sizes[garment.id] ?? 100) / 100} />
+                <Garment
+                  url={url}
+                  slot={garment.slot}
+                  scale={(sizes[garment.id] ?? 100) / 100}
+                  lift={stack.lifts[STACK_GROUP[garment.slot]]}
+                  onExtent={onExtent}
+                />
               </Suspense>
-            );
-          })}
+            ))}
+          </OutfitRig>
           {garments.length > 0 && <FloorShadow y={0.002} width={0.9} />}
-          <StudioControls onInteract={onInteract} />
+          <StudioCamera height={frameHeight} onInteract={onInteract} />
         </Canvas>
       </ViewerErrorBoundary>
     </div>

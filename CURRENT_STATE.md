@@ -7,7 +7,7 @@ Earlier checkpoints and validation evidence: [docs/archive/CURRENT_STATE-until-2
 Public midterm release by 2026-10-26 ([PROJECT.md](PROJECT.md)): classmates browse a demo wardrobe without
 signing in, sign in with Google to build their own wardrobe from photos (background and hanger removed),
 compose looks, and view them in 3D. A Model page shows AI-generated 3D demo garments on an invisible
-body. Decisions: ADR 0007, 0009, 0010–0017.
+body. Decisions: ADR 0007, 0009, 0010–0018.
 
 ## 目前狀態
 - Preview works end to end (owner-verified 2026-10-15): branch domain
@@ -16,10 +16,10 @@ body. Decisions: ADR 0007, 0009, 0010–0017.
 - Cloud: Supabase `ieadpsrroowrjdlgnszz` (ap-south-1, migrations applied, matches local); Vercel
   functions pinned to `bom1`; Firebase project `ew-01-8fa9a` (not `react-accounting-pt`).
 - 3D is sway-and-flip (ADR 0013); no reduced-motion variants anywhere.
-- `/model` (ADR 0014–0017): 10 demo garments at real sizes on one invisible body, front/back photos on
-  the clothing, dressing layers (3 cm depth step) plus trimmed tops, dress and trousers under outerwear,
-  a Size slider per worn piece (80–120 %, in the URL); no mannequin, no gender switch. Browser-checked
-  on localhost (desktop and 375 px); not yet on the Preview.
+- `/model` (ADR 0014–0018): 10 demo garments at real sizes, stacked shoes → bottoms (+bag) → upper body
+  with 6 cm gaps; front/back photos; ±35° sway, tap or Show back to flip; trimmed tops/dress under
+  outerwear; Size slider per worn piece (80–120 %, in the URL). Browser-checked on localhost; not yet
+  on the Preview.
 - Production (`electronic-wardrobe-01.vercel.app`) still serves old `feature/closet-grid`.
 
 ## 已知問題
@@ -38,6 +38,8 @@ body. Decisions: ADR 0007, 0009, 0010–0017.
 - Auto front/back by matching renders to photos: wrong for shoes and trousers (ADR 0016). Voxel
   remesh + rebake to remove holes: bake missed the source; the holes were inward faces instead.
 - Larger-area-covers rule for layers: wrong for blazer over wide trousers (ADR 0017).
+- 360° orbit of worn outfits: sides are generated guesses and break up; trimmed trousers under
+  outerwear: hidden by the blazer's painted lining (ADR 0018).
 
 ## 關鍵檔案
 - `src/features/wardrobe/current-wardrobe.ts` — visitor/member/unavailable resolution.
@@ -68,6 +70,6 @@ body. Decisions: ADR 0007, 0009, 0010–0017.
 4. Real-phone and Safari pass with a second Google account.
 
 ## 驗證方式
-- `npm run check` — passed 2026-10-16 (47 unit tests; Model tests cover URLs, sizes, layers, every model file).
+- `npm run check` — passed 2026-10-16 (49 unit tests; Model tests cover URLs, sizes, stacking, layers, model files).
 - Integration (local Supabase): `TEST_DATABASE_URL=… TEST_SUPABASE_URL=… TEST_SUPABASE_SERVICE_ROLE_KEY=… npm run test:db` — 41/41.
 - Preview probes: forged session cookie → 200 `{viewer:null}`; forged ID token → 401.

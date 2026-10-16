@@ -31,14 +31,27 @@ export function releaseSway(
   settings: SwaySettings,
 ): void {
   if (travelledPixels < settings.tapMaxPixels) {
-    state.side += Math.PI;
-    state.offset -= Math.PI;
-  } else {
-    const turns = Math.round(state.offset / Math.PI);
-    state.side += turns * Math.PI;
-    state.offset -= turns * Math.PI;
+    flipSway(state, now, settings);
+    return;
   }
+  const turns = Math.round(state.offset / Math.PI);
+  state.side += turns * Math.PI;
+  state.offset -= turns * Math.PI;
   state.resumeAt = now + settings.swayResumeDelay * 1000;
+}
+
+// Turns to the other side, as a tap or a Flip button does. The offset keeps the subject where it
+// is on screen and then settles to zero in `advanceSway`, so the turn is animated.
+export function flipSway(state: SwayState, now: number, settings: SwaySettings): void {
+  state.side += Math.PI;
+  state.offset -= Math.PI;
+  state.resumeAt = now + settings.swayResumeDelay * 1000;
+}
+
+// A drag offset kept within `limit` radians either side of the resting side, for subjects whose
+// sides should never be shown (the Model studio's outfits).
+export function limitDrag(offset: number, limit: number): number {
+  return Math.min(limit, Math.max(-limit, offset));
 }
 
 // Advances one frame while no pointer is down and returns the rotation to apply.

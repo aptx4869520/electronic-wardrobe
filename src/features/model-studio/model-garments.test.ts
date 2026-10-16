@@ -13,6 +13,7 @@ import {
   MODEL_GARMENTS,
   MODEL_SLOTS,
   setSize,
+  stackOutfit,
   toggleGarment,
 } from "@/features/model-studio/model-garments";
 
@@ -40,7 +41,7 @@ describe("model studio looks", () => {
     const look = { outer: "garment_black_wool_coat", top: "garment_white_poplin_shirt", bottom: "garment_ink_denim" };
     const [coat, shirt, denim] = lookGarments(look);
     expect(garmentModelUrl(shirt, look)).toBe("/models/garments/under-black-wool-coat/white-poplin-shirt.glb");
-    expect(garmentModelUrl(denim, look)).toBe("/models/garments/under-black-wool-coat/ink-denim.glb");
+    expect(garmentModelUrl(denim, look)).toBe("/models/garments/ink-denim.glb");
     expect(garmentModelUrl(coat, look)).toBe("/models/garments/black-wool-coat.glb");
     expect(garmentModelUrl(shirt)).toBe("/models/garments/white-poplin-shirt.glb");
   });
@@ -51,6 +52,20 @@ describe("model studio looks", () => {
     expect(decodeLook("garment_column_dress,nope,garment_acid_knit")).toEqual({ top: "garment_acid_knit" });
     expect(decodeLook(null)).toEqual({});
     expect(lookGarments(look).map((garment) => garment.slot)).toEqual(["outer", "top", "bottom"]);
+  });
+
+  it("stacks shoes, bottoms and the upper body so they clear each other by the gap", () => {
+    const stack = stackOutfit(
+      { feet: { min: 0, max: 0.13 }, legs: { min: 0.07, max: 0.97 }, torso: { min: 0.28, max: 1.36 } },
+      0.06,
+    );
+    expect(stack.lifts.feet).toBe(0);
+    expect(stack.lifts.legs).toBeCloseTo(0.12);
+    expect(stack.lifts.torso).toBeCloseTo(0.97 + 0.12 + 0.06 - 0.28);
+    expect(stack.top).toBeCloseTo(1.36 + stack.lifts.torso);
+    // Groups already clear of each other stay where they are, and missing groups are skipped.
+    expect(stackOutfit({ feet: { min: 0, max: 0.13 }, torso: { min: 0.23, max: 1.36 } }, 0.06).lifts.torso).toBe(0);
+    expect(stackOutfit({}, 0.06).top).toBe(0);
   });
 
   it("keeps sizes between 80 and 120 percent in steps of 5 and drops the default", () => {

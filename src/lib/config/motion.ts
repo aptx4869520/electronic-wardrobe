@@ -81,19 +81,20 @@ export const MOTION = {
     lookFitPadding: 1.18,
   },
   modelStudio: {
-    // Camera framing for an outfit from the floor to the collar, about 1.4 m, standing at the origin
-    // (metres); the target is its middle so it sits centred with little space above.
     fov: 26,
-    cameraHeight: 0.8,
-    cameraDistance: 3.7,
-    targetHeight: 0.68,
-    // Zoom range and how far the view may tilt above or below eye level (radians from straight up).
-    minDistance: 2,
-    maxDistance: 5.5,
-    minPolarAngle: 1.2,
-    maxPolarAngle: 1.75,
-    // Slow turn before the first drag (OrbitControls units); stops for good once the visitor drags.
-    idleRotateSpeed: 0.7,
+    // The outfit is stacked from the floor: shoes, bottoms, upper body, this far apart (metres).
+    stackGap: 0.06,
+    // The camera frames the stack's full height, and at least this width and height, with padding.
+    frameWidth: 0.9,
+    minFrameHeight: 1.2,
+    framePadding: 1.22,
+    // Zoom range relative to the framed distance.
+    minZoomRatio: 0.55,
+    maxZoomRatio: 1.5,
+    // Turning: the idle sway and a drag both stay within this many radians of front or back
+    // (0.6 ≈ 35°); generated garments are only reliable seen from the front and the back.
+    swayAmplitude: 0.5,
+    turnLimit: 0.6,
     // How much nearer the camera each dressing layer is drawn than the one under it (metres), so
     // an outer garment covers an inner one that pokes through it by less than this.
     layerDepthStep: 0.03,

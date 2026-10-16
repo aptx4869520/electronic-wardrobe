@@ -3,6 +3,8 @@ import {
   advanceSway,
   createSwayState,
   facingSide,
+  flipSway,
+  limitDrag,
   releaseSway,
   type SwaySettings,
 } from "@/features/presentation-3d/sway-motion";
@@ -62,5 +64,14 @@ describe("sway motion", () => {
     const spread = (values: number[]) => Math.max(...values) - Math.min(...values);
     expect(spread(during.slice(-30))).toBeLessThan(0.05);
     expect(spread(after)).toBeGreaterThan(0.5);
+  });
+
+  it("flips on request and keeps a limited drag within its bounds", () => {
+    const state = createSwayState();
+    flipSway(state, 0, settings);
+    expect(facingSide(run(state, 1.5, 0).at(-1) as number)).toBe("back");
+    expect(limitDrag(1.4, 0.6)).toBe(0.6);
+    expect(limitDrag(-2, 0.6)).toBe(-0.6);
+    expect(limitDrag(0.2, 0.6)).toBe(0.2);
   });
 });

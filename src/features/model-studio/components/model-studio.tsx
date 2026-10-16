@@ -42,6 +42,7 @@ export function ModelStudio() {
   const [loading, setLoading] = useState(false);
   const [interacted, setInteracted] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [flips, setFlips] = useState(0);
 
   // Keep the look and any resized pieces in the address bar so they can be shared.
   useEffect(() => {
@@ -136,6 +137,7 @@ export function ModelStudio() {
         <ModelStage
           look={look}
           sizes={sizes}
+          flips={flips}
           onLoadingChange={setLoading}
           onInteract={onInteract}
           fallback={<p className={styles.fallback}>3D is not available in this browser.</p>}
@@ -144,7 +146,7 @@ export function ModelStudio() {
         {worn.length === 0 && <p className={styles.empty}>Choose pieces from the wardrobe to build a look.</p>}
 
         <p className={styles.status} aria-live="polite">
-          {loading ? "Loading pieces…" : interacted ? "" : "Drag to rotate · Scroll or pinch to zoom"}
+          {loading ? "Loading pieces…" : interacted ? "" : "Drag to turn · Tap to see the back · Scroll or pinch to zoom"}
         </p>
 
         <div className={styles.caption}>
@@ -161,6 +163,9 @@ export function ModelStudio() {
         </div>
 
         <div className={styles.actions}>
+          <button type="button" onClick={() => setFlips((count) => count + 1)} disabled={worn.length === 0}>
+            {flips % 2 === 0 ? "Show back" : "Show front"}
+          </button>
           <button
             type="button"
             onClick={() => {
