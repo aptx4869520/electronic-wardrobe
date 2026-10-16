@@ -7,7 +7,7 @@ Earlier checkpoints and validation evidence: [docs/archive/CURRENT_STATE-until-2
 Public midterm release by 2026-10-26 ([PROJECT.md](PROJECT.md)): classmates browse a demo wardrobe without
 signing in, sign in with Google to build their own wardrobe from photos (background and hanger removed),
 compose looks, and view them in 3D. A Model page shows AI-generated 3D demo garments on an invisible
-body. Decisions: ADR 0007, 0009, 0010–0018.
+body. Decisions: ADR 0007, 0009, 0010–0019.
 
 ## 目前狀態
 - Preview works end to end (owner-verified 2026-10-15): branch domain
@@ -18,8 +18,8 @@ body. Decisions: ADR 0007, 0009, 0010–0018.
 - 3D is sway-and-flip (ADR 0013); no reduced-motion variants anywhere.
 - `/model` (ADR 0014–0018): 10 demo garments at real sizes, stacked shoes → bottoms (+bag) → upper body
   with 6 cm gaps; front/back photos; ±35° sway, tap or Show back to flip; trimmed tops/dress under
-  outerwear; Size slider per worn piece (80–120 %, in the URL). Browser-checked on localhost; not yet
-  on the Preview.
+  outerwear; Size slider per worn piece (80–120 %, in the URL). Poplin shirt and graphite trousers
+  are photo reliefs (ADR 0019, trial); the other 8 are TRELLIS. Browser-checked on localhost only.
 - Production (`electronic-wardrobe-01.vercel.app`) still serves old `feature/closet-grid`.
 
 ## 已知問題
@@ -27,8 +27,8 @@ body. Decisions: ADR 0007, 0009, 0010–0018.
 - Hanger mask model cold-starts (30–83 s); mitigated by warm-up and a 25 s budget.
 - Not yet tested on a physical phone or in Safari; HEIC uploads untested on iPhone.
 - Garments uploaded before a fix keep their old image; delete and re-upload to reprocess.
-- Model: the coat's photo front does not match its folds at an angle; graphite trousers keep dark fold
-  shading at the pooled hem; real sizes are hand-set per garment (`place_garments.py`).
+- Model: the 8 TRELLIS garments still show shards and blotches; relief shirt has a small dark patch at
+  its back's lower corners; real sizes are hand-set per garment (`place_garments.py`).
 
 ## 試過但放棄的做法與原因
 - Firestore trial (`feature/firebase-private-data`): superseded by ADR 0007/0009; never merge.
@@ -47,7 +47,8 @@ body. Decisions: ADR 0007, 0009, 0010–0018.
 - `src/features/presentation-3d/sway-motion.ts` + `components/turntable-parts.tsx` — 3D motion.
 - `src/lib/config/public-env-guard.ts` — build fails if a NEXT_PUBLIC_ value looks like a secret.
 - `src/features/model-studio/` — Model page; assets from `~/Git/electronic-wardrobe-assets/scripts`
-  (`place_garments.py`, then `nest_inner.py`, then `gltf-transform optimize` every GLB in `out/placed`
+  (for reliefs first `.venv/bin/python scripts/estimate_depth.py <names>` and `build_relief.py -- <names>`;
+  then `place_garments.py`, `nest_inner.py`, and `gltf-transform optimize` every GLB in `out/placed`
   into `public/models/garments`, keeping the `under-*` folders). `fit_garments.py` is the old fitter.
 
 ## 注意事項
