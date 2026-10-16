@@ -26,15 +26,14 @@
 }
 
 .eyebrow, .kicker,
-.heroIndex, .outfitIndex > p {
+.heroIndex {
   font-size: 0.68rem;
   font-weight: 560;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
-.eyebrow, .kicker, .heroIndex,
-.outfitIndex > p { margin: 0; }
+.eyebrow, .kicker, .heroIndex { margin: 0; }
 
 .eyebrow {
   grid-area: eyebrow;
@@ -138,17 +137,6 @@
   transform: translateY(4px);
 }
 
-.archive, .compose {
-  display: grid;
-  grid-template-columns: minmax(320px, 4fr) minmax(340px, 5fr);
-  min-height: 92svh;
-  border-bottom: 1px solid var(--color-line);
-}
-
-/* Title film: full-width, without the section label column. */
-.film {
-  border-bottom: 1px solid var(--color-line);
-}
 
 .filmFrame {
   position: relative;
@@ -193,14 +181,7 @@
 .filmControl:hover, .filmControl:focus-visible { opacity: 1; }
 .filmControl:focus-visible { outline: none; border-bottom-width: 2px; }
 
-.archiveCopy, .composeHeading {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: clamp(48px, 7vw, 112px) var(--page-gutter);
-}
-
-.archiveCopy h2, .composeHeading h2, .finalCta h2 {
+.finalCta h2 {
   max-width: 820px;
   margin: 0;
   font-size: var(--type-title);
@@ -208,81 +189,6 @@
   letter-spacing: -0.01em;
   line-height: 1.25;
 }
-
-.archiveCopy > p:last-child {
-  max-width: 500px;
-  margin: 80px 0 0;
-  color: var(--color-muted);
-  font-size: 1rem;
-  line-height: 1.6;
-}
-
-.archiveIndex {
-  align-self: end;
-  margin: 0;
-  padding: 30px var(--page-gutter) 48px;
-  border-left: 1px solid var(--color-line);
-}
-
-.archiveIndex > div {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 24px;
-  align-items: baseline;
-  padding: 22px 0;
-  border-top: 1px solid var(--color-line);
-}
-
-.archiveIndex > div:last-child { border-bottom: 1px solid var(--color-line); }
-
-.archiveIndex dt {
-  color: var(--color-muted);
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.archiveIndex dd {
-  margin: 0;
-  font-size: var(--type-heading);
-  font-weight: 500;
-}
-
-.compose {
-  grid-template-columns: minmax(340px, 4fr) minmax(380px, 5fr);
-  min-height: auto;
-}
-
-.composeHeading { min-height: 740px; }
-
-.outfitIndex {
-  align-self: end;
-  padding: 30px var(--page-gutter) 48px;
-  border-left: 1px solid var(--color-line);
-}
-
-.outfitIndex > p { margin-bottom: 80px; }
-.outfitIndex ol { margin: 0; padding: 0; list-style: none; }
-
-.outfitIndex li {
-  display: grid;
-  grid-template-columns: 48px 1fr auto;
-  gap: 16px;
-  align-items: baseline;
-  padding: 22px 0;
-  border-top: 1px solid var(--color-line);
-}
-
-.outfitIndex li:last-child { border-bottom: 1px solid var(--color-line); }
-
-.outfitIndex span, .outfitIndex small {
-  color: var(--color-muted);
-  font-size: 0.68rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.outfitIndex strong { font-size: var(--type-heading); font-weight: 500; }
 
 .finalCta {
   min-height: 74svh;
@@ -313,7 +219,6 @@
     grid-template-columns: minmax(0, 1fr) minmax(260px, 0.46fr);
     gap: 20px 42px;
   }
-  .archive, .compose { grid-template-columns: 1fr 1fr; }
 }
 
 @media (max-width: 820px) {
@@ -329,12 +234,8 @@
   .heroTitle { max-width: 9ch; font-size: clamp(3.7rem, 15vw, 6.5rem); }
   .heroImage { object-position: 61% center; }
   .heroIndex { padding-inline: 20px; }
-  .archive, .compose { grid-template-columns: 1fr; min-height: auto; }
   .filmFrame { padding: 20px; }
   .filmControl { right: 36px; bottom: 36px; }
-  .archiveCopy, .composeHeading { min-height: 620px; }
-  .archiveIndex { border-top: 1px solid var(--color-line); border-left: 0; }
-  .outfitIndex { border-top: 1px solid var(--color-line); border-left: 0; }
 }
 
 @media (max-width: 520px) {
@@ -343,7 +244,121 @@
   .heroTitle { font-size: clamp(3.2rem, 16.5vw, 5rem); }
   .heroIndex { min-height: 70px; }
   .scrollArrow { height: 24px; margin-bottom: 8px; }
-  .archiveCopy, .composeHeading { min-height: 540px; padding-block: 54px; }
-  .outfitIndex li { grid-template-columns: 38px 1fr; }
-  .outfitIndex small { grid-column: 2; }
+}
+
+/* Home wardrobe (ADR 0029): a tall section whose stage stays pinned while it scrolls: the doors
+   slide apart, then the rail carries the garments past. */
+.wardrobe {
+  position: relative;
+  height: 520svh;
+}
+
+.wardrobeStage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--color-surface) 70%, var(--color-canvas));
+}
+
+.wardrobeInside {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 90% at 50% 20%, var(--color-canvas), color-mix(in srgb, var(--color-ink) 9%, var(--color-canvas)));
+}
+
+.wardrobeDoor {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background: linear-gradient(180deg, #e9e4da, #ddd6ca);
+  box-shadow: inset 0 0 120px rgb(11 11 11 / 6%);
+}
+
+.wardrobeDoorLeft { left: 0; border-radius: 0 6px 6px 0; }
+.wardrobeDoorRight { right: 0; border-radius: 6px 0 0 6px; }
+
+.wardrobeHandle {
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 120px;
+  border-radius: 999px;
+  background: #b9b1a3;
+  box-shadow: 0 2px 6px rgb(11 11 11 / 18%);
+  translate: 0 -50%;
+}
+
+.wardrobeDoorLeft .wardrobeHandle { right: 28px; }
+.wardrobeDoorRight .wardrobeHandle { left: 28px; }
+
+.wardrobeCaption {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  width: min(90vw, 760px);
+  text-align: center;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.wardrobeCaption h2 {
+  margin: 0;
+  font-size: var(--type-title);
+  font-weight: 540;
+  letter-spacing: -0.01em;
+}
+
+.wardrobeNote {
+  position: absolute;
+  z-index: 3;
+  bottom: clamp(28px, 6vh, 64px);
+  left: 50%;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+  text-align: center;
+  translate: -50% 0;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.wardrobeEnd {
+  position: absolute;
+  z-index: 3;
+  bottom: clamp(28px, 6vh, 64px);
+  left: 50%;
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  translate: -50% 0;
+  white-space: nowrap;
+}
+
+.wardrobeEnd p { margin: 0; color: var(--color-muted); font-size: 0.82rem; }
+
+.wardrobeEnd a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 14px;
+  background: var(--color-ink);
+  color: var(--color-inverse);
+  font-size: 0.78rem;
+  font-weight: 560;
+  text-decoration: none;
+}
+
+@media (max-width: 720px) {
+  .wardrobe { height: 460svh; }
+  .wardrobeHandle { height: 80px; }
+  .wardrobeNote { white-space: normal; width: 86vw; }
+  .wardrobeEnd { flex-direction: column; gap: 10px; }
 }
