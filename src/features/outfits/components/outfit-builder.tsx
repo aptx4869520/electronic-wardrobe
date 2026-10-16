@@ -13,12 +13,13 @@ import {
 import type { Garment, GarmentCategory } from "@/features/garments/types";
 import { SaveLookDialog } from "@/features/outfits/components/save-look-dialog";
 import { LookModelView } from "@/features/model-studio/components/look-model-view";
-import { modelLookOf } from "@/features/model-studio/model-garments";
+import { stagePiecesOf } from "@/features/model-studio/model-garments";
 import { LookTurntableLoader } from "@/features/presentation-3d/components/look-turntable-loader";
 import { saveLook } from "@/features/outfits/actions/save-look";
 import { validateLookDraft } from "@/features/outfits/services/save-outfit";
 import type { OutfitWorkspace } from "@/features/outfits/services/outfit-workspace";
 import type { Outfit } from "@/features/outfits/types";
+import { GARMENT_IMAGE_PLACEHOLDER } from "@/features/wardrobe/member-wardrobe";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/outfits/components/outfit-builder.module.css";
 
@@ -165,8 +166,9 @@ export function OutfitBuilder({ workspace, mode }: OutfitBuilderProps) {
     setIsSaveDialogOpen(false);
   }
 
-  // Garments with 3D models (the demo wardrobe) turn as a 3D outfit; others as floating cards.
-  const modelLook = modelLookOf(selectedGarments.map((garment) => garment.id));
+  // Every picked garment is shown in 3D on its own and stacked into the outfit (ADR 0025): demo
+  // garments as their prepared models, members' garments as reliefs built from their cutouts.
+  const stagePieces = useMemo(() => stagePiecesOf(selectedGarments, GARMENT_IMAGE_PLACEHOLDER), [selectedGarments]);
 
   // The 2D flat-lay look; also the fallback while the 3D view loads or when WebGL is unavailable.
   const flatLook = (
@@ -219,8 +221,8 @@ export function OutfitBuilder({ workspace, mode }: OutfitBuilderProps) {
               </button>
             ) : null}
             {show3d && selectedGarments.length > 0 ? (
-              modelLook ? (
-                <LookModelView look={modelLook} fallback={flatLook} />
+              stagePieces.length > 0 ? (
+                <LookModelView pieces={stagePieces} fallback={flatLook} />
               ) : (
                 <LookTurntableLoader
                   garments={selectedGarments}

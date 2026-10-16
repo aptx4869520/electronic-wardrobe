@@ -1,3 +1,5 @@
+import type { Garment, GarmentCategory } from "@/features/garments/types";
+import type { ReliefSource } from "@/features/presentation-3d/relief/relief-source";
 import { mockGarments } from "@/mocks/garments";
 
 // The Model studio shows 3D garments generated from the demo wardrobe's photos (TRELLIS on
@@ -201,15 +203,50 @@ export function decodeSizes(value: string | null | undefined): ModelSizes {
   return sizes;
 }
 
-// The 3D look for a set of garments picked elsewhere (Compose), when every one of them has a 3D model
-// and no two compete for a slot; otherwise null, and the caller shows its own view instead.
-export function modelLookOf(garmentIds: readonly string[]): ModelLook | null {
-  let look: ModelLook = {};
-  for (const id of new Set(garmentIds)) {
-    if (!BY_ID.has(id)) return null;
-    look = toggleGarment(look, id);
-  }
-  return lookGarments(look).length === new Set(garmentIds).size && garmentIds.length > 0 ? look : null;
+// One garment in Compose's 360° view (ADR 0025). A demo garment shows its prepared model; any
+// other garment with a cutout is built in the browser as a photo relief.
+export interface StagePiece {
+  readonly key: string;
+  readonly slot: ModelSlot;
+  readonly model:
+    | { readonly kind: "glb"; readonly url: string }
+    | { readonly kind: "relief"; readonly source: ReliefSource };
+}
+
+export const SLOT_OF_CATEGORY: Readonly<Record<GarmentCategory, ModelSlot>> = {
+  outerwear: "outer",
+  tops: "top",
+  dresses: "dress",
+  bottoms: "bottom",
+  footwear: "shoes",
+  accessories: "bag",
+};
+
+type PieceGarment = Pick<Garment, "id" | "category" | "imageUrl" | "backImageUrl" | "depthImageUrl" | "backDepthImageUrl">;
+
+// Garments without an image yet (the placeholder) are left out; Compose keeps one per category.
+export function stagePiecesOf(garments: readonly PieceGarment[], placeholder: string): StagePiece[] {
+  return garments.flatMap((garment): StagePiece[] => {
+    const slot = SLOT_OF_CATEGORY[garment.category];
+    const demo = BY_ID.get(garment.id);
+    if (demo) return [{ key: garment.id, slot, model: { kind: "glb", url: garmentModelUrl(demo) } }];
+    if (garment.imageUrl === placeholder) return [];
+    return [{
+      key: garment.id,
+      slot,
+      model: {
+        kind: "relief",
+        source: {
+          key: garment.id,
+          category: garment.category,
+          front: garment.imageUrl,
+          back: garment.backImageUrl,
+          frontDepth: garment.depthImageUrl,
+          backDepth: garment.backDepthImageUrl,
+        },
+      },
+    }];
+  });
 }
 
 export const DEFAULT_LOOK: ModelLook = decodeLook(

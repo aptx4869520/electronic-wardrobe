@@ -14,7 +14,7 @@ import {
   MODEL_SLOTS,
   setSize,
   stackOutfit,
-  modelLookOf,
+  stagePiecesOf,
   toggleGarment,
   tryOnImageUrl,
   type ModelLook,
@@ -128,14 +128,35 @@ describe("model studio looks", () => {
     }
   });
 
-  it("builds a 3D look from picked garments only when all have models and none compete for a slot", () => {
-    expect(modelLookOf(["garment_slate_blazer", "garment_ink_denim"])).toEqual({
-      outer: "garment_slate_blazer",
-      bottom: "garment_ink_denim",
-    });
-    expect(modelLookOf(["garment_acid_knit", "garment_white_poplin_shirt"])).toBeNull();
-    expect(modelLookOf(["garment_column_dress", "garment_ink_denim"])).toBeNull();
-    expect(modelLookOf(["garment_ink_denim", "member_garment_1"])).toBeNull();
-    expect(modelLookOf([])).toBeNull();
+  it("shows demo garments as their models and other garments as reliefs, skipping those without an image", () => {
+    const member = {
+      id: "garment_member_1",
+      category: "tops" as const,
+      imageUrl: "https://storage.example/front.webp",
+      depthImageUrl: "https://storage.example/depth.png",
+    };
+    const pieces = stagePiecesOf([
+      { id: "garment_ink_denim", category: "bottoms", imageUrl: "/mock/garments/cutouts/ink-denim.png" },
+      member,
+      { id: "garment_member_2", category: "footwear", imageUrl: "/placeholder.svg" },
+    ], "/placeholder.svg");
+    expect(pieces).toEqual([
+      { key: "garment_ink_denim", slot: "bottom", model: { kind: "glb", url: "/models/garments/ink-denim.glb" } },
+      {
+        key: "garment_member_1",
+        slot: "top",
+        model: {
+          kind: "relief",
+          source: {
+            key: "garment_member_1",
+            category: "tops",
+            front: member.imageUrl,
+            back: undefined,
+            frontDepth: member.depthImageUrl,
+            backDepth: undefined,
+          },
+        },
+      },
+    ]);
   });
 });

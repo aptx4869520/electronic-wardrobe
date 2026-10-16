@@ -87,6 +87,15 @@ describeFlow("garment image upload flow (local database and Storage)", () => {
         .composite([{ input: white, left: 200, top: 250 }]).jpeg().toBuffer());
     },
   };
+  // A fake depth model: a flat grey map; records the inputs it was given.
+  const depthInputs: string[] = [];
+  const depth = {
+    version: "fake-depth-v1",
+    async estimateDepth(source: string) {
+      depthInputs.push(source);
+      return new Uint8Array(await sharp({ create: { width: 768, height: 768, channels: 3, background: "#777" } }).png().toBuffer());
+    },
+  };
   let member: AuthorizedPersonalWorkspaceContext;
 
   const service = (now?: () => Date) => createGarmentImageService({
@@ -95,6 +104,7 @@ describeFlow("garment image upload flow (local database and Storage)", () => {
     store,
     remover,
     masker,
+    depth,
     garments: createPostgresCurrentMemberGarmentRepository(runTransaction, member),
     now,
   });
@@ -126,7 +136,7 @@ describeFlow("garment image upload flow (local database and Storage)", () => {
       "select storage_key from public.assets where workspace_id = $1",
       [member.workspaceId],
     );
-    await store.remove(assets.rows.map((row) => row.storage_key));
+    await store.remove(assets.rows.flatMap((row) => [row.storage_key, row.storage_key.replace("display.webp", "depth.png")]));
     await clientPool.query("delete from public.workspaces where id = $1", [member.workspaceId]);
     await clientPool.query("delete from public.app_users where id = $1", [member.appUserId]);
     await clientPool.end();
@@ -151,6 +161,13 @@ describeFlow("garment image upload flow (local database and Storage)", () => {
     const metadata = await sharp(new Uint8Array(await served.arrayBuffer())).metadata();
     expect(metadata).toMatchObject({ format: "webp", hasAlpha: true });
     expect(metadata.width).toBe(metadata.height);
+
+    // The cutout also gets a small square depth map beside it, for the 3D relief (ADR 0025).
+    expect(depthInputs.at(-1)).toMatch(/^data:image\/jpeg;base64,/);
+    const depthUrl = urls.get(garment.id)?.frontDepth;
+    expect(depthUrl).toBeTruthy();
+    const depthMap = await sharp(new Uint8Array(await (await fetch(depthUrl as string)).arrayBuffer())).metadata();
+    expect(depthMap).toMatchObject({ format: "png", width: 512, height: 512 });
   });
 
   it("keeps the photo when background removal is unavailable", async () => {
@@ -160,6 +177,8 @@ describeFlow("garment image upload flow (local database and Storage)", () => {
     const { begun, finalized } = await upload(garment.id, "back", await photo());
 
     expect(finalized.backgroundRemoved).toBe(false);
+    // A photo has no outline to build a relief from, so no depth map is made.
+    expect((await service().readImageUrls([garment.id])).get(garment.id)?.frontDepth).toBeUndefined();
     expect(await objectKeys(begun.assetId)).toMatchObject({ lifecycle_state: "ready", processor_version: MEDIA_POLICY.photoProcessorVersion });
     // A back image alone still gives the garment something to show.
     expect((await service().readImageUrls([garment.id])).get(garment.id)?.front).toBeTruthy();
@@ -175,6 +194,8 @@ describeFlow("garment image upload flow (local database and Storage)", () => {
 
     expect(await objectKeys(first.begun.assetId)).toBeUndefined();
     expect(await store.stat(firstKey)).toBeNull();
+    // Its depth map goes with it.
+    expect(await store.stat(firstKey.replace("display.webp", "depth.png"))).toBeNull();
   });
 
   it("rejects finalize before the upload, mismatched files, and other workspaces' garments", async () => {

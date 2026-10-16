@@ -5,6 +5,7 @@ import { createGarmentImageService, type GarmentImageService } from "@/features/
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
 import { createPostgresCurrentMemberGarmentRepository } from "@/features/garments/repositories/postgres-current-member-garment-repository";
 import { createReplicateBackgroundRemover } from "@/lib/server/media/replicate-background-remover";
+import { createReplicateDepthEstimator } from "@/lib/server/media/replicate-depth-estimator";
 import { createReplicateGarmentMasker } from "@/lib/server/media/replicate-garment-masker";
 import {
   createSupabaseMediaObjectStore,
@@ -25,6 +26,7 @@ export function garmentImageServiceFor(context: AuthorizedPersonalWorkspaceConte
     store: createSupabaseMediaObjectStore(readSupabaseStorageConfig()),
     remover: token ? createReplicateBackgroundRemover({ token }) : null,
     masker: token ? createReplicateGarmentMasker({ token }) : null,
+    depth: token ? createReplicateDepthEstimator({ token }) : null,
     garments: createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context),
   });
 }

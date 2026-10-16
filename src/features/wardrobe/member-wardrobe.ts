@@ -20,6 +20,8 @@ const PAGE_LIMIT = 100;
 export interface GarmentImageUrls {
   readonly front: string;
   readonly back?: string;
+  readonly frontDepth?: string;
+  readonly backDepth?: string;
 }
 
 export interface MemberWardrobe {
@@ -64,6 +66,8 @@ export function toGarmentView(
     notes: garment.notes ?? undefined,
     imageUrl: images?.front ?? GARMENT_IMAGE_PLACEHOLDER,
     backImageUrl: images?.back,
+    depthImageUrl: images?.frontDepth,
+    backDepthImageUrl: images?.backDepth,
     createdAt: garment.createdAt,
     updatedAt: garment.updatedAt,
   };

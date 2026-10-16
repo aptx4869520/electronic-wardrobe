@@ -16,6 +16,9 @@ export interface Garment {
   readonly imageUrl: string;
   // Back image; demo garments derive it from `imageUrl` (see garment-images.ts).
   readonly backImageUrl?: string;
+  // Depth maps made at upload for the 3D relief (ADR 0025); absent for older or demo garments.
+  readonly depthImageUrl?: string;
+  readonly backDepthImageUrl?: string;
   readonly createdAt: string;
   readonly updatedAt: string;
 }

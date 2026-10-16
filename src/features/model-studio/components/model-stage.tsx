@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Box3,
   DoubleSide,
@@ -17,17 +17,16 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import {
-  garmentModelUrl,
   LAYER,
-  lookGarments,
   STACK_GROUP,
   stackOutfit,
   type Extent,
-  type ModelLook,
-  type ModelSizes,
   type ModelSlot,
   type StackGroup,
+  type StagePiece,
 } from "@/features/model-studio/model-garments";
+import { loadRelief } from "@/features/presentation-3d/relief/load-relief";
+import { RELIEF_CATEGORY, type ReliefSource } from "@/features/presentation-3d/relief/relief-source";
 import { advanceSway, createSwayState, flipSway, limitDrag, releaseSway } from "@/features/presentation-3d/sway-motion";
 import { FloorShadow, supportsWebGL, ViewerErrorBoundary } from "@/features/presentation-3d/components/turntable-parts";
 import { MOTION } from "@/lib/config/motion";
@@ -92,18 +91,28 @@ function modelBounds(scene: Object3D): Box3 {
 }
 
 interface GarmentProps {
-  readonly url: string;
+  readonly pieceKey: string;
   readonly slot: ModelSlot;
   readonly scale: number;
   readonly lift: number;
   // Sideways and front-to-back shift, used to set a top and outerwear apart (ADR 0021).
   readonly shift: readonly [number, number];
-  readonly onExtent: (url: string, extent: Extent | null) => void;
+  readonly onExtent: (key: string, extent: Extent | null) => void;
+}
+
+function ModelGarment({ url, ...props }: GarmentProps & { readonly url: string }) {
+  const { scene } = useModel(url);
+  return <Garment scene={scene} {...props} />;
+}
+
+// A member's garment, built in the browser from its cutouts and depth maps (ADR 0025).
+function ReliefGarment({ source, ...props }: GarmentProps & { readonly source: ReliefSource }) {
+  const scene = use(loadRelief(source));
+  return <Garment scene={scene} {...props} />;
 }
 
 // A resized garment grows from its top edge (collar, waistband, bag handles); shoes from the floor.
-function Garment({ url, slot, scale, lift, shift, onExtent }: GarmentProps) {
-  const { scene } = useModel(url);
+function Garment({ scene, pieceKey, slot, scale, lift, shift, onExtent }: GarmentProps & { readonly scene: Object3D }) {
   const layer = LAYER[slot];
   const bounds = useMemo(() => modelBounds(scene), [scene]);
   const fromFloor = slot === "shoes";
@@ -121,11 +130,11 @@ function Garment({ url, slot, scale, lift, shift, onExtent }: GarmentProps) {
 
   useEffect(() => {
     const height = (bounds.max.y - bounds.min.y) * scale;
-    onExtent(url, fromFloor
+    onExtent(pieceKey, fromFloor
       ? { min: bounds.min.y, max: bounds.min.y + height }
       : { min: bounds.max.y - height, max: bounds.max.y });
-    return () => onExtent(url, null);
-  }, [url, bounds, scale, fromFloor, onExtent]);
+    return () => onExtent(pieceKey, null);
+  }, [pieceKey, bounds, scale, fromFloor, onExtent]);
 
   return (
     <group position={[pivot.x + shift[0], pivot.y + lift, pivot.z + shift[1]]} scale={scale}>
@@ -256,15 +265,14 @@ function Pending({ onChange }: { readonly onChange: (delta: number) => void }) {
 }
 
 export interface ModelStageProps {
-  readonly look: ModelLook;
-  readonly sizes: ModelSizes;
+  readonly pieces: readonly StagePiece[];
   readonly flips: number;
   readonly onLoadingChange: (loading: boolean) => void;
   readonly onInteract: () => void;
   readonly fallback: ReactNode;
 }
 
-export default function ModelStage({ look, sizes, flips, onLoadingChange, onInteract, fallback }: ModelStageProps) {
+export default function ModelStage({ pieces, flips, onLoadingChange, onInteract, fallback }: ModelStageProps) {
   const [webgl] = useState(supportsWebGL);
   const pending = useRef(0);
   const report = useMemo(() => (delta: number) => {
@@ -272,30 +280,32 @@ export default function ModelStage({ look, sizes, flips, onLoadingChange, onInte
     onLoadingChange(pending.current > 0);
   }, [onLoadingChange]);
   const [extents, setExtents] = useState<Readonly<Record<string, Extent>>>({});
-  const onExtent = useCallback((url: string, extent: Extent | null) => {
+  const onExtent = useCallback((key: string, extent: Extent | null) => {
     setExtents((current) => {
       const next = { ...current };
-      if (extent) next[url] = extent;
-      else delete next[url];
+      if (extent) next[key] = extent;
+      else delete next[key];
       return next;
     });
   }, []);
-  const garments = lookGarments(look).map((garment) => ({ garment, url: garmentModelUrl(garment) }));
   // With both a top (or dress) and outerwear, lay them one in front of the other, offset sideways,
   // like a styled flat lay: both stay whole and never cross.
-  const paired = Boolean(look.outer) && Boolean(look.top || look.dress);
-  const shiftOf = (slot: ModelSlot): readonly [number, number] => {
-    if (!paired) return [0, 0];
-    if (slot === "outer") return STUDIO.pairOuterShift;
-    if (slot === "top" || slot === "dress") return STUDIO.pairInnerShift;
-    return [0, 0];
+  const slots = new Set(pieces.map((piece) => piece.slot));
+  const paired = slots.has("outer") && (slots.has("top") || slots.has("dress"));
+  const shiftOf = (piece: StagePiece): readonly [number, number] => {
+    // A demo bag's model is already placed beside the legs; a relief is built centred.
+    const beside = piece.model.kind === "relief" ? RELIEF_CATEGORY[piece.model.source.category].beside ?? 0 : 0;
+    if (!paired) return [beside, 0];
+    if (piece.slot === "outer") return STUDIO.pairOuterShift;
+    if (piece.slot === "top" || piece.slot === "dress") return STUDIO.pairInnerShift;
+    return [beside, 0];
   };
 
   const groupExtents: Partial<Record<StackGroup, Extent>> = {};
-  for (const { garment, url } of garments) {
-    const extent = extents[url];
+  for (const piece of pieces) {
+    const extent = extents[piece.key];
     if (!extent) continue;
-    const group = STACK_GROUP[garment.slot];
+    const group = STACK_GROUP[piece.slot];
     const known = groupExtents[group];
     groupExtents[group] = known
       ? { min: Math.min(known.min, extent.min), max: Math.max(known.max, extent.max) }
@@ -319,20 +329,25 @@ export default function ModelStage({ look, sizes, flips, onLoadingChange, onInte
           <directionalLight position={[2.5, 4, 3]} intensity={1.6} />
           <directionalLight position={[-3, 2, -2.5]} intensity={0.6} />
           <OutfitRig flips={flips} onInteract={onInteract}>
-            {garments.map(({ garment, url }) => (
-              <Suspense key={url} fallback={<Pending onChange={report} />}>
-                <Garment
-                  url={url}
-                  slot={garment.slot}
-                  scale={(sizes[garment.id] ?? 100) / 100}
-                  lift={stack.lifts[STACK_GROUP[garment.slot]]}
-                  shift={shiftOf(garment.slot)}
-                  onExtent={onExtent}
-                />
-              </Suspense>
-            ))}
+            {pieces.map((piece) => {
+              const props = {
+                pieceKey: piece.key,
+                slot: piece.slot,
+                scale: 1,
+                lift: stack.lifts[STACK_GROUP[piece.slot]],
+                shift: shiftOf(piece),
+                onExtent,
+              };
+              return (
+                <Suspense key={piece.key} fallback={<Pending onChange={report} />}>
+                  {piece.model.kind === "glb"
+                    ? <ModelGarment url={piece.model.url} {...props} />
+                    : <ReliefGarment source={piece.model.source} {...props} />}
+                </Suspense>
+              );
+            })}
           </OutfitRig>
-          {garments.length > 0 && <FloorShadow y={0.002} width={0.9} />}
+          {pieces.length > 0 && <FloorShadow y={0.002} width={0.9} />}
           <StudioCamera height={frameHeight} onInteract={onInteract} />
         </Canvas>
       </ViewerErrorBoundary>

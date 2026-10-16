@@ -156,3 +156,25 @@ export async function processPhoto(source: Uint8Array): Promise<ProcessedImage> 
     .toBuffer({ resolveWithObject: true });
   return toSquareWebp(sharp(upright.data), upright.info.width, upright.info.height);
 }
+
+// Depth maps (ADR 0025) are stored square like the display image they describe, small enough to
+// load beside it: the browser reads them on a 150-row grid.
+export const DEPTH_MAP_EDGE = 512;
+
+// The model reads a cutout on a flat mid-grey backdrop more steadily than on transparency.
+export async function toDepthInput(display: Uint8Array): Promise<string> {
+  const bytes = await sharp(display)
+    .resize(768, 768, { fit: "inside" })
+    .flatten({ background: "#808080" })
+    .jpeg({ quality: 88 })
+    .toBuffer();
+  return `data:image/jpeg;base64,${bytes.toString("base64")}`;
+}
+
+export async function processDepthMap(png: Uint8Array): Promise<Uint8Array> {
+  return new Uint8Array(await sharp(png, { limitInputPixels: MAX_SOURCE_PIXELS })
+    .greyscale()
+    .resize(DEPTH_MAP_EDGE, DEPTH_MAP_EDGE, { fit: "fill" })
+    .png({ compressionLevel: 9 })
+    .toBuffer());
+}

@@ -9,11 +9,14 @@ import type { GarmentImageUrls } from "@/features/wardrobe/member-wardrobe";
 import type { CurrentMemberGarmentRepository } from "@/features/garments/repositories/current-member-garment-repository";
 import type { GarmentCategory } from "@/features/garments/types";
 import type { BackgroundRemover } from "@/lib/server/media/background-remover";
+import type { DepthEstimator } from "@/lib/server/media/depth-estimator";
 import type { GarmentMasker } from "@/lib/server/media/garment-masker";
 import {
   inspectSourceImage,
   processCutout,
+  processDepthMap,
   processPhoto,
+  toDepthInput,
   toRemovalDataUri,
   type ProcessedImage,
 } from "@/lib/server/media/garment-image-processing";
@@ -52,6 +55,8 @@ export interface GarmentImageServiceDependencies {
   readonly remover: BackgroundRemover | null;
   // Removes hangers and clips (ADR 0011 addendum). Null skips that step.
   readonly masker?: GarmentMasker | null;
+  // Depth map for the 3D relief (ADR 0025). Null or absent skips that step.
+  readonly depth?: DepthEstimator | null;
   // Reads the garment's category, which tells the masker what to look for.
   readonly garments?: Pick<CurrentMemberGarmentRepository, "getById">;
   readonly now?: () => Date;
@@ -68,6 +73,16 @@ const EXTENSIONS: Record<(typeof MEDIA_POLICY.sourceMimeTypes)[number], string> 
 // recover them from the server's own record instead of trusting the browser.
 function assetPrefix(workspaceId: string, garmentId: string, role: GarmentImageRole, assetId: string) {
   return `workspaces/${workspaceId}/garments/${garmentId}/${role}/${assetId}`;
+}
+
+// A cutout's depth map is stored beside its display image and goes wherever that image goes; it
+// has no row of its own (ADR 0025).
+export function depthKeyOf(displayKey: string): string | null {
+  return displayKey.endsWith("/display.webp") ? displayKey.replace(/display\.webp$/, "depth.png") : null;
+}
+
+function withDepthKeys(keys: readonly string[]): string[] {
+  return keys.flatMap((key) => [key, depthKeyOf(key)].filter((value): value is string => Boolean(value)));
 }
 
 function isPrivateHost(url: string): boolean {
@@ -89,6 +104,7 @@ function parseSourceKey(workspaceId: string, key: string) {
 export function createGarmentImageService(dependencies: GarmentImageServiceDependencies) {
   const { context, media, store, remover } = dependencies;
   const masker = dependencies.masker ?? null;
+  const depth = dependencies.depth ?? null;
   const now = dependencies.now ?? (() => new Date());
 
   // The provider fetches a short-lived signed URL, so the photo is never stored on its side.
@@ -107,6 +123,18 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
     } catch (error) {
       console.warn("Hanger removal skipped:", (error as Error)?.name, (error as Error)?.message);
       return undefined;
+    }
+  }
+
+  // Best effort: the garment still shows in 3D without it, only smoother.
+  async function storeDepthMap(displayKey: string, display: Uint8Array) {
+    const key = depthKeyOf(displayKey);
+    if (!depth || !key) return;
+    try {
+      const map = await processDepthMap(await depth.estimateDepth(await toDepthInput(display)));
+      await store.write(key, map, "image/png");
+    } catch (error) {
+      console.warn("Depth map skipped:", (error as Error)?.name, (error as Error)?.message);
     }
   }
 
@@ -214,6 +242,8 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
       const { image, processorVersion } = await produceDisplayImage(pending.storageKey, source, garment?.category ?? null);
       const displayKey = `${assetPrefix(context.workspaceId, target.garmentId, target.role, input.assetId)}/display.webp`;
       await store.write(displayKey, image.bytes, image.mimeType);
+      // Only a cutout has an outline to build a relief from.
+      if (processorVersion !== MEDIA_POLICY.photoProcessorVersion) await storeDepthMap(displayKey, image.bytes);
       const { replaced } = await media.completeUpload({
         assetId: input.assetId,
         garmentId: target.garmentId,
@@ -232,7 +262,7 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
       await store.remove([pending.storageKey]).catch(() => undefined);
       if (replaced) {
         try {
-          await store.remove([replaced.storageKey]);
+          await store.remove(withDepthKeys([replaced.storageKey]));
           await media.forgetDeleted(replaced.assetId);
         } catch {
           // Left in `deleting` for a later cleanup pass.
@@ -251,13 +281,26 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
       const images = await media.listGarmentImages(garmentIds);
       const keys = [...images.values()].flatMap((set) => [set.front?.storageKey, set.back?.storageKey])
         .filter((key): key is string => Boolean(key));
-      const urls = await store.createSignedReadUrls(keys, MEDIA_POLICY.readUrlSeconds);
+      // Depth maps are signed too; one that was never made simply gets no URL.
+      const urls = await store.createSignedReadUrls(withDepthKeys(keys), MEDIA_POLICY.readUrlSeconds);
+      const depthOf = (key: string | undefined) => {
+        const depthKey = key && depthKeyOf(key);
+        return (depthKey && urls.get(depthKey)) || undefined;
+      };
       const result = new Map<string, GarmentImageUrls>();
       for (const [garmentId, set] of images) {
         const front = set.front && urls.get(set.front.storageKey);
         const back = set.back && urls.get(set.back.storageKey);
-        if (front) result.set(garmentId, { front, back: back || undefined });
-        else if (back) result.set(garmentId, { front: back });
+        if (front) {
+          result.set(garmentId, {
+            front,
+            back: back || undefined,
+            frontDepth: depthOf(set.front?.storageKey),
+            backDepth: back ? depthOf(set.back?.storageKey) : undefined,
+          });
+        } else if (back) {
+          result.set(garmentId, { front: back, frontDepth: depthOf(set.back?.storageKey) });
+        }
       }
       return result;
     },
@@ -266,7 +309,7 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
     async cleanUp(limit = 20) {
       const queued = await media.listDeleting(limit);
       for (const item of queued) {
-        await store.remove([item.storageKey]);
+        await store.remove(withDepthKeys([item.storageKey]));
         await media.forgetDeleted(item.assetId);
       }
       return queued.length;
