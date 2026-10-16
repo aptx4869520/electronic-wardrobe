@@ -254,8 +254,30 @@ export function OutfitBuilder({ workspace, mode }: OutfitBuilderProps) {
           </div>
 
           <section className={styles.selection} aria-labelledby="selected-pieces-title">
-            <div className={styles.selectionHeader}>
-              <h3 className={styles.srOnly} id="selected-pieces-title">Selected</h3>
+            <h3 className={styles.srOnly} id="selected-pieces-title">Selected</h3>
+            {/* Picked pieces as thumbnails with a remove button; their names are on the cards. */}
+            <div className={styles.selectionBar}>
+              {selectedGarments.length > 0 ? (
+                <ul className={styles.selectedList}>
+                  {selectedGarments.map((garment) => (
+                    <li key={garment.id} title={garment.name}>
+                      <span className={styles.selectedImage}>
+                        <GarmentImage src={garment.imageUrl} alt={garment.name} fill sizes="56px" />
+                      </span>
+                      <button
+                        type="button"
+                        className={styles.removePiece}
+                        aria-label={`Remove ${garment.name}`}
+                        onClick={() => removeSelectedGarment(garment)}
+                      >
+                        <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
+                          <path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                        </svg>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : <span />}
               <div className={styles.selectionActions}>
                 {mode === "member" ? (
                   <button
@@ -286,22 +308,6 @@ export function OutfitBuilder({ workspace, mode }: OutfitBuilderProps) {
               </div>
             </div>
 
-            {selectedGarments.length > 0 ? (
-              <ul className={styles.selectedList}>
-                {selectedGarments.map((garment) => (
-                  <li key={garment.id}>
-                    <span className={styles.selectedImage}>
-                      <GarmentImage src={garment.imageUrl} alt="" fill sizes="56px" />
-                    </span>
-                    <strong>{garment.name}</strong>
-                    <button type="button" onClick={() => removeSelectedGarment(garment)}>
-                      Remove
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-
             {saveMessage ? (
               <div className={styles.persistenceStatus} aria-live="polite">
                 <p>{saveMessage}</p>
@@ -320,6 +326,10 @@ export function OutfitBuilder({ workspace, mode }: OutfitBuilderProps) {
 
           <label className={styles.searchField} htmlFor="compose-garment-search">
             <span className={styles.srOnly}>Search pieces</span>
+            <svg className={styles.searchIcon} viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+              <circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+              <path d="M11 11l3.5 3.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            </svg>
             <input
               id="compose-garment-search"
               type="search"

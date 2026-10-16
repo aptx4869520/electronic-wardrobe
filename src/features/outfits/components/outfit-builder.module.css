@@ -59,17 +59,6 @@
   line-height: 1.5;
 }
 
-.selectedList button {
-  min-height: 44px;
-  padding: 0;
-  background: transparent;
-  color: var(--color-muted);
-  cursor: pointer;
-  font-size: 0.76rem;
-  text-decoration: underline;
-  text-underline-offset: 0.3em;
-}
-
 /* No card behind the look: the garments stand on the page itself, like Model's mannequin. */
 .lookStage {
   position: relative;
@@ -138,9 +127,15 @@
 .selection {
   min-height: 0;
   overflow: hidden;
-  margin-top: 12px;
-  padding-top: 18px;
-  border-top: 1px solid var(--color-line);
+  padding-top: 14px;
+}
+
+/* One row: the picked pieces on the left, Save and Clear on the right. */
+.selectionBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }
 .selectionHeader h3 { font-size: 1rem; }
 
@@ -210,36 +205,51 @@
 }
 
 .selectedList {
-  display: grid;
-  grid-auto-columns: minmax(168px, 220px);
-  grid-auto-flow: column;
-  gap: 0 18px;
-  margin: 8px 0 0;
-  padding: 0;
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  /* Room for the remove buttons, which sit over each thumbnail's corner. */
+  padding: 8px 8px 4px 0;
   overflow-x: auto;
   overscroll-behavior-inline: contain;
-  scrollbar-gutter: stable;
   list-style: none;
-  border-top: 1px solid var(--color-line);
 }
 
 .selectedList li {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
-  gap: 10px;
-  align-items: center;
-  min-height: 68px;
+  position: relative;
+  flex: none;
 }
 
 .selectedImage {
   position: relative;
-  width: 40px;
-  height: 52px;
+  display: block;
+  width: 56px;
+  height: 64px;
+  padding: 6px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-surface) 70%, transparent);
 }
 
-.selectedImage img { object-fit: contain; }
-.selectedList strong { font-size: 0.75rem; font-weight: 540; line-height: 1.3; }
-.selectedList button { font-size: 0.68rem; }
+.selectedImage img { object-fit: contain; padding: 6px; }
+
+.removePiece {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-inverse);
+  cursor: pointer;
+}
+
+.removePiece:hover { transform: scale(1.08); }
 .emptySelection { padding-block: 18px; border-bottom: 1px solid var(--color-line); }
 .persistenceStatus { min-height: 28px; }
 
@@ -252,6 +262,7 @@
 .archiveHeading p { max-width: 38ch; }
 
 .searchField {
+  position: relative;
   display: grid;
   gap: 6px;
   margin-top: 0;
@@ -262,7 +273,7 @@
 .searchField input {
   width: 100%;
   min-height: 44px;
-  padding: 0 30px 0 0;
+  padding: 0 30px 0 24px;
   background: transparent;
   border: 0;
   border-bottom: 1px solid var(--color-ink);
@@ -270,6 +281,14 @@
   color: var(--color-ink);
   font: inherit;
   font-size: 0.78rem;
+}
+
+.searchIcon {
+  position: absolute;
+  top: 15px;
+  left: 0;
+  color: var(--color-muted);
+  pointer-events: none;
 }
 
 .searchField input::placeholder { color: color-mix(in srgb, var(--color-muted) 78%, transparent); }
@@ -429,11 +448,9 @@
   text-underline-offset: 0.28em;
 }
 
-.selectedList button:focus-visible {
-  outline: 0;
-  color: var(--color-ink);
-  text-decoration-thickness: 1px;
-  opacity: 1;
+.removePiece:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .saveAction:focus-visible {
@@ -481,12 +498,8 @@
   .canvas { display: block; overflow: visible; }
   .archive { display: block; overflow: visible; margin-top: 48px; }
   .lookStage { min-height: min(560px, 118vw); }
-  .selectedList {
-    grid-template-columns: 1fr;
-    grid-auto-columns: auto;
-    grid-auto-flow: row;
-    overflow-x: visible;
-  }
+  .selectionBar { flex-wrap: wrap; }
+  .selectedList { flex-basis: 100%; }
   .garmentList {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     max-height: none;
@@ -515,8 +528,7 @@
   .selection { padding-top: 8px; }
   .emptySelection, .persistenceStatus { display: none; }
   .selectedList { margin-top: 8px; }
-  .selectedList li { min-height: 56px; }
-  .selectedImage { width: 34px; height: 42px; }
+  .selectedImage { width: 48px; height: 56px; }
   .savedLooks { gap: 0; margin-top: 4px; }
   .savedLooks > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
   .savedLooks select { min-height: 36px; }
