@@ -16,8 +16,9 @@ body. Decisions: ADR 0007, 0009, 0010–0022. Friends: ADR 0023 (minimal version
 - Cloud: Supabase `ieadpsrroowrjdlgnszz` (ap-south-1, migrations applied, matches local); Vercel
   functions pinned to `bom1`; Firebase project `ew-01-8fa9a` (not `react-accounting-pt`).
 - 3D is sway-and-flip (ADR 0013); no reduced-motion variants anywhere.
-- `/model` opens on AI try-on pictures ("On a model", ADR 0022): 10 pre-made IDM-VTON pictures of
-  every top/dress/bottom combination on a faceless mannequin; outerwear, shoes and bags in 3D only.
+- `/model` opens on AI try-on pictures ("On a model", ADR 0022, 0024): 30 pre-made pictures of every
+  clothing combination on a faceless mannequin (IDM-VTON; outerwear layered by Nano Banana); shoes
+  and bags in 3D only.
 - `/model` 3D view (ADR 0014–0021): 10 demo garments at real sizes, stacked shoes → bottoms (+bag) → upper body
   with 6 cm gaps; front/back photos; ±35° sway, tap or Show back to flip; a top/dress worn with
   outerwear is laid behind it, offset sideways (ADR 0021); Size slider per worn piece (80–120 %, in the URL). Shirt,
@@ -65,9 +66,8 @@ body. Decisions: ADR 0007, 0009, 0010–0022. Friends: ADR 0023 (minimal version
   depth step (`LAYER`, `layerDepthStep`) covers small overlaps; do not scale garments in code.
 
 ## 下一步
-0. Friends (ADR 0023): apply `supabase/migrations/20261016150000_friendships.sql` to the cloud database
-   (owner approval) → profile shows a Friends panel; then test invite → accept → view → unshare with
-   two Google accounts. If the panel is missing, the migration is not applied.
+0. Friends (ADR 0023; cloud migration applied 2026-10-16): test invite → accept → view → unshare with
+   two Google accounts on the Preview. If the profile has no Friends panel, check Vercel logs.
 1. Owner uploads one new hanging garment on the Preview → expect cutout without background or hanger →
    if not, check Vercel Logs for "fell back" or "Hanger removal skipped".
 2. Edit details / replace photos from garment detail (reuses begin/finalize) → browser test.

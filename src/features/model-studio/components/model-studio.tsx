@@ -140,7 +140,7 @@ export function ModelStudio() {
         })}
         <p className={styles.note}>
           {view === "photo"
-            ? "Demo pieces dressed on a display mannequin with AI try-on (IDM-VTON, CC BY-NC-SA 4.0). Your own pieces come later."
+            ? "Demo pieces dressed on a display mannequin with AI try-on (IDM-VTON, CC BY-NC-SA 4.0; outerwear with Nano Banana). Your own pieces come later."
             : "Demo pieces, turned into 3D from their photos with AI. Use Size to settle how layers sit; your own pieces come later."}
         </p>
       </aside>
@@ -169,8 +169,8 @@ export function ModelStudio() {
               sizes="(max-width: 720px) 100vw, 50vw"
               priority
             />
-            {(look.outer || look.shoes || look.bag) && (
-              <figcaption>Outerwear, shoes and bags are shown in 3D; the try-on dresses tops, bottoms and dresses.</figcaption>
+            {(look.shoes || look.bag) && (
+              <figcaption>Shoes and bags are shown in 3D; the try-on dresses clothing only.</figcaption>
             )}
           </figure>
         ) : (
