@@ -7,6 +7,7 @@ import type { TryOnRecord, TryOnRepository } from "@/features/try-on/repositorie
 import {
   finishedPicture,
   garmentInput,
+  lowerBodyMaskPng,
   mannequinJpeg,
   stepPicture,
   toDataUri,
@@ -39,8 +40,15 @@ export const layerPrompt = (garment: string) =>
   + "the front between the open panels. Match the garment's exact colour, fabric, cut, length, lapels and "
   + "pockets from the second image. Both arms are fully inside both sleeves and the garment hangs "
   + "symmetrically from both shoulders. Keep everything else identical to the first image: the mannequin, its "
-  + "pose, its head, the clothing underneath, the shoes, the light grey background, lighting, framing and "
+  + "pose, its head, the clothing underneath, its feet, the light grey background, lighting, framing and "
   + "camera. Photorealistic e-commerce photo.";
+// Shoes go on last, onto the mannequin's bare feet (owner's choice D, 2026-10-16).
+export const shoePrompt = (shoes: string) =>
+  `Put the ${shoes} shown in the second image on the bare feet of the faceless white display mannequin `
+  + "in the first image, worn as a pair, one shoe on each foot, with any trouser hems falling naturally "
+  + "over them. Match the shoes' exact colour, material and shape from the second image. Keep everything "
+  + "else identical to the first image: the mannequin, its pose, its head, all of its clothing, the light "
+  + "grey background, lighting, framing and camera. Photorealistic e-commerce photo.";
 
 export type TryOnView =
   | { readonly status: "processing"; readonly id: string; readonly step: number; readonly steps: number }
@@ -90,7 +98,7 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
       return predictions.start({
         model: LAYER_MODEL,
         input: {
-          prompt: layerPrompt(step.description),
+          prompt: step.wear === "footwear" ? shoePrompt(step.description) : layerPrompt(step.description),
           image_input: [toDataUri(current), garment],
           aspect_ratio: "match_input_image",
           output_format: "jpg",
@@ -104,6 +112,8 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
         garm_img: garment,
         garment_des: step.description,
         category: step.region,
+        // Trousers end at the ankle instead of pooling over the bare feet.
+        ...(step.region === "lower_body" ? { mask_img: toDataUri(lowerBodyMaskPng(), "image/png") } : {}),
         crop: false,
         steps: 30,
         seed: 42,

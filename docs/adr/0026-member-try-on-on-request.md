@@ -25,13 +25,17 @@ Each step takes 10–40 s, longer than a request should wait.
    finished transparent WebP is kept; intermediate pictures are removed.
 3. Limit: 3 new pictures per member per rolling day. Reusing a kept picture and failed attempts do
    not count. Network errors are retried on the next poll; a look that does not move for 10 minutes fails.
-4. Shoes and accessories are not dressed; the mannequin's own shoes stay.
+4. The mannequin is barefoot (its sneakers removed with Nano Banana, owner's choice D). Picked shoes
+   are put on last by Nano Banana; without shoes the feet stay bare. Trousers are painted inside a
+   mask that stops above the feet (1.25 × the waist at the hem for members), so they end at the
+   ankle. Accessories are not worn. The 30 demo pictures were remade on the barefoot mannequin.
 
 ## Consequences
 
-- About US$0.06–0.09 per new look (US$0.02 per IDM-VTON step, US$0.04 for outerwear); at most
-  about US$0.27 per member per day. A real run (shirt, jeans, blazer) took about 60 s.
-- IDM-VTON's automatic mask follows the mannequin's legs: wide trousers come out straight. The demo
-  pictures used hand-tuned masks per garment.
+- About US$0.06–0.13 per new look (US$0.02 per IDM-VTON step, US$0.04 each for outerwear and
+  shoes); at most about US$0.4 per member per day. Real runs (shirt, jeans, blazer; shirt, jeans,
+  trainers) took about 60 s each.
+- One mask width for every member's trousers: very wide trousers come out straight or slightly
+  flared, and skinny ones a little looser. The demo pictures use hand-tuned widths per garment.
 - IDM-VTON is CC BY-NC-SA 4.0: fine for coursework, not for a commercial service.
 - Try-on objects are not removed when a garment is deleted; a cleanup pass can come later.

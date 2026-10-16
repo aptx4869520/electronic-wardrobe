@@ -14,19 +14,19 @@ Decisions: `docs/adr/` 0007, 0009–0026. Principle (owner, 2026-10-16): generat
   `electronic-wardrobe-git-featu-faf08d-aptx4869520-8417s-projects.vercel.app` (Vercel protection on).
 - Cloud: Supabase `ieadpsrroowrjdlgnszz` (migrations applied incl. friendships); Vercel `bom1`; Firebase `ew-01-8fa9a`.
 - `/model`: AI try-on pictures only (ADR 0022, 0024): 30 pre-made transparent pictures of every demo
-  clothing combination on a faceless mannequin (IDM-VTON; outerwear by Nano Banana).
+  clothing combination on a faceless barefoot mannequin (IDM-VTON; outerwear by Nano Banana).
 - Compose `/outfits` 2D ↔ 360° toggle: every picked garment in 3D, stacked into the outfit. Demo
   garments use their prepared models; member garments are photo reliefs built in the browser from
   the cutout + a depth map made at upload (ADR 0025; verified locally, not yet on the Preview).
 - Member try-on on Compose ("Try on", ADR 0026): step-by-step on the server, kept per look, 3 new a
-  day. Verified locally (fake models, and one real run ≈60 s). Cloud migration `20261017090000` not applied yet.
+  day; picked shoes go on the bare feet. Verified locally (fake models; real runs ≈60 s). Cloud migration `20261017090000` not applied yet.
 - Friends minimal version (ADR 0023): invite link, accept/decline, per-friend sharing, read-only closet.
 - Production (`electronic-wardrobe-01.vercel.app`) still serves old `feature/closet-grid`.
 
 ## 已知問題
 - Not yet confirmed on the Preview: background removal after the token rotation, depth maps on a new
   upload, and the relief loading signed Storage images (CORS `*` seen locally).
-- Member try-on: wide trousers come out straight (no per-garment mask); mannequin keeps its white sneakers.
+- Member try-on: one trouser mask width for all (very wide trousers come out straight/flared).
 - Relief sizes are per category (a long coat shows as long as a blazer); no back photo → mirrored front.
 - Garments uploaded before 2026-10-16 have no depth map (rounded relief only) until the photo is replaced.
 - Hanger mask model cold-starts (30–83 s); mitigated by warm-up and a 25 s budget.

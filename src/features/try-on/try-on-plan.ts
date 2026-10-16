@@ -1,7 +1,7 @@
 import type { GarmentCategory } from "@/features/garments/types";
 
-// How a member's look is dressed on the mannequin (ADR 0022, 0024, 0026): in dressing order, one AI
-// step per garment, then the backdrop is cut away. Shoes and accessories are not worn in the picture.
+// How a member's look is dressed on the barefoot mannequin (ADR 0022, 0024, 0026): in dressing
+// order, one AI step per garment, shoes last, then the backdrop is cut away. Accessories are not worn.
 
 export interface TryOnGarment {
   readonly id: string;
@@ -23,8 +23,10 @@ export type TryOnStep =
       readonly description: string;
     }
   | {
-      // An instruction-following image model layers outerwear over the outfit, worn open.
+      // An instruction-following image model layers outerwear over the outfit (worn open) or puts
+      // shoes on the bare feet.
       readonly kind: "layer";
+      readonly wear: "outerwear" | "footwear";
       readonly garmentId: string;
       readonly imageKey: string;
       readonly description: string;
@@ -36,7 +38,7 @@ export interface TryOnPlan {
   readonly steps: readonly TryOnStep[];
 }
 
-const ORDER: readonly GarmentCategory[] = ["bottoms", "tops", "dresses", "outerwear"];
+const ORDER: readonly GarmentCategory[] = ["bottoms", "tops", "dresses", "outerwear", "footwear"];
 const REGION: Partial<Record<GarmentCategory, "lower_body" | "upper_body" | "dresses">> = {
   bottoms: "lower_body",
   tops: "upper_body",
@@ -67,7 +69,13 @@ export function planTryOn(garments: readonly TryOnGarment[]): TryOnPlan | null {
     const region = REGION[garment.category];
     return region
       ? { kind: "dress", garmentId: garment.id, imageKey: garment.imageKey, region, description: describeGarment(garment) }
-      : { kind: "layer", garmentId: garment.id, imageKey: garment.imageKey, description: describeGarment(garment) };
+      : {
+          kind: "layer",
+          wear: garment.category === "footwear" ? "footwear" : "outerwear",
+          garmentId: garment.id,
+          imageKey: garment.imageKey,
+          description: describeGarment(garment),
+        };
   });
   steps.push({ kind: "cutout" });
   return {

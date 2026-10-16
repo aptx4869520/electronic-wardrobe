@@ -80,7 +80,7 @@ describeFlow("member try-on (local database and Storage)", () => {
   });
 
   // A garment with a cutout front image, uploaded through the real image flow.
-  async function garmentWithImage(name: string, category: "tops" | "bottoms" | "outerwear") {
+  async function garmentWithImage(name: string, category: "tops" | "bottoms" | "outerwear" | "footwear") {
     const garment = await createPostgresCurrentMemberGarmentRepository(runTransaction, member).create({ name, category });
     const images = createGarmentImageService({
       context: member,
@@ -120,6 +120,7 @@ describeFlow("member try-on (local database and Storage)", () => {
     ids.shirt = await garmentWithImage("Shirt", "tops");
     ids.jeans = await garmentWithImage("Jeans", "bottoms");
     ids.coat = await garmentWithImage("Coat", "outerwear");
+    ids.boots = await garmentWithImage("Boots", "footwear");
   });
 
   afterAll(async () => {
@@ -134,9 +135,9 @@ describeFlow("member try-on (local database and Storage)", () => {
     await clientPool.end();
   });
 
-  it("dresses bottoms, then the top, layers the coat, cuts out, and keeps only the finished picture", async () => {
-    const start = await service().start([ids.coat, ids.shirt, ids.jeans]);
-    expect(start).toMatchObject({ status: "processing", step: 0, steps: 4 });
+  it("dresses bottoms, then the top, layers the coat, puts shoes on, cuts out, and keeps only the finished picture", async () => {
+    const start = await service().start([ids.coat, ids.boots, ids.shirt, ids.jeans]);
+    expect(start).toMatchObject({ status: "processing", step: 0, steps: 5 });
     // A dropped connection is retried on the next poll, not counted as a failure.
     mode.dropOnce = true;
     expect(await service().advance((start as { id: string }).id)).toMatchObject({ status: "processing", step: 0 });
@@ -144,21 +145,23 @@ describeFlow("member try-on (local database and Storage)", () => {
     expect(done.status).toBe("ready");
 
     expect(fake.started.map((target) => target.version ?? target.model)).toEqual([
-      IDM_VTON_VERSION, IDM_VTON_VERSION, LAYER_MODEL, REPLICATE_BACKGROUND_MODEL_VERSION,
+      IDM_VTON_VERSION, IDM_VTON_VERSION, LAYER_MODEL, LAYER_MODEL, REPLICATE_BACKGROUND_MODEL_VERSION,
     ]);
     expect(fake.started[0].input).toMatchObject({ category: "lower_body", garment_des: "Jeans", crop: false });
+    expect(String(fake.started[0].input.mask_img)).toMatch(/^data:image\/png;base64,/);
+    expect(String(fake.started[3].input.prompt)).toMatch(/^Put the Boots shown in the second image on the bare feet/);
     expect(fake.started[1].input).toMatchObject({ category: "upper_body" });
     expect(String(fake.started[0].input.human_img)).toMatch(/^data:image\/jpeg;base64,/);
 
     const picture = await fetch((done as { imageUrl: string }).imageUrl);
     expect(await sharp(new Uint8Array(await picture.arrayBuffer())).metadata()).toMatchObject({ format: "webp", width: 768, height: 1024, hasAlpha: true });
     const prefix = `workspaces/${member.workspaceId}/try-on/${(done as { id: string }).id}`;
-    for (const step of [0, 1, 2]) expect(await store.stat(`${prefix}/step-${step}.jpg`)).toBeNull();
+    for (const step of [0, 1, 2, 3]) expect(await store.stat(`${prefix}/step-${step}.jpg`)).toBeNull();
   });
 
   it("reuses a finished look without running any model", async () => {
     const before = fake.started.length;
-    expect((await service().start([ids.jeans, ids.shirt, ids.coat])).status).toBe("ready");
+    expect((await service().start([ids.jeans, ids.boots, ids.shirt, ids.coat])).status).toBe("ready");
     expect(fake.started.length).toBe(before);
   });
 

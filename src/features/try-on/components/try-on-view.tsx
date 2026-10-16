@@ -9,7 +9,7 @@ const POLL_MS = 3000;
 
 const MESSAGES: Partial<Record<TryOnActionResult["status"], string>> = {
   "quota-exceeded": "You have used today's 3 new try-ons. Looks you already tried still open.",
-  "nothing-to-wear": "Pick clothing with a photo to try on. Shoes and bags are not worn in the picture.",
+  "nothing-to-wear": "Pick clothing or shoes with a photo to try on. Bags are not worn in the picture.",
   "sign-in-required": "Sign in to try on your own clothes.",
   unavailable: "Try-on is unavailable right now.",
   failed: "This try-on did not work.",

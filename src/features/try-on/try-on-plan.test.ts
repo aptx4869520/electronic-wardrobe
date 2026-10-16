@@ -12,7 +12,7 @@ const garment = (id: string, category: TryOnGarment["category"], extra: Partial<
 });
 
 describe("try-on plan", () => {
-  it("dresses in order, layers outerwear, cuts out last, and leaves shoes and bags out", () => {
+  it("dresses in order, layers outerwear, puts shoes on, cuts out last, and leaves bags out", () => {
     const plan = planTryOn([
       garment("coat", "outerwear"),
       garment("boots", "footwear"),
@@ -21,9 +21,14 @@ describe("try-on plan", () => {
       garment("bag", "accessories"),
     ]);
     expect(plan?.steps.map((step) => (step.kind === "cutout" ? "cutout" : `${step.kind}:${step.garmentId}`)))
-      .toEqual(["dress:jeans", "dress:shirt", "layer:coat", "cutout"]);
+      .toEqual(["dress:jeans", "dress:shirt", "layer:coat", "layer:boots", "cutout"]);
     expect(plan?.steps[0]).toMatchObject({ region: "lower_body" });
-    expect(plan?.key).toBe("bottoms:jeans@k/jeans/display.webp+tops:shirt@k/shirt/display.webp+outerwear:coat@k/coat/display.webp");
+    expect(plan?.steps[2]).toMatchObject({ wear: "outerwear" });
+    expect(plan?.steps[3]).toMatchObject({ wear: "footwear" });
+    expect(plan?.key).toBe(
+      "bottoms:jeans@k/jeans/display.webp+tops:shirt@k/shirt/display.webp+outerwear:coat@k/coat/display.webp"
+      + "+footwear:boots@k/boots/display.webp",
+    );
   });
 
   it("changes the key when a garment's photo changes, and lets a dress replace top and bottoms", () => {
@@ -35,8 +40,9 @@ describe("try-on plan", () => {
     expect(dress?.steps).toHaveLength(2);
   });
 
-  it("has nothing to dress without clothing", () => {
-    expect(planTryOn([garment("boots", "footwear")])).toBeNull();
+  it("has nothing to dress without clothing or shoes", () => {
+    expect(planTryOn([garment("bag", "accessories")])).toBeNull();
+    expect(planTryOn([garment("boots", "footwear")])?.steps).toHaveLength(2);
     expect(planTryOn([])).toBeNull();
   });
 
