@@ -6,14 +6,19 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import {
   decodeLook,
+  decodeSizes,
   DEFAULT_LOOK,
   encodeLook,
+  encodeSizes,
   lookGarments,
   MODEL_GARMENTS,
   MODEL_SLOTS,
+  setSize,
+  SIZE_RANGE,
   toggleGarment,
   type ModelGarment,
   type ModelLook,
+  type ModelSizes,
 } from "@/features/model-studio/model-garments";
 import styles from "@/features/model-studio/components/model-studio.module.css";
 
@@ -32,16 +37,19 @@ export function ModelStudio() {
   const params = useSearchParams();
   const [look, setLook] = useState<ModelLook>(() =>
     params.has("look") ? decodeLook(params.get("look")) : DEFAULT_LOOK);
+  const [sizes, setSizes] = useState<ModelSizes>(() => decodeSizes(params.get("size")));
   const [focusId, setFocusId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [interacted, setInteracted] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  // Keep the look in the address bar so it can be shared, without a server round trip.
+  // Keep the look and any resized pieces in the address bar so they can be shared.
   useEffect(() => {
     const query = new URLSearchParams({ look: encodeLook(look) });
+    const size = encodeSizes(sizes, look);
+    if (size) query.set("size", size);
     window.history.replaceState(window.history.state, "", `/model?${query.toString()}`);
-  }, [look]);
+  }, [look, sizes]);
 
   const worn = useMemo(() => lookGarments(look), [look]);
   const focus: ModelGarment | undefined = worn.find((garment) => garment.id === focusId) ?? worn.at(-1);
@@ -76,33 +84,58 @@ export function ModelStudio() {
             <section key={slot} className={styles.slot} aria-labelledby={`slot-${slot}`}>
               <h2 id={`slot-${slot}`}>{label}</h2>
               <ul>
-                {items.map((garment) => (
-                  <li key={garment.id}>
-                    <button
-                      type="button"
-                      className={styles.item}
-                      aria-pressed={look[garment.slot] === garment.id}
-                      onClick={() => choose(garment)}
-                    >
-                      <span className={styles.thumb}>
-                        <GarmentImage src={garment.imageUrl} alt="" fill sizes="56px" />
-                      </span>
-                      <span className={styles.itemName}>{garment.name}</span>
-                    </button>
-                  </li>
-                ))}
+                {items.map((garment) => {
+                  const wearing = look[garment.slot] === garment.id;
+                  const size = sizes[garment.id] ?? 100;
+                  return (
+                    <li key={garment.id}>
+                      <button
+                        type="button"
+                        className={styles.item}
+                        aria-pressed={wearing}
+                        onClick={() => choose(garment)}
+                      >
+                        <span className={styles.thumb}>
+                          <GarmentImage src={garment.imageUrl} alt="" fill sizes="56px" />
+                        </span>
+                        <span className={styles.itemName}>{garment.name}</span>
+                      </button>
+                      {wearing && (
+                        <label className={styles.size}>
+                          <span>Size</span>
+                          <input
+                            type="range"
+                            min={SIZE_RANGE.min}
+                            max={SIZE_RANGE.max}
+                            step={SIZE_RANGE.step}
+                            value={size}
+                            aria-label={`${garment.name} size`}
+                            onChange={(event) => {
+                              setSizes((current) => setSize(current, garment.id, Number(event.target.value)));
+                              setFocusId(garment.id);
+                              setCopied(false);
+                            }}
+                          />
+                          <output>{size}%</output>
+                        </label>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           );
         })}
         <p className={styles.note}>
-          Demo pieces, turned into 3D from their photos with AI. Your own pieces come later.
+          Demo pieces, turned into 3D from their photos with AI. Use Size to settle how layers sit;
+          your own pieces come later.
         </p>
       </aside>
 
       <section className={styles.stage} aria-label="3D model">
         <ModelStage
           look={look}
+          sizes={sizes}
           onLoadingChange={setLoading}
           onInteract={onInteract}
           fallback={<p className={styles.fallback}>3D is not available in this browser.</p>}
@@ -132,6 +165,7 @@ export function ModelStudio() {
             type="button"
             onClick={() => {
               setLook({});
+              setSizes({});
               setFocusId(null);
             }}
             disabled={worn.length === 0}

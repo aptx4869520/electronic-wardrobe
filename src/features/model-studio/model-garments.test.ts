@@ -2,13 +2,17 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  clampSize,
   decodeLook,
+  decodeSizes,
   encodeLook,
+  encodeSizes,
   garmentModelUrl,
   LAYER,
   lookGarments,
   MODEL_GARMENTS,
   MODEL_SLOTS,
+  setSize,
   toggleGarment,
 } from "@/features/model-studio/model-garments";
 
@@ -32,11 +36,11 @@ describe("model studio looks", () => {
     expect(toggleGarment(look, "garment_unknown")).toBe(look);
   });
 
-  it("uses the copy trimmed to the outer garment for tops and dresses worn under it", () => {
+  it("uses the copy trimmed to the outer garment for pieces worn under it", () => {
     const look = { outer: "garment_black_wool_coat", top: "garment_white_poplin_shirt", bottom: "garment_ink_denim" };
     const [coat, shirt, denim] = lookGarments(look);
     expect(garmentModelUrl(shirt, look)).toBe("/models/garments/under-black-wool-coat/white-poplin-shirt.glb");
-    expect(garmentModelUrl(denim, look)).toBe("/models/garments/ink-denim.glb");
+    expect(garmentModelUrl(denim, look)).toBe("/models/garments/under-black-wool-coat/ink-denim.glb");
     expect(garmentModelUrl(coat, look)).toBe("/models/garments/black-wool-coat.glb");
     expect(garmentModelUrl(shirt)).toBe("/models/garments/white-poplin-shirt.glb");
   });
@@ -47,6 +51,27 @@ describe("model studio looks", () => {
     expect(decodeLook("garment_column_dress,nope,garment_acid_knit")).toEqual({ top: "garment_acid_knit" });
     expect(decodeLook(null)).toEqual({});
     expect(lookGarments(look).map((garment) => garment.slot)).toEqual(["outer", "top", "bottom"]);
+  });
+
+  it("keeps sizes between 80 and 120 percent in steps of 5 and drops the default", () => {
+    expect(clampSize(150)).toBe(120);
+    expect(clampSize(62)).toBe(80);
+    expect(clampSize(103)).toBe(105);
+    expect(clampSize(Number.NaN)).toBe(100);
+    const sizes = setSize(setSize({}, "garment_black_wool_coat", 115), "garment_white_poplin_shirt", 100);
+    expect(sizes).toEqual({ garment_black_wool_coat: 115 });
+    expect(setSize(sizes, "garment_black_wool_coat", 100)).toEqual({});
+  });
+
+  it("round-trips sizes through the URL for pieces in the look only", () => {
+    const look = decodeLook("garment_black_wool_coat,garment_white_poplin_shirt");
+    const sizes = { garment_black_wool_coat: 110, garment_ink_denim: 90 };
+    expect(encodeSizes(sizes, look)).toBe("garment_black_wool_coat:110");
+    expect(decodeSizes("garment_black_wool_coat:110,nope:90,garment_acid_knit:300")).toEqual({
+      garment_black_wool_coat: 110,
+      garment_acid_knit: 120,
+    });
+    expect(decodeSizes(null)).toEqual({});
   });
 
   it("layers garments in dressing order, outerwear over tops over bottoms over shoes", () => {

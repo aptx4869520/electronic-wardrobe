@@ -92,6 +92,29 @@
   line-height: 1.3;
 }
 
+.size {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 3.2em;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px 4px 12px;
+  color: var(--color-muted);
+  font: 500 0.64rem/1 var(--font-geist-mono), monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.size input {
+  width: 100%;
+  min-height: 28px;
+  accent-color: var(--color-ink);
+}
+
+.size output {
+  color: var(--color-ink);
+  text-align: right;
+}
+
 .note {
   margin: 28px 0 0;
   color: var(--color-muted);

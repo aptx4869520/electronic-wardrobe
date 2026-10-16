@@ -81,14 +81,15 @@ export const MOTION = {
     lookFitPadding: 1.18,
   },
   modelStudio: {
-    // Camera framing for an outfit about 1.6 m tall standing at the origin (metres).
+    // Camera framing for an outfit from the floor to the collar, about 1.4 m, standing at the origin
+    // (metres); the target is its middle so it sits centred with little space above.
     fov: 26,
-    cameraHeight: 1.0,
-    cameraDistance: 4.4,
-    targetHeight: 0.86,
+    cameraHeight: 0.8,
+    cameraDistance: 3.7,
+    targetHeight: 0.68,
     // Zoom range and how far the view may tilt above or below eye level (radians from straight up).
-    minDistance: 2.4,
-    maxDistance: 6,
+    minDistance: 2,
+    maxDistance: 5.5,
     minPolarAngle: 1.2,
     maxPolarAngle: 1.75,
     // Slow turn before the first drag (OrbitControls units); stops for good once the visitor drags.

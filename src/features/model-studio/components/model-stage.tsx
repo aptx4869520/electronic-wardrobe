@@ -2,11 +2,18 @@
 
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { DoubleSide, type Material, type Mesh, type MeshStandardMaterial, type Object3D } from "three";
+import { Box3, DoubleSide, Matrix4, Vector3, type Material, type Mesh, type MeshStandardMaterial, type Object3D } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { garmentModelUrl, LAYER, lookGarments, type ModelLook } from "@/features/model-studio/model-garments";
+import {
+  garmentModelUrl,
+  LAYER,
+  lookGarments,
+  type ModelLook,
+  type ModelSizes,
+  type ModelSlot,
+} from "@/features/model-studio/model-garments";
 import { FloorShadow, supportsWebGL, ViewerErrorBoundary } from "@/features/presentation-3d/components/turntable-parts";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/model-studio/components/model-studio.module.css";
@@ -55,8 +62,31 @@ function dress(material: Material, layer: number) {
   standard.needsUpdate = true;
 }
 
-function Garment({ url, layer }: { readonly url: string; readonly layer: number }) {
+// The point a garment grows from when resized: shoes stay on the floor, everything else keeps its
+// top edge (collar, waistband, bag handles) where it is.
+function resizePivot(scene: Object3D, slot: ModelSlot): Vector3 {
+  scene.updateMatrixWorld(true);
+  const toScene = new Matrix4().copy(scene.matrixWorld).invert();
+  const box = new Box3();
+  for (const mesh of meshesOf(scene)) {
+    mesh.geometry.computeBoundingBox();
+    const part = mesh.geometry.boundingBox?.clone();
+    if (part) box.union(part.applyMatrix4(new Matrix4().multiplyMatrices(toScene, mesh.matrixWorld)));
+  }
+  const centre = box.getCenter(new Vector3());
+  return new Vector3(centre.x, slot === "shoes" ? box.min.y : box.max.y, centre.z);
+}
+
+interface GarmentProps {
+  readonly url: string;
+  readonly slot: ModelSlot;
+  readonly scale: number;
+}
+
+function Garment({ url, slot, scale }: GarmentProps) {
   const { scene } = useModel(url);
+  const layer = LAYER[slot];
+  const pivot = useMemo(() => resizePivot(scene, slot), [scene, slot]);
 
   useEffect(() => {
     for (const mesh of meshesOf(scene)) {
@@ -65,7 +95,13 @@ function Garment({ url, layer }: { readonly url: string; readonly layer: number 
     }
   }, [scene, layer]);
 
-  return <primitive object={scene} />;
+  return (
+    <group position={pivot} scale={scale}>
+      <group position={[-pivot.x, -pivot.y, -pivot.z]}>
+        <primitive object={scene} />
+      </group>
+    </group>
+  );
 }
 
 function StudioControls({ onInteract }: { readonly onInteract: () => void }) {
@@ -112,12 +148,13 @@ function Pending({ onChange }: { readonly onChange: (delta: number) => void }) {
 
 export interface ModelStageProps {
   readonly look: ModelLook;
+  readonly sizes: ModelSizes;
   readonly onLoadingChange: (loading: boolean) => void;
   readonly onInteract: () => void;
   readonly fallback: ReactNode;
 }
 
-export default function ModelStage({ look, onLoadingChange, onInteract, fallback }: ModelStageProps) {
+export default function ModelStage({ look, sizes, onLoadingChange, onInteract, fallback }: ModelStageProps) {
   const [webgl] = useState(supportsWebGL);
   const pending = useRef(0);
   const report = useMemo(() => (delta: number) => {
@@ -144,7 +181,7 @@ export default function ModelStage({ look, onLoadingChange, onInteract, fallback
             const url = garmentModelUrl(garment, look);
             return (
               <Suspense key={url} fallback={<Pending onChange={report} />}>
-                <Garment url={url} layer={LAYER[garment.slot]} />
+                <Garment url={url} slot={garment.slot} scale={(sizes[garment.id] ?? 100) / 100} />
               </Suspense>
             );
           })}

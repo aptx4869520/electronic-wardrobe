@@ -2,8 +2,8 @@ import { mockGarments } from "@/mocks/garments";
 
 // The Model studio shows 3D garments generated from the demo wardrobe's photos (TRELLIS on
 // Replicate) on an invisible body: each garment is scaled to a real-world size and placed, never
-// reshaped, and shows its own front and back photos (ADR 0015, 0016). A top or dress worn under
-// outerwear uses a copy trimmed to what shows through it. The pipeline and its scripts live outside
+// reshaped, and shows its own front and back photos (ADR 0015, 0016). A top, dress or bottom worn
+// under outerwear uses a copy trimmed to what shows through it, and visitors can resize any piece. The pipeline and its scripts live outside
 // the repository in ~/Git/electronic-wardrobe-assets; this module only describes the exported files
 // in public/models.
 
@@ -60,7 +60,7 @@ const BY_ID = new Map(MODEL_GARMENTS.map((garment) => [garment.id, garment]));
 
 
 // Layers that can sit under outerwear have a trimmed copy per outer garment.
-const NESTED_SLOTS: ReadonlySet<ModelSlot> = new Set(["top", "dress"]);
+const NESTED_SLOTS: ReadonlySet<ModelSlot> = new Set(["top", "dress", "bottom"]);
 
 export function garmentModelUrl(garment: ModelGarment, look: ModelLook = {}): string {
   const outer = look.outer ? BY_ID.get(look.outer) : undefined;
@@ -120,6 +120,41 @@ export function decodeLook(value: string | null | undefined): ModelLook {
     if (BY_ID.has(id) && !lookGarments(look).some((garment) => garment.id === id)) look = toggleGarment(look, id);
   }
   return look;
+}
+
+// Per-garment size in percent, set by the visitor to settle how layers sit (ADR 0017). Only sizes
+// that differ from 100 are kept. URL form: "&size=garment_a:110,garment_b:95".
+export type ModelSizes = Readonly<Record<string, number>>;
+export const SIZE_RANGE = { min: 80, max: 120, step: 5 } as const;
+
+export function clampSize(value: number): number {
+  if (!Number.isFinite(value)) return 100;
+  const stepped = Math.round(value / SIZE_RANGE.step) * SIZE_RANGE.step;
+  return Math.min(SIZE_RANGE.max, Math.max(SIZE_RANGE.min, stepped));
+}
+
+export function setSize(sizes: ModelSizes, garmentId: string, value: number): ModelSizes {
+  const next = { ...sizes };
+  const size = clampSize(value);
+  if (size === 100) delete next[garmentId];
+  else next[garmentId] = size;
+  return next;
+}
+
+export function encodeSizes(sizes: ModelSizes, look: ModelLook): string {
+  return lookGarments(look)
+    .filter((garment) => sizes[garment.id] !== undefined && sizes[garment.id] !== 100)
+    .map((garment) => `${garment.id}:${sizes[garment.id]}`)
+    .join(",");
+}
+
+export function decodeSizes(value: string | null | undefined): ModelSizes {
+  let sizes: ModelSizes = {};
+  for (const part of (value ?? "").split(",").slice(0, MODEL_SLOTS.length)) {
+    const [id, raw] = part.split(":");
+    if (id && BY_ID.has(id.trim()) && raw !== undefined) sizes = setSize(sizes, id.trim(), Number(raw));
+  }
+  return sizes;
 }
 
 export const DEFAULT_LOOK: ModelLook = decodeLook(
