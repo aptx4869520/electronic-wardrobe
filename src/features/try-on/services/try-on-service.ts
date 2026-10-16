@@ -63,6 +63,8 @@ export type TryOnView =
   | { readonly status: "processing"; readonly id: string; readonly step: number; readonly steps: number }
   | { readonly status: "ready"; readonly id: string; readonly imageUrl: string }
   | { readonly status: "failed"; readonly id: string }
+  // Never asked for (or only failed so far): `remaining` new try-ons are left today.
+  | { readonly status: "not-started"; readonly remaining: number }
   | { readonly status: "quota-exceeded" }
   | { readonly status: "nothing-to-wear" };
 
@@ -150,6 +152,16 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
   }
 
   return {
+    // What exists for this look, without starting anything (Model shows saved looks this way).
+    async peek(garmentIds: readonly string[]): Promise<TryOnView> {
+      const plan = await planFor(garmentIds);
+      if (!plan) return { status: "nothing-to-wear" };
+      const record = await tryOns.findByKey(plan.key);
+      if (record && record.status !== "failed") return view(record, plan);
+      const since = new Date(now().getTime() - 24 * 60 * 60 * 1000);
+      return { status: "not-started", remaining: Math.max(0, TRY_ON_POLICY.dailyLimit - await tryOns.countSince(since)) };
+    },
+
     // Shows a kept picture, or starts dressing the look if the daily limit allows.
     async start(garmentIds: readonly string[]): Promise<TryOnView> {
       const plan = await planFor(garmentIds);

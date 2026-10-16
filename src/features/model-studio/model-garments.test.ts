@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { mockOutfits } from "@/mocks/outfits";
 import {
   clampSize,
   decodeLook,
@@ -17,6 +18,7 @@ import {
   stagePiecesOf,
   toggleGarment,
   tryOnImageUrl,
+  demoTryOnUrl,
   type ModelLook,
 } from "@/features/model-studio/model-garments";
 
@@ -108,7 +110,9 @@ describe("model studio looks", () => {
 
   it("names the try-on picture by the clothing worn, in dressing order, leaving out shoes and bags", () => {
     expect(tryOnImageUrl({})).toBe("/tryon/base.webp");
-    expect(tryOnImageUrl({ shoes: "garment_mesh_trainers", bag: "garment_structural_tote" })).toBe("/tryon/base.webp");
+    expect(tryOnImageUrl({ bag: "garment_structural_tote" })).toBe("/tryon/base.webp");
+    expect(tryOnImageUrl({ dress: "garment_column_dress", shoes: "garment_square_boots" }))
+      .toBe("/tryon/dress-column-dress__shoes-square-toe-boots.webp");
     expect(tryOnImageUrl({ outer: "garment_slate_blazer", top: "garment_white_poplin_shirt", bottom: "garment_ink_denim" }))
       .toBe("/tryon/bottom-ink-denim__top-white-poplin-shirt__outer-slate-blazer.webp");
   });
@@ -126,6 +130,16 @@ describe("model studio looks", () => {
         }
       }
     }
+  });
+
+  it("has a try-on picture, shoes included, for every saved demo look", () => {
+    const publicDir = path.resolve(__dirname, "../../../public");
+    for (const outfit of mockOutfits) {
+      const url = demoTryOnUrl(outfit.garmentIds);
+      expect(url, outfit.name).toMatch(/shoes-/);
+      expect(existsSync(path.join(publicDir, url as string)), url as string).toBe(true);
+    }
+    expect(demoTryOnUrl(["garment_structural_tote"])).toBeNull();
   });
 
   it("shows demo garments as their models and other garments as reliefs, skipping those without an image", () => {

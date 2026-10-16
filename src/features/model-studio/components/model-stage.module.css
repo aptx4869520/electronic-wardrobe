@@ -1,0 +1,11 @@
+/* The 3D outfit fills its container; dragging turns it, so the page scrolls only vertically. */
+.stage3d {
+  position: absolute;
+  inset: 0;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.stage3d:active {
+  cursor: grabbing;
+}

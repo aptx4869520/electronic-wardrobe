@@ -30,7 +30,7 @@ import { RELIEF_CATEGORY, type ReliefSource } from "@/features/presentation-3d/r
 import { advanceSway, createSwayState, flipSway, limitDrag, releaseSway } from "@/features/presentation-3d/sway-motion";
 import { FloorShadow, supportsWebGL, ViewerErrorBoundary } from "@/features/presentation-3d/components/turntable-parts";
 import { MOTION } from "@/lib/config/motion";
-import styles from "@/features/model-studio/components/model-studio.module.css";
+import styles from "@/features/model-studio/components/model-stage.module.css";
 
 const STUDIO = MOTION.modelStudio;
 const SWAY = MOTION.turntable;

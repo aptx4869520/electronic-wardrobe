@@ -7,14 +7,14 @@ Earlier checkpoints and validation evidence: [docs/archive/CURRENT_STATE-until-2
 Public midterm release by 2026-10-26 ([PROJECT.md](PROJECT.md)): classmates browse a demo wardrobe without
 signing in, sign in with Google to build their own wardrobe from photos, compose looks, and see them
 in 3D and on a model. Teacher's feedback: a real try-on result (3D, or at least 2D) and clear friend rules.
-Decisions: `docs/adr/` 0007, 0009–0026. Principle (owner, 2026-10-16): generate per garment, assemble per look.
+Decisions: `docs/adr/` 0007, 0009–0027. Principle (owner, 2026-10-16): generate per garment, assemble per look.
 
 ## 目前狀態
 - Preview works end to end (owner-verified 2026-10-15): branch domain
   `electronic-wardrobe-git-featu-faf08d-aptx4869520-8417s-projects.vercel.app` (Vercel protection on).
 - Cloud: Supabase `ieadpsrroowrjdlgnszz` (migrations applied incl. friendships); Vercel `bom1`; Firebase `ew-01-8fa9a`.
-- `/model`: AI try-on pictures only (ADR 0022, 0024): 30 pre-made transparent pictures of every demo
-  clothing combination on a faceless barefoot mannequin (IDM-VTON; outerwear by Nano Banana).
+- `/model` (ADR 0027): saved looks worn by the barefoot mannequin, shoes included; demo looks use
+  pre-made pictures, members' looks are dressed on request (counts toward 3 a day).
 - Compose `/outfits` 2D ↔ 360° toggle: every picked garment in 3D, stacked into the outfit. Demo
   garments use their prepared models; member garments are photo reliefs built in the browser from
   the cutout + a depth map made at upload (ADR 0025; verified locally, not yet on the Preview).
@@ -57,7 +57,7 @@ Decisions: `docs/adr/` 0007, 0009–0026. Principle (owner, 2026-10-16): generat
 ## 下一步
 1. Sign in on the Preview, Compose → pick a top and bottoms (and shoes) → "Try on" → picture in about a
    minute; if it says unavailable, check Vercel logs for "Try-on failed" / "Try-on request failed".
-   Then decide the Compose/Model split (overlap discussed with the owner 2026-10-16).
+   Then save the look and open Model → expect the kept picture, not a new try-on.
 2. Preview: upload one garment → expect cutout, then Compose 360° shows a relief with folds → if flat,
    check Vercel logs for "Depth map skipped"; if missing, check the browser console for CORS errors.
 3. Friends with two Google accounts on the Preview: invite → accept → view → unshare.

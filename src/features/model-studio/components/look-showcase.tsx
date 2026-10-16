@@ -1,0 +1,138 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { GarmentImage } from "@/features/garments/components/garment-image";
+import type { Garment } from "@/features/garments/types";
+import { demoTryOnUrl } from "@/features/model-studio/model-garments";
+import type { Outfit } from "@/features/outfits/types";
+import { TryOnView } from "@/features/try-on/components/try-on-view";
+import styles from "@/features/model-studio/components/look-showcase.module.css";
+
+interface LookShowcaseProps {
+  readonly mode: "demo" | "member";
+  readonly garments: readonly Garment[];
+  readonly looks: readonly Outfit[];
+}
+
+// Model shows finished looks (ADR 0027): the saved looks from Compose, worn by the display
+// mannequin. Visitors see the demo's pre-made pictures; a member's look is dressed when they ask
+// and kept (ADR 0026). Picking and changing garments stays on Compose.
+export function LookShowcase({ mode, garments, looks }: LookShowcaseProps) {
+  const params = useSearchParams();
+  const byId = useMemo(() => new Map(garments.map((garment) => [garment.id, garment])), [garments]);
+  const [lookId, setLookId] = useState(() => {
+    const asked = params.get("look");
+    return looks.some((look) => look.id === asked) ? asked : looks[0]?.id ?? null;
+  });
+  const [copied, setCopied] = useState(false);
+  const look = looks.find((candidate) => candidate.id === lookId) ?? null;
+  const worn = (look?.garmentIds ?? []).flatMap((id) => byId.get(id) ?? []);
+
+  // Keep the chosen look in the address bar so it can be shared.
+  useEffect(() => {
+    if (!lookId) return;
+    window.history.replaceState(window.history.state, "", `/model?look=${encodeURIComponent(lookId)}`);
+  }, [lookId]);
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  return (
+    <div className={styles.page}>
+      <h1 className={styles.srOnly}>Model</h1>
+      <div className={styles.workspace}>
+        <section className={styles.stage} aria-label="Look on the mannequin">
+          <div className={styles.picture}>
+            {!look ? (
+              <div className={styles.empty}>
+                <p>No saved looks yet.</p>
+                <Link href="/outfits">Compose a look</Link>
+              </div>
+            ) : mode === "member" ? (
+              <TryOnView key={look.id} garmentIds={look.garmentIds} onRequest />
+            ) : (
+              <DemoPicture garmentIds={look.garmentIds} />
+            )}
+          </div>
+
+          {look ? (
+            <div className={styles.caption}>
+              <div>
+                <h2>{look.name}</h2>
+                <p>{worn.map((garment) => garment.name).join(" · ")}</p>
+              </div>
+              <div className={styles.actions}>
+                <Link href="/outfits">Edit in Compose</Link>
+                <button type="button" onClick={copyLink}>{copied ? "Link copied" : "Copy link"}</button>
+              </div>
+            </div>
+          ) : null}
+        </section>
+
+        <aside className={styles.looks} aria-labelledby="saved-looks-title">
+          <p className={styles.eyebrow} id="saved-looks-title">Saved looks</p>
+          {looks.length === 0 ? (
+            <p className={styles.note}>Looks you save on Compose appear here, worn by the mannequin.</p>
+          ) : (
+            <ul>
+              {looks.map((candidate) => (
+                <li key={candidate.id}>
+                  <button
+                    type="button"
+                    className={styles.look}
+                    aria-pressed={candidate.id === lookId}
+                    onClick={() => {
+                      setLookId(candidate.id);
+                      setCopied(false);
+                    }}
+                  >
+                    <span className={styles.lookName}>{candidate.name}</span>
+                    <span className={styles.thumbs} aria-hidden="true">
+                      {candidate.garmentIds.slice(0, 5).flatMap((id) => {
+                        const garment = byId.get(id);
+                        return garment ? [
+                          <span className={styles.thumb} key={id}>
+                            <GarmentImage src={garment.imageUrl} alt="" fill sizes="40px" />
+                          </span>,
+                        ] : [];
+                      })}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function DemoPicture({ garmentIds }: { readonly garmentIds: readonly string[] }) {
+  const src = demoTryOnUrl(garmentIds);
+  if (!src) return <p className={styles.empty}>Nothing in this look can be worn by the mannequin.</p>;
+  return (
+    <figure className={styles.photo}>
+      <Image
+        src={src}
+        alt="The display mannequin wearing this look"
+        width={768}
+        height={1024}
+        sizes="(max-width: 720px) 100vw, 60vw"
+        // Served as published: the optimiser caches by URL and would keep an old picture after the
+        // set is regenerated under the same name.
+        unoptimized
+        priority
+      />
+    </figure>
+  );
+}

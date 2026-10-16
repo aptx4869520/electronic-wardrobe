@@ -136,6 +136,9 @@ describeFlow("member try-on (local database and Storage)", () => {
   });
 
   it("dresses bottoms, then the top, layers the coat, puts shoes on, cuts out, and keeps only the finished picture", async () => {
+    // Looking (Model) starts nothing and shows the day's allowance.
+    expect(await service().peek([ids.coat, ids.boots, ids.shirt, ids.jeans])).toEqual({ status: "not-started", remaining: 3 });
+    expect(fake.started).toHaveLength(0);
     const start = await service().start([ids.coat, ids.boots, ids.shirt, ids.jeans]);
     expect(start).toMatchObject({ status: "processing", step: 0, steps: 5 });
     // A dropped connection is retried on the next poll, not counted as a failure.
@@ -162,6 +165,7 @@ describeFlow("member try-on (local database and Storage)", () => {
   it("reuses a finished look without running any model", async () => {
     const before = fake.started.length;
     expect((await service().start([ids.jeans, ids.boots, ids.shirt, ids.coat])).status).toBe("ready");
+    expect((await service().peek([ids.jeans, ids.boots, ids.shirt, ids.coat])).status).toBe("ready");
     expect(fake.started.length).toBe(before);
   });
 

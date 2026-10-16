@@ -66,10 +66,11 @@ export function garmentModelUrl(garment: ModelGarment): string {
   return `/models/garments/${garment.file}.glb`;
 }
 
-// 2D try-on (ADR 0022, 0024): a picture of the look worn by a faceless display mannequin, made
-// offline in dressing order: bottoms, tops and dresses with IDM-VTON, outerwear layered over them
-// with an instruction-following image model. Shoes and bags are not worn in it.
-export const TRY_ON_SLOTS: readonly ModelSlot[] = ["bottom", "top", "dress", "outer"];
+// 2D try-on (ADR 0022, 0024, 0026): a picture of the look worn by a faceless barefoot display
+// mannequin, made offline in dressing order: bottoms and tops with IDM-VTON, then dresses,
+// outerwear and shoes with an instruction-following image model. Bags are not worn in it. Every
+// clothing combination exists; with shoes, only the demo's saved looks do.
+export const TRY_ON_SLOTS: readonly ModelSlot[] = ["bottom", "top", "dress", "outer", "shoes"];
 
 export function tryOnImageUrl(look: ModelLook): string {
   const parts = TRY_ON_SLOTS.flatMap((slot) => {
@@ -247,6 +248,12 @@ export function stagePiecesOf(garments: readonly PieceGarment[], placeholder: st
       },
     }];
   });
+}
+
+// The demo picture of a saved look (Model, ADR 0027), or null when it wears nothing that can be dressed.
+export function demoTryOnUrl(garmentIds: readonly string[]): string | null {
+  const look = decodeLook(garmentIds.join(","));
+  return TRY_ON_SLOTS.some((slot) => look[slot]) ? tryOnImageUrl(look) : null;
 }
 
 export const DEFAULT_LOOK: ModelLook = decodeLook(

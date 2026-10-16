@@ -30,16 +30,22 @@ async function asMember(act: (service: TryOnService) => Promise<TryOnActionResul
   }
 }
 
+function isGarmentIds(value: unknown): value is string[] {
+  return Array.isArray(value)
+    && value.length > 0
+    && value.length <= MAX_GARMENTS
+    && value.every((id) => typeof id === "string" && GARMENT_ID.test(id));
+}
+
 export async function startTryOn(garmentIds: unknown): Promise<TryOnActionResult> {
-  if (
-    !Array.isArray(garmentIds)
-    || garmentIds.length === 0
-    || garmentIds.length > MAX_GARMENTS
-    || !garmentIds.every((id) => typeof id === "string" && GARMENT_ID.test(id))
-  ) {
-    return { status: "nothing-to-wear" };
-  }
-  return asMember((service) => service.start(garmentIds as string[]));
+  if (!isGarmentIds(garmentIds)) return { status: "nothing-to-wear" };
+  return asMember((service) => service.start(garmentIds));
+}
+
+// Reports what exists for a look without starting (or paying for) anything.
+export async function peekTryOn(garmentIds: unknown): Promise<TryOnActionResult> {
+  if (!isGarmentIds(garmentIds)) return { status: "nothing-to-wear" };
+  return asMember((service) => service.peek(garmentIds));
 }
 
 export async function advanceTryOn(id: unknown): Promise<TryOnActionResult> {

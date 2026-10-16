@@ -1,17 +1,25 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { ModelStudio } from "@/features/model-studio/components/model-studio";
+import { LookShowcase } from "@/features/model-studio/components/look-showcase";
+import { getCurrentWardrobe } from "@/features/wardrobe/current-wardrobe";
+import { WardrobeUnavailable } from "@/features/wardrobe/components/wardrobe-unavailable";
 
 export const metadata: Metadata = {
   title: "Model — Electronic Wardrobe",
-  description: "Put together 3D pieces from the demo wardrobe and turn the look all the way around.",
+  description: "Your saved looks, worn by a display mannequin.",
 };
 
-// The studio reads the look from the query string, so it renders after the static shell.
+// Reads the session cookie, so it streams in after the static shell.
+async function CurrentModel() {
+  const wardrobe = await getCurrentWardrobe();
+  if (wardrobe.kind === "unavailable") return <WardrobeUnavailable reason={wardrobe.reason} />;
+  return <LookShowcase mode={wardrobe.kind} garments={wardrobe.garments} looks={wardrobe.outfits} />;
+}
+
 export default function ModelRoute() {
   return (
     <Suspense fallback={null}>
-      <ModelStudio />
+      <CurrentModel />
     </Suspense>
   );
 }

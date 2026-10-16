@@ -22,6 +22,8 @@ export type ClaimResult =
 export interface TryOnRepository {
   findByKey(lookKey: string): Promise<TryOnRecord | null>;
   getById(id: string): Promise<TryOnRecord | null>;
+  // Requests from the past day that count toward the limit (not failed).
+  countSince(since: Date): Promise<number>;
   // Records a new request for this look (or restarts a failed one) unless the member already has
   // `dailyLimit` requests from the past day that did not fail. A look already processing or ready is returned as is.
   claim(lookKey: string, dailyLimit: number, since: Date): Promise<ClaimResult>;
@@ -75,6 +77,16 @@ export function createPostgresTryOnRepository(run: TransactionRunner, workspaceI
           [workspaceId, id],
         );
         return result.rows[0] ? toRecord(result.rows[0]) : null;
+      });
+    },
+
+    async countSince(since) {
+      return run(async (transaction) => {
+        const result = await transaction.query<{ count: string }>(
+          "select count(*) from public.try_on_looks where workspace_id = $1 and created_at > $2 and status <> 'failed'",
+          [workspaceId, since],
+        );
+        return Number(result.rows[0]?.count ?? 0);
       });
     },
 
