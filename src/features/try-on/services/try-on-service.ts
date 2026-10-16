@@ -32,7 +32,7 @@ export const TRY_ON_POLICY = {
 
 // cuuupid/idm-vton (CC BY-NC-SA 4.0, coursework only), pinned as in tryon.py; about US$0.02 a step.
 export const IDM_VTON_VERSION = "0513734a452173b8173e907e3a59d19a36266e55b48528559432bd21c7d7e985";
-// Outerwear is layered by google/nano-banana (ADR 0024), about US$0.04 a picture.
+// Dresses, outerwear and shoes are put on by google/nano-banana (ADR 0024, 0026), about US$0.04 each.
 export const LAYER_MODEL = "google/nano-banana";
 export const layerPrompt = (garment: string) =>
   `Dress the faceless white display mannequin in the first image in the ${garment} shown in the second `
@@ -42,6 +42,13 @@ export const layerPrompt = (garment: string) =>
   + "symmetrically from both shoulders. Keep everything else identical to the first image: the mannequin, its "
   + "pose, its head, the clothing underneath, its feet, the light grey background, lighting, framing and "
   + "camera. Photorealistic e-commerce photo.";
+// Dresses: IDM-VTON's dress region ends near the knee, so maxi dresses came out short.
+export const dressPrompt = (dress: string) =>
+  `Dress the faceless white display mannequin in the first image in the ${dress} shown in the second `
+  + "image, replacing its white tank top and leggings. Match the dress's exact colour, fabric, drape, "
+  + "neckline and full length from the second image. Keep everything else identical to the first image: "
+  + "the mannequin's white matte arms, hands and bare feet, its pose, its head, the light grey background, "
+  + "lighting, framing and camera. Photorealistic e-commerce photo.";
 // Shoes go on last, onto the mannequin's bare feet (owner's choice D, 2026-10-16).
 export const shoePrompt = (shoes: string) =>
   `Put the ${shoes} shown in the second image on the bare feet of the faceless white display mannequin `
@@ -49,6 +56,8 @@ export const shoePrompt = (shoes: string) =>
   + "over them. Match the shoes' exact colour, material and shape from the second image. Keep everything "
   + "else identical to the first image: the mannequin, its pose, its head, all of its clothing, the light "
   + "grey background, lighting, framing and camera. Photorealistic e-commerce photo.";
+
+const PROMPTS = { dress: dressPrompt, outerwear: layerPrompt, footwear: shoePrompt } as const;
 
 export type TryOnView =
   | { readonly status: "processing"; readonly id: string; readonly step: number; readonly steps: number }
@@ -98,7 +107,7 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
       return predictions.start({
         model: LAYER_MODEL,
         input: {
-          prompt: step.wear === "footwear" ? shoePrompt(step.description) : layerPrompt(step.description),
+          prompt: PROMPTS[step.wear](step.description),
           image_input: [toDataUri(current), garment],
           aspect_ratio: "match_input_image",
           output_format: "jpg",

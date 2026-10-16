@@ -29,6 +29,8 @@ Each step takes 10–40 s, longer than a request should wait.
    are put on last by Nano Banana; without shoes the feet stay bare. Trousers are painted inside a
    mask that stops above the feet (1.25 × the waist at the hem for members), so they end at the
    ankle. Accessories are not worn. The 30 demo pictures were remade on the barefoot mannequin.
+5. Dresses are put on by Nano Banana too: IDM-VTON's dress region ends near the knee (the maxi demo
+   dress came out knee length), and a mask reaching the ankle repainted the mannequin's arms as skin.
 
 ## Consequences
 

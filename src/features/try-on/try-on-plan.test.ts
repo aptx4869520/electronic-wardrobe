@@ -36,7 +36,7 @@ describe("try-on plan", () => {
     const b = planTryOn([garment("shirt", "tops", { imageKey: "k/shirt/new/display.webp" })]);
     expect(a?.key).not.toBe(b?.key);
     const dress = planTryOn([garment("dress", "dresses"), garment("jeans", "bottoms")]);
-    expect(dress?.steps[0]).toMatchObject({ kind: "dress", garmentId: "dress", region: "dresses" });
+    expect(dress?.steps[0]).toMatchObject({ kind: "layer", garmentId: "dress", wear: "dress" });
     expect(dress?.steps).toHaveLength(2);
   });
 

@@ -19,7 +19,7 @@ Decisions: `docs/adr/` 0007, 0009–0026. Principle (owner, 2026-10-16): generat
   garments use their prepared models; member garments are photo reliefs built in the browser from
   the cutout + a depth map made at upload (ADR 0025; verified locally, not yet on the Preview).
 - Member try-on on Compose ("Try on", ADR 0026): step-by-step on the server, kept per look, 3 new a
-  day; picked shoes go on the bare feet. Verified locally (fake models; real runs ≈60 s). Cloud migration `20261017090000` not applied yet.
+  day; picked shoes go on the bare feet. Verified locally (fake models; real runs ≈60 s). Cloud migration `20261017090000` applied 2026-10-16 (RLS on, no API grants).
 - Friends minimal version (ADR 0023): invite link, accept/decline, per-friend sharing, read-only closet.
 - Production (`electronic-wardrobe-01.vercel.app`) still serves old `feature/closet-grid`.
 
@@ -55,9 +55,9 @@ Decisions: `docs/adr/` 0007, 0009–0026. Principle (owner, 2026-10-16): generat
 - Replicate throttles hard (429) while the balance is under US$5; send predictions one at a time.
 
 ## 下一步
-1. Apply `supabase/migrations/20261017090000_try_on_looks.sql` to the cloud (owner approval) → sign in on
-   the Preview, Compose → pick a top and bottoms → "Try on" → picture in about a minute; if it says
-   unavailable, check Vercel logs for "Try-on failed" / "Try-on request failed".
+1. Sign in on the Preview, Compose → pick a top and bottoms (and shoes) → "Try on" → picture in about a
+   minute; if it says unavailable, check Vercel logs for "Try-on failed" / "Try-on request failed".
+   Then decide the Compose/Model split (overlap discussed with the owner 2026-10-16).
 2. Preview: upload one garment → expect cutout, then Compose 360° shows a relief with folds → if flat,
    check Vercel logs for "Depth map skipped"; if missing, check the browser console for CORS errors.
 3. Friends with two Google accounts on the Preview: invite → accept → view → unshare.

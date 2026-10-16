@@ -101,8 +101,8 @@ export function ModelStudio() {
           );
         })}
         <p className={styles.note}>
-          Demo pieces dressed on a display mannequin with AI try-on (IDM-VTON, CC BY-NC-SA 4.0; outerwear
-          with Nano Banana). Shoes, bags and the 360° view are on Compose.
+          Demo pieces dressed on a barefoot display mannequin with AI try-on (IDM-VTON, CC BY-NC-SA 4.0;
+          dresses and outerwear with Nano Banana). Shoes, bags and the 360° view are on Compose.
         </p>
       </aside>
 

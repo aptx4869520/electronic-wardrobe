@@ -473,14 +473,40 @@
 }
 
 /* Text-labelled thumbnail that opens the 3D view; matches the image thumbnails' size and states. */
-.detailThumbnail3d {
-  display: grid;
-  place-items: center;
+/* Same look and corner as Compose's 2D / 360° switch. */
+.detailViewSwitch {
+  position: absolute;
+  z-index: 3;
+  top: clamp(30px, 3.2vw, 50px);
+  right: 20px;
+  display: flex;
+  gap: 6px;
+}
+
+.detailViewSwitch button {
+  min-width: 44px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
+  box-shadow: inset 0 0 0 1px var(--color-line);
   color: var(--color-ink);
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 560;
   letter-spacing: 0.1em;
-  box-shadow: inset 0 0 0 1px var(--color-line);
+  cursor: pointer;
+}
+
+.detailViewSwitch button[aria-pressed="true"] {
+  background: var(--color-ink);
+  box-shadow: none;
+  color: var(--color-inverse);
+}
+
+.detailViewSwitch button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .detailPanel {
@@ -661,6 +687,13 @@
 
   .detailThumbnails {
     align-self: center;
+  }
+
+  /* The dialog's Close button takes the top-right corner on small screens. */
+  .detailViewSwitch {
+    top: 16px;
+    right: auto;
+    left: 16px;
   }
 
   .detailThumbnail {

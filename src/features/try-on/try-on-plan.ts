@@ -19,14 +19,14 @@ export type TryOnStep =
       readonly kind: "dress";
       readonly garmentId: string;
       readonly imageKey: string;
-      readonly region: "lower_body" | "upper_body" | "dresses";
+      readonly region: "lower_body" | "upper_body";
       readonly description: string;
     }
   | {
-      // An instruction-following image model layers outerwear over the outfit (worn open) or puts
-      // shoes on the bare feet.
+      // An instruction-following image model puts on a dress (IDM-VTON cuts maxi dresses off at the
+      // knee), layers outerwear over the outfit (worn open), or puts shoes on the bare feet.
       readonly kind: "layer";
-      readonly wear: "outerwear" | "footwear";
+      readonly wear: "dress" | "outerwear" | "footwear";
       readonly garmentId: string;
       readonly imageKey: string;
       readonly description: string;
@@ -39,10 +39,14 @@ export interface TryOnPlan {
 }
 
 const ORDER: readonly GarmentCategory[] = ["bottoms", "tops", "dresses", "outerwear", "footwear"];
-const REGION: Partial<Record<GarmentCategory, "lower_body" | "upper_body" | "dresses">> = {
+const REGION: Partial<Record<GarmentCategory, "lower_body" | "upper_body">> = {
   bottoms: "lower_body",
   tops: "upper_body",
-  dresses: "dresses",
+};
+const WEAR: Partial<Record<GarmentCategory, "dress" | "outerwear" | "footwear">> = {
+  dresses: "dress",
+  outerwear: "outerwear",
+  footwear: "footwear",
 };
 
 export const TRY_ON_CATEGORIES: ReadonlySet<GarmentCategory> = new Set(ORDER);
@@ -71,7 +75,7 @@ export function planTryOn(garments: readonly TryOnGarment[]): TryOnPlan | null {
       ? { kind: "dress", garmentId: garment.id, imageKey: garment.imageKey, region, description: describeGarment(garment) }
       : {
           kind: "layer",
-          wear: garment.category === "footwear" ? "footwear" : "outerwear",
+          wear: WEAR[garment.category] ?? "outerwear",
           garmentId: garment.id,
           imageKey: garment.imageKey,
           description: describeGarment(garment),
