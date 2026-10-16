@@ -38,3 +38,12 @@ what was meant: the outfit should be seen worn. The 3D view shows an arranged ou
 - Members' garments are not covered: each new garment needs runs on the server (about US$0.02
   each per step and 20–40 s), which is final-term work.
 - The pictures are AI renderings: fit, drape and length are plausible, not measured.
+
+## Update 2026-10-16: transparent pictures, per-bottom masks, "360°"
+
+- Pictures are cut out with the app's own background remover (851-labs, pinned) and published as
+  transparent WebP, so the mannequin stands on the page (`publish_tryon.py`, about 1 MB for 30).
+  They are served unoptimised: the image optimiser caches by URL and kept old pictures.
+- The bottom mask's widening is set per garment (graphite trousers 1.45, ink denim 1.8): at 1.8 the
+  graphite trousers grew a flat flap of fabric on one side, which every look built on them inherited.
+- The 3D view's switch reads "360°" at the owner's request, though it turns ±35° and flips.

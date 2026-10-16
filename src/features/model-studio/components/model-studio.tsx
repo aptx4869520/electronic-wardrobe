@@ -31,7 +31,7 @@ const ModelStage = dynamic(() => import("@/features/model-studio/components/mode
 type StudioView = "photo" | "3d";
 const VIEWS: readonly { readonly view: StudioView; readonly label: string }[] = [
   { view: "photo", label: "On a model" },
-  { view: "3d", label: "3D" },
+  { view: "3d", label: "360°" },
 ];
 
 const SEASON_LABELS: Record<string, string> = {
@@ -167,10 +167,13 @@ export function ModelStudio() {
               width={768}
               height={1024}
               sizes="(max-width: 720px) 100vw, 50vw"
+              // Served as published (about 30 KB each): the optimiser caches by URL and would keep
+              // showing an old picture after the try-on set is regenerated under the same name.
+              unoptimized
               priority
             />
             {(look.shoes || look.bag) && (
-              <figcaption>Shoes and bags are shown in 3D; the try-on dresses clothing only.</figcaption>
+              <figcaption>Shoes and bags are shown in 360°; the try-on dresses clothing only.</figcaption>
             )}
           </figure>
         ) : (
