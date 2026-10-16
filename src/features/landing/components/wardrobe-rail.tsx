@@ -1,8 +1,8 @@
 "use client";
 
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Canvas, useFrame } from "@react-three/fiber";
 import type { MotionValue } from "motion/react";
-import { Suspense, use, useEffect, useMemo, useRef } from "react";
+import { Suspense, use, useMemo, useRef } from "react";
 import { DoubleSide, type Group, type Mesh, type MeshStandardMaterial, type Object3D } from "three";
 import { loadRelief } from "@/features/presentation-3d/relief/load-relief";
 import type { ReliefSource } from "@/features/presentation-3d/relief/relief-source";
@@ -99,16 +99,15 @@ function Rail({ sources, progress }: { readonly sources: readonly ReliefSource[]
 }
 
 // Keeps about 1.7 hangers' width in view on narrow screens; wide screens use the base distance.
+// Set in the frame loop, where three.js objects are meant to be changed.
 function CameraFit() {
-  const camera = useThree((state) => state.camera);
-  const aspect = useThree((state) => state.size.width / Math.max(1, state.size.height));
-  useEffect(() => {
+  useFrame(({ camera, size }) => {
     if (!("fov" in camera)) return;
+    const aspect = size.width / Math.max(1, size.height);
     const halfWidth = (RAIL.spacing * 1.7) / 2;
-    const tanHalf = Math.tan((camera.fov * Math.PI) / 360) * aspect;
-    camera.position.z = Math.max(3.6, halfWidth / tanHalf);
-    camera.updateProjectionMatrix();
-  }, [camera, aspect]);
+    const distance = Math.max(3.6, halfWidth / (Math.tan((camera.fov * Math.PI) / 360) * aspect));
+    if (Math.abs(camera.position.z - distance) > 1e-3) camera.position.z = distance;
+  });
   return null;
 }
 
