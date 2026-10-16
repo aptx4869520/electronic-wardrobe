@@ -36,6 +36,10 @@ const CARD_SCALE: Record<GarmentCategory, number> = {
   accessories: 0.6,
 };
 
+// Extra space above a tier, in card heights: trouser and dress photos run to the bottom of their
+// card, so shoes right under them read as touching.
+const SPACE_ABOVE: Partial<Record<GarmentCategory, number>> = { footwear: 0.14 };
+
 // Top-to-bottom tier order. Accessories float beside the upper body instead of taking a tier.
 const TIER_ORDER: readonly GarmentCategory[] = ["outerwear", "tops", "dresses", "bottoms", "footwear"];
 
@@ -50,6 +54,7 @@ export function layoutLook(
   let top = 0;
   stacked.forEach((garment, tier) => {
     const scale = CARD_SCALE[garment.category];
+    if (tier > 0) top -= SPACE_ABOVE[garment.category] ?? 0;
     const centerY = top - scale / 2;
     // Alternate depth so neighbouring layers separate visibly as the look turns.
     const z = (tier % 2 === 0 ? 1 : -1) * options.tierDepth;

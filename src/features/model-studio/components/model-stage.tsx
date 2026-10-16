@@ -96,13 +96,15 @@ interface GarmentProps {
   readonly slot: ModelSlot;
   readonly scale: number;
   readonly lift: number;
+  // Worn under outerwear: drawn behind it everywhere, so only its collar and hem show (ADR 0020).
+  readonly under: boolean;
   readonly onExtent: (url: string, extent: Extent | null) => void;
 }
 
 // A resized garment grows from its top edge (collar, waistband, bag handles); shoes from the floor.
-function Garment({ url, slot, scale, lift, onExtent }: GarmentProps) {
+function Garment({ url, slot, scale, lift, under, onExtent }: GarmentProps) {
   const { scene } = useModel(url);
-  const layer = LAYER[slot];
+  const layer = under ? STUDIO.underOuterLayer : LAYER[slot];
   const bounds = useMemo(() => modelBounds(scene), [scene]);
   const fromFloor = slot === "shoes";
   const pivot = useMemo(() => {
@@ -315,6 +317,7 @@ export default function ModelStage({ look, sizes, flips, onLoadingChange, onInte
                   slot={garment.slot}
                   scale={(sizes[garment.id] ?? 100) / 100}
                   lift={stack.lifts[STACK_GROUP[garment.slot]]}
+                  under={Boolean(look.outer) && (garment.slot === "top" || garment.slot === "dress")}
                   onExtent={onExtent}
                 />
               </Suspense>

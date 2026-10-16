@@ -4,7 +4,8 @@ import { mockGarments } from "@/mocks/garments";
 // Replicate) on an invisible body: each garment is scaled to a real-world size and placed, never
 // reshaped, and shows its own front and back photos (ADR 0015, 0016). Shoes, bottoms and the upper
 // body are stacked with a gap so they never cross; a top or dress under outerwear uses a copy
-// trimmed to what shows through it, and visitors can resize any piece (ADR 0017, 0018). The pipeline and its scripts live outside
+// narrowed to fit inside it and is drawn behind it, and visitors can resize any piece (ADR 0017,
+// 0018, 0020). The pipeline and its scripts live outside
 // the repository in ~/Git/electronic-wardrobe-assets; this module only describes the exported files
 // in public/models.
 
@@ -60,7 +61,7 @@ export const MODEL_GARMENTS: readonly ModelGarment[] = mockGarments.flatMap((gar
 const BY_ID = new Map(MODEL_GARMENTS.map((garment) => [garment.id, garment]));
 
 
-// Layers that can sit under outerwear have a trimmed copy per outer garment.
+// Layers that can sit under outerwear have a narrowed copy per outer garment.
 const NESTED_SLOTS: ReadonlySet<ModelSlot> = new Set(["top", "dress"]);
 
 export function garmentModelUrl(garment: ModelGarment, look: ModelLook = {}): string {

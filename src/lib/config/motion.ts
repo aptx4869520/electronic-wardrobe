@@ -98,5 +98,8 @@ export const MOTION = {
     // How much nearer the camera each dressing layer is drawn than the one under it (metres), so
     // an outer garment covers an inner one that pokes through it by less than this.
     layerDepthStep: 0.03,
+    // A top or dress under outerwear is drawn this many layers back (about 0.6 m), so the outer
+    // garment covers it wherever they overlap on screen, from the front and from the back.
+    underOuterLayer: -20,
   },
 } as const;

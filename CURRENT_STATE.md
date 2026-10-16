@@ -7,7 +7,7 @@ Earlier checkpoints and validation evidence: [docs/archive/CURRENT_STATE-until-2
 Public midterm release by 2026-10-26 ([PROJECT.md](PROJECT.md)): classmates browse a demo wardrobe without
 signing in, sign in with Google to build their own wardrobe from photos (background and hanger removed),
 compose looks, and view them in 3D. A Model page shows AI-generated 3D demo garments on an invisible
-body. Decisions: ADR 0007, 0009, 0010–0019.
+body. Decisions: ADR 0007, 0009, 0010–0020.
 
 ## 目前狀態
 - Preview works end to end (owner-verified 2026-10-15): branch domain
@@ -17,9 +17,9 @@ body. Decisions: ADR 0007, 0009, 0010–0019.
   functions pinned to `bom1`; Firebase project `ew-01-8fa9a` (not `react-accounting-pt`).
 - 3D is sway-and-flip (ADR 0013); no reduced-motion variants anywhere.
 - `/model` (ADR 0014–0018): 10 demo garments at real sizes, stacked shoes → bottoms (+bag) → upper body
-  with 6 cm gaps; front/back photos; ±35° sway, tap or Show back to flip; trimmed tops/dress under
-  outerwear; Size slider per worn piece (80–120 %, in the URL). Poplin shirt and graphite trousers
-  are photo reliefs (ADR 0019, trial); the other 8 are TRELLIS. Browser-checked on localhost only.
+  with 6 cm gaps; front/back photos; ±35° sway, tap or Show back to flip; tops/dress under outerwear
+  narrowed and drawn behind it (ADR 0020); Size slider per worn piece (80–120 %, in the URL). Shirt,
+  graphite trousers and ink denim are photo reliefs (ADR 0019); the other 7 are TRELLIS.
 - Production (`electronic-wardrobe-01.vercel.app`) still serves old `feature/closet-grid`.
 
 ## 已知問題
@@ -71,6 +71,6 @@ body. Decisions: ADR 0007, 0009, 0010–0019.
 4. Real-phone and Safari pass with a second Google account.
 
 ## 驗證方式
-- `npm run check` — passed 2026-10-16 (49 unit tests; Model tests cover URLs, sizes, stacking, layers, model files).
+- `npm run check` — passed 2026-10-16 (51 unit tests; Model tests cover URLs, sizes, stacking, layers, model files).
 - Integration (local Supabase): `TEST_DATABASE_URL=… TEST_SUPABASE_URL=… TEST_SUPABASE_SERVICE_ROLE_KEY=… npm run test:db` — 41/41.
 - Preview probes: forged session cookie → 200 `{viewer:null}`; forged ID token → 401.

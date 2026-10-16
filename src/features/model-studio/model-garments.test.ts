@@ -37,7 +37,7 @@ describe("model studio looks", () => {
     expect(toggleGarment(look, "garment_unknown")).toBe(look);
   });
 
-  it("uses the copy trimmed to the outer garment for pieces worn under it", () => {
+  it("uses the copy narrowed to the outer garment for pieces worn under it", () => {
     const look = { outer: "garment_black_wool_coat", top: "garment_white_poplin_shirt", bottom: "garment_ink_denim" };
     const [coat, shirt, denim] = lookGarments(look);
     expect(garmentModelUrl(shirt, look)).toBe("/models/garments/under-black-wool-coat/white-poplin-shirt.glb");
@@ -98,7 +98,7 @@ describe("model studio looks", () => {
     expect(Object.keys(LAYER).sort()).toEqual(MODEL_SLOTS.map(({ slot }) => slot).sort());
   });
 
-  it("has a model file for every garment, including each copy trimmed under outerwear", () => {
+  it("has a model file for every garment, including each copy narrowed for outerwear", () => {
     const publicDir = path.resolve(__dirname, "../../../public");
     for (const garment of MODEL_GARMENTS) {
       expect(existsSync(path.join(publicDir, garmentModelUrl(garment))), garment.file).toBe(true);
