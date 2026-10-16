@@ -85,7 +85,7 @@ export const MOTION = {
     // The outfit is stacked from the floor: shoes, bottoms, upper body, this far apart (metres).
     stackGap: 0.06,
     // The camera frames the stack's full height, and at least this width and height, with padding.
-    frameWidth: 0.9,
+    frameWidth: 1.15,
     minFrameHeight: 1.2,
     framePadding: 1.22,
     // Zoom range relative to the framed distance.
@@ -98,8 +98,9 @@ export const MOTION = {
     // How much nearer the camera each dressing layer is drawn than the one under it (metres), so
     // an outer garment covers an inner one that pokes through it by less than this.
     layerDepthStep: 0.03,
-    // A top or dress under outerwear is drawn this many layers back (about 0.6 m), so the outer
-    // garment covers it wherever they overlap on screen, from the front and from the back.
-    underOuterLayer: -20,
+    // A top (or dress) worn with outerwear: [sideways, towards the viewer] shifts in metres. The
+    // depth gap is more than both garments' half depths, so they never cross when turned.
+    pairOuterShift: [0.14, 0.22],
+    pairInnerShift: [-0.18, -0.22],
   },
 } as const;

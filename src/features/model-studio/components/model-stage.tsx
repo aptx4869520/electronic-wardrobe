@@ -96,15 +96,15 @@ interface GarmentProps {
   readonly slot: ModelSlot;
   readonly scale: number;
   readonly lift: number;
-  // Worn under outerwear: drawn behind it everywhere, so only its collar and hem show (ADR 0020).
-  readonly under: boolean;
+  // Sideways and front-to-back shift, used to set a top and outerwear apart (ADR 0021).
+  readonly shift: readonly [number, number];
   readonly onExtent: (url: string, extent: Extent | null) => void;
 }
 
 // A resized garment grows from its top edge (collar, waistband, bag handles); shoes from the floor.
-function Garment({ url, slot, scale, lift, under, onExtent }: GarmentProps) {
+function Garment({ url, slot, scale, lift, shift, onExtent }: GarmentProps) {
   const { scene } = useModel(url);
-  const layer = under ? STUDIO.underOuterLayer : LAYER[slot];
+  const layer = LAYER[slot];
   const bounds = useMemo(() => modelBounds(scene), [scene]);
   const fromFloor = slot === "shoes";
   const pivot = useMemo(() => {
@@ -128,7 +128,7 @@ function Garment({ url, slot, scale, lift, under, onExtent }: GarmentProps) {
   }, [url, bounds, scale, fromFloor, onExtent]);
 
   return (
-    <group position={[pivot.x, pivot.y + lift, pivot.z]} scale={scale}>
+    <group position={[pivot.x + shift[0], pivot.y + lift, pivot.z + shift[1]]} scale={scale}>
       <group position={[-pivot.x, -pivot.y, -pivot.z]}>
         <primitive object={scene} />
       </group>
@@ -280,7 +280,16 @@ export default function ModelStage({ look, sizes, flips, onLoadingChange, onInte
       return next;
     });
   }, []);
-  const garments = lookGarments(look).map((garment) => ({ garment, url: garmentModelUrl(garment, look) }));
+  const garments = lookGarments(look).map((garment) => ({ garment, url: garmentModelUrl(garment) }));
+  // With both a top (or dress) and outerwear, lay them one in front of the other, offset sideways,
+  // like a styled flat lay: both stay whole and never cross.
+  const paired = Boolean(look.outer) && Boolean(look.top || look.dress);
+  const shiftOf = (slot: ModelSlot): readonly [number, number] => {
+    if (!paired) return [0, 0];
+    if (slot === "outer") return STUDIO.pairOuterShift;
+    if (slot === "top" || slot === "dress") return STUDIO.pairInnerShift;
+    return [0, 0];
+  };
 
   const groupExtents: Partial<Record<StackGroup, Extent>> = {};
   for (const { garment, url } of garments) {
@@ -317,7 +326,7 @@ export default function ModelStage({ look, sizes, flips, onLoadingChange, onInte
                   slot={garment.slot}
                   scale={(sizes[garment.id] ?? 100) / 100}
                   lift={stack.lifts[STACK_GROUP[garment.slot]]}
-                  under={Boolean(look.outer) && (garment.slot === "top" || garment.slot === "dress")}
+                  shift={shiftOf(garment.slot)}
                   onExtent={onExtent}
                 />
               </Suspense>
