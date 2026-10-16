@@ -12,6 +12,8 @@ import {
 } from "@/features/garments/filter";
 import type { Garment, GarmentCategory } from "@/features/garments/types";
 import { SaveLookDialog } from "@/features/outfits/components/save-look-dialog";
+import { LookModelView } from "@/features/model-studio/components/look-model-view";
+import { modelLookOf } from "@/features/model-studio/model-garments";
 import { LookTurntableLoader } from "@/features/presentation-3d/components/look-turntable-loader";
 import { saveLook } from "@/features/outfits/actions/save-look";
 import { validateLookDraft } from "@/features/outfits/services/save-outfit";
@@ -163,6 +165,9 @@ export function OutfitBuilder({ workspace, mode }: OutfitBuilderProps) {
     setIsSaveDialogOpen(false);
   }
 
+  // Garments with 3D models (the demo wardrobe) turn as a 3D outfit; others as floating cards.
+  const modelLook = modelLookOf(selectedGarments.map((garment) => garment.id));
+
   // The 2D flat-lay look; also the fallback while the 3D view loads or when WebGL is unavailable.
   const flatLook = (
     <AnimatePresence initial={false}>
@@ -207,17 +212,21 @@ export function OutfitBuilder({ workspace, mode }: OutfitBuilderProps) {
                 className={styles.viewToggle}
                 type="button"
                 aria-pressed={show3d}
-                aria-label={show3d ? "Show flat look" : "Show 3D look"}
+                aria-label={show3d ? "Show flat look" : "Show 360° look"}
                 onClick={() => setShow3d((value) => !value)}
               >
-                {show3d ? "2D" : "3D"}
+                {show3d ? "2D" : "360°"}
               </button>
             ) : null}
             {show3d && selectedGarments.length > 0 ? (
-              <LookTurntableLoader
-                garments={selectedGarments}
-                fallback={flatLook}
-              />
+              modelLook ? (
+                <LookModelView look={modelLook} fallback={flatLook} />
+              ) : (
+                <LookTurntableLoader
+                  garments={selectedGarments}
+                  fallback={flatLook}
+                />
+              )
             ) : flatLook}
             {selectedGarments.length === 0 ? (
               <p className={styles.emptyCanvas}>Choose a piece to begin.</p>

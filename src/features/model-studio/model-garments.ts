@@ -201,6 +201,17 @@ export function decodeSizes(value: string | null | undefined): ModelSizes {
   return sizes;
 }
 
+// The 3D look for a set of garments picked elsewhere (Compose), when every one of them has a 3D model
+// and no two compete for a slot; otherwise null, and the caller shows its own view instead.
+export function modelLookOf(garmentIds: readonly string[]): ModelLook | null {
+  let look: ModelLook = {};
+  for (const id of new Set(garmentIds)) {
+    if (!BY_ID.has(id)) return null;
+    look = toggleGarment(look, id);
+  }
+  return lookGarments(look).length === new Set(garmentIds).size && garmentIds.length > 0 ? look : null;
+}
+
 export const DEFAULT_LOOK: ModelLook = decodeLook(
   "garment_slate_blazer,garment_white_poplin_shirt,garment_ink_denim,garment_mesh_trainers",
 );

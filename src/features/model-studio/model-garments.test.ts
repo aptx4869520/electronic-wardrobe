@@ -14,6 +14,7 @@ import {
   MODEL_SLOTS,
   setSize,
   stackOutfit,
+  modelLookOf,
   toggleGarment,
   tryOnImageUrl,
   type ModelLook,
@@ -125,5 +126,16 @@ describe("model studio looks", () => {
         }
       }
     }
+  });
+
+  it("builds a 3D look from picked garments only when all have models and none compete for a slot", () => {
+    expect(modelLookOf(["garment_slate_blazer", "garment_ink_denim"])).toEqual({
+      outer: "garment_slate_blazer",
+      bottom: "garment_ink_denim",
+    });
+    expect(modelLookOf(["garment_acid_knit", "garment_white_poplin_shirt"])).toBeNull();
+    expect(modelLookOf(["garment_column_dress", "garment_ink_denim"])).toBeNull();
+    expect(modelLookOf(["garment_ink_denim", "member_garment_1"])).toBeNull();
+    expect(modelLookOf([])).toBeNull();
   });
 });
