@@ -1,0 +1,180 @@
+import { randomUUID } from "node:crypto";
+import { Pool } from "pg";
+import sharp from "sharp";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  bootstrapPersonalWorkspace,
+  type AuthorizedPersonalWorkspaceContext,
+} from "@/features/auth/services/bootstrap-personal-workspace";
+import { createPostgresCurrentMemberGarmentRepository } from "@/features/garments/repositories/postgres-current-member-garment-repository";
+import { createPostgresCurrentMemberGarmentMediaRepository } from "@/features/media/repositories/postgres-current-member-garment-media-repository";
+import { createGarmentImageService } from "@/features/media/services/garment-image-upload";
+import { createPostgresTryOnRepository } from "@/features/try-on/repositories/postgres-try-on-repository";
+import { createTryOnService, IDM_VTON_VERSION, LAYER_MODEL } from "@/features/try-on/services/try-on-service";
+import { REPLICATE_BACKGROUND_MODEL_VERSION } from "@/lib/server/media/replicate-background-remover";
+import type { PredictionTarget, ReplicatePredictions } from "@/lib/server/media/replicate-predictions";
+import { createSupabaseMediaObjectStore } from "@/lib/server/media/supabase-media-object-store";
+import { createTransactionRunner, type SqlTransaction } from "@/lib/server/database/transaction";
+
+// Needs the local database and local Storage; skipped unless both are configured.
+const databaseUrl = process.env.TEST_DATABASE_URL;
+const storageUrl = process.env.TEST_SUPABASE_URL;
+const serviceKey = process.env.TEST_SUPABASE_SERVICE_ROLE_KEY;
+if (databaseUrl && !databaseUrl.startsWith("postgresql://postgres:postgres@127.0.0.1:54322/")) {
+  throw new Error("TEST_DATABASE_URL must target the local Supabase database");
+}
+if (storageUrl && new URL(storageUrl).host !== "127.0.0.1:54321") {
+  throw new Error("TEST_SUPABASE_URL must target the local Supabase stack");
+}
+const configured = Boolean(databaseUrl && storageUrl && serviceKey);
+const describeFlow = configured ? describe : describe.skip;
+const pool = configured ? new Pool({ connectionString: databaseUrl, max: 4 }) : null;
+
+// Fake models: every prediction finishes at once; the cutout step returns a transparent PNG.
+function fakePredictions(mode: { fail: boolean; dropOnce?: boolean }) {
+  const started: PredictionTarget[] = [];
+  const predictions: ReplicatePredictions = {
+    async start(target) {
+      started.push(target);
+      return `p${started.length}`;
+    },
+    async check(id) {
+      if (mode.dropOnce) {
+        mode.dropOnce = false;
+        throw new TypeError("fetch failed");
+      }
+      if (mode.fail) return { status: "failed" };
+      const target = started[Number(id.slice(1)) - 1];
+      return { status: "succeeded", output: target.version === REPLICATE_BACKGROUND_MODEL_VERSION ? "fake:cutout" : "fake:step" };
+    },
+    async download(url) {
+      return url === "fake:cutout"
+        ? new Uint8Array(await sharp({ create: { width: 768, height: 1024, channels: 4, background: { r: 90, g: 90, b: 90, alpha: 0.5 } } }).png().toBuffer())
+        : new Uint8Array(await sharp({ create: { width: 864, height: 1184, channels: 3, background: "#555" } }).jpeg().toBuffer());
+    },
+  };
+  return { started, predictions };
+}
+
+describeFlow("member try-on (local database and Storage)", () => {
+  const clientPool = pool as Pool;
+  const runTransaction = createTransactionRunner(async () => {
+    const client = await clientPool.connect();
+    return client as unknown as SqlTransaction & { release(destroy?: boolean): void };
+  });
+  const store = configured
+    ? createSupabaseMediaObjectStore({ url: storageUrl as string, serviceKey: serviceKey as string, bucket: "garment-images" })
+    : (null as never);
+  const mode: { fail: boolean; dropOnce?: boolean } = { fail: false };
+  const fake = fakePredictions(mode);
+  let member: AuthorizedPersonalWorkspaceContext;
+  const ids: Record<string, string> = {};
+
+  const service = () => createTryOnService({
+    workspaceId: member.workspaceId,
+    tryOns: createPostgresTryOnRepository(runTransaction, member.workspaceId),
+    garments: createPostgresCurrentMemberGarmentRepository(runTransaction, member),
+    media: createPostgresCurrentMemberGarmentMediaRepository(runTransaction, member),
+    store,
+    predictions: fake.predictions,
+  });
+
+  // A garment with a cutout front image, uploaded through the real image flow.
+  async function garmentWithImage(name: string, category: "tops" | "bottoms" | "outerwear") {
+    const garment = await createPostgresCurrentMemberGarmentRepository(runTransaction, member).create({ name, category });
+    const images = createGarmentImageService({
+      context: member,
+      media: createPostgresCurrentMemberGarmentMediaRepository(runTransaction, member),
+      store,
+      remover: {
+        version: "fake-remover-v1",
+        async removeBackground() {
+          const box = await sharp({ create: { width: 200, height: 300, channels: 4, background: { r: 40, g: 40, b: 120, alpha: 1 } } }).png().toBuffer();
+          return new Uint8Array(await sharp({ create: { width: 400, height: 500, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+            .composite([{ input: box, left: 100, top: 100 }]).png().toBuffer());
+        },
+      },
+    });
+    const bytes = new Uint8Array(await sharp({ create: { width: 400, height: 500, channels: 3, background: "#ddd" } }).jpeg().toBuffer());
+    const begun = await images.begin({ garmentId: garment.id, role: "front", mimeType: "image/jpeg", byteSize: bytes.byteLength });
+    await fetch(begun.uploadUrl, { method: "PUT", headers: { "content-type": "image/jpeg" }, body: bytes });
+    await images.finalize({ assetId: begun.assetId });
+    return garment.id;
+  }
+
+  async function runToEnd(start: Awaited<ReturnType<ReturnType<typeof service>["start"]>>) {
+    let view = start;
+    for (let guard = 0; view.status === "processing" && guard < 10; guard += 1) {
+      view = (await service().advance(view.id)) ?? view;
+    }
+    return view;
+  }
+
+  beforeAll(async () => {
+    member = await bootstrapPersonalWorkspace(runTransaction, {
+      provider: "firebase",
+      providerSubject: `try-on-${randomUUID()}`,
+      displayName: "Try-on tester",
+      avatarUrl: null,
+    });
+    ids.shirt = await garmentWithImage("Shirt", "tops");
+    ids.jeans = await garmentWithImage("Jeans", "bottoms");
+    ids.coat = await garmentWithImage("Coat", "outerwear");
+  });
+
+  afterAll(async () => {
+    const keys = await clientPool.query<{ storage_key: string }>(
+      `select storage_key from public.assets where workspace_id = $1
+       union all select storage_key from public.try_on_looks where workspace_id = $1 and storage_key is not null`,
+      [member.workspaceId],
+    );
+    await store.remove(keys.rows.flatMap((row) => [row.storage_key, row.storage_key.replace("display.webp", "depth.png")]));
+    await clientPool.query("delete from public.workspaces where id = $1", [member.workspaceId]);
+    await clientPool.query("delete from public.app_users where id = $1", [member.appUserId]);
+    await clientPool.end();
+  });
+
+  it("dresses bottoms, then the top, layers the coat, cuts out, and keeps only the finished picture", async () => {
+    const start = await service().start([ids.coat, ids.shirt, ids.jeans]);
+    expect(start).toMatchObject({ status: "processing", step: 0, steps: 4 });
+    // A dropped connection is retried on the next poll, not counted as a failure.
+    mode.dropOnce = true;
+    expect(await service().advance((start as { id: string }).id)).toMatchObject({ status: "processing", step: 0 });
+    const done = await runToEnd(start);
+    expect(done.status).toBe("ready");
+
+    expect(fake.started.map((target) => target.version ?? target.model)).toEqual([
+      IDM_VTON_VERSION, IDM_VTON_VERSION, LAYER_MODEL, REPLICATE_BACKGROUND_MODEL_VERSION,
+    ]);
+    expect(fake.started[0].input).toMatchObject({ category: "lower_body", garment_des: "Jeans", crop: false });
+    expect(fake.started[1].input).toMatchObject({ category: "upper_body" });
+    expect(String(fake.started[0].input.human_img)).toMatch(/^data:image\/jpeg;base64,/);
+
+    const picture = await fetch((done as { imageUrl: string }).imageUrl);
+    expect(await sharp(new Uint8Array(await picture.arrayBuffer())).metadata()).toMatchObject({ format: "webp", width: 768, height: 1024, hasAlpha: true });
+    const prefix = `workspaces/${member.workspaceId}/try-on/${(done as { id: string }).id}`;
+    for (const step of [0, 1, 2]) expect(await store.stat(`${prefix}/step-${step}.jpg`)).toBeNull();
+  });
+
+  it("reuses a finished look without running any model", async () => {
+    const before = fake.started.length;
+    expect((await service().start([ids.jeans, ids.shirt, ids.coat])).status).toBe("ready");
+    expect(fake.started.length).toBe(before);
+  });
+
+  it("marks a failed step, lets the member retry, and stops new looks at the daily limit of 3", async () => {
+    mode.fail = true;
+    const failed = await runToEnd(await service().start([ids.shirt]));
+    expect(failed.status).toBe("failed");
+    mode.fail = false;
+    expect((await runToEnd(await service().start([ids.shirt]))).status).toBe("ready");
+    // The failed attempt does not count: the full look, the shirt and the jeans use up the day.
+    expect((await service().start([ids.jeans])).status).toBe("processing");
+    expect(await service().start([ids.coat])).toEqual({ status: "quota-exceeded" });
+  });
+
+  it("finds nothing for an unknown id or a look without clothing", async () => {
+    expect(await service().advance(`tryon_${randomUUID()}`)).toBeNull();
+    expect(await service().start([`garment_${randomUUID()}`])).toEqual({ status: "nothing-to-wear" });
+  });
+});

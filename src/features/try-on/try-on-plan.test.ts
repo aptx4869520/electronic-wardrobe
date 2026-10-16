@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import { describeGarment, planTryOn, type TryOnGarment } from "@/features/try-on/try-on-plan";
+
+const garment = (id: string, category: TryOnGarment["category"], extra: Partial<TryOnGarment> = {}): TryOnGarment => ({
+  id,
+  category,
+  name: id,
+  color: null,
+  material: null,
+  imageKey: `k/${id}/display.webp`,
+  ...extra,
+});
+
+describe("try-on plan", () => {
+  it("dresses in order, layers outerwear, cuts out last, and leaves shoes and bags out", () => {
+    const plan = planTryOn([
+      garment("coat", "outerwear"),
+      garment("boots", "footwear"),
+      garment("shirt", "tops"),
+      garment("jeans", "bottoms"),
+      garment("bag", "accessories"),
+    ]);
+    expect(plan?.steps.map((step) => (step.kind === "cutout" ? "cutout" : `${step.kind}:${step.garmentId}`)))
+      .toEqual(["dress:jeans", "dress:shirt", "layer:coat", "cutout"]);
+    expect(plan?.steps[0]).toMatchObject({ region: "lower_body" });
+    expect(plan?.key).toBe("bottoms:jeans@k/jeans/display.webp+tops:shirt@k/shirt/display.webp+outerwear:coat@k/coat/display.webp");
+  });
+
+  it("changes the key when a garment's photo changes, and lets a dress replace top and bottoms", () => {
+    const a = planTryOn([garment("shirt", "tops")]);
+    const b = planTryOn([garment("shirt", "tops", { imageKey: "k/shirt/new/display.webp" })]);
+    expect(a?.key).not.toBe(b?.key);
+    const dress = planTryOn([garment("dress", "dresses"), garment("jeans", "bottoms")]);
+    expect(dress?.steps[0]).toMatchObject({ kind: "dress", garmentId: "dress", region: "dresses" });
+    expect(dress?.steps).toHaveLength(2);
+  });
+
+  it("has nothing to dress without clothing", () => {
+    expect(planTryOn([garment("boots", "footwear")])).toBeNull();
+    expect(planTryOn([])).toBeNull();
+  });
+
+  it("describes a garment from its colour, material and name", () => {
+    expect(describeGarment({ name: "Wide jeans", color: "Indigo", material: " denim " })).toBe("Indigo denim Wide jeans");
+    expect(describeGarment({ name: "Shirt", color: null, material: null })).toBe("Shirt");
+  });
+});

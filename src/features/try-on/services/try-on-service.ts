@@ -1,0 +1,217 @@
+import type {
+  CurrentMemberGarment,
+  CurrentMemberGarmentRepository,
+} from "@/features/garments/repositories/current-member-garment-repository";
+import type { CurrentMemberGarmentMediaRepository } from "@/features/media/repositories/current-member-garment-media-repository";
+import type { TryOnRecord, TryOnRepository } from "@/features/try-on/repositories/postgres-try-on-repository";
+import {
+  finishedPicture,
+  garmentInput,
+  mannequinJpeg,
+  stepPicture,
+  toDataUri,
+} from "@/features/try-on/server/try-on-images";
+import { planTryOn, TRY_ON_CATEGORIES, type TryOnPlan, type TryOnStep } from "@/features/try-on/try-on-plan";
+import type { MediaObjectStore } from "@/lib/server/media/media-object-store";
+import { REPLICATE_BACKGROUND_MODEL_VERSION } from "@/lib/server/media/replicate-background-remover";
+import type { ReplicatePredictions } from "@/lib/server/media/replicate-predictions";
+
+// Member try-on pictures (ADR 0026). A look is dressed only when the member asks: each request
+// either starts the next AI step or reports progress, so no request waits for a model for long;
+// the browser keeps asking until the picture is ready. Finished pictures are kept and reused.
+
+export const TRY_ON_POLICY = {
+  // New pictures per member per rolling day (owner, 2026-10-16). Reused pictures and failed
+  // attempts do not count.
+  dailyLimit: 3,
+  readUrlSeconds: 60 * 60,
+  // A look that has not moved on for this long is given up (a model or the network kept failing).
+  stalledAfterMs: 10 * 60 * 1000,
+} as const;
+
+// cuuupid/idm-vton (CC BY-NC-SA 4.0, coursework only), pinned as in tryon.py; about US$0.02 a step.
+export const IDM_VTON_VERSION = "0513734a452173b8173e907e3a59d19a36266e55b48528559432bd21c7d7e985";
+// Outerwear is layered by google/nano-banana (ADR 0024), about US$0.04 a picture.
+export const LAYER_MODEL = "google/nano-banana";
+export const layerPrompt = (garment: string) =>
+  `Dress the faceless white display mannequin in the first image in the ${garment} shown in the second `
+  + "image, worn OPEN and layered OVER its current outfit, so what it wears underneath stays visible at "
+  + "the front between the open panels. Match the garment's exact colour, fabric, cut, length, lapels and "
+  + "pockets from the second image. Both arms are fully inside both sleeves and the garment hangs "
+  + "symmetrically from both shoulders. Keep everything else identical to the first image: the mannequin, its "
+  + "pose, its head, the clothing underneath, the shoes, the light grey background, lighting, framing and "
+  + "camera. Photorealistic e-commerce photo.";
+
+export type TryOnView =
+  | { readonly status: "processing"; readonly id: string; readonly step: number; readonly steps: number }
+  | { readonly status: "ready"; readonly id: string; readonly imageUrl: string }
+  | { readonly status: "failed"; readonly id: string }
+  | { readonly status: "quota-exceeded" }
+  | { readonly status: "nothing-to-wear" };
+
+export interface TryOnServiceDependencies {
+  readonly workspaceId: string;
+  readonly tryOns: TryOnRepository;
+  readonly garments: Pick<CurrentMemberGarmentRepository, "getById">;
+  readonly media: Pick<CurrentMemberGarmentMediaRepository, "listGarmentImages">;
+  readonly store: MediaObjectStore;
+  readonly predictions: ReplicatePredictions;
+  readonly now?: () => Date;
+}
+
+const LOOK_PART = /^[a-z]+:(garment_[0-9a-f-]{36})@/;
+
+export function createTryOnService(dependencies: TryOnServiceDependencies) {
+  const { workspaceId, tryOns, garments, media, store, predictions } = dependencies;
+  const now = dependencies.now ?? (() => new Date());
+  const prefix = (id: string) => `workspaces/${workspaceId}/try-on/${id}`;
+
+  async function planFor(garmentIds: readonly string[]): Promise<TryOnPlan | null> {
+    const found = (await Promise.all([...new Set(garmentIds)].map((id) => garments.getById(id))))
+      .filter((garment): garment is CurrentMemberGarment => garment !== null && TRY_ON_CATEGORIES.has(garment.category));
+    const images = await media.listGarmentImages(found.map((garment) => garment.id));
+    return planTryOn(found.flatMap((garment) => {
+      const imageKey = images.get(garment.id)?.front?.storageKey;
+      return imageKey
+        ? [{ id: garment.id, category: garment.category, name: garment.name, color: garment.color, material: garment.material, imageKey }]
+        : [];
+    }));
+  }
+
+  async function startStep(step: TryOnStep, current: Uint8Array): Promise<string> {
+    if (step.kind === "cutout") {
+      return predictions.start({
+        version: REPLICATE_BACKGROUND_MODEL_VERSION,
+        input: { image: toDataUri(current), format: "png" },
+      });
+    }
+    const garment = toDataUri(await garmentInput(await store.read(step.imageKey)));
+    if (step.kind === "layer") {
+      return predictions.start({
+        model: LAYER_MODEL,
+        input: {
+          prompt: layerPrompt(step.description),
+          image_input: [toDataUri(current), garment],
+          aspect_ratio: "match_input_image",
+          output_format: "jpg",
+        },
+      });
+    }
+    return predictions.start({
+      version: IDM_VTON_VERSION,
+      input: {
+        human_img: toDataUri(current),
+        garm_img: garment,
+        garment_des: step.description,
+        category: step.region,
+        crop: false,
+        steps: 30,
+        seed: 42,
+      },
+    });
+  }
+
+  async function view(record: TryOnRecord, plan: TryOnPlan | null): Promise<TryOnView> {
+    if (record.status === "ready" && record.storageKey) {
+      const urls = await store.createSignedReadUrls([record.storageKey], TRY_ON_POLICY.readUrlSeconds);
+      const imageUrl = urls.get(record.storageKey);
+      if (imageUrl) return { status: "ready", id: record.id, imageUrl };
+    }
+    if (record.status === "processing") {
+      return { status: "processing", id: record.id, step: record.step, steps: plan?.steps.length ?? record.step + 1 };
+    }
+    return { status: "failed", id: record.id };
+  }
+
+  async function failed(record: TryOnRecord, error: unknown): Promise<TryOnView> {
+    // Logged without image data or keys, like the upload fallbacks.
+    console.warn("Try-on failed:", (error as Error)?.name, (error as Error)?.message);
+    await tryOns.fail(record.id);
+    return { status: "failed", id: record.id };
+  }
+
+  return {
+    // Shows a kept picture, or starts dressing the look if the daily limit allows.
+    async start(garmentIds: readonly string[]): Promise<TryOnView> {
+      const plan = await planFor(garmentIds);
+      if (!plan) return { status: "nothing-to-wear" };
+      const since = new Date(now().getTime() - 24 * 60 * 60 * 1000);
+      const claim = await tryOns.claim(plan.key, TRY_ON_POLICY.dailyLimit, since);
+      if (claim.kind === "quota-exceeded") return { status: "quota-exceeded" };
+      if (claim.kind === "existing") return view(claim.record, plan);
+      try {
+        const predictionId = await startStep(plan.steps[0], mannequinJpeg());
+        await tryOns.advance(claim.record.id, null, { step: 0, predictionId, storageKey: null });
+        return { status: "processing", id: claim.record.id, step: 0, steps: plan.steps.length };
+      } catch (error) {
+        return failed(claim.record, error);
+      }
+    },
+
+    // Checks the running step; when it is done, keeps its picture and starts the next one.
+    async advance(id: string): Promise<TryOnView | null> {
+      const record = await tryOns.getById(id);
+      if (!record) return null;
+      const ids = record.lookKey.split("+").map((part) => LOOK_PART.exec(part)?.[1]).filter((value): value is string => Boolean(value));
+      const plan = record.status === "processing" ? await planFor(ids) : null;
+      if (record.status !== "processing") return view(record, plan);
+      try {
+        // A photo replaced since the request means this look can no longer be finished as asked.
+        if (!plan || plan.key !== record.lookKey) throw new Error("The look changed");
+        if (now().getTime() - record.updatedAt.getTime() > TRY_ON_POLICY.stalledAfterMs) throw new Error("The look stalled");
+        const step = plan.steps[record.step];
+        // Network trouble and throttling are retried on the next poll instead of failing the look.
+        const transient = (error: unknown) => {
+          console.warn("Try-on step will be retried:", (error as Error)?.name, (error as Error)?.message);
+          return view(record, plan);
+        };
+        if (!record.predictionId) {
+          const current = record.storageKey ? await store.read(record.storageKey) : mannequinJpeg();
+          let predictionId: string;
+          try {
+            predictionId = await startStep(step, current);
+          } catch (error) {
+            return transient(error);
+          }
+          await tryOns.advance(id, null, { step: record.step, predictionId, storageKey: record.storageKey });
+          return view({ ...record, predictionId }, plan);
+        }
+        let output: Uint8Array;
+        try {
+          const state = await predictions.check(record.predictionId);
+          if (state.status === "running") return view(record, plan);
+          if (state.status === "failed") throw new Error("A try-on step failed");
+          output = await predictions.download(state.output);
+        } catch (error) {
+          if (error instanceof Error && error.message === "A try-on step failed") throw error;
+          return transient(error);
+        }
+        if (step.kind === "cutout") {
+          const key = `${prefix(id)}/result.webp`;
+          await store.write(key, await finishedPicture(output), "image/webp");
+          const moved = await tryOns.advance(id, record.predictionId, {
+            step: record.step, predictionId: null, storageKey: key, status: "ready",
+          });
+          if (moved && record.storageKey) await store.remove([record.storageKey]).catch(() => undefined);
+          return view({ ...record, status: "ready", storageKey: key }, plan);
+        }
+
+        const picture = await stepPicture(output, { restoreHead: step.kind === "dress" && step.region !== "lower_body" });
+        const key = `${prefix(id)}/step-${record.step}.jpg`;
+        await store.write(key, picture, "image/jpeg");
+        const nextStep = record.step + 1;
+        // If the next step cannot start now, the picture is kept and the next poll starts it.
+        const predictionId = await startStep(plan.steps[nextStep], picture).catch(() => null);
+        const moved = await tryOns.advance(id, record.predictionId, { step: nextStep, predictionId, storageKey: key });
+        if (moved && record.storageKey && record.storageKey !== key) {
+          await store.remove([record.storageKey]).catch(() => undefined);
+        }
+        return { status: "processing", id, step: nextStep, steps: plan.steps.length };
+      } catch (error) {
+        return failed(record, error);
+      }
+    },
+  };
+}
+
+export type TryOnService = ReturnType<typeof createTryOnService>;

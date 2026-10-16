@@ -78,11 +78,16 @@
 }
 
 /* 2D / 3D switch for the look stage; same label style as other quiet controls. */
-.viewToggle {
+.viewSwitch {
   position: absolute;
   top: 14px;
   right: 14px;
   z-index: 60;
+  display: flex;
+  gap: 6px;
+}
+
+.viewToggle {
   min-width: 44px;
   min-height: 32px;
   padding: 0 12px;
@@ -98,6 +103,7 @@
 }
 
 .viewToggle:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.viewToggle[aria-pressed="true"] { background: var(--color-ink); color: var(--color-inverse); box-shadow: none; }
 
 .lookPiece {
   position: absolute;

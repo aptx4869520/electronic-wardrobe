@@ -19,6 +19,7 @@ import { saveLook } from "@/features/outfits/actions/save-look";
 import { validateLookDraft } from "@/features/outfits/services/save-outfit";
 import type { OutfitWorkspace } from "@/features/outfits/services/outfit-workspace";
 import type { Outfit } from "@/features/outfits/types";
+import { TryOnView } from "@/features/try-on/components/try-on-view";
 import { GARMENT_IMAGE_PLACEHOLDER } from "@/features/wardrobe/member-wardrobe";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/outfits/components/outfit-builder.module.css";
@@ -75,6 +76,12 @@ function selectGarment(
   return { nextIds: [...keptIds, garment.id], displaced, removed: false };
 }
 
+const VIEWS = [
+  { id: "flat", text: "2D", label: "Show flat look" },
+  { id: "360", text: "360°", label: "Show 360° look" },
+  { id: "try-on", text: "Try on", label: "Show the look on the mannequin" },
+] as const;
+
 function newestFirst(a: Outfit, b: Outfit) {
   return b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id);
 }
@@ -83,7 +90,8 @@ export function OutfitBuilder({ workspace, mode }: OutfitBuilderProps) {
   const [activeFilter, setActiveFilter] = useState<GarmentFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
-  const [show3d, setShow3d] = useState(false);
+  // Flat lay, the 360° view, or (members) the look worn by the mannequin.
+  const [view, setView] = useState<"flat" | "360" | "try-on">("flat");
   const [savedLooks, setSavedLooks] = useState<readonly Outfit[]>(workspace.savedLooks);
   const [announcement, setAnnouncement] = useState("");
   const [saveMessage, setSaveMessage] = useState("");
@@ -210,17 +218,27 @@ export function OutfitBuilder({ workspace, mode }: OutfitBuilderProps) {
 
           <div className={styles.lookStage} data-empty={selectedGarments.length === 0}>
             {selectedGarments.length > 0 ? (
-              <button
-                className={styles.viewToggle}
-                type="button"
-                aria-pressed={show3d}
-                aria-label={show3d ? "Show flat look" : "Show 360° look"}
-                onClick={() => setShow3d((value) => !value)}
-              >
-                {show3d ? "2D" : "360°"}
-              </button>
+              <div className={styles.viewSwitch} role="group" aria-label="Look view">
+                {VIEWS.filter((option) => option.id !== "try-on" || mode === "member").map((option) => (
+                  <button
+                    key={option.id}
+                    className={styles.viewToggle}
+                    type="button"
+                    aria-pressed={view === option.id}
+                    aria-label={option.label}
+                    onClick={() => setView(option.id)}
+                  >
+                    {option.text}
+                  </button>
+                ))}
+              </div>
             ) : null}
-            {show3d && selectedGarments.length > 0 ? (
+            {view === "try-on" && selectedGarments.length > 0 ? (
+              <TryOnView
+                key={selectedGarments.map((garment) => garment.id).join(",")}
+                garmentIds={selectedGarments.map((garment) => garment.id)}
+              />
+            ) : view === "360" && selectedGarments.length > 0 ? (
               stagePieces.length > 0 ? (
                 <LookModelView pieces={stagePieces} fallback={flatLook} />
               ) : (

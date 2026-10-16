@@ -7,7 +7,7 @@ Earlier checkpoints and validation evidence: [docs/archive/CURRENT_STATE-until-2
 Public midterm release by 2026-10-26 ([PROJECT.md](PROJECT.md)): classmates browse a demo wardrobe without
 signing in, sign in with Google to build their own wardrobe from photos, compose looks, and see them
 in 3D and on a model. Teacher's feedback: a real try-on result (3D, or at least 2D) and clear friend rules.
-Decisions: `docs/adr/` 0007, 0009–0025. Principle (owner, 2026-10-16): generate per garment, assemble per look.
+Decisions: `docs/adr/` 0007, 0009–0026. Principle (owner, 2026-10-16): generate per garment, assemble per look.
 
 ## 目前狀態
 - Preview works end to end (owner-verified 2026-10-15): branch domain
@@ -18,12 +18,15 @@ Decisions: `docs/adr/` 0007, 0009–0025. Principle (owner, 2026-10-16): generat
 - Compose `/outfits` 2D ↔ 360° toggle: every picked garment in 3D, stacked into the outfit. Demo
   garments use their prepared models; member garments are photo reliefs built in the browser from
   the cutout + a depth map made at upload (ADR 0025; verified locally, not yet on the Preview).
+- Member try-on on Compose ("Try on", ADR 0026): step-by-step on the server, kept per look, 3 new a
+  day. Verified locally (fake models, and one real run ≈60 s). Cloud migration `20261017090000` not applied yet.
 - Friends minimal version (ADR 0023): invite link, accept/decline, per-friend sharing, read-only closet.
 - Production (`electronic-wardrobe-01.vercel.app`) still serves old `feature/closet-grid`.
 
 ## 已知問題
 - Not yet confirmed on the Preview: background removal after the token rotation, depth maps on a new
   upload, and the relief loading signed Storage images (CORS `*` seen locally).
+- Member try-on: wide trousers come out straight (no per-garment mask); mannequin keeps its white sneakers.
 - Relief sizes are per category (a long coat shows as long as a blazer); no back photo → mirrored front.
 - Garments uploaded before 2026-10-16 have no depth map (rounded relief only) until the photo is replaced.
 - Hanger mask model cold-starts (30–83 s); mitigated by warm-up and a 25 s budget.
@@ -39,6 +42,7 @@ Decisions: `docs/adr/` 0007, 0009–0025. Principle (owner, 2026-10-16): generat
 - `src/features/presentation-3d/relief/` — relief algorithm (port of `build_relief.py`), loader, category sizes.
 - `src/features/model-studio/components/model-stage.tsx` — 3D stage (pieces: GLB or relief); `model-garments.ts`.
 - `src/features/media/services/garment-image-upload.ts` — upload, removal, hanger mask, depth map.
+- `src/features/try-on/` — plan, repository, step-by-step service, actions, Compose view; embedded mannequin.
 - `src/features/friends/` — friendships repository, actions, panel, friend closet.
 - Assets pipeline: `~/Git/electronic-wardrobe-assets/scripts` (`tryon.py`, `publish_tryon.py`, `build_relief.py`).
 
@@ -51,8 +55,9 @@ Decisions: `docs/adr/` 0007, 0009–0025. Principle (owner, 2026-10-16): generat
 - Replicate throttles hard (429) while the balance is under US$5; send predictions one at a time.
 
 ## 下一步
-1. Member 2D try-on (owner chose "按下才生成＋快取＋上限"): needs a `try_on_looks` migration — waiting
-   for owner approval of the schema in chat → then build start/advance actions and a Compose "Try on" view.
+1. Apply `supabase/migrations/20261017090000_try_on_looks.sql` to the cloud (owner approval) → sign in on
+   the Preview, Compose → pick a top and bottoms → "Try on" → picture in about a minute; if it says
+   unavailable, check Vercel logs for "Try-on failed" / "Try-on request failed".
 2. Preview: upload one garment → expect cutout, then Compose 360° shows a relief with folds → if flat,
    check Vercel logs for "Depth map skipped"; if missing, check the browser console for CORS errors.
 3. Friends with two Google accounts on the Preview: invite → accept → view → unshare.
@@ -60,5 +65,5 @@ Decisions: `docs/adr/` 0007, 0009–0025. Principle (owner, 2026-10-16): generat
 
 ## 驗證方式
 - `npm run check` — passed 2026-10-16 (61 unit tests, build OK).
-- `npm run test:db` with `TEST_DATABASE_URL`/`TEST_SUPABASE_URL`/`TEST_SUPABASE_SERVICE_ROLE_KEY` on local Supabase — 46/46.
+- `npm run test:db` with `TEST_DATABASE_URL`/`TEST_SUPABASE_URL`/`TEST_SUPABASE_SERVICE_ROLE_KEY` on local Supabase — 50/50.
 - Browser (local): Compose 360° with demo garments forced through reliefs + depth maps rendered correctly.
