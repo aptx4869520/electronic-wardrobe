@@ -42,10 +42,10 @@ describe("model studio looks", () => {
     expect(toggleGarment(look, "garment_unknown")).toBe(look);
   });
 
-  it("uses each garment's whole model, whatever else is worn", () => {
-    const [coat, shirt] = lookGarments({ outer: "garment_black_wool_coat", top: "garment_white_poplin_shirt" });
-    expect(garmentModelUrl(coat)).toBe("/models/garments/black-wool-coat.glb");
-    expect(garmentModelUrl(shirt)).toBe("/models/garments/white-poplin-shirt.glb");
+  it("uses each shoe's and bag's whole model, whatever else is worn", () => {
+    const [boots, bag] = lookGarments({ shoes: "garment_square_boots", bag: "garment_structural_tote" });
+    expect(garmentModelUrl(boots)).toBe("/models/garments/square-toe-boots.glb");
+    expect(garmentModelUrl(bag)).toBe("/models/garments/structural-tote.glb");
   });
 
   it("round-trips a look through the URL and drops unknown or conflicting IDs", () => {
@@ -100,12 +100,17 @@ describe("model studio looks", () => {
     expect(Object.keys(LAYER).sort()).toEqual(MODEL_SLOTS.map(({ slot }) => slot).sort());
   });
 
-  it("has a model file for every garment", () => {
+  it("has a model file for every shoe and bag, and cutouts and depth maps for every relief", () => {
     const publicDir = path.resolve(__dirname, "../../../public");
     for (const garment of MODEL_GARMENTS) {
-      expect(existsSync(path.join(publicDir, garmentModelUrl(garment))), garment.file).toBe(true);
+      const files = garment.height
+        ? ["cutouts", "backs"].map((folder) => `/mock/garments/${folder}/${garment.file}.png`)
+          .concat([`/mock/garments/depth/${garment.file}.png`, `/mock/garments/depth/${garment.file}-back.png`])
+        : [garmentModelUrl(garment)];
+      for (const file of files) expect(existsSync(path.join(publicDir, file)), file).toBe(true);
     }
-    expect(MODEL_GARMENTS).toHaveLength(10);
+    expect(MODEL_GARMENTS.filter((garment) => !garment.height).map((garment) => garment.slot).sort())
+      .toEqual(["bag", "shoes", "shoes"]);
   });
 
   it("names the try-on picture by the clothing worn, in dressing order, leaving out shoes and bags", () => {
@@ -142,7 +147,7 @@ describe("model studio looks", () => {
     expect(demoTryOnUrl(["garment_structural_tote"])).toBeNull();
   });
 
-  it("shows demo garments as their models and other garments as reliefs, skipping those without an image", () => {
+  it("shows demo shoes and bags as their models and all clothing as reliefs, skipping those without an image", () => {
     const member = {
       id: "garment_member_1",
       category: "tops" as const,
@@ -151,11 +156,28 @@ describe("model studio looks", () => {
     };
     const pieces = stagePiecesOf([
       { id: "garment_ink_denim", category: "bottoms", imageUrl: "/mock/garments/cutouts/ink-denim.png" },
+      { id: "garment_mesh_trainers", category: "footwear", imageUrl: "/mock/garments/cutouts/mesh-trainers.png" },
       member,
       { id: "garment_member_2", category: "footwear", imageUrl: "/placeholder.svg" },
     ], "/placeholder.svg");
     expect(pieces).toEqual([
-      { key: "garment_ink_denim", slot: "bottom", model: { kind: "glb", url: "/models/garments/ink-denim.glb" } },
+      {
+        key: "garment_ink_denim",
+        slot: "bottom",
+        model: {
+          kind: "relief",
+          source: {
+            key: "garment_ink_denim",
+            category: "bottoms",
+            height: 1.04,
+            front: "/mock/garments/cutouts/ink-denim.png",
+            back: "/mock/garments/backs/ink-denim.png",
+            frontDepth: "/mock/garments/depth/ink-denim.png",
+            backDepth: "/mock/garments/depth/ink-denim-back.png",
+          },
+        },
+      },
+      { key: "garment_mesh_trainers", slot: "shoes", model: { kind: "glb", url: "/models/garments/mesh-trainers.glb" } },
       {
         key: "garment_member_1",
         slot: "top",

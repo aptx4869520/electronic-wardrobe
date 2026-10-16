@@ -6,6 +6,8 @@ import type { ReliefShape } from "@/features/presentation-3d/relief/relief-geome
 export interface ReliefSource {
   readonly key: string;
   readonly category: GarmentCategory;
+  // Real length in metres when known (the demo garments); otherwise the category's.
+  readonly height?: number;
   readonly front: string;
   readonly back?: string;
   readonly frontDepth?: string;

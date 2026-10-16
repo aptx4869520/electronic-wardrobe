@@ -21,14 +21,17 @@ export const MODEL_SLOTS: readonly { readonly slot: ModelSlot; readonly label: s
   { slot: "bag", label: "Bags" },
 ];
 
-const MODEL_FILES: Readonly<Record<string, { slot: ModelSlot; file: string }>> = {
-  garment_black_wool_coat: { slot: "outer", file: "black-wool-coat" },
-  garment_slate_blazer: { slot: "outer", file: "slate-blazer" },
-  garment_white_poplin_shirt: { slot: "top", file: "white-poplin-shirt" },
-  garment_acid_knit: { slot: "top", file: "acid-rib-knit" },
-  garment_column_dress: { slot: "dress", file: "column-dress" },
-  garment_graphite_trousers: { slot: "bottom", file: "graphite-trousers" },
-  garment_ink_denim: { slot: "bottom", file: "ink-denim" },
+// `height` (metres): clothing is shown as a photo relief built in the browser from its front and
+// back cutouts and depth maps (ADR 0025, 0028), at its real length; the generated models of
+// clothing showed shards and dark streaks. Shoes and the bag keep their generated models.
+const MODEL_FILES: Readonly<Record<string, { slot: ModelSlot; file: string; height?: number }>> = {
+  garment_black_wool_coat: { slot: "outer", file: "black-wool-coat", height: 1.1 },
+  garment_slate_blazer: { slot: "outer", file: "slate-blazer", height: 0.74 },
+  garment_white_poplin_shirt: { slot: "top", file: "white-poplin-shirt", height: 0.74 },
+  garment_acid_knit: { slot: "top", file: "acid-rib-knit", height: 0.66 },
+  garment_column_dress: { slot: "dress", file: "column-dress", height: 1.3 },
+  garment_graphite_trousers: { slot: "bottom", file: "graphite-trousers", height: 1.04 },
+  garment_ink_denim: { slot: "bottom", file: "ink-denim", height: 1.04 },
   garment_square_boots: { slot: "shoes", file: "square-toe-boots" },
   garment_mesh_trainers: { slot: "shoes", file: "mesh-trainers" },
   garment_structural_tote: { slot: "bag", file: "structural-tote" },
@@ -38,6 +41,7 @@ export interface ModelGarment {
   readonly id: string;
   readonly slot: ModelSlot;
   readonly file: string;
+  readonly height?: number;
   readonly name: string;
   readonly brand?: string;
   readonly season?: string;
@@ -51,6 +55,7 @@ export const MODEL_GARMENTS: readonly ModelGarment[] = mockGarments.flatMap((gar
         id: garment.id,
         slot: model.slot,
         file: model.file,
+        height: model.height,
         name: garment.name,
         brand: garment.brand,
         season: garment.season,
@@ -230,7 +235,25 @@ export function stagePiecesOf(garments: readonly PieceGarment[], placeholder: st
   return garments.flatMap((garment): StagePiece[] => {
     const slot = SLOT_OF_CATEGORY[garment.category];
     const demo = BY_ID.get(garment.id);
-    if (demo) return [{ key: garment.id, slot, model: { kind: "glb", url: garmentModelUrl(demo) } }];
+    if (demo && !demo.height) return [{ key: garment.id, slot, model: { kind: "glb", url: garmentModelUrl(demo) } }];
+    if (demo) {
+      return [{
+        key: garment.id,
+        slot,
+        model: {
+          kind: "relief",
+          source: {
+            key: garment.id,
+            category: garment.category,
+            height: demo.height,
+            front: `/mock/garments/cutouts/${demo.file}.png`,
+            back: `/mock/garments/backs/${demo.file}.png`,
+            frontDepth: `/mock/garments/depth/${demo.file}.png`,
+            backDepth: `/mock/garments/depth/${demo.file}-back.png`,
+          },
+        },
+      }];
+    }
     if (garment.imageUrl === placeholder) return [];
     return [{
       key: garment.id,

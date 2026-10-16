@@ -134,11 +134,13 @@
   translate: -50% -50%;
 }
 
+/* The picked pieces sit on the page itself, set off from the look by space and a hairline only. */
 .selection {
   min-height: 0;
   overflow: hidden;
-  padding-top: 10px;
-  background: var(--color-surface);
+  margin-top: 12px;
+  padding-top: 18px;
+  border-top: 1px solid var(--color-line);
 }
 .selectionHeader h3 { font-size: 1rem; }
 
@@ -227,7 +229,6 @@
   gap: 10px;
   align-items: center;
   min-height: 68px;
-  border-bottom: 1px solid var(--color-line);
 }
 
 .selectedImage {

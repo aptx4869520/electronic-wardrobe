@@ -158,11 +158,12 @@ function Garment({ scene, pieceKey, slot, scale, lift, shift, onExtent }: Garmen
 // back), a tap or the Flip button to turn to the other side.
 interface OutfitRigProps {
   readonly flips: number;
+  readonly visible: boolean;
   readonly onInteract: () => void;
   readonly children: ReactNode;
 }
 
-function OutfitRig({ flips, onInteract, children }: OutfitRigProps) {
+function OutfitRig({ flips, visible, onInteract, children }: OutfitRigProps) {
   const group = useRef<Group>(null);
   const element = useThree((state) => state.gl.domElement);
   const motion = useRef(createSwayState());
@@ -231,7 +232,7 @@ function OutfitRig({ flips, onInteract, children }: OutfitRigProps) {
       : state.side + state.offset;
   });
 
-  return <group ref={group}>{children}</group>;
+  return <group ref={group} visible={visible}>{children}</group>;
 }
 
 // Frames the stacked outfit, whatever its height, and lets the visitor zoom; turning is the rig's.
@@ -332,6 +333,9 @@ export default function ModelStage({ pieces, flips, onLoadingChange, onInteract,
       : extent;
   }
   const stack = stackOutfit(groupExtents, STUDIO.stackGap);
+  // Pieces are placed from each other's sizes, so nothing is shown until every piece has reported
+  // its size; otherwise the first frames show them all piled at the origin.
+  const placed = pieces.every((piece) => extents[piece.key]);
   const frameHeight = Math.max(stack.top, STUDIO.minFrameHeight);
 
   if (!webgl) return <>{fallback}</>;
@@ -348,7 +352,7 @@ export default function ModelStage({ pieces, flips, onLoadingChange, onInteract,
           <hemisphereLight args={["#ffffff", "#b8b2a8", 1.5]} />
           <directionalLight position={[2.5, 4, 3]} intensity={1.6} />
           <directionalLight position={[-3, 2, -2.5]} intensity={0.6} />
-          <OutfitRig flips={flips} onInteract={onInteract}>
+          <OutfitRig flips={flips} onInteract={onInteract} visible={placed}>
             {pieces.map((piece) => {
               const props = {
                 pieceKey: piece.key,
@@ -367,7 +371,7 @@ export default function ModelStage({ pieces, flips, onLoadingChange, onInteract,
               );
             })}
           </OutfitRig>
-          {pieces.length > 0 && <FloorShadow y={0.002} width={0.9} />}
+          {placed && pieces.length > 0 && <FloorShadow y={0.002} width={0.9} />}
           <StudioCamera height={frameHeight} onInteract={onInteract} />
         </Canvas>
       </ViewerErrorBoundary>

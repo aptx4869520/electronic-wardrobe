@@ -73,7 +73,8 @@ async function buildRelief(source: ReliefSource): Promise<Group> {
     optionalImage(source.frontDepth),
     optionalImage(source.backDepth),
   ]);
-  const { height, shape } = RELIEF_CATEGORY[source.category];
+  const { shape } = RELIEF_CATEGORY[source.category];
+  const height = source.height ?? RELIEF_CATEGORY[source.category].height;
   const mesh = buildReliefMesh(
     {
       alpha: channel(pixels(front, SHAPE_EDGE), 3),
@@ -110,7 +111,7 @@ async function buildRelief(source: ReliefSource): Promise<Group> {
 const built = new Map<string, Promise<Group>>();
 
 export function loadRelief(source: ReliefSource): Promise<Group> {
-  const key = [source.key, source.front, source.back, source.frontDepth, source.backDepth].join("|");
+  const key = [source.key, source.height, source.front, source.back, source.frontDepth, source.backDepth].join("|");
   let relief = built.get(key);
   if (!relief) {
     relief = buildRelief(source);

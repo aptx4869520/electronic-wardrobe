@@ -7,7 +7,7 @@ Earlier checkpoints and validation evidence: [docs/archive/CURRENT_STATE-until-2
 Public midterm release by 2026-10-26 ([PROJECT.md](PROJECT.md)): classmates browse a demo wardrobe without
 signing in, sign in with Google to build their own wardrobe from photos, compose looks, and see them
 in 3D and on a model. Teacher's feedback: a real try-on result (3D, or at least 2D) and clear friend rules.
-Decisions: `docs/adr/` 0007, 0009–0027. Principle (owner, 2026-10-16): generate per garment, assemble per look.
+Decisions: `docs/adr/` 0007, 0009–0028. Principle (owner, 2026-10-16): generate per garment, assemble per look.
 
 ## 目前狀態
 - Preview works end to end (owner-verified 2026-10-15): branch domain
@@ -15,9 +15,9 @@ Decisions: `docs/adr/` 0007, 0009–0027. Principle (owner, 2026-10-16): generat
 - Cloud: Supabase `ieadpsrroowrjdlgnszz` (migrations applied incl. friendships); Vercel `bom1`; Firebase `ew-01-8fa9a`.
 - `/model` (ADR 0027): saved looks worn by the barefoot mannequin, shoes included; demo looks use
   pre-made pictures, members' looks are dressed on request (counts toward 3 a day).
-- Compose `/outfits` 2D ↔ 360° toggle: every picked garment in 3D, stacked into the outfit. Demo
-  garments use their prepared models; member garments are photo reliefs built in the browser from
-  the cutout + a depth map made at upload (ADR 0025; verified locally, not yet on the Preview).
+- Compose `/outfits` 2D / 360° / Try on: in 360° every clothing piece is a photo relief built in the
+  browser from cutouts + depth maps (demo pieces at real lengths, ADR 0028; members' via upload, ADR 0025);
+  demo shoes and bag keep generated models. Paired top/outer are spaced by width; dragging to the limit flips.
 - Member try-on on Compose ("Try on", ADR 0026): step-by-step on the server, kept per look, 3 new a
   day; picked shoes go on the bare feet. Verified locally (fake models; real runs ≈60 s). Cloud migration `20261017090000` applied 2026-10-16 (RLS on, no API grants).
 - Friends minimal version (ADR 0023): invite link, accept/decline, per-friend sharing, read-only closet.
