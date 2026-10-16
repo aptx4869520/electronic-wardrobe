@@ -69,7 +69,10 @@ export function SiteHeader() {
         className={styles.mark}
         href="/"
         aria-label="Electronic Wardrobe home"
-        onClick={() => setNavigationIntent("home")}
+        onClick={(event) => {
+          setNavigationIntent("home");
+          if (event.detail > 0) event.currentTarget.blur();
+        }}
       >
         EW—01
       </Link>
@@ -79,7 +82,11 @@ export function SiteHeader() {
             key={item.href}
             href={item.href}
             aria-current={pathname === item.href ? "page" : undefined}
-            onClick={() => setNavigationIntent(null)}
+            onClick={(event) => {
+              setNavigationIntent(null);
+              // A pointer click should not leave the link focused (a keyboard press keeps focus).
+              if (event.detail > 0) event.currentTarget.blur();
+            }}
           >
             {/* The current page sits on a pill that slides to the next page when you move. */}
             {pathname === item.href ? (

@@ -2,8 +2,17 @@
 
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  circlePicks,
+  countLooks,
+  openCountsSnapshot,
+  recordOpen,
+  serverOpenCounts,
+  subscribeToOpens,
+} from "@/features/garments/circle-picks";
 import type { Garment } from "@/features/garments/types";
+import type { Outfit } from "@/features/outfits/types";
 import {
   buildClosetUrl,
   CLOSET_ITEM_PARAM,
@@ -25,10 +34,11 @@ import styles from "@/features/garments/components/closet.module.css";
 
 interface ClosetGridProps {
   readonly garments: readonly Garment[];
+  readonly looks: readonly Outfit[];
   readonly canEdit: boolean;
 }
 
-export function ClosetGrid({ garments, canEdit }: ClosetGridProps) {
+export function ClosetGrid({ garments, looks, canEdit }: ClosetGridProps) {
   const searchParams = useSearchParams();
   const collectionRef = useRef<HTMLElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
@@ -49,6 +59,10 @@ export function ClosetGrid({ garments, canEdit }: ClosetGridProps) {
   const visibleDetailId = visibleGarments.some((garment) => garment.id === detailGarment?.id)
     ? detailGarment?.id
     : undefined;
+  // Opens live in this browser only; the server renders without them.
+  const openCounts = useSyncExternalStore(subscribeToOpens, openCountsSnapshot, serverOpenCounts);
+  const lookCounts = useMemo(() => countLooks(looks), [looks]);
+  const circleGarments = circlePicks(visibleGarments, lookCounts, openCounts);
   const visibleSelectedId = visibleDetailId
     ?? (visibleGarments.some((garment) => garment.id === selectedGarmentId)
       ? selectedGarmentId
@@ -65,6 +79,7 @@ export function ClosetGrid({ garments, canEdit }: ClosetGridProps) {
 
   function openGarment(garment: Garment, trigger: HTMLButtonElement) {
     returnFocusRef.current = trigger;
+    recordOpen(garment.id);
     setSelectedGarmentId(garment.id);
     window.history.pushState(
       null,
@@ -141,8 +156,10 @@ export function ClosetGrid({ garments, canEdit }: ClosetGridProps) {
               {viewMode === "circle" ? (
                 <GarmentCircleView
                   key="circle"
-                  garments={visibleGarments}
-                  selectedId={visibleSelectedId}
+                  garments={circleGarments}
+                  selectedId={circleGarments.some((garment) => garment.id === visibleSelectedId)
+                    ? visibleSelectedId
+                    : circleGarments[0]?.id}
                   onSelect={setSelectedGarmentId}
                   onOpen={openGarment}
                   interactionDisabled={Boolean(detailGarment)}

@@ -50,6 +50,13 @@
 .navigation a, .headerAction { padding-inline: 14px; transition: opacity 180ms ease; }
 .navigation a:not([aria-current="page"]), .headerAction:not([aria-current="page"]) { opacity: 0.62; }
 .navigation a:hover, .navigation a:focus-visible, .headerAction:hover, .headerAction:focus-visible { opacity: 1; }
+/* Keyboard focus shows as a ring around the pill, never the site-wide link underline. */
+.mark:focus-visible, .navigation a:focus-visible, .headerAction:focus-visible {
+  text-decoration: none;
+  outline: 2px solid var(--color-focus);
+  outline-offset: -4px;
+  border-radius: 999px;
+}
 .headerAction[aria-current="page"] {
   border-radius: 999px;
   background: color-mix(in srgb, var(--color-ink) 7%, transparent);

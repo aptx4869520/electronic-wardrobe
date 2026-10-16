@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import type { Garment } from "@/features/garments/types";
+import type { Outfit } from "@/features/outfits/types";
 import { ClosetGrid } from "@/features/garments/components/closet-grid";
 import styles from "@/features/garments/components/closet.module.css";
 
@@ -10,9 +11,11 @@ interface ClosetPageProps {
   // "friend": a friend's wardrobe they share with the member, read-only (ADR 0023).
   readonly mode: "demo" | "member" | "friend";
   readonly ownerName?: string;
+  // Saved looks, used to put the most worn pieces on the circle when there are many.
+  readonly looks?: readonly Outfit[];
 }
 
-export function ClosetPage({ garments, mode, ownerName }: ClosetPageProps) {
+export function ClosetPage({ garments, mode, ownerName, looks = [] }: ClosetPageProps) {
   if (mode === "member" && garments.length === 0) {
     return (
       <div className={styles.page} data-closet-page>
@@ -42,7 +45,7 @@ export function ClosetPage({ garments, mode, ownerName }: ClosetPageProps) {
   return (
     <div className={styles.page} data-closet-page>
       <Suspense fallback={<p className={styles.loading}>Preparing archive…</p>}>
-        <ClosetGrid garments={garments} canEdit={mode === "member"} />
+        <ClosetGrid garments={garments} looks={looks} canEdit={mode === "member"} />
       </Suspense>
       {mode === "demo" ? (
         <p className={styles.demoNotice}>

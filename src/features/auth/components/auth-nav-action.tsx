@@ -28,7 +28,14 @@ export function AuthNavAction() {
   // Pointing at (or tabbing into) Profile opens a short menu; on touch screens Profile is a plain link.
   return (
     <div className={styles.profileMenu}>
-      <Link className={styles.headerAction} href="/profile" aria-current={pathname === "/profile" ? "page" : undefined}>
+      <Link
+        className={styles.headerAction}
+        href="/profile"
+        aria-current={pathname === "/profile" ? "page" : undefined}
+        onClick={(event) => {
+          if (event.detail > 0) event.currentTarget.blur();
+        }}
+      >
         Profile
       </Link>
       <div className={styles.profileMenuPanel}>

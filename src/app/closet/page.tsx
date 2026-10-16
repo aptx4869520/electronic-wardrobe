@@ -15,7 +15,7 @@ async function CurrentCloset() {
   const wardrobe = await getCurrentWardrobe();
   if (wardrobe.kind === "unavailable") return <WardrobeUnavailable reason={wardrobe.reason} />;
 
-  return <ClosetPage garments={wardrobe.garments} mode={wardrobe.kind} />;
+  return <ClosetPage garments={wardrobe.garments} looks={wardrobe.outfits} mode={wardrobe.kind} />;
 }
 
 export default function ClosetRoute() {
