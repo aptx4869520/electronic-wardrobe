@@ -92,7 +92,11 @@
 }
 
 .viewToggle:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.viewToggle[aria-pressed="true"] { background: var(--color-ink); color: var(--color-inverse); box-shadow: none; }
+.viewToggle { position: relative; transition: color 180ms ease; }
+.viewToggle[aria-pressed="true"] { background: transparent; color: var(--color-inverse); box-shadow: none; }
+.viewActive { position: absolute; inset: 0; border-radius: 999px; background: var(--color-ink); }
+.viewLabel { position: relative; }
+.viewLayer { position: absolute; inset: 0; }
 
 .lookPiece {
   position: absolute;
@@ -250,7 +254,7 @@
 }
 
 .removePiece:hover { transform: scale(1.08); }
-.emptySelection { padding-block: 18px; border-bottom: 1px solid var(--color-line); }
+.emptySelection { padding-block: 18px; }
 .persistenceStatus { min-height: 28px; }
 
 .archive {
@@ -273,11 +277,10 @@
 .searchField input {
   width: 100%;
   min-height: 44px;
-  padding: 0 30px 0 24px;
-  background: transparent;
+  padding: 0 14px 0 38px;
   border: 0;
-  border-bottom: 1px solid var(--color-ink);
-  border-radius: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
   color: var(--color-ink);
   font: inherit;
   font-size: 0.78rem;
@@ -286,7 +289,7 @@
 .searchIcon {
   position: absolute;
   top: 15px;
-  left: 0;
+  left: 14px;
   color: var(--color-muted);
   pointer-events: none;
 }
@@ -296,25 +299,33 @@
 .filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 14px;
+  gap: 4px 2px;
   margin: 12px 0 0;
-  border-bottom: 1px solid var(--color-line);
 }
 
+/* The chosen filter sits on a dark pill that slides to the next one. */
 .filters button {
-  min-height: 44px;
-  padding: 0;
+  position: relative;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
   background: transparent;
   color: var(--color-muted);
   cursor: pointer;
   font-size: 0.74rem;
+  transition: color 180ms ease;
 }
 
-.filters button[aria-pressed="true"] {
-  color: var(--color-ink);
-  text-decoration: underline;
-  text-underline-offset: 0.34em;
+.filters button[aria-pressed="true"] { color: var(--color-inverse); }
+
+.filterActive {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--color-ink);
 }
+
+.filterLabel { position: relative; }
 
 .resultStatus {
   margin: 8px 0 10px;
@@ -346,21 +357,20 @@
 
 .garmentOption {
   display: grid;
-  grid-template-rows: 142px auto auto;
+  grid-template-rows: 142px auto;
   align-content: start;
   align-self: start;
   gap: 8px;
   min-width: 0;
   padding: 0 0 10px;
+  border-radius: 14px;
   background: transparent;
-  border-bottom: 1px solid var(--color-line);
   color: var(--color-ink);
   cursor: pointer;
   text-align: left;
 }
 
 .garmentOption[aria-pressed="true"] {
-  border-bottom-color: var(--color-ink);
   background: color-mix(in srgb, var(--color-surface) 58%, transparent);
 }
 
@@ -368,32 +378,33 @@
   position: relative;
   width: 100%;
   min-height: 142px;
+  border-radius: 14px;
   background: var(--color-surface);
+  overflow: hidden;
 }
 
 .optionImage img { object-fit: contain; }
 .optionCopy { padding-inline: 8px; font-size: 0.76rem; font-weight: 540; line-height: 1.3; }
-.optionState {
-  display: inline-flex;
-  gap: 7px;
-  align-items: center;
-  min-height: 18px;
-  padding-inline: 8px;
-  color: var(--color-muted);
-  font-size: 0.68rem;
-}
-
-.garmentOption[aria-pressed="true"] .optionState {
+.optionToggle {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--color-canvas);
+  box-shadow: 0 2px 8px rgb(11 11 11 / 10%);
   color: var(--color-ink);
+  transition: background-color 180ms ease, color 180ms ease, transform 180ms ease;
 }
 
-.garmentOption[aria-pressed="true"] .optionState::before {
-  width: 6px;
-  height: 6px;
-  flex: 0 0 6px;
-  border-radius: 50%;
-  background: currentColor;
-  content: "";
+.garmentOption:hover .optionToggle { transform: scale(1.08); }
+
+.garmentOption[aria-pressed="true"] .optionToggle {
+  background: var(--color-ink);
+  color: var(--color-inverse);
 }
 
 .savedLooks {
@@ -407,11 +418,10 @@
 .savedLooks select {
   width: 100%;
   min-height: 48px;
-  padding: 0 34px 0 0;
-  background: transparent;
+  padding: 0 34px 0 14px;
   border: 0;
-  border-bottom: 1px solid var(--color-ink);
-  border-radius: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
   color: var(--color-ink);
 }
 
@@ -422,12 +432,8 @@
 }
 
 .filters button:focus-visible {
-  outline: 0;
-  color: var(--color-ink);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.34em;
-  opacity: 1;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .garmentList:focus-visible {
@@ -442,10 +448,9 @@
   opacity: 1;
 }
 
-.garmentOption:focus-visible .optionCopy {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.28em;
+.garmentOption:focus-visible .optionToggle {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .removePiece:focus-visible {
@@ -536,6 +541,6 @@
 
 @media (max-width: 420px) {
   .garmentList { gap-inline: 8px; }
-  .garmentOption { grid-template-rows: 124px auto auto; }
+  .garmentOption { grid-template-rows: 124px auto; }
   .optionImage { min-height: 124px; }
 }

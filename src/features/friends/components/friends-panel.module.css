@@ -1,6 +1,5 @@
 .panel {
   padding: clamp(40px, 6vw, 80px) var(--page-gutter);
-  border-bottom: 1px solid var(--color-line);
 }
 
 .header {

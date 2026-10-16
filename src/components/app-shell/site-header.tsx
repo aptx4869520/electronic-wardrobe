@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -80,7 +81,15 @@ export function SiteHeader() {
             aria-current={pathname === item.href ? "page" : undefined}
             onClick={() => setNavigationIntent(null)}
           >
-            {item.label}
+            {/* The current page sits on a pill that slides to the next page when you move. */}
+            {pathname === item.href ? (
+              <motion.span
+                className={styles.navActive}
+                layoutId="nav-active"
+                transition={{ type: "spring", stiffness: 420, damping: 36 }}
+              />
+            ) : null}
+            <span className={styles.navLabel}>{item.label}</span>
           </Link>
         ))}
       </nav>

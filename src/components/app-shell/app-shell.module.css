@@ -23,7 +23,6 @@
   align-items: center;
   min-height: var(--header-height);
   padding-inline: var(--page-gutter);
-  border-bottom: 1px solid var(--color-line);
   background: color-mix(in srgb, var(--color-canvas) 96%, transparent);
   color: var(--color-ink);
 }
@@ -46,26 +45,24 @@
 .navigation { display: flex; align-items: center; gap: 30px; }
 .navigation a, .headerAction { position: relative; }
 
-.navigation a::after, .headerAction::after {
-  position: absolute;
-  right: 0;
-  bottom: 8px;
-  left: 0;
-  height: 1px;
-  background: currentColor;
-  content: "";
-  scale: 0 1;
-  transform-origin: right center;
-  transition: scale 180ms ease-out;
+/* No underlines: the current page sits on a pill (it slides between pages), others dim until hovered. */
+.navigation { gap: 6px; }
+.navigation a, .headerAction { padding-inline: 14px; transition: opacity 180ms ease; }
+.navigation a:not([aria-current="page"]), .headerAction:not([aria-current="page"]) { opacity: 0.62; }
+.navigation a:hover, .navigation a:focus-visible, .headerAction:hover, .headerAction:focus-visible { opacity: 1; }
+.headerAction[aria-current="page"] {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-ink) 7%, transparent);
 }
 
-.navigation a:hover::after, .navigation a:focus-visible::after,
-.navigation a[aria-current="page"]::after,
-.headerAction:hover::after, .headerAction:focus-visible::after,
-.headerAction[aria-current="page"]::after {
-  scale: 1 1;
-  transform-origin: left center;
+.navActive {
+  position: absolute;
+  inset: 6px 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-ink) 7%, transparent);
 }
+
+.navLabel { position: relative; }
 
 .headerControls {
   display: flex;
@@ -227,7 +224,6 @@
   gap: 24px;
   min-height: 96px;
   padding-inline: var(--page-gutter);
-  border-top: 1px solid var(--color-line);
 }
 
 .footer p { margin: 0; }

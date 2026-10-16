@@ -90,7 +90,6 @@
   justify-content: space-between;
   gap: 12px 24px;
   padding-top: 18px;
-  border-top: 1px solid var(--color-line);
 }
 
 .caption h2 {
@@ -139,11 +138,12 @@
 }
 
 .look {
+  position: relative;
   display: grid;
   gap: 10px;
   width: 100%;
   padding: 12px;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: 14px;
   background: transparent;
   color: var(--color-ink);
@@ -154,10 +154,15 @@
 
 .look:hover { background: color-mix(in srgb, var(--color-surface) 70%, transparent); }
 
-.look[aria-pressed="true"] {
-  border-color: color-mix(in srgb, var(--color-ink) 22%, transparent);
+.lookActive {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
   background: var(--color-surface);
 }
+
+.lookName,
+.thumbs { position: relative; }
 
 .look:focus-visible {
   outline: 2px solid var(--color-focus);

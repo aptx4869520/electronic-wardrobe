@@ -498,11 +498,15 @@
   cursor: pointer;
 }
 
+.detailViewSwitch button { position: relative; transition: color 180ms ease; }
+
 .detailViewSwitch button[aria-pressed="true"] {
-  background: var(--color-ink);
   box-shadow: none;
   color: var(--color-inverse);
 }
+
+.detailViewActive { position: absolute; inset: 0; border-radius: 999px; background: var(--color-ink); }
+.detailViewLabel { position: relative; }
 
 .detailViewSwitch button:focus-visible {
   outline: 2px solid var(--color-focus);
@@ -558,8 +562,7 @@
   display: grid;
   grid-template-columns: minmax(82px, 0.74fr) minmax(0, 1.3fr);
   gap: 18px;
-  padding: 13px 0;
-  border-top: 1px solid rgb(244 242 237 / 13%);
+  padding: 11px 0;
 }
 
 .detailFields dt {

@@ -160,12 +160,14 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
 
         {/* A view mode, not another image: placed like Compose's switch, apart from the photos. */}
         <div className={styles.detailViewSwitch} role="group" aria-label="Garment view">
-          <button type="button" aria-label="Show photo" aria-pressed={!show3d} onClick={() => setShow3d(false)}>
-            2D
-          </button>
-          <button type="button" aria-label="Show 360° view" aria-pressed={show3d} onClick={() => setShow3d(true)}>
-            360°
-          </button>
+          {([[false, "2D", "Show photo"], [true, "360°", "Show 360° view"]] as const).map(([is3d, text, label]) => (
+            <button key={text} type="button" aria-label={label} aria-pressed={show3d === is3d} onClick={() => setShow3d(is3d)}>
+              {show3d === is3d ? (
+                <motion.span className={styles.detailViewActive} layoutId="detail-view" transition={{ type: "spring", stiffness: 420, damping: 36 }} />
+              ) : null}
+              <span className={styles.detailViewLabel}>{text}</span>
+            </button>
+          ))}
         </div>
       </div>
 

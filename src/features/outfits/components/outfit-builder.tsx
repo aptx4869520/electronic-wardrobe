@@ -228,26 +228,41 @@ export function OutfitBuilder({ workspace, mode }: OutfitBuilderProps) {
                     aria-label={option.label}
                     onClick={() => setView(option.id)}
                   >
-                    {option.text}
+                    {view === option.id ? (
+                      <motion.span className={styles.viewActive} layoutId="compose-view" transition={{ type: "spring", stiffness: 420, damping: 36 }} />
+                    ) : null}
+                    <span className={styles.viewLabel}>{option.text}</span>
                   </button>
                 ))}
               </div>
             ) : null}
-            {view === "try-on" && selectedGarments.length > 0 ? (
-              <TryOnView
-                key={selectedGarments.map((garment) => garment.id).join(",")}
-                garmentIds={selectedGarments.map((garment) => garment.id)}
-              />
-            ) : view === "360" && selectedGarments.length > 0 ? (
-              stagePieces.length > 0 ? (
-                <LookModelView pieces={stagePieces} fallback={flatLook} />
-              ) : (
-                <LookTurntableLoader
-                  garments={selectedGarments}
-                  fallback={flatLook}
-                />
-              )
-            ) : flatLook}
+            {/* Switching views crossfades instead of cutting. */}
+            <AnimatePresence initial={false} mode="wait">
+              <motion.div
+                key={selectedGarments.length > 0 ? view : "flat"}
+                className={styles.viewLayer}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: MOTION.duration.state, ease: MOTION.easing.enter }}
+              >
+                {view === "try-on" && selectedGarments.length > 0 ? (
+                  <TryOnView
+                    key={selectedGarments.map((garment) => garment.id).join(",")}
+                    garmentIds={selectedGarments.map((garment) => garment.id)}
+                  />
+                ) : view === "360" && selectedGarments.length > 0 ? (
+                  stagePieces.length > 0 ? (
+                    <LookModelView pieces={stagePieces} fallback={flatLook} />
+                  ) : (
+                    <LookTurntableLoader
+                      garments={selectedGarments}
+                      fallback={flatLook}
+                    />
+                  )
+                ) : flatLook}
+              </motion.div>
+            </AnimatePresence>
             {selectedGarments.length === 0 ? (
               <p className={styles.emptyCanvas}>Choose a piece to begin.</p>
             ) : null}
@@ -353,7 +368,14 @@ export function OutfitBuilder({ workspace, mode }: OutfitBuilderProps) {
                 }}
                 key={filter}
               >
-                {GARMENT_FILTER_LABELS[filter]}
+                {activeFilter === filter ? (
+                  <motion.span
+                    className={styles.filterActive}
+                    layoutId="compose-filter"
+                    transition={{ type: "spring", stiffness: 420, damping: 36 }}
+                  />
+                ) : null}
+                <span className={styles.filterLabel}>{GARMENT_FILTER_LABELS[filter]}</span>
               </button>
             ))}
           </div>
@@ -387,11 +409,32 @@ export function OutfitBuilder({ workspace, mode }: OutfitBuilderProps) {
                 >
                   <span className={styles.optionImage}>
                     <GarmentImage src={garment.imageUrl} alt="" fill sizes="(max-width: 760px) 42vw, 180px" />
+                    {/* + to add, ✓ once picked; the whole card is the button. */}
+                    <span className={styles.optionToggle} aria-hidden="true">
+                      <AnimatePresence initial={false} mode="wait">
+                        <motion.svg
+                          key={isSelected ? "on" : "off"}
+                          viewBox="0 0 12 12"
+                          width="12"
+                          height="12"
+                          initial={{ scale: 0.4, rotate: -90, opacity: 0 }}
+                          animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                          exit={{ scale: 0.4, rotate: 90, opacity: 0 }}
+                          transition={{ duration: MOTION.duration.micro, ease: MOTION.easing.enter }}
+                        >
+                          <path
+                            d={isSelected ? "M2.2 6.3l2.4 2.4 5.2-5.4" : "M6 1.5v9M1.5 6h9"}
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.6"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </motion.svg>
+                      </AnimatePresence>
+                    </span>
                   </span>
                   <span className={styles.optionCopy}>{garment.name}</span>
-                  <span className={styles.optionState} aria-hidden="true">
-                    {isSelected ? "Selected" : "Add"}
-                  </span>
                 </button>
               );
             }) : (

@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -9,6 +10,7 @@ import type { Garment } from "@/features/garments/types";
 import { demoTryOnUrl } from "@/features/model-studio/model-garments";
 import type { Outfit } from "@/features/outfits/types";
 import { TryOnView } from "@/features/try-on/components/try-on-view";
+import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/model-studio/components/look-showcase.module.css";
 
 interface LookShowcaseProps {
@@ -51,7 +53,15 @@ export function LookShowcase({ mode, garments, looks }: LookShowcaseProps) {
       <h1 className={styles.srOnly}>Model</h1>
       <div className={styles.workspace}>
         <section className={styles.stage} aria-label="Look on the mannequin">
-          <div className={styles.picture}>
+          <AnimatePresence initial={false} mode="wait">
+          <motion.div
+            key={look?.id ?? "none"}
+            className={styles.picture}
+            initial={{ opacity: 0, y: MOTION.distance.xs }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: MOTION.duration.state, ease: MOTION.easing.enter }}
+          >
             {!look ? (
               <div className={styles.empty}>
                 <p>No saved looks yet.</p>
@@ -62,7 +72,8 @@ export function LookShowcase({ mode, garments, looks }: LookShowcaseProps) {
             ) : (
               <DemoPicture garmentIds={look.garmentIds} />
             )}
-          </div>
+          </motion.div>
+          </AnimatePresence>
 
           {look ? (
             <div className={styles.caption}>
@@ -95,6 +106,13 @@ export function LookShowcase({ mode, garments, looks }: LookShowcaseProps) {
                       setCopied(false);
                     }}
                   >
+                    {candidate.id === lookId ? (
+                      <motion.span
+                        className={styles.lookActive}
+                        layoutId="model-look"
+                        transition={{ type: "spring", stiffness: 420, damping: 36 }}
+                      />
+                    ) : null}
                     <span className={styles.lookName}>{candidate.name}</span>
                     <span className={styles.thumbs} aria-hidden="true">
                       {candidate.garmentIds.slice(0, 5).flatMap((id) => {
