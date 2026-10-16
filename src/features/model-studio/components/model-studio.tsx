@@ -5,16 +5,13 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import {
-  decodeBody,
   decodeLook,
   DEFAULT_LOOK,
   encodeLook,
   lookGarments,
-  MODEL_BODIES,
   MODEL_GARMENTS,
   MODEL_SLOTS,
   toggleGarment,
-  type ModelBody,
   type ModelGarment,
   type ModelLook,
 } from "@/features/model-studio/model-garments";
@@ -33,7 +30,6 @@ const SEASON_LABELS: Record<string, string> = {
 
 export function ModelStudio() {
   const params = useSearchParams();
-  const [body, setBody] = useState<ModelBody>(() => decodeBody(params.get("body")));
   const [look, setLook] = useState<ModelLook>(() =>
     params.has("look") ? decodeLook(params.get("look")) : DEFAULT_LOOK);
   const [focusId, setFocusId] = useState<string | null>(null);
@@ -43,9 +39,9 @@ export function ModelStudio() {
 
   // Keep the look in the address bar so it can be shared, without a server round trip.
   useEffect(() => {
-    const query = new URLSearchParams({ body, look: encodeLook(look) });
+    const query = new URLSearchParams({ look: encodeLook(look) });
     window.history.replaceState(window.history.state, "", `/model?${query.toString()}`);
-  }, [body, look]);
+  }, [look]);
 
   const worn = useMemo(() => lookGarments(look), [look]);
   const focus: ModelGarment | undefined = worn.find((garment) => garment.id === focusId) ?? worn.at(-1);
@@ -105,26 +101,14 @@ export function ModelStudio() {
       </aside>
 
       <section className={styles.stage} aria-label="3D model">
-        <div className={styles.bodyToggle} role="group" aria-label="Mannequin">
-          {MODEL_BODIES.map((option) => (
-            <button
-              key={option.body}
-              type="button"
-              aria-pressed={body === option.body}
-              onClick={() => setBody(option.body)}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-
         <ModelStage
-          body={body}
           look={look}
           onLoadingChange={setLoading}
           onInteract={onInteract}
           fallback={<p className={styles.fallback}>3D is not available in this browser.</p>}
         />
+
+        {worn.length === 0 && <p className={styles.empty}>Choose pieces from the wardrobe to build a look.</p>}
 
         <p className={styles.status} aria-live="polite">
           {loading ? "Loading pieces…" : interacted ? "" : "Drag to rotate · Scroll or pinch to zoom"}
@@ -140,9 +124,7 @@ export function ModelStudio() {
                   .join(" · ")}
               </p>
             </>
-          ) : (
-            <p className={styles.captionMeta}>Choose pieces from the wardrobe.</p>
-          )}
+          ) : null}
         </div>
 
         <div className={styles.actions}>

@@ -2,17 +2,11 @@
 
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { MeshStandardMaterial, type Material, type Mesh, type Object3D } from "three";
+import { DoubleSide, type Material, type Mesh, type MeshStandardMaterial, type Object3D } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import {
-  garmentModelUrl,
-  lookGarments,
-  mannequinUrl,
-  type ModelBody,
-  type ModelLook,
-} from "@/features/model-studio/model-garments";
+import { garmentModelUrl, LAYER, lookGarments, type ModelLook } from "@/features/model-studio/model-garments";
 import { FloorShadow, supportsWebGL, ViewerErrorBoundary } from "@/features/presentation-3d/components/turntable-parts";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/model-studio/components/model-studio.module.css";
@@ -33,47 +27,43 @@ function meshesOf(root: Object3D): Mesh[] {
   return meshes;
 }
 
-// Garments are shown on an invisible body (ADR 0015); the mannequin appears only as a faint
-// outline while nothing is worn, so the stage is never empty.
-const mannequinMaterial = new MeshStandardMaterial({
-  color: STUDIO.mannequinColor,
-  roughness: 0.85,
-  metalness: 0,
-  transparent: true,
-  opacity: STUDIO.emptyMannequinOpacity,
-});
-
-function Mannequin({ body }: { readonly body: ModelBody }) {
-  const { scene } = useModel(mannequinUrl(body));
-
-  useEffect(() => {
-    for (const mesh of meshesOf(scene)) mesh.material = mannequinMaterial;
-  }, [scene]);
-
-  return <primitive object={scene} />;
-}
-
-// Generated garments carry baked lighting in their colour texture; render them as matte cloth.
-function makeMatte(material: Material) {
+// Garment textures are photos and generated colour with the lighting already in them: render them
+// as matte cloth, from both sides so an opening never shows straight through to the background.
+// Each layer is also drawn as if a few centimetres nearer the camera than the layer under it, so
+// where an inner garment pokes slightly through an outer one, the outer one covers it.
+function dress(material: Material, layer: number) {
   const standard = material as MeshStandardMaterial;
   if (!standard.isMeshStandardMaterial) return;
   standard.metalness = 0;
   standard.roughness = 1;
   standard.metalnessMap = null;
   standard.roughnessMap = null;
+  standard.side = DoubleSide;
+  const bias = layer * STUDIO.layerDepthStep;
+  standard.onBeforeCompile = (shader) => {
+    shader.uniforms.layerBias = { value: bias };
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nuniform float layerBias;")
+      .replace(
+        "#include <project_vertex>",
+        `#include <project_vertex>
+        vec4 layerClip = projectionMatrix * vec4(mvPosition.xyz * (1.0 - layerBias / max(length(mvPosition.xyz), 0.001)), 1.0);
+        gl_Position.z = layerClip.z / layerClip.w * gl_Position.w;`,
+      );
+  };
+  standard.customProgramCacheKey = () => `garment-layer-${bias}`;
   standard.needsUpdate = true;
 }
 
-// Layering is built into the fitted models: tops sit close to the body, outerwear further out.
-function Garment({ url }: { readonly url: string }) {
+function Garment({ url, layer }: { readonly url: string; readonly layer: number }) {
   const { scene } = useModel(url);
 
   useEffect(() => {
     for (const mesh of meshesOf(scene)) {
       const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-      materials.forEach(makeMatte);
+      for (const material of materials) dress(material, layer);
     }
-  }, [scene]);
+  }, [scene, layer]);
 
   return <primitive object={scene} />;
 }
@@ -121,14 +111,13 @@ function Pending({ onChange }: { readonly onChange: (delta: number) => void }) {
 }
 
 export interface ModelStageProps {
-  readonly body: ModelBody;
   readonly look: ModelLook;
   readonly onLoadingChange: (loading: boolean) => void;
   readonly onInteract: () => void;
   readonly fallback: ReactNode;
 }
 
-export default function ModelStage({ body, look, onLoadingChange, onInteract, fallback }: ModelStageProps) {
+export default function ModelStage({ look, onLoadingChange, onInteract, fallback }: ModelStageProps) {
   const [webgl] = useState(supportsWebGL);
   const pending = useRef(0);
   const report = useMemo(() => (delta: number) => {
@@ -151,20 +140,15 @@ export default function ModelStage({ body, look, onLoadingChange, onInteract, fa
           <hemisphereLight args={["#ffffff", "#b8b2a8", 1.5]} />
           <directionalLight position={[2.5, 4, 3]} intensity={1.6} />
           <directionalLight position={[-3, 2, -2.5]} intensity={0.6} />
-          {garments.length === 0 && (
-            <Suspense fallback={<Pending onChange={report} />}>
-              <Mannequin body={body} />
-            </Suspense>
-          )}
           {garments.map((garment) => {
-            const url = garmentModelUrl(body, garment, look);
+            const url = garmentModelUrl(garment, look);
             return (
               <Suspense key={url} fallback={<Pending onChange={report} />}>
-                <Garment url={url} />
+                <Garment url={url} layer={LAYER[garment.slot]} />
               </Suspense>
             );
           })}
-          <FloorShadow y={0.002} width={0.9} />
+          {garments.length > 0 && <FloorShadow y={0.002} width={0.9} />}
           <StudioControls onInteract={onInteract} />
         </Canvas>
       </ViewerErrorBoundary>

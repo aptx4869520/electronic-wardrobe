@@ -125,34 +125,17 @@
   font-size: 0.86rem;
 }
 
-.bodyToggle {
+.empty {
   position: absolute;
-  top: 20px;
-  right: var(--page-gutter);
-  z-index: 2;
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
-  box-shadow: 0 4px 14px rgb(11 11 11 / 8%);
-}
-
-.bodyToggle button {
-  min-height: 34px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0 var(--page-gutter);
   color: var(--color-muted);
-  font: inherit;
-  font-size: 0.76rem;
-  cursor: pointer;
-}
-
-.bodyToggle button[aria-pressed="true"] {
-  background: var(--color-ink);
-  color: var(--color-inverse);
+  font-size: 0.86rem;
+  text-align: center;
+  pointer-events: none;
 }
 
 .status {
@@ -246,13 +229,13 @@
     overflow: visible;
   }
 
-  .status {
-    top: 72px;
+  .fallback,
+  .empty {
+    height: 64svh;
   }
 
   .fallback {
     position: relative;
-    height: 64svh;
   }
 
   .caption {

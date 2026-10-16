@@ -2,14 +2,13 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  decodeBody,
   decodeLook,
   encodeLook,
   garmentModelUrl,
+  LAYER,
   lookGarments,
-  mannequinUrl,
-  MODEL_BODIES,
   MODEL_GARMENTS,
+  MODEL_SLOTS,
   toggleGarment,
 } from "@/features/model-studio/model-garments";
 
@@ -36,10 +35,10 @@ describe("model studio looks", () => {
   it("uses the copy trimmed to the outer garment for tops and dresses worn under it", () => {
     const look = { outer: "garment_black_wool_coat", top: "garment_white_poplin_shirt", bottom: "garment_ink_denim" };
     const [coat, shirt, denim] = lookGarments(look);
-    expect(garmentModelUrl("male", shirt, look)).toBe("/models/garments/male/under-black-wool-coat/white-poplin-shirt.glb");
-    expect(garmentModelUrl("male", denim, look)).toBe("/models/garments/male/ink-denim.glb");
-    expect(garmentModelUrl("male", coat, look)).toBe("/models/garments/male/black-wool-coat.glb");
-    expect(garmentModelUrl("male", shirt)).toBe("/models/garments/male/white-poplin-shirt.glb");
+    expect(garmentModelUrl(shirt, look)).toBe("/models/garments/under-black-wool-coat/white-poplin-shirt.glb");
+    expect(garmentModelUrl(denim, look)).toBe("/models/garments/ink-denim.glb");
+    expect(garmentModelUrl(coat, look)).toBe("/models/garments/black-wool-coat.glb");
+    expect(garmentModelUrl(shirt)).toBe("/models/garments/white-poplin-shirt.glb");
   });
 
   it("round-trips a look through the URL and drops unknown or conflicting IDs", () => {
@@ -50,21 +49,22 @@ describe("model studio looks", () => {
     expect(lookGarments(look).map((garment) => garment.slot)).toEqual(["outer", "top", "bottom"]);
   });
 
-  it("defaults to the female mannequin for unknown body values", () => {
-    expect(decodeBody("male")).toBe("male");
-    expect(decodeBody("robot")).toBe("female");
+  it("layers garments in dressing order, outerwear over tops over bottoms over shoes", () => {
+    expect(LAYER.shoes).toBeLessThan(LAYER.bottom);
+    expect(LAYER.bottom).toBeLessThan(LAYER.top);
+    expect(LAYER.top).toBe(LAYER.dress);
+    expect(LAYER.top).toBeLessThan(LAYER.outer);
+    expect(LAYER.outer).toBeLessThan(LAYER.bag);
+    expect(Object.keys(LAYER).sort()).toEqual(MODEL_SLOTS.map(({ slot }) => slot).sort());
   });
 
-  it("has a model file for every garment on every mannequin", () => {
+  it("has a model file for every garment, including each copy trimmed under outerwear", () => {
     const publicDir = path.resolve(__dirname, "../../../public");
-    for (const { body } of MODEL_BODIES) {
-      expect(existsSync(path.join(publicDir, mannequinUrl(body)))).toBe(true);
-      for (const garment of MODEL_GARMENTS) {
-        expect(existsSync(path.join(publicDir, garmentModelUrl(body, garment))), garment.file).toBe(true);
-        for (const outer of MODEL_GARMENTS.filter((candidate) => candidate.slot === "outer")) {
-          const url = garmentModelUrl(body, garment, { outer: outer.id });
-          expect(existsSync(path.join(publicDir, url)), url).toBe(true);
-        }
+    for (const garment of MODEL_GARMENTS) {
+      expect(existsSync(path.join(publicDir, garmentModelUrl(garment))), garment.file).toBe(true);
+      for (const outer of MODEL_GARMENTS.filter((candidate) => candidate.slot === "outer")) {
+        const url = garmentModelUrl(garment, { outer: outer.id });
+        expect(existsSync(path.join(publicDir, url)), url).toBe(true);
       }
     }
     expect(MODEL_GARMENTS).toHaveLength(10);

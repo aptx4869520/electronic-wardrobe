@@ -1,18 +1,13 @@
 import { mockGarments } from "@/mocks/garments";
 
 // The Model studio shows 3D garments generated from the demo wardrobe's photos (TRELLIS on
-// Replicate) on an invisible body: each garment is only scaled and placed for the female or male
-// proportions, never reshaped (ADR 0015). A top or dress worn under outerwear uses a copy trimmed
-// to what shows through it. The pipeline and its scripts live outside the repository in
-// ~/Git/electronic-wardrobe-assets; this module only describes the exported files in public/models.
+// Replicate) on an invisible body: each garment is scaled to a real-world size and placed, never
+// reshaped, and shows its own front and back photos (ADR 0015, 0016). A top or dress worn under
+// outerwear uses a copy trimmed to what shows through it. The pipeline and its scripts live outside
+// the repository in ~/Git/electronic-wardrobe-assets; this module only describes the exported files
+// in public/models.
 
-export type ModelBody = "female" | "male";
 export type ModelSlot = "outer" | "top" | "dress" | "bottom" | "shoes" | "bag";
-
-export const MODEL_BODIES: readonly { readonly body: ModelBody; readonly label: string }[] = [
-  { body: "female", label: "Female" },
-  { body: "male", label: "Male" },
-];
 
 export const MODEL_SLOTS: readonly { readonly slot: ModelSlot; readonly label: string }[] = [
   { slot: "outer", label: "Outer" },
@@ -63,16 +58,26 @@ export const MODEL_GARMENTS: readonly ModelGarment[] = mockGarments.flatMap((gar
 
 const BY_ID = new Map(MODEL_GARMENTS.map((garment) => [garment.id, garment]));
 
-export const mannequinUrl = (body: ModelBody) => `/models/mannequin/${body}.glb`;
 
 // Layers that can sit under outerwear have a trimmed copy per outer garment.
 const NESTED_SLOTS: ReadonlySet<ModelSlot> = new Set(["top", "dress"]);
 
-export function garmentModelUrl(body: ModelBody, garment: ModelGarment, look: ModelLook = {}): string {
+export function garmentModelUrl(garment: ModelGarment, look: ModelLook = {}): string {
   const outer = look.outer ? BY_ID.get(look.outer) : undefined;
-  const folder = outer && NESTED_SLOTS.has(garment.slot) ? `${body}/under-${outer.file}` : body;
-  return `/models/garments/${folder}/${garment.file}.glb`;
+  const folder = outer && NESTED_SLOTS.has(garment.slot) ? `under-${outer.file}/` : "";
+  return `/models/garments/${folder}${garment.file}.glb`;
 }
+
+// Dressing order, innermost first. The viewer lets an outer layer win where it and an inner
+// layer cross by a few centimetres, as cloth worn on top would cover it.
+export const LAYER: Readonly<Record<ModelSlot, number>> = {
+  shoes: 0,
+  bottom: 1,
+  top: 2,
+  dress: 2,
+  outer: 3,
+  bag: 4,
+};
 
 // One garment per slot. A dress replaces tops and bottoms, and either of those replaces a dress.
 export type ModelLook = Partial<Record<ModelSlot, string>>;
@@ -104,7 +109,7 @@ export function lookGarments(look: ModelLook): ModelGarment[] {
   });
 }
 
-// URL form: "?body=female&look=garment_a,garment_b". Unknown IDs and slot conflicts are dropped.
+// URL form: "?look=garment_a,garment_b". Unknown IDs and slot conflicts are dropped.
 export function encodeLook(look: ModelLook): string {
   return lookGarments(look).map((garment) => garment.id).join(",");
 }
@@ -115,10 +120,6 @@ export function decodeLook(value: string | null | undefined): ModelLook {
     if (BY_ID.has(id) && !lookGarments(look).some((garment) => garment.id === id)) look = toggleGarment(look, id);
   }
   return look;
-}
-
-export function decodeBody(value: string | null | undefined): ModelBody {
-  return value === "male" ? "male" : "female";
 }
 
 export const DEFAULT_LOOK: ModelLook = decodeLook(

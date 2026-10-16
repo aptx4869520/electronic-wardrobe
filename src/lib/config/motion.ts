@@ -81,7 +81,7 @@ export const MOTION = {
     lookFitPadding: 1.18,
   },
   modelStudio: {
-    // Camera framing for a 1.6–1.7 m mannequin standing at the origin (metres).
+    // Camera framing for an outfit about 1.6 m tall standing at the origin (metres).
     fov: 26,
     cameraHeight: 1.0,
     cameraDistance: 4.4,
@@ -93,8 +93,8 @@ export const MOTION = {
     maxPolarAngle: 1.75,
     // Slow turn before the first drag (OrbitControls units); stops for good once the visitor drags.
     idleRotateSpeed: 0.7,
-    mannequinColor: "#e6e2da",
-    // The mannequin shows only while nothing is worn, as a faint outline.
-    emptyMannequinOpacity: 0.22,
+    // How much nearer the camera each dressing layer is drawn than the one under it (metres), so
+    // an outer garment covers an inner one that pokes through it by less than this.
+    layerDepthStep: 0.03,
   },
 } as const;

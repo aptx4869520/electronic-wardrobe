@@ -7,7 +7,7 @@ Earlier checkpoints and validation evidence: [docs/archive/CURRENT_STATE-until-2
 Public midterm release by 2026-10-26 ([PROJECT.md](PROJECT.md)): classmates browse a demo wardrobe without
 signing in, sign in with Google to build their own wardrobe from photos (background and hanger removed),
 compose looks, and view them in 3D. A Model page shows AI-generated 3D demo garments on an invisible
-body. Decisions: ADR 0007, 0009, 0010–0015.
+body. Decisions: ADR 0007, 0009, 0010–0016.
 
 ## 目前狀態
 - Preview works end to end (owner-verified 2026-10-15): branch domain
@@ -16,9 +16,9 @@ body. Decisions: ADR 0007, 0009, 0010–0015.
 - Cloud: Supabase `ieadpsrroowrjdlgnszz` (ap-south-1, migrations applied, matches local); Vercel
   functions pinned to `bom1`; Firebase project `ew-01-8fa9a` (not `react-accounting-pt`).
 - 3D is sway-and-flip (ADR 0013); no reduced-motion variants anywhere.
-- `/model` (ADR 0014, 0015): 10 demo garments placed rigidly on an invisible female/male body, inner
-  layers trimmed under outerwear, faint mannequin only when empty; live switching, 360° orbit, look in URL.
-  Browser-checked on desktop and mobile width on localhost; not yet on the Preview.
+- `/model` (ADR 0014–0016): 10 demo garments at real sizes on one invisible body, front/back photos on
+  the clothing, dressing layers (3 cm depth step) plus trimmed inner tops under outerwear; no mannequin,
+  no gender switch; 360° orbit, look in URL. Browser-checked on localhost; not yet on the Preview.
 - Production (`electronic-wardrobe-01.vercel.app`) still serves old `feature/closet-grid`.
 
 ## 已知問題
@@ -26,13 +26,16 @@ body. Decisions: ADR 0007, 0009, 0010–0015.
 - Hanger mask model cold-starts (30–83 s); mitigated by warm-up and a 25 s budget.
 - Not yet tested on a physical phone or in Safari; HEIC uploads untested on iPhone.
 - Garments uploaded before a fix keep their old image; delete and re-upload to reprocess.
-- Model: the acid knit under the slate blazer drapes over the lapels; under the coat it shows small specks.
+- Model: graphite trousers keep dark fold shading at the pooled hem; the knit's sides use softer
+  generated texture; real sizes are hand-set per garment (`place_garments.py`).
 
 ## 試過但放棄的做法與原因
 - Firestore trial (`feature/firebase-private-data`): superseded by ADR 0007/0009; never merge.
 - Browser background removal (AGPL / 115 MB models): ADR 0011. firebase-admin 14: ERR_REQUIRE_ESM on Vercel; pinned 13.10.0.
 - Free 360° orbit for flat cards: edge-on sliver; replaced by sway-and-flip (ADR 0013).
 - Reshaping 3D garments onto the mannequin (shrinkwrap, conform-and-push): tore meshes (ADR 0015).
+- Auto front/back by matching renders to photos: wrong for shoes and trousers (ADR 0016). Voxel
+  remesh + rebake to remove holes: bake missed the source; the holes were inward faces instead.
 
 ## 關鍵檔案
 - `src/features/wardrobe/current-wardrobe.ts` — visitor/member/unavailable resolution.
@@ -40,8 +43,8 @@ body. Decisions: ADR 0007, 0009, 0010–0015.
 - `src/features/presentation-3d/sway-motion.ts` + `components/turntable-parts.tsx` — 3D motion.
 - `src/lib/config/public-env-guard.ts` — build fails if a NEXT_PUBLIC_ value looks like a secret.
 - `src/features/model-studio/` — Model page; assets from `~/Git/electronic-wardrobe-assets/scripts`
-  (`fit_garments.py -- female male`, `nest_inner.py -- female male`, then `gltf-transform optimize`
-  every GLB in `out/rigid` into `public/models/garments`, keeping the `under-*` folders).
+  (`place_garments.py`, then `nest_inner.py`, then `gltf-transform optimize` every GLB in `out/placed`
+  into `public/models/garments`, keeping the `under-*` folders). `fit_garments.py` is the old fitter.
 
 ## 注意事項
 - Never paste multi-line or secret values into `NEXT_PUBLIC_*` (an `.env` blob leaked once; keys rotated).
@@ -51,7 +54,8 @@ body. Decisions: ADR 0007, 0009, 0010–0015.
 - Do not run `next build` while `next dev` is running: the dev server then serves a stale header
   (hydration mismatch) until restarted.
 - The in-app browser pane throttles WebGL when hidden; a blank 3D screenshot is not proof of a bug.
-- Layering lives in the trimmed `under-<outer>` models, not in the viewer; do not scale tops in code.
+- Layering: trimmed `under-<outer>` models handle big overlaps, the viewer's depth step small ones
+  (`LAYER` in `model-garments.ts`, `layerDepthStep` in `motion.ts`); do not scale garments in code.
 
 ## 下一步
 1. Owner uploads one new hanging garment on the Preview → expect cutout without background or hanger →
@@ -62,6 +66,6 @@ body. Decisions: ADR 0007, 0009, 0010–0015.
 4. Real-phone and Safari pass with a second Google account.
 
 ## 驗證方式
-- `npm run check` — passed 2026-10-16 (46 unit tests).
+- `npm run check` — passed 2026-10-16 (45 unit tests; Model tests cover URLs, layers, every model file).
 - Integration (local Supabase): `TEST_DATABASE_URL=… TEST_SUPABASE_URL=… TEST_SUPABASE_SERVICE_ROLE_KEY=… npm run test:db` — 41/41.
 - Preview probes: forged session cookie → 200 `{viewer:null}`; forged ID token → 401.

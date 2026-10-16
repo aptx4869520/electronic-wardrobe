@@ -4,7 +4,7 @@ import { ModelStudio } from "@/features/model-studio/components/model-studio";
 
 export const metadata: Metadata = {
   title: "Model — Electronic Wardrobe",
-  description: "Dress a display mannequin in 3D pieces from the demo wardrobe and turn it all the way around.",
+  description: "Put together 3D pieces from the demo wardrobe and turn the look all the way around.",
 };
 
 // The studio reads the look from the query string, so it renders after the static shell.
