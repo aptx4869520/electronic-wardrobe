@@ -70,11 +70,11 @@
   text-underline-offset: 0.3em;
 }
 
+/* No card behind the look: the garments stand on the page itself, like Model's mannequin. */
 .lookStage {
   position: relative;
   min-height: 0;
   overflow: hidden;
-  background: var(--color-surface);
 }
 
 /* 2D / 3D switch for the look stage; same label style as other quiet controls. */

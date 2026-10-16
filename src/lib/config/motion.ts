@@ -98,9 +98,9 @@ export const MOTION = {
     // How much nearer the camera each dressing layer is drawn than the one under it (metres), so
     // an outer garment covers an inner one that pokes through it by less than this.
     layerDepthStep: 0.03,
-    // A top (or dress) worn with outerwear: [sideways, towards the viewer] shifts in metres. The
-    // depth gap is more than both garments' half depths, so they never cross when turned.
-    pairOuterShift: [0.14, 0.22],
-    pairInnerShift: [-0.18, -0.22],
+    // A top (or dress) worn with outerwear is laid beside it, inner piece on the left, this far
+    // apart (metres) whatever their widths. Both stay at the same depth: apart sideways they can
+    // never cross, and a depth offset would make them slide over each other on screen when turned.
+    pairGap: 0.08,
   },
 } as const;

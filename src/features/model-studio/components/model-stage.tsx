@@ -97,7 +97,13 @@ interface GarmentProps {
   readonly lift: number;
   // Sideways and front-to-back shift, used to set a top and outerwear apart (ADR 0021).
   readonly shift: readonly [number, number];
-  readonly onExtent: (key: string, extent: Extent | null) => void;
+  readonly onExtent: (key: string, extent: PieceExtent | null) => void;
+}
+
+// A garment's height range (for stacking) and width range (for laying pieces side by side).
+interface PieceExtent extends Extent {
+  readonly left: number;
+  readonly right: number;
 }
 
 function ModelGarment({ url, ...props }: GarmentProps & { readonly url: string }) {
@@ -130,11 +136,13 @@ function Garment({ scene, pieceKey, slot, scale, lift, shift, onExtent }: Garmen
 
   useEffect(() => {
     const height = (bounds.max.y - bounds.min.y) * scale;
+    const left = pivot.x + (bounds.min.x - pivot.x) * scale;
+    const right = pivot.x + (bounds.max.x - pivot.x) * scale;
     onExtent(pieceKey, fromFloor
-      ? { min: bounds.min.y, max: bounds.min.y + height }
-      : { min: bounds.max.y - height, max: bounds.max.y });
+      ? { min: bounds.min.y, max: bounds.min.y + height, left, right }
+      : { min: bounds.max.y - height, max: bounds.max.y, left, right });
     return () => onExtent(pieceKey, null);
-  }, [pieceKey, bounds, scale, fromFloor, onExtent]);
+  }, [pieceKey, bounds, pivot, scale, fromFloor, onExtent]);
 
   return (
     <group position={[pivot.x + shift[0], pivot.y + lift, pivot.z + shift[1]]} scale={scale}>
@@ -186,7 +194,14 @@ function OutfitRig({ flips, onInteract, children }: OutfitRigProps) {
       if (event.pointerId !== drag.id) return;
       const dx = event.clientX - drag.startX;
       drag.travelled = Math.max(drag.travelled, Math.abs(dx));
-      state.offset = limitDrag(drag.startOffset + dx * SWAY.dragRadiansPerPixel, STUDIO.turnLimit);
+      const wanted = drag.startOffset + dx * SWAY.dragRadiansPerPixel;
+      state.offset = limitDrag(wanted, STUDIO.turnLimit);
+      // Dragged all the way to the limit: carry on turning, the same way, to the other side.
+      if (Math.abs(wanted) >= STUDIO.turnLimit) {
+        drag.id = -1;
+        if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
+        flipSway(state, performance.now(), SWAY, wanted > 0 ? 1 : -1);
+      }
     }
 
     function onUp(event: PointerEvent) {
@@ -279,8 +294,8 @@ export default function ModelStage({ pieces, flips, onLoadingChange, onInteract,
     pending.current += delta;
     onLoadingChange(pending.current > 0);
   }, [onLoadingChange]);
-  const [extents, setExtents] = useState<Readonly<Record<string, Extent>>>({});
-  const onExtent = useCallback((key: string, extent: Extent | null) => {
+  const [extents, setExtents] = useState<Readonly<Record<string, PieceExtent>>>({});
+  const onExtent = useCallback((key: string, extent: PieceExtent | null) => {
     setExtents((current) => {
       const next = { ...current };
       if (extent) next[key] = extent;
@@ -288,17 +303,22 @@ export default function ModelStage({ pieces, flips, onLoadingChange, onInteract,
       return next;
     });
   }, []);
-  // With both a top (or dress) and outerwear, lay them one in front of the other, offset sideways,
-  // like a styled flat lay: both stay whole and never cross.
-  const slots = new Set(pieces.map((piece) => piece.slot));
-  const paired = slots.has("outer") && (slots.has("top") || slots.has("dress"));
+  // With both a top (or dress) and outerwear, lay them side by side with a gap, sized from their
+  // real widths, like a styled flat lay: both stay whole and never touch.
+  const outer = pieces.find((piece) => piece.slot === "outer");
+  const inner = pieces.find((piece) => piece.slot === "top" || piece.slot === "dress");
+  const outerExtent = outer && extents[outer.key];
+  const innerExtent = inner && extents[inner.key];
   const shiftOf = (piece: StagePiece): readonly [number, number] => {
+    if (outerExtent && innerExtent && (piece === outer || piece === inner)) {
+      const innerWidth = innerExtent.right - innerExtent.left;
+      const start = -(innerWidth + STUDIO.pairGap + outerExtent.right - outerExtent.left) / 2;
+      return piece === inner
+        ? [start - innerExtent.left, 0]
+        : [start + innerWidth + STUDIO.pairGap - outerExtent.left, 0];
+    }
     // A demo bag's model is already placed beside the legs; a relief is built centred.
-    const beside = piece.model.kind === "relief" ? RELIEF_CATEGORY[piece.model.source.category].beside ?? 0 : 0;
-    if (!paired) return [beside, 0];
-    if (piece.slot === "outer") return STUDIO.pairOuterShift;
-    if (piece.slot === "top" || piece.slot === "dress") return STUDIO.pairInnerShift;
-    return [beside, 0];
+    return [piece.model.kind === "relief" ? RELIEF_CATEGORY[piece.model.source.category].beside ?? 0 : 0, 0];
   };
 
   const groupExtents: Partial<Record<StackGroup, Extent>> = {};

@@ -40,11 +40,12 @@ export function releaseSway(
   state.resumeAt = now + settings.swayResumeDelay * 1000;
 }
 
-// Turns to the other side, as a tap or a Flip button does. The offset keeps the subject where it
+// Turns to the other side, as a tap or a Flip button does, or a drag carried past its limit
+// (`direction` -1 turns the other way, following the drag). The offset keeps the subject where it
 // is on screen and then settles to zero in `advanceSway`, so the turn is animated.
-export function flipSway(state: SwayState, now: number, settings: SwaySettings): void {
-  state.side += Math.PI;
-  state.offset -= Math.PI;
+export function flipSway(state: SwayState, now: number, settings: SwaySettings, direction: 1 | -1 = 1): void {
+  state.side += direction * Math.PI;
+  state.offset -= direction * Math.PI;
   state.resumeAt = now + settings.swayResumeDelay * 1000;
 }
 

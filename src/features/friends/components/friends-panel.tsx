@@ -46,7 +46,7 @@ export function FriendsPanel({ inviteCode, friends, incoming, outgoing }: Friend
   }
 
   return (
-    <section className={styles.panel} aria-labelledby="friends-title">
+    <section className={styles.panel} id="friends" aria-labelledby="friends-title">
       <header className={styles.header}>
         <p>Friends</p>
         <h2 id="friends-title">People who can see your wardrobe.</h2>

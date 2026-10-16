@@ -78,6 +78,66 @@
 
 .headerAction { gap: 12px; }
 
+.profileMenu { position: relative; }
+
+.profileMenuPanel {
+  position: absolute;
+  z-index: 80;
+  top: 100%;
+  right: -12px;
+  display: grid;
+  min-width: 150px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--color-surface);
+  box-shadow: 0 10px 30px rgb(11 11 11 / 12%), inset 0 0 0 1px var(--color-line);
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 -4px;
+  transition: opacity 160ms ease, translate 160ms ease, visibility 0s linear 160ms;
+}
+
+.profileMenuPanel a,
+.profileMenuPanel button {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.8rem;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.profileMenuPanel a:hover,
+.profileMenuPanel button:hover,
+.profileMenuPanel a:focus-visible,
+.profileMenuPanel button:focus-visible {
+  background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+  outline: none;
+}
+
+@media (hover: hover) {
+  .profileMenu:hover .profileMenuPanel {
+    opacity: 1;
+    visibility: visible;
+    translate: 0 0;
+    transition: opacity 160ms ease, translate 160ms ease;
+  }
+}
+
+.profileMenu:focus-within .profileMenuPanel {
+  opacity: 1;
+  visibility: visible;
+  translate: 0 0;
+  transition: opacity 160ms ease, translate 160ms ease;
+}
+
 .authActionPlaceholder {
   display: inline-flex;
   align-items: center;

@@ -74,4 +74,14 @@ describe("sway motion", () => {
     expect(limitDrag(-2, 0.6)).toBe(-0.6);
     expect(limitDrag(0.2, 0.6)).toBe(0.2);
   });
+
+  it("turns the way a drag carried past its limit was going", () => {
+    const state = createSwayState();
+    state.offset = -0.6;
+    flipSway(state, 0, settings, -1);
+    // The turn starts where the drag left off and keeps going the same way, to the back.
+    expect(state.side + state.offset).toBeCloseTo(-0.6);
+    expect(state.offset).toBeGreaterThan(0);
+    expect(facingSide(run(state, 1.5, 0).at(-1) as number)).toBe("back");
+  });
 });

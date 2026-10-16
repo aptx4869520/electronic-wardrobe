@@ -3,6 +3,17 @@
 import { useState } from "react";
 import styles from "@/features/profile/components/profile-page.module.css";
 
+// Ends the session, then loads the login page in full: the client router cache still holds pages
+// rendered for the signed-in member, and a soft navigation could show them again.
+export async function logOut(): Promise<void> {
+  const response = await fetch("/api/auth/session", {
+    method: "DELETE",
+    credentials: "same-origin",
+  });
+  if (!response.ok) throw new Error("logout failed");
+  window.location.replace("/login");
+}
+
 export function LogoutButton() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState("");
@@ -12,14 +23,7 @@ export function LogoutButton() {
     setMessage("");
 
     try {
-      const response = await fetch("/api/auth/session", {
-        method: "DELETE",
-        credentials: "same-origin",
-      });
-      if (!response.ok) throw new Error("logout failed");
-      // A full page load, not a client navigation: the client router cache still holds pages
-      // rendered for the signed-in member, and a soft navigation could show them again.
-      window.location.replace("/login");
+      await logOut();
     } catch {
       setMessage("Log out could not be completed. Please try again.");
       setIsSubmitting(false);
