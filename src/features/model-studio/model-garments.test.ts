@@ -15,6 +15,8 @@ import {
   setSize,
   stackOutfit,
   toggleGarment,
+  tryOnImageUrl,
+  type ModelLook,
 } from "@/features/model-studio/model-garments";
 
 describe("model studio looks", () => {
@@ -101,5 +103,27 @@ describe("model studio looks", () => {
       expect(existsSync(path.join(publicDir, garmentModelUrl(garment))), garment.file).toBe(true);
     }
     expect(MODEL_GARMENTS).toHaveLength(10);
+  });
+
+  it("names the try-on picture by the clothing worn, in dressing order, leaving out outerwear, shoes and bags", () => {
+    expect(tryOnImageUrl({})).toBe("/tryon/base.webp");
+    expect(tryOnImageUrl({ shoes: "garment_mesh_trainers", bag: "garment_structural_tote" })).toBe("/tryon/base.webp");
+    expect(tryOnImageUrl({ outer: "garment_slate_blazer", top: "garment_white_poplin_shirt", bottom: "garment_ink_denim" }))
+      .toBe("/tryon/bottom-ink-denim__top-white-poplin-shirt.webp");
+  });
+
+  it("has a try-on picture for every combination of clothing the page allows", () => {
+    const publicDir = path.resolve(__dirname, "../../../public");
+    const ids = (slot: string) => [undefined, ...MODEL_GARMENTS.filter((garment) => garment.slot === slot).map((garment) => garment.id)];
+    for (const bottom of ids("bottom")) {
+      for (const upper of [...ids("top"), ...ids("dress").slice(1)]) {
+        for (const outer of ids("outer")) {
+          let look: ModelLook = {};
+          for (const id of [bottom, upper, outer]) if (id) look = toggleGarment(look, id);
+          const url = tryOnImageUrl(look);
+          expect(existsSync(path.join(publicDir, url)), url).toBe(true);
+        }
+      }
+    }
   });
 });

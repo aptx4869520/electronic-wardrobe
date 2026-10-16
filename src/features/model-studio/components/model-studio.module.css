@@ -148,6 +148,60 @@
   font-size: 0.86rem;
 }
 
+.viewToggle {
+  position: absolute;
+  top: 20px;
+  right: var(--page-gutter);
+  z-index: 3;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  box-shadow: 0 4px 14px rgb(11 11 11 / 8%);
+}
+
+.viewToggle button {
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.viewToggle button[aria-pressed="true"] {
+  background: var(--color-ink);
+  color: var(--color-inverse);
+}
+
+/* The try-on picture fills the stage height between the toggle and the caption. */
+.photo {
+  position: absolute;
+  inset: 64px var(--page-gutter) 96px;
+  display: grid;
+  place-items: center;
+  margin: 0;
+}
+
+.photo img {
+  width: auto;
+  max-width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 14px;
+}
+
+.photo figcaption {
+  position: absolute;
+  bottom: -28px;
+  color: var(--color-muted);
+  font-size: 0.74rem;
+}
+
 .empty {
   position: absolute;
   inset: 0;
@@ -259,6 +313,18 @@
 
   .fallback {
     position: relative;
+  }
+
+  .photo {
+    position: relative;
+    inset: auto;
+    height: 70svh;
+    padding: 64px var(--page-gutter) 8px;
+  }
+
+  .photo figcaption {
+    position: static;
+    margin-top: 8px;
   }
 
   .caption {

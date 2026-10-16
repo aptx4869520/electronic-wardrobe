@@ -7,7 +7,7 @@ Earlier checkpoints and validation evidence: [docs/archive/CURRENT_STATE-until-2
 Public midterm release by 2026-10-26 ([PROJECT.md](PROJECT.md)): classmates browse a demo wardrobe without
 signing in, sign in with Google to build their own wardrobe from photos (background and hanger removed),
 compose looks, and view them in 3D. A Model page shows AI-generated 3D demo garments on an invisible
-body. Decisions: ADR 0007, 0009, 0010–0021.
+body. Decisions: ADR 0007, 0009, 0010–0022. Friends: proposal in docs/proposals/0001-friends.md.
 
 ## 目前狀態
 - Preview works end to end (owner-verified 2026-10-15): branch domain
@@ -16,7 +16,9 @@ body. Decisions: ADR 0007, 0009, 0010–0021.
 - Cloud: Supabase `ieadpsrroowrjdlgnszz` (ap-south-1, migrations applied, matches local); Vercel
   functions pinned to `bom1`; Firebase project `ew-01-8fa9a` (not `react-accounting-pt`).
 - 3D is sway-and-flip (ADR 0013); no reduced-motion variants anywhere.
-- `/model` (ADR 0014–0018): 10 demo garments at real sizes, stacked shoes → bottoms (+bag) → upper body
+- `/model` opens on AI try-on pictures ("On a model", ADR 0022): 10 pre-made IDM-VTON pictures of
+  every top/dress/bottom combination on a faceless mannequin; outerwear, shoes and bags in 3D only.
+- `/model` 3D view (ADR 0014–0021): 10 demo garments at real sizes, stacked shoes → bottoms (+bag) → upper body
   with 6 cm gaps; front/back photos; ±35° sway, tap or Show back to flip; a top/dress worn with
   outerwear is laid behind it, offset sideways (ADR 0021); Size slider per worn piece (80–120 %, in the URL). Shirt,
   graphite trousers and ink denim are photo reliefs (ADR 0019); the other 7 are TRELLIS.
@@ -63,6 +65,8 @@ body. Decisions: ADR 0007, 0009, 0010–0021.
   depth step (`LAYER`, `layerDepthStep`) covers small overlaps; do not scale garments in code.
 
 ## 下一步
+0. Owner reviews the friends proposal (docs/proposals/0001-friends.md) and asks the teacher which
+   rules to use; friends need a migration, so nothing is built before that.
 1. Owner uploads one new hanging garment on the Preview → expect cutout without background or hanger →
    if not, check Vercel Logs for "fell back" or "Hanger removal skipped".
 2. Edit details / replace photos from garment detail (reuses begin/finalize) → browser test.
@@ -71,6 +75,6 @@ body. Decisions: ADR 0007, 0009, 0010–0021.
 4. Real-phone and Safari pass with a second Google account.
 
 ## 驗證方式
-- `npm run check` — passed 2026-10-16 (51 unit tests; Model tests cover URLs, sizes, stacking, layers, model files).
+- `npm run check` — passed 2026-10-16 (53 unit tests; Model tests cover URLs, sizes, stacking, layers, model files).
 - Integration (local Supabase): `TEST_DATABASE_URL=… TEST_SUPABASE_URL=… TEST_SUPABASE_SERVICE_ROLE_KEY=… npm run test:db` — 41/41.
 - Preview probes: forged session cookie → 200 `{viewer:null}`; forged ID token → 401.

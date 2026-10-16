@@ -64,6 +64,19 @@ export function garmentModelUrl(garment: ModelGarment): string {
   return `/models/garments/${garment.file}.glb`;
 }
 
+// 2D try-on (ADR 0022): a picture of the look worn by a faceless display mannequin, made offline
+// with IDM-VTON in dressing order. Only bottoms, tops and dresses are worn in it: the try-on model
+// replaces the top instead of layering outerwear over it, and does not support shoes or bags.
+export const TRY_ON_SLOTS: readonly ModelSlot[] = ["bottom", "top", "dress"];
+
+export function tryOnImageUrl(look: ModelLook): string {
+  const parts = TRY_ON_SLOTS.flatMap((slot) => {
+    const garment = look[slot] ? BY_ID.get(look[slot]) : undefined;
+    return garment ? [`${slot}-${garment.file}`] : [];
+  });
+  return `/tryon/${parts.join("__") || "base"}.webp`;
+}
+
 // Dressing order, innermost first. The viewer lets an outer layer win where it and an inner
 // layer cross by a few centimetres, as cloth worn on top would cover it.
 export const LAYER: Readonly<Record<ModelSlot, number>> = {
