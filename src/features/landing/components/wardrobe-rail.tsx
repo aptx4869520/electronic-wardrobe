@@ -38,22 +38,26 @@ function matte(root: Object3D) {
   });
 }
 
-// A plain wire hanger: a hook over the rail, a bar the garment hangs from, and a neck joining them.
-const HOOK_END = new Vector3(0.0159, -0.0512, 0); // where the hook's arc ends
-const NECK_PATH = new CatmullRomCurve3([HOOK_END, new Vector3(0.004, -0.066, 0), new Vector3(0, -0.09, 0)]);
+// A plain wire hanger: one wire from the hook's tip, over the rail, down the neck to the middle of a
+// straight bar the garment hangs from (like a "?" standing on a bar).
+const BAR_Y = -0.09;
+const HOOK_PATH = new CatmullRomCurve3(
+  [
+    [-0.024, -0.012], [-0.03, 0.006], [-0.018, 0.026], [0, 0.032], [0.018, 0.026], [0.03, 0.006],
+    [0.022, -0.016], [0.006, -0.03], [0, -0.05], [0, BAR_Y],
+  ].map(([x, y]) => new Vector3(x, y, 0)),
+  false,
+  "centripetal",
+);
 
 function Hanger({ width }: { readonly width: number }) {
-  const neck = useMemo(() => new TubeGeometry(NECK_PATH, 16, 0.004, 8, false), []);
+  const hook = useMemo(() => new TubeGeometry(HOOK_PATH, 64, 0.004, 8, false), []);
   return (
     <group>
-      <mesh position={[0, -0.02, 0]} rotation={[0, 0, Math.PI * 0.25]}>
-        <torusGeometry args={[0.035, 0.004, 8, 24, Math.PI * 1.4]} />
+      <mesh geometry={hook}>
         <meshStandardMaterial color="#8a857c" metalness={0.6} roughness={0.35} />
       </mesh>
-      <mesh geometry={neck}>
-        <meshStandardMaterial color="#8a857c" metalness={0.6} roughness={0.35} />
-      </mesh>
-      <mesh position={[0, -0.09, 0]} rotation={[0, 0, Math.PI / 2]}>
+      <mesh position={[0, BAR_Y, 0]} rotation={[0, 0, Math.PI / 2]}>
         <cylinderGeometry args={[0.005, 0.005, width, 10]} />
         <meshStandardMaterial color="#8a857c" metalness={0.6} roughness={0.35} />
       </mesh>
