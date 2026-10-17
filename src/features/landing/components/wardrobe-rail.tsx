@@ -65,18 +65,49 @@ function Hanger({ width }: { readonly width: number }) {
   );
 }
 
+// The garment's top edge, in its own space: how high it reaches, and the left and right ends and
+// centre of the band just under it (a waistband, a collar and shoulders), where the hanger holds it.
+function topEdge(root: Object3D) {
+  root.updateMatrixWorld(true);
+  const toRoot = root.matrixWorld.clone().invert();
+  const points: Vector3[] = [];
+  root.traverse((child) => {
+    const mesh = child as Mesh;
+    if (!mesh.isMesh) return;
+    const position = mesh.geometry.getAttribute("position");
+    const toLocal = toRoot.clone().multiply(mesh.matrixWorld);
+    for (let i = 0; i < position.count; i += 1) {
+      points.push(new Vector3().fromBufferAttribute(position, i).applyMatrix4(toLocal));
+    }
+  });
+  // Loops, not Math.max(...points): a relief has tens of thousands of vertices.
+  let top = -Infinity;
+  for (const point of points) top = Math.max(top, point.y);
+  let left = Infinity;
+  let right = -Infinity;
+  for (const point of points) {
+    if (point.y <= top - TOP_BAND) continue;
+    left = Math.min(left, point.x);
+    right = Math.max(right, point.x);
+  }
+  return { top, width: right - left, centre: (left + right) / 2 };
+}
+
+// The band under the top edge used to size the bar and centre the garment (metres).
+const TOP_BAND = 0.06;
+
 function HangingGarment({ source, index }: { readonly source: ReliefSource; readonly index: number }) {
   const relief = use(loadRelief(source));
   const scene = useMemo(() => {
     matte(relief);
     return relief;
   }, [relief]);
-  const height = source.height ?? 0.7;
+  const edge = useMemo(() => topEdge(scene), [scene]);
   return (
     <group position={[index * RAIL.spacing, 0, 0]} name={`garment-${index}`}>
-      <Hanger width={0.42} />
-      {/* The relief is built standing on y = 0; hang its top from the hanger bar. */}
-      <group position={[0, -0.1 - height, 0]}>
+      <Hanger width={Math.min(0.42, edge.width * 0.9)} />
+      {/* Its top edge rests on the bar, centred under the hook. */}
+      <group position={[-edge.centre, BAR_Y + 0.004 - edge.top, 0]}>
         <primitive object={scene} />
       </group>
     </group>
