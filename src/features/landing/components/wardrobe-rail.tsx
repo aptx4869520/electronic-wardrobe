@@ -3,7 +3,16 @@
 import { Canvas, useFrame } from "@react-three/fiber";
 import type { MotionValue } from "motion/react";
 import { Suspense, use, useMemo, useRef } from "react";
-import { DoubleSide, type Group, type Mesh, type MeshStandardMaterial, type Object3D } from "three";
+import {
+  CatmullRomCurve3,
+  DoubleSide,
+  TubeGeometry,
+  Vector3,
+  type Group,
+  type Mesh,
+  type MeshStandardMaterial,
+  type Object3D,
+} from "three";
 import { loadRelief } from "@/features/presentation-3d/relief/load-relief";
 import type { ReliefSource } from "@/features/presentation-3d/relief/relief-source";
 import { supportsWebGL, ViewerErrorBoundary } from "@/features/presentation-3d/components/turntable-parts";
@@ -29,19 +38,28 @@ function matte(root: Object3D) {
   });
 }
 
-// A plain wire hanger: a hook over the rail and a bar the garment hangs from.
-function Hanger({ width }: { readonly width: number }) {
+// A wire hanger drawn as one closed loop: the hook over the rail, down the neck, out along both
+// shoulders and back across the bottom bar, with rounded bends.
+const HANGER_BAR_Y = -0.15;
+const HANGER_NECK_Y = -0.055;
+const HANGER_PATH = new CatmullRomCurve3(
+  [
+    [-0.024, -0.012], [-0.03, 0.006], [-0.018, 0.026], [0, 0.032], [0.018, 0.026], [0.03, 0.006],
+    [0.022, -0.016], [0.006, -0.03], [0, -0.05], // hook, then the neck
+    [0.07, -0.08], [0.16, -0.118], [0.205, -0.138], [0.2, HANGER_BAR_Y], // right shoulder to its end
+    [0.1, HANGER_BAR_Y], [0, HANGER_BAR_Y], [-0.1, HANGER_BAR_Y], // the bar
+    [-0.2, HANGER_BAR_Y], [-0.205, -0.138], [-0.16, -0.118], [-0.07, -0.08], [0, -0.05], // left shoulder back to the neck
+  ].map(([x, y]) => new Vector3(x, y, 0)),
+  false,
+  "centripetal",
+);
+
+function Hanger() {
+  const geometry = useMemo(() => new TubeGeometry(HANGER_PATH, 160, 0.0045, 8, false), []);
   return (
-    <group>
-      <mesh position={[0, -0.02, 0]} rotation={[0, 0, Math.PI * 0.25]}>
-        <torusGeometry args={[0.035, 0.004, 8, 24, Math.PI * 1.4]} />
-        <meshStandardMaterial color="#8a857c" metalness={0.6} roughness={0.35} />
-      </mesh>
-      <mesh position={[0, -0.09, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.005, 0.005, width, 10]} />
-        <meshStandardMaterial color="#8a857c" metalness={0.6} roughness={0.35} />
-      </mesh>
-    </group>
+    <mesh geometry={geometry}>
+      <meshStandardMaterial color="#8a857c" metalness={0.65} roughness={0.32} />
+    </mesh>
   );
 }
 
@@ -54,9 +72,10 @@ function HangingGarment({ source, index }: { readonly source: ReliefSource; read
   const height = source.height ?? 0.7;
   return (
     <group position={[index * RAIL.spacing, 0, 0]} name={`garment-${index}`}>
-      <Hanger width={0.42} />
-      {/* The relief is built standing on y = 0; hang its top from the hanger bar. */}
-      <group position={[0, -0.1 - height, 0]}>
+      <Hanger />
+      {/* The relief is built standing on y = 0. Its top sits at the hanger's neck, so the
+          shoulders hide inside the garment as on a real hanger and only the hook shows. */}
+      <group position={[0, HANGER_NECK_Y - height, 0]}>
         <primitive object={scene} />
       </group>
     </group>

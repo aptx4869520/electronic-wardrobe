@@ -20,7 +20,7 @@ Decisions: `docs/adr/` 0007, 0009–0029. Principle (owner, 2026-10-16): generat
   demo shoes and bag keep generated models. Paired top/outer are spaced by width; dragging to the limit flips.
 - Member try-on on Compose ("Try on", ADR 0026): step-by-step on the server, kept per look, 3 new a
   day; picked shoes go on the bare feet. Verified locally (fake models; real runs ≈60 s). Cloud migration `20261017090000` applied 2026-10-16 (RLS on, no API grants).
-- Home: hero, film, then a scroll-driven wardrobe (doors open, rail of 3D reliefs, ADR 0029), closing CTA.
+- Home: hero, film, then a scroll-driven wardrobe (doors open, rail of 3D reliefs on hangers, ADR 0029).
 - Friends minimal version (ADR 0023): invite link, accept/decline, per-friend sharing, read-only closet.
 - Production (`electronic-wardrobe-01.vercel.app`) still serves old `feature/closet-grid`.
 

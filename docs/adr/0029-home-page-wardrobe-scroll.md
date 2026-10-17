@@ -5,7 +5,8 @@ Date: 2026-10-17
 ## Status
 
 Accepted by the owner on 2026-10-17 ("A 捲動取代"). Replaces the home page's "archive" and
-"compose" text sections. The hero, the title film and the closing call to action stay.
+"compose" text sections; the closing black call to action was then removed too (the wardrobe ends
+on a link to the Closet). The hero and the title film stay.
 
 ## Context
 
@@ -18,8 +19,9 @@ a rail that can be seen in 3D.
 1. One tall section (520 svh; 460 on phones) with a pinned full-screen stage. Its scroll progress
    (motion's `useScroll`) drives everything: two door panels slide apart by 22 %, the rail of the
    seven demo clothing pieces then slides past until 90 %, and a link to the Closet appears at the end.
-2. The garments are the same browser-built reliefs as Compose (ADR 0025, 0028), hung on simple wire
-   hangers in one three.js canvas. Each turns away as it leaves the centre and sways gently.
+2. The garments are the same browser-built reliefs as Compose (ADR 0025, 0028), hung in one three.js
+   canvas on wire hangers drawn as one closed rounded loop (hook, shoulders, bar), the garment's top
+   at the hanger's neck so the shoulders sit inside it. The only words are "Open the wardrobe." Each turns away as it leaves the centre and sways gently.
 3. Three.js loads only when the section is within a screen of view; the reliefs share Compose's cache.
 4. The camera pulls back on narrow screens to keep about 1.7 hangers in view.
 

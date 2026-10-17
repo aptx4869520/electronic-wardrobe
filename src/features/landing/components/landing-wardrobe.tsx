@@ -27,7 +27,6 @@ export function LandingWardrobe({ garments }: { readonly garments: readonly Garm
   const leftDoor = useTransform(scrollYProgress, [0, RAIL.doorsOpenBy], ["0%", "-101%"]);
   const rightDoor = useTransform(scrollYProgress, [0, RAIL.doorsOpenBy], ["0%", "101%"]);
   const openCaption = useTransform(scrollYProgress, [0, 0.06, 0.14], [1, 1, 0]);
-  const railCaption = useTransform(scrollYProgress, [0.2, 0.28, 0.82, 0.9], [0, 1, 1, 0]);
   const endCaption = useTransform(scrollYProgress, [0.88, 0.95], [0, 1]);
   const endLift = useTransform(scrollYProgress, [0.88, 0.95], [MOTION.distance.sm, 0]);
 
@@ -58,14 +57,9 @@ export function LandingWardrobe({ garments }: { readonly garments: readonly Garm
         </motion.div>
 
         <motion.div className={styles.wardrobeCaption} style={{ opacity: openCaption }}>
-          <p className={styles.kicker}>Every piece, held in view.</p>
           <h2 id="wardrobe-title">Open the wardrobe.</h2>
         </motion.div>
-        <motion.p className={styles.wardrobeNote} style={{ opacity: railCaption }}>
-          Each piece is built in 3D from its own photos, front and back.
-        </motion.p>
         <motion.div className={styles.wardrobeEnd} style={{ opacity: endCaption, y: endLift }}>
-          <p>{hanging.names.length} pieces, ready to compose.</p>
           <Link href="/closet">Open the closet</Link>
         </motion.div>
       </div>

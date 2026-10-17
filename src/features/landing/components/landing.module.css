@@ -25,7 +25,7 @@
   align-items: end;
 }
 
-.eyebrow, .kicker,
+.eyebrow,
 .heroIndex {
   font-size: 0.68rem;
   font-weight: 560;
@@ -33,7 +33,7 @@
   text-transform: uppercase;
 }
 
-.eyebrow, .kicker, .heroIndex { margin: 0; }
+.eyebrow, .heroIndex { margin: 0; }
 
 .eyebrow {
   grid-area: eyebrow;
@@ -181,39 +181,6 @@
 .filmControl:hover, .filmControl:focus-visible { opacity: 1; }
 .filmControl:focus-visible { outline: none; border-bottom-width: 2px; }
 
-.finalCta h2 {
-  max-width: 820px;
-  margin: 0;
-  font-size: var(--type-title);
-  font-weight: 540;
-  letter-spacing: -0.01em;
-  line-height: 1.25;
-}
-
-.finalCta {
-  min-height: 74svh;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: flex-start;
-  padding: clamp(64px, 9vw, 140px) var(--page-gutter);
-  background: var(--color-ink);
-  color: var(--color-inverse);
-}
-
-.finalCta h2 { max-width: 1100px; margin-block: 64px; }
-
-.finalSummary {
-  align-self: flex-end;
-  width: min(100%, 390px);
-  margin: 0;
-  padding-top: 18px;
-  border-top: 1px solid rgb(247 244 238 / 48%);
-  color: rgb(247 244 238 / 86%);
-  font-size: clamp(0.88rem, 1.05vw, 1rem);
-  line-height: 1.58;
-}
-
 @media (max-width: 1000px) {
   .heroCopy {
     grid-template-columns: minmax(0, 1fr) minmax(260px, 0.46fr);
@@ -297,7 +264,7 @@
 .wardrobeCaption {
   position: absolute;
   z-index: 3;
-  top: 50%;
+  top: 30%;
   left: 50%;
   display: grid;
   gap: 14px;
@@ -315,20 +282,6 @@
   letter-spacing: -0.01em;
 }
 
-.wardrobeNote {
-  position: absolute;
-  z-index: 3;
-  bottom: clamp(28px, 6vh, 64px);
-  left: 50%;
-  margin: 0;
-  color: var(--color-muted);
-  font-size: 0.82rem;
-  text-align: center;
-  translate: -50% 0;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
 .wardrobeEnd {
   position: absolute;
   z-index: 3;
@@ -340,8 +293,6 @@
   translate: -50% 0;
   white-space: nowrap;
 }
-
-.wardrobeEnd p { margin: 0; color: var(--color-muted); font-size: 0.82rem; }
 
 .wardrobeEnd a {
   display: inline-flex;
@@ -359,6 +310,4 @@
 @media (max-width: 720px) {
   .wardrobe { height: 460svh; }
   .wardrobeHandle { height: 80px; }
-  .wardrobeNote { white-space: normal; width: 86vw; }
-  .wardrobeEnd { flex-direction: column; gap: 10px; }
-}
+  }
