@@ -38,24 +38,26 @@ function matte(root: Object3D) {
   });
 }
 
-// Just the hanger's hook: the shoulders and bar of a full hanger poked through the reliefs as
-// they turned (a relief's top edge is not shaped like shoulders). The neck ends inside the garment.
-const HANGER_NECK_Y = -0.06;
-const HANGER_PATH = new CatmullRomCurve3(
-  [
-    [-0.024, -0.012], [-0.03, 0.006], [-0.018, 0.026], [0, 0.032], [0.018, 0.026], [0.03, 0.006],
-    [0.022, -0.016], [0.006, -0.03], [0, -0.05], [0, HANGER_NECK_Y - 0.03],
-  ].map(([x, y]) => new Vector3(x, y, 0)),
-  false,
-  "centripetal",
-);
+// A plain wire hanger: a hook over the rail, a bar the garment hangs from, and a neck joining them.
+const HOOK_END = new Vector3(0.0159, -0.0512, 0); // where the hook's arc ends
+const NECK_PATH = new CatmullRomCurve3([HOOK_END, new Vector3(0.004, -0.066, 0), new Vector3(0, -0.09, 0)]);
 
-function Hanger() {
-  const geometry = useMemo(() => new TubeGeometry(HANGER_PATH, 64, 0.0045, 8, false), []);
+function Hanger({ width }: { readonly width: number }) {
+  const neck = useMemo(() => new TubeGeometry(NECK_PATH, 16, 0.004, 8, false), []);
   return (
-    <mesh geometry={geometry}>
-      <meshStandardMaterial color="#8a857c" metalness={0.65} roughness={0.32} />
-    </mesh>
+    <group>
+      <mesh position={[0, -0.02, 0]} rotation={[0, 0, Math.PI * 0.25]}>
+        <torusGeometry args={[0.035, 0.004, 8, 24, Math.PI * 1.4]} />
+        <meshStandardMaterial color="#8a857c" metalness={0.6} roughness={0.35} />
+      </mesh>
+      <mesh geometry={neck}>
+        <meshStandardMaterial color="#8a857c" metalness={0.6} roughness={0.35} />
+      </mesh>
+      <mesh position={[0, -0.09, 0]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.005, 0.005, width, 10]} />
+        <meshStandardMaterial color="#8a857c" metalness={0.6} roughness={0.35} />
+      </mesh>
+    </group>
   );
 }
 
@@ -68,9 +70,9 @@ function HangingGarment({ source, index }: { readonly source: ReliefSource; read
   const height = source.height ?? 0.7;
   return (
     <group position={[index * RAIL.spacing, 0, 0]} name={`garment-${index}`}>
-      <Hanger />
-      {/* The relief is built standing on y = 0; its top meets the hook's neck. */}
-      <group position={[0, HANGER_NECK_Y - height, 0]}>
+      <Hanger width={0.42} />
+      {/* The relief is built standing on y = 0; hang its top from the hanger bar. */}
+      <group position={[0, -0.1 - height, 0]}>
         <primitive object={scene} />
       </group>
     </group>
