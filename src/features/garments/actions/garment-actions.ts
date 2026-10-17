@@ -132,6 +132,25 @@ export async function deleteGarment(input: unknown): Promise<ActionResult> {
   return { ok: true };
 }
 
+// Keeps a piece out of what friends see, or shows it again (ADR 0030).
+export async function setGarmentHiddenFromFriends(input: unknown): Promise<ActionResult> {
+  const { garmentId, hidden } = (input ?? {}) as { garmentId?: unknown; hidden?: unknown };
+  if (typeof garmentId !== "string" || !/^garment_[0-9a-f-]{36}$/.test(garmentId) || typeof hidden !== "boolean") {
+    return { ok: false, message: "This piece could not be found." };
+  }
+  const context = await memberContext();
+  if (!context) return signInRequired();
+  try {
+    const changed = await createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context)
+      .setHiddenFromFriends(garmentId, hidden);
+    if (!changed) return { ok: false, message: "This piece could not be found." };
+  } catch {
+    return { ok: false, message: UNAVAILABLE };
+  }
+  revalidatePath("/closet");
+  return { ok: true };
+}
+
 // Called when the add-a-piece screen opens, so the hanger model is awake by the time photos
 // are submitted. Members only; repeated calls within a few minutes are ignored.
 export async function prepareGarmentPhotoProcessing(): Promise<void> {

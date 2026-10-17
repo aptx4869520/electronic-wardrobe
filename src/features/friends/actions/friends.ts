@@ -1,5 +1,6 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import {
@@ -7,6 +8,10 @@ import {
   type FriendRepository,
   type SendFriendRequestResult,
 } from "@/features/friends/repositories/postgres-friend-repository";
+import { createPostgresSuggestionRepository } from "@/features/friends/repositories/postgres-suggestion-repository";
+import { createPostgresCurrentMemberGarmentRepository } from "@/features/garments/repositories/postgres-current-member-garment-repository";
+import { createPostgresCurrentMemberOutfitRepository } from "@/features/outfits/repositories/postgres-current-member-outfit-repository";
+import { OUTFIT_NAME_MAX_LENGTH } from "@/features/outfits/services/save-outfit";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
 
 // Friend actions (ADR 0023). The member acting comes from the verified session only; the client
@@ -62,4 +67,129 @@ export async function setFriendSharing(friendshipId: unknown, shares: unknown): 
     (await friends.setSharing(friendshipId, shares))
       ? { ok: true as const }
       : { ok: false as const, reason: "invalid" as const });
+}
+
+// --- Invite links, blocks, suggestions and the header's inbox (ADR 0030) ---
+
+async function memberSession() {
+  const session = await getPersonalWorkspaceSession();
+  return session.kind === "authenticated" ? session.context : null;
+}
+
+// A new invite code; links with the old one stop working.
+export async function regenerateInviteCode(): Promise<{ readonly ok: true; readonly code: string } | { readonly ok: false }> {
+  const context = await memberSession();
+  if (!context) return { ok: false };
+  try {
+    const code = await createPostgresFriendRepository(runPostgresTransaction, context.appUserId).regenerateInviteCode();
+    revalidatePath("/profile");
+    return { ok: true, code };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export async function blockUser(userId: unknown): Promise<FriendActionResult> {
+  if (typeof userId !== "string" || !ID_PATTERN.test(userId)) return { ok: false, reason: "invalid" };
+  return asMember(async (friends) =>
+    (await friends.block(userId)) ? { ok: true as const } : { ok: false as const, reason: "invalid" as const });
+}
+
+export async function unblockUser(userId: unknown): Promise<FriendActionResult> {
+  if (typeof userId !== "string" || !ID_PATTERN.test(userId)) return { ok: false, reason: "invalid" };
+  return asMember(async (friends) =>
+    (await friends.unblock(userId)) ? { ok: true as const } : { ok: false as const, reason: "invalid" as const });
+}
+
+export type SuggestionActionResult =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly message: string };
+
+const GARMENT_ID = /^garment_[0-9a-f-]{36}$/;
+
+// Sends a look made from a friend's shared wardrobe to that friend.
+export async function sendLookSuggestion(input: unknown): Promise<SuggestionActionResult> {
+  const draft = (input ?? {}) as { toUserId?: unknown; name?: unknown; note?: unknown; garmentIds?: unknown };
+  if (
+    typeof draft.toUserId !== "string"
+    || !ID_PATTERN.test(draft.toUserId)
+    || typeof draft.name !== "string"
+    || (draft.note !== undefined && draft.note !== null && typeof draft.note !== "string")
+    || !Array.isArray(draft.garmentIds)
+    || !draft.garmentIds.every((id) => typeof id === "string" && GARMENT_ID.test(id))
+  ) {
+    return { ok: false, message: "This look could not be sent." };
+  }
+  const context = await memberSession();
+  if (!context) return { ok: false, message: "Sign in to suggest looks." };
+  try {
+    const result = await createPostgresSuggestionRepository(runPostgresTransaction, context.appUserId).send({
+      toUserId: draft.toUserId,
+      name: draft.name,
+      note: (draft.note as string | null | undefined) ?? null,
+      garmentIds: draft.garmentIds as string[],
+    });
+    if (result === "sent") return { ok: true };
+    if (result === "too-many") return { ok: false, message: "This friend has 10 suggestions waiting. Wait for them to answer." };
+    if (result === "invalid") return { ok: false, message: "Give the look a name and pick pieces your friend shares." };
+    return { ok: false, message: "This friend's wardrobe is no longer shared with you." };
+  } catch {
+    return { ok: false, message: "Sending is unavailable right now. Try again soon." };
+  }
+}
+
+// Accepting saves the suggested look to the member's own looks; dismissing just answers it.
+export async function respondToSuggestion(input: unknown): Promise<SuggestionActionResult> {
+  const { id, accept } = (input ?? {}) as { id?: unknown; accept?: unknown };
+  if (typeof id !== "string" || !ID_PATTERN.test(id) || typeof accept !== "boolean") {
+    return { ok: false, message: "This suggestion could not be found." };
+  }
+  const context = await memberSession();
+  if (!context) return { ok: false, message: "Sign in to answer suggestions." };
+  try {
+    const suggestion = await createPostgresSuggestionRepository(runPostgresTransaction, context.appUserId).respond(id, accept);
+    if (!suggestion) return { ok: false, message: "This suggestion has already been answered." };
+    if (accept) {
+      // Pieces deleted since it was sent are left out; the look is saved with what remains.
+      const garments = createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context);
+      const still = (await Promise.all(suggestion.garmentIds.map((garmentId) => garments.getById(garmentId))))
+        .filter((garment) => garment !== null);
+      if (still.length > 0) {
+        await createPostgresCurrentMemberOutfitRepository(runPostgresTransaction, context).create({
+          id: `outfit_${randomUUID()}`,
+          name: suggestion.name.slice(0, OUTFIT_NAME_MAX_LENGTH),
+          garmentIds: still.map((garment) => garment.id),
+        });
+      }
+    }
+    revalidatePath("/profile");
+    revalidatePath("/model");
+    revalidatePath("/outfits");
+    return { ok: true };
+  } catch {
+    return { ok: false, message: "Answering is unavailable right now. Try again soon." };
+  }
+}
+
+export interface SocialInbox {
+  readonly requests: readonly { readonly friendshipId: string; readonly name: string }[];
+  readonly suggestions: number;
+}
+
+// What is waiting for the member, for the header (null when signed out or unavailable).
+export async function getSocialInbox(): Promise<SocialInbox | null> {
+  const context = await memberSession();
+  if (!context) return null;
+  try {
+    const [list, counts] = await Promise.all([
+      createPostgresFriendRepository(runPostgresTransaction, context.appUserId).list(),
+      createPostgresSuggestionRepository(runPostgresTransaction, context.appUserId).pendingCounts(),
+    ]);
+    return {
+      requests: list.incoming.map((request) => ({ friendshipId: request.friendshipId, name: request.user.displayName })),
+      suggestions: counts.suggestions,
+    };
+  } catch {
+    return null;
+  }
 }

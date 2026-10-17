@@ -14,15 +14,19 @@ import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/model-studio/components/look-showcase.module.css";
 
 interface LookShowcaseProps {
-  readonly mode: "demo" | "member";
+  readonly mode: "demo" | "member" | "friend";
   readonly garments: readonly Garment[];
   readonly looks: readonly Outfit[];
+  // A friend's looks show only pictures already made (by look ID); nothing is started for them.
+  readonly pictures?: Readonly<Record<string, string>>;
+  // Where the chosen look lives in the address bar; Model by default.
+  readonly basePath?: string;
 }
 
 // Model shows finished looks (ADR 0027): the saved looks from Compose, worn by the display
 // mannequin. Visitors see the demo's pre-made pictures; a member's look is dressed when they ask
 // and kept (ADR 0026). Picking and changing garments stays on Compose.
-export function LookShowcase({ mode, garments, looks }: LookShowcaseProps) {
+export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = "/model?" }: LookShowcaseProps) {
   const params = useSearchParams();
   const byId = useMemo(() => new Map(garments.map((garment) => [garment.id, garment])), [garments]);
   const [lookId, setLookId] = useState(() => {
@@ -36,8 +40,8 @@ export function LookShowcase({ mode, garments, looks }: LookShowcaseProps) {
   // Keep the chosen look in the address bar so it can be shared.
   useEffect(() => {
     if (!lookId) return;
-    window.history.replaceState(window.history.state, "", `/model?look=${encodeURIComponent(lookId)}`);
-  }, [lookId]);
+    window.history.replaceState(window.history.state, "", `${basePath}look=${encodeURIComponent(lookId)}`);
+  }, [basePath, lookId]);
 
   async function copyLink() {
     try {
@@ -64,11 +68,13 @@ export function LookShowcase({ mode, garments, looks }: LookShowcaseProps) {
           >
             {!look ? (
               <div className={styles.empty}>
-                <p>No saved looks yet.</p>
-                <Link href="/outfits">Compose a look</Link>
+                <p>{mode === "friend" ? "No looks shared yet." : "No saved looks yet."}</p>
+                {mode !== "friend" ? <Link href="/outfits">Compose a look</Link> : null}
               </div>
             ) : mode === "member" ? (
               <TryOnView key={look.id} garmentIds={look.garmentIds} onRequest />
+            ) : mode === "friend" ? (
+              <FriendPicture src={pictures[look.id]} pieces={worn} />
             ) : (
               <DemoPicture garmentIds={look.garmentIds} />
             )}
@@ -82,7 +88,7 @@ export function LookShowcase({ mode, garments, looks }: LookShowcaseProps) {
                 <p>{worn.map((garment) => garment.name).join(" · ")}</p>
               </div>
               <div className={styles.actions}>
-                <Link href="/outfits">Edit in Compose</Link>
+                {mode !== "friend" ? <Link href="/outfits">Edit in Compose</Link> : null}
                 <button type="button" onClick={copyLink}>{copied ? "Link copied" : "Copy link"}</button>
               </div>
             </div>
@@ -92,7 +98,9 @@ export function LookShowcase({ mode, garments, looks }: LookShowcaseProps) {
         <aside className={styles.looks} aria-labelledby="saved-looks-title">
           <p className={styles.eyebrow} id="saved-looks-title">Saved looks</p>
           {looks.length === 0 ? (
-            <p className={styles.note}>Looks you save on Compose appear here, worn by the mannequin.</p>
+            <p className={styles.note}>
+              {mode === "friend" ? "Looks your friend saves appear here." : "Looks you save on Compose appear here, worn by the mannequin."}
+            </p>
           ) : (
             <ul>
               {looks.map((candidate) => (
@@ -131,6 +139,26 @@ export function LookShowcase({ mode, garments, looks }: LookShowcaseProps) {
           )}
         </aside>
       </div>
+    </div>
+  );
+}
+
+// A friend's look: their try-on picture if they made one, otherwise its pieces side by side.
+function FriendPicture({ src, pieces }: { readonly src?: string; readonly pieces: readonly Garment[] }) {
+  if (src) {
+    return (
+      <figure className={styles.photo}>
+        <Image src={src} alt="The display mannequin wearing this look" width={768} height={1024} sizes="(max-width: 720px) 100vw, 60vw" unoptimized />
+      </figure>
+    );
+  }
+  return (
+    <div className={styles.pieces}>
+      {pieces.map((garment) => (
+        <span className={styles.piece} key={garment.id}>
+          <GarmentImage src={garment.imageUrl} alt={garment.name} fill sizes="200px" />
+        </span>
+      ))}
     </div>
   );
 }

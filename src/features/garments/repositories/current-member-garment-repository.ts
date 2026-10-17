@@ -17,6 +17,8 @@ export interface CurrentMemberGarment {
   // The garment's canonical front image asset, or null. Read-only here: choosing a cover
   // belongs to the media repository once the image storage ADR is decided (ADR 0007).
   readonly primaryMediaId: string | null;
+  // Kept out of what friends see (ADR 0030).
+  readonly hiddenFromFriends: boolean;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -52,4 +54,6 @@ export interface CurrentMemberGarmentRepository {
   create(input: CreateCurrentMemberGarmentInput): Promise<CurrentMemberGarment>;
   updateMetadata(id: string, input: UpdateCurrentMemberGarmentMetadataInput): Promise<CurrentMemberGarment>;
   remove(id: string): Promise<void>;
+  // Returns false when the garment is not in this workspace.
+  setHiddenFromFriends(id: string, hidden: boolean): Promise<boolean>;
 }

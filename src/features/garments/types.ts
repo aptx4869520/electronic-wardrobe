@@ -19,6 +19,8 @@ export interface Garment {
   // Depth maps made at upload for the 3D relief (ADR 0025); absent for older or demo garments.
   readonly depthImageUrl?: string;
   readonly backDepthImageUrl?: string;
+  // Members' own garments only: kept out of what friends see (ADR 0030).
+  readonly hiddenFromFriends?: boolean;
   readonly createdAt: string;
   readonly updatedAt: string;
 }

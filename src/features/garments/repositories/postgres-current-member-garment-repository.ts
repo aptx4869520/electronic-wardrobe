@@ -46,6 +46,7 @@ interface GarmentRow {
   readonly season: GarmentSeason | null;
   readonly notes: string | null;
   readonly primary_media_id: string | null;
+  readonly hidden_from_friends: boolean;
   readonly created_at: Date;
   readonly updated_at: Date;
   // Microsecond-precision UTC text of created_at; JS Dates keep only milliseconds, so the
@@ -57,7 +58,7 @@ interface GarmentRow {
 // garment's front image whose upload has finished; a pending or failed image is not a cover.
 const SELECT_GARMENTS = `
   select g.id, g.name, g.brand, g.category, g.color, g.material, g.season, g.notes,
-         g.created_at, g.updated_at,
+         g.hidden_from_friends, g.created_at, g.updated_at,
          ${exactCreatedAtSql("g")} as created_at_exact,
          (select ga.asset_id
             from public.garment_assets ga
@@ -82,6 +83,7 @@ function toGarment(row: GarmentRow): CurrentMemberGarment {
     season: row.season,
     notes: row.notes,
     primaryMediaId: row.primary_media_id,
+    hiddenFromFriends: row.hidden_from_friends,
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
   };
@@ -202,6 +204,16 @@ export function createPostgresCurrentMemberGarmentRepository(
       } catch (error) {
         translateWriteError(error);
       }
+    },
+
+    async setHiddenFromFriends(id: string, hidden: boolean): Promise<boolean> {
+      return runTransaction(async (transaction) => {
+        const result = await transaction.query(
+          "update public.garments set hidden_from_friends = $3 where workspace_id = $1 and id = $2",
+          [workspaceId, id, hidden],
+        );
+        return (result.rowCount ?? 0) > 0;
+      });
     },
 
     async remove(id: string): Promise<void> {

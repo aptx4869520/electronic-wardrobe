@@ -45,6 +45,8 @@ export type SendFriendRequestResult =
 
 export interface FriendRepository {
   inviteCode(): Promise<string>;
+  // A new code; links with the old one stop working.
+  regenerateInviteCode(): Promise<string>;
   findByInviteCode(code: string): Promise<FriendProfile | null>;
   sendRequest(userId: string): Promise<SendFriendRequestResult>;
   accept(friendshipId: string): Promise<boolean>;
@@ -54,6 +56,10 @@ export interface FriendRepository {
   list(): Promise<FriendList>;
   // The personal workspace of `userId` if they are my friend and share their wardrobe with me.
   sharedWorkspaceOf(userId: string): Promise<{ readonly workspaceId: string; readonly owner: FriendProfile } | null>;
+  // Ends any friendship or request with `userId` and stops either asking the other again.
+  block(userId: string): Promise<boolean>;
+  unblock(userId: string): Promise<boolean>;
+  listBlocked(): Promise<readonly FriendProfile[]>;
 }
 
 const INVITE_CODE_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
@@ -78,6 +84,16 @@ function isUserId(value: string): boolean {
 
 function profileOf(row: FriendshipRow): FriendProfile {
   return { id: row.other_id, displayName: row.other_name, avatarUrl: row.other_avatar };
+}
+
+// Whether either member has blocked the other.
+async function blockedBetween(transaction: SqlTransaction, viewerId: string, userId: string): Promise<boolean> {
+  const result = await transaction.query(
+    `select 1 from public.user_blocks
+      where (blocker_id = $1 and blocked_id = $2) or (blocker_id = $2 and blocked_id = $1)`,
+    [viewerId, userId],
+  );
+  return (result.rowCount ?? 0) > 0;
 }
 
 async function relationshipWith(transaction: SqlTransaction, viewerId: string, userId: string) {
@@ -108,6 +124,14 @@ export function createPostgresFriendRepository(run: TransactionRunner, viewerId:
       });
     },
 
+    async regenerateInviteCode() {
+      return run(async (transaction) => {
+        const code = randomBytes(18).toString("base64url");
+        await transaction.query("update public.app_users set invite_code = $2 where id = $1", [viewerId, code]);
+        return code;
+      });
+    },
+
     async findByInviteCode(code) {
       if (!INVITE_CODE_PATTERN.test(code)) return null;
       return run(async (transaction) => {
@@ -116,7 +140,9 @@ export function createPostgresFriendRepository(run: TransactionRunner, viewerId:
           [code],
         );
         const row = result.rows[0];
-        return row ? { id: row.id, displayName: row.display_name, avatarUrl: row.avatar_url } : null;
+        // A block in either direction looks the same as a wrong code.
+        if (!row || await blockedBetween(transaction, viewerId, row.id)) return null;
+        return { id: row.id, displayName: row.display_name, avatarUrl: row.avatar_url };
       });
     },
 
@@ -125,6 +151,7 @@ export function createPostgresFriendRepository(run: TransactionRunner, viewerId:
       if (!isUserId(userId)) return "not-found";
       try {
         return await run(async (transaction) => {
+          if (await blockedBetween(transaction, viewerId, userId)) return "not-found" as const;
           const existing = await relationshipWith(transaction, viewerId, userId);
           if (existing?.status === "accepted") return "already-friends";
           if (existing && existing.requester_id === viewerId) return "already-pending";
@@ -231,13 +258,65 @@ export function createPostgresFriendRepository(run: TransactionRunner, viewerId:
              join public.workspaces as w on w.created_by_app_user_id = owner.id and w.kind = 'personal'
             where f.status = 'accepted'
               and ((f.requester_id = $1 and f.addressee_id = $2 and f.addressee_shares)
-                or (f.requester_id = $2 and f.addressee_id = $1 and f.requester_shares))`,
+                or (f.requester_id = $2 and f.addressee_id = $1 and f.requester_shares))
+              and not exists (select 1 from public.user_blocks b
+                               where (b.blocker_id = $1 and b.blocked_id = $2)
+                                  or (b.blocker_id = $2 and b.blocked_id = $1))`,
           [viewerId, userId],
         );
         const row = result.rows[0];
         return row
           ? { workspaceId: row.workspace_id, owner: { id: row.id, displayName: row.display_name, avatarUrl: row.avatar_url } }
           : null;
+      });
+    },
+
+    async block(userId) {
+      if (!isUserId(userId) || userId === viewerId) return false;
+      return run(async (transaction) => {
+        const inserted = await transaction.query(
+          `insert into public.user_blocks (blocker_id, blocked_id)
+           select $1, id from public.app_users where id = $2
+           on conflict do nothing`,
+          [viewerId, userId],
+        );
+        await transaction.query(
+          `delete from public.friendships
+            where least(requester_id, addressee_id) = least($1, $2)
+              and greatest(requester_id, addressee_id) = greatest($1, $2)`,
+          [viewerId, userId],
+        );
+        // Pending suggestions between them go too.
+        await transaction.query(
+          `delete from public.look_suggestions
+            where status = 'pending'
+              and ((from_user_id = $1 and to_user_id = $2) or (from_user_id = $2 and to_user_id = $1))`,
+          [viewerId, userId],
+        );
+        return (inserted.rowCount ?? 0) > 0;
+      });
+    },
+
+    async unblock(userId) {
+      return run(async (transaction) => {
+        const result = await transaction.query(
+          "delete from public.user_blocks where blocker_id = $1 and blocked_id = $2",
+          [viewerId, userId],
+        );
+        return (result.rowCount ?? 0) > 0;
+      });
+    },
+
+    async listBlocked() {
+      return run(async (transaction) => {
+        const result = await transaction.query<{ id: string; display_name: string; avatar_url: string | null }>(
+          `select u.id, u.display_name, u.avatar_url
+             from public.user_blocks b join public.app_users u on u.id = b.blocked_id
+            where b.blocker_id = $1
+            order by u.display_name`,
+          [viewerId],
+        );
+        return result.rows.map((row) => ({ id: row.id, displayName: row.display_name, avatarUrl: row.avatar_url }));
       });
     },
   };

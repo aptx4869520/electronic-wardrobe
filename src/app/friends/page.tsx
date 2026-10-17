@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { FriendTabs, type FriendView } from "@/features/friends/components/friend-tabs";
 import { getFriendWardrobe } from "@/features/friends/friend-wardrobe";
 import { ClosetPage } from "@/features/garments/components/closet-page";
+import { LookShowcase } from "@/features/model-studio/components/look-showcase";
+import { OutfitBuilder } from "@/features/outfits/components/outfit-builder";
 import { WardrobeUnavailable } from "@/features/wardrobe/components/wardrobe-unavailable";
+import styles from "@/features/friends/components/friend-tabs.module.css";
 
 export const metadata: Metadata = {
   title: "Friend's wardrobe — Electronic Wardrobe",
@@ -12,19 +16,62 @@ export const metadata: Metadata = {
 export const instant = false;
 
 interface FriendClosetProps {
-  readonly searchParams: Promise<{ readonly user?: string | string[] }>;
+  readonly searchParams: Promise<{ readonly user?: string | string[]; readonly view?: string | string[] }>;
 }
 
-// /friends?user=<id>: a friend's wardrobe, read-only (ADR 0023).
+const VIEWS: readonly FriendView[] = ["closet", "looks", "suggest"];
+
+// /friends?user=<id>[&view=looks|suggest]: a friend's wardrobe, read-only (ADR 0023), their saved
+// looks, and composing a look to send them (ADR 0030).
 export default async function FriendClosetRoute({ searchParams }: FriendClosetProps) {
   const params = await searchParams;
   const userId = Array.isArray(params.user) ? params.user[0] : params.user;
+  const asked = Array.isArray(params.view) ? params.view[0] : params.view;
+  const view: FriendView = VIEWS.includes(asked as FriendView) ? asked as FriendView : "closet";
   if (!userId) notFound();
   const wardrobe = await getFriendWardrobe(userId);
   if (wardrobe.kind === "sign-in-required") {
-    redirect(`/login?next=${encodeURIComponent(`/friends?user=${userId}`)}`);
+    const back = `/friends?user=${userId}${view === "closet" ? "" : `&view=${view}`}`;
+    redirect(`/login?next=${encodeURIComponent(back)}`);
   }
   if (wardrobe.kind === "not-found") notFound();
   if (wardrobe.kind === "unavailable") return <WardrobeUnavailable reason="unavailable" />;
-  return <ClosetPage garments={wardrobe.garments} mode="friend" ownerName={wardrobe.ownerName} />;
+
+  const tabs = <FriendTabs userId={userId} name={wardrobe.ownerName} current={view} />;
+  if (view === "looks") {
+    return (
+      <>
+        {tabs}
+        <div className={styles.fill}>
+          <LookShowcase
+            mode="friend"
+            garments={wardrobe.garments}
+            looks={wardrobe.looks}
+            pictures={wardrobe.pictures}
+            basePath={`/friends?user=${encodeURIComponent(userId)}&view=looks&`}
+          />
+        </div>
+      </>
+    );
+  }
+  if (view === "suggest") {
+    return (
+      <>
+        {tabs}
+        <div className={styles.fill}>
+          <OutfitBuilder
+            mode="friend"
+            friend={{ userId, name: wardrobe.ownerName }}
+            workspace={{ ownerId: wardrobe.ownerId, garments: wardrobe.garments, savedLooks: wardrobe.looks }}
+          />
+        </div>
+      </>
+    );
+  }
+  return (
+    <>
+      {tabs}
+      <ClosetPage garments={wardrobe.garments} looks={wardrobe.looks} mode="friend" ownerName={wardrobe.ownerName} />
+    </>
+  );
 }

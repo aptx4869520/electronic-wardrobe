@@ -35,7 +35,22 @@ export default async function ProfileRoute() {
       garmentCount={garments.length}
       categoryCount={new Set(garments.map((garment) => garment.category)).size}
       outfits={profileOutfits}
-      friends={friends ? <FriendsPanel {...friends} /> : null}
+      friends={friends ? (
+        <FriendsPanel
+          {...friends}
+          // Suggested looks are made of the member's own pieces; show them with their pictures.
+          suggestions={friends.suggestions.map((suggestion) => ({
+            id: suggestion.id,
+            fromName: suggestion.fromName,
+            name: suggestion.name,
+            note: suggestion.note,
+            pieces: suggestion.garmentIds.flatMap((id) => {
+              const garment = garmentById.get(id);
+              return garment ? [{ id, name: garment.name, imageUrl: garment.imageUrl }] : [];
+            }),
+          }))}
+        />
+      ) : null}
     />
   );
 }

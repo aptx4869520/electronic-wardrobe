@@ -22,6 +22,8 @@ export type ClaimResult =
 export interface TryOnRepository {
   findByKey(lookKey: string): Promise<TryOnRecord | null>;
   getById(id: string): Promise<TryOnRecord | null>;
+  // Finished pictures for these looks (to show without starting anything).
+  findReadyByKeys(lookKeys: readonly string[]): Promise<readonly TryOnRecord[]>;
   // Requests from the past day that count toward the limit (not failed).
   countSince(since: Date): Promise<number>;
   // Records a new request for this look (or restarts a failed one) unless the member already has
@@ -77,6 +79,18 @@ export function createPostgresTryOnRepository(run: TransactionRunner, workspaceI
           [workspaceId, id],
         );
         return result.rows[0] ? toRecord(result.rows[0]) : null;
+      });
+    },
+
+    async findReadyByKeys(lookKeys) {
+      if (lookKeys.length === 0) return [];
+      return run(async (transaction) => {
+        const result = await transaction.query<Row>(
+          `select ${COLUMNS} from public.try_on_looks
+            where workspace_id = $1 and look_key = any($2) and status = 'ready'`,
+          [workspaceId, [...lookKeys]],
+        );
+        return result.rows.map(toRecord);
       });
     },
 

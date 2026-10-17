@@ -3,6 +3,9 @@ import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-
 import { createPostgresFriendRepository } from "@/features/friends/repositories/postgres-friend-repository";
 import { createPostgresCurrentMemberGarmentRepository } from "@/features/garments/repositories/postgres-current-member-garment-repository";
 import type { Garment } from "@/features/garments/types";
+import type { Outfit } from "@/features/outfits/types";
+import { keptTryOnPictures } from "@/features/try-on/server/kept-try-on-pictures";
+import { visibleToFriends } from "@/features/friends/visible-to-friends";
 import {
   garmentImageServiceFor,
   isGarmentImageStorageConfigured,
@@ -15,7 +18,15 @@ export type FriendWardrobe =
   | { readonly kind: "sign-in-required" }
   | { readonly kind: "not-found" }
   | { readonly kind: "unavailable" }
-  | { readonly kind: "shared"; readonly ownerName: string; readonly garments: readonly Garment[] };
+  | {
+      readonly kind: "shared";
+      readonly ownerId: string;
+      readonly ownerName: string;
+      readonly garments: readonly Garment[];
+      readonly looks: readonly Outfit[];
+      // Try-on pictures already made for those looks, by look ID.
+      readonly pictures: Readonly<Record<string, string>>;
+    };
 
 // A friend's wardrobe, read-only (ADR 0023). The friendship and the friend's choice to share are
 // checked first; only then are their garments read, through the list and image-URL reads alone.
@@ -42,7 +53,10 @@ export async function getFriendWardrobe(userId: string): Promise<FriendWardrobe>
         ? (garments) => garmentImageServiceFor(friendContext).readImageUrls(garments.map((garment) => garment.id))
         : undefined,
     });
-    return { kind: "shared", ownerName: shared.owner.displayName, garments: wardrobe.garments };
+    // Pieces the friend keeps to themselves are left out, and so is any look that includes one.
+    const { garments, looks } = visibleToFriends(wardrobe.garments, wardrobe.outfits);
+    const pictures = await keptTryOnPictures(friendContext, looks, garments).catch(() => ({}));
+    return { kind: "shared", ownerId: shared.owner.id, ownerName: shared.owner.displayName, garments, looks, pictures };
   } catch {
     return { kind: "unavailable" };
   }

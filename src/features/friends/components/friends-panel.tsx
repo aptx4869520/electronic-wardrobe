@@ -2,11 +2,17 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { GarmentImage } from "@/features/garments/components/garment-image";
 import {
   acceptFriendRequest,
+  blockUser,
+  regenerateInviteCode,
   removeFriendship,
+  respondToSuggestion,
   setFriendSharing,
+  unblockUser,
   type FriendActionResult,
+  type SuggestionActionResult,
 } from "@/features/friends/actions/friends";
 import styles from "@/features/friends/components/friends-panel.module.css";
 
@@ -19,30 +25,60 @@ export interface FriendsPanelProps {
     readonly iShare: boolean;
     readonly theyShare: boolean;
   }[];
-  readonly incoming: readonly { readonly friendshipId: string; readonly name: string }[];
+  readonly incoming: readonly { readonly friendshipId: string; readonly userId: string; readonly name: string }[];
   readonly outgoing: readonly { readonly friendshipId: string; readonly name: string }[];
+  readonly blocked: readonly { readonly userId: string; readonly name: string }[];
+  // Looks friends made from the member's pieces and sent them (ADR 0030).
+  readonly suggestions: readonly {
+    readonly id: string;
+    readonly fromName: string;
+    readonly name: string;
+    readonly note: string | null;
+    readonly pieces: readonly { readonly id: string; readonly name: string; readonly imageUrl: string }[];
+  }[];
 }
 
-// Friends on the profile (ADR 0023): invite link, requests to answer, and each friend with a
-// switch for whether they may see my wardrobe. The server re-renders the lists after each action.
-export function FriendsPanel({ inviteCode, friends, incoming, outgoing }: FriendsPanelProps) {
+// Friends on the profile (ADR 0023, 0030): invite link, requests to answer, looks friends suggest,
+// each friend with a switch for whether they may see my wardrobe, and blocks. The server
+// re-renders the lists after each action.
+export function FriendsPanel({ inviteCode, friends, incoming, outgoing, blocked, suggestions }: FriendsPanelProps) {
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
+  const [code, setCode] = useState(inviteCode);
 
-  function act(action: () => Promise<FriendActionResult>, done: string) {
+  function act(action: () => Promise<FriendActionResult | SuggestionActionResult>, done: string) {
     startTransition(async () => {
       const result = await action();
-      setMessage(result.ok ? done : "That did not work. Refresh the page and try again.");
+      setMessage(result.ok ? done : "message" in result ? result.message : "That did not work. Refresh the page and try again.");
     });
   }
 
+  const inviteLink = () => `${window.location.origin}/invite?code=${code}`;
+
   async function copyInvite() {
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/invite?code=${inviteCode}`);
+      await navigator.clipboard.writeText(inviteLink());
       setMessage("Invite link copied. Send it to a friend.");
     } catch {
-      setMessage(`Copy this link: ${window.location.origin}/invite?code=${inviteCode}`);
+      setMessage(`Copy this link: ${inviteLink()}`);
     }
+  }
+
+  function newInvite() {
+    startTransition(async () => {
+      const result = await regenerateInviteCode();
+      if (!result.ok) {
+        setMessage("A new link could not be made. Try again.");
+        return;
+      }
+      setCode(result.code);
+      setMessage("New invite link made. The old one no longer works.");
+    });
+  }
+
+  function block(userId: string, name: string) {
+    if (!window.confirm(`Block ${name}? You stop being friends, and neither of you can invite the other.`)) return;
+    act(() => blockUser(userId), `${name} is blocked.`);
   }
 
   return (
@@ -50,9 +86,14 @@ export function FriendsPanel({ inviteCode, friends, incoming, outgoing }: Friend
       <header className={styles.header}>
         <p>Friends</p>
         <h2 id="friends-title">People who can see your wardrobe.</h2>
-        <button type="button" className={styles.primary} onClick={copyInvite}>
-          Copy invite link
-        </button>
+        <div className={styles.headerActions}>
+          <button type="button" className={styles.primary} onClick={copyInvite}>
+            Copy invite link
+          </button>
+          <button type="button" onClick={newInvite} disabled={pending} title="Make a new link; the old one stops working">
+            New link
+          </button>
+        </div>
       </header>
 
       {incoming.length > 0 && (
@@ -76,6 +117,53 @@ export function FriendsPanel({ inviteCode, friends, incoming, outgoing }: Friend
                   onClick={() => act(() => removeFriendship(request.friendshipId), "Request declined.")}
                 >
                   Decline
+                </button>
+                <button type="button" className={styles.quiet} disabled={pending} onClick={() => block(request.userId, request.name)}>
+                  Block
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {suggestions.length > 0 && (
+        <div className={styles.group}>
+          <h3>Looks friends suggested</h3>
+          <ul>
+            {suggestions.map((suggestion) => (
+              <li key={suggestion.id} className={styles.suggestion}>
+                <span className={styles.suggestionCopy}>
+                  <strong>{suggestion.name}</strong>
+                  <small>
+                    from {suggestion.fromName}
+                    {suggestion.note ? ` · “${suggestion.note}”` : ""}
+                  </small>
+                </span>
+                <span className={styles.suggestionPieces}>
+                  {suggestion.pieces.map((piece) => (
+                    <span className={styles.suggestionPiece} key={piece.id} title={piece.name}>
+                      <GarmentImage src={piece.imageUrl} alt={piece.name} fill sizes="44px" />
+                    </span>
+                  ))}
+                </span>
+                <button
+                  type="button"
+                  className={styles.primary}
+                  disabled={pending || suggestion.pieces.length === 0}
+                  onClick={() => act(
+                    () => respondToSuggestion({ id: suggestion.id, accept: true }),
+                    `Saved “${suggestion.name}” to your looks.`,
+                  )}
+                >
+                  Save to my looks
+                </button>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => act(() => respondToSuggestion({ id: suggestion.id, accept: false }), "Suggestion dismissed.")}
+                >
+                  Dismiss
                 </button>
               </li>
             ))}
@@ -116,6 +204,9 @@ export function FriendsPanel({ inviteCode, friends, incoming, outgoing }: Friend
                 >
                   Remove
                 </button>
+                <button type="button" className={styles.quiet} disabled={pending} onClick={() => block(friend.userId, friend.name)}>
+                  Block
+                </button>
               </li>
             ))}
           </ul>
@@ -135,6 +226,22 @@ export function FriendsPanel({ inviteCode, friends, incoming, outgoing }: Friend
                   onClick={() => act(() => removeFriendship(request.friendshipId), "Request cancelled.")}
                 >
                   Cancel
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {blocked.length > 0 && (
+        <div className={styles.group}>
+          <h3>Blocked</h3>
+          <ul>
+            {blocked.map((user) => (
+              <li key={user.userId}>
+                <span>{user.name}</span>
+                <button type="button" disabled={pending} onClick={() => act(() => unblockUser(user.userId), `${user.name} is unblocked.`)}>
+                  Unblock
                 </button>
               </li>
             ))}

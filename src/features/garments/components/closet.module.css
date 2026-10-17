@@ -792,12 +792,43 @@
   transform: translateX(-50%);
 }
 
+.detailPrivacy {
+  display: grid;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 28px;
+}
+
+.detailPrivacy label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #f4f2ed;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.detailPrivacy input {
+  width: 18px;
+  height: 18px;
+  accent-color: #f4f2ed;
+}
+
+.detailPrivacy p {
+  min-height: 1em;
+  margin: 0;
+  color: rgb(244 242 237 / 60%);
+  font-size: 0.7rem;
+}
+
 .detailActions {
   display: grid;
   gap: 10px;
   margin-top: auto;
   padding-top: 28px;
 }
+
+.detailPrivacy + .detailActions { margin-top: 0; padding-top: 16px; }
 
 .detailActions button {
   justify-self: start;

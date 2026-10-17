@@ -7,7 +7,7 @@ Earlier checkpoints and validation evidence: [docs/archive/CURRENT_STATE-until-2
 Public midterm release by 2026-10-26 ([PROJECT.md](PROJECT.md)): classmates browse a demo wardrobe without
 signing in, sign in with Google to build their own wardrobe from photos, compose looks, and see them
 in 3D and on a model. Teacher's feedback: a real try-on result (3D, or at least 2D) and clear friend rules.
-Decisions: `docs/adr/` 0007, 0009–0029. Principle (owner, 2026-10-16): generate per garment, assemble per look.
+Decisions: `docs/adr/` 0007, 0009–0030. Principle (owner, 2026-10-16): generate per garment, assemble per look.
 
 ## 目前狀態
 - Preview works end to end (owner-verified 2026-10-15): branch domain
@@ -21,7 +21,9 @@ Decisions: `docs/adr/` 0007, 0009–0029. Principle (owner, 2026-10-16): generat
 - Member try-on on Compose ("Try on", ADR 0026): step-by-step on the server, kept per look, 3 new a
   day; picked shoes go on the bare feet. Verified locally (fake models; real runs ≈60 s). Cloud migration `20261017090000` applied 2026-10-16 (RLS on, no API grants).
 - Home: hero, film, then a scroll-driven wardrobe (doors open, rail of 3D reliefs on hangers, ADR 0029).
-- Friends minimal version (ADR 0023): invite link, accept/decline, per-friend sharing, read-only closet.
+- Friends (ADR 0023, 0030): invite link (+ new link), accept/decline, per-friend sharing, header inbox,
+  friend's Closet / Looks / Suggest a look, per-piece "hide from friends", blocks. Cloud migration
+  `20261017120000` not applied yet; verified locally (DB tests), not with two real accounts.
 - Production (`electronic-wardrobe-01.vercel.app`) still serves old `feature/closet-grid`.
 
 ## 已知問題

@@ -116,3 +116,41 @@
   min-height: 1.4em;
   margin-top: 18px;
 }
+
+.headerActions {
+  display: flex;
+  gap: 8px;
+}
+
+.panel button.quiet {
+  border-color: transparent;
+  color: var(--color-muted);
+}
+
+.suggestion { align-items: center; }
+
+.suggestionCopy {
+  display: grid;
+  gap: 2px;
+}
+
+.suggestionCopy small {
+  color: var(--color-muted);
+  font-size: 0.74rem;
+}
+
+.suggestionPieces {
+  display: flex;
+  gap: 6px;
+}
+
+.suggestionPiece {
+  position: relative;
+  width: 44px;
+  height: 52px;
+  border-radius: 8px;
+  background: var(--color-canvas);
+  overflow: hidden;
+}
+
+.suggestionPiece img { object-fit: contain; }

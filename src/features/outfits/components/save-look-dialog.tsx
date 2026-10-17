@@ -7,12 +7,17 @@ import styles from "@/features/outfits/components/save-look-dialog.module.css";
 interface SaveLookDialogProps {
   readonly open: boolean;
   readonly onDismiss: () => void;
-  readonly onSave: (name: string) => Promise<void>;
+  readonly onSave: (name: string, note: string) => Promise<void>;
+  // Sending a look to a friend (ADR 0030) instead of saving it: other wording and an optional note.
+  readonly sendTo?: string;
 }
 
-export function SaveLookDialog({ open, onDismiss, onSave }: SaveLookDialogProps) {
+const NOTE_MAX_LENGTH = 280;
+
+export function SaveLookDialog({ open, onDismiss, onSave, sendTo }: SaveLookDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [name, setName] = useState("");
+  const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
@@ -22,6 +27,7 @@ export function SaveLookDialog({ open, onDismiss, onSave }: SaveLookDialogProps)
 
     if (open && !dialog.open) {
       setName("");
+      setNote("");
       setError("");
       dialog.showModal();
     } else if (!open && dialog.open) {
@@ -34,7 +40,7 @@ export function SaveLookDialog({ open, onDismiss, onSave }: SaveLookDialogProps)
     setError("");
     setIsSaving(true);
     try {
-      await onSave(name);
+      await onSave(name, note);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "This look could not be saved.");
     } finally {
@@ -62,7 +68,7 @@ export function SaveLookDialog({ open, onDismiss, onSave }: SaveLookDialogProps)
     >
       <form className={styles.form} onSubmit={submit}>
         <div className={styles.heading}>
-          <h2 id="save-look-title">Save look</h2>
+          <h2 id="save-look-title">{sendTo ? `Suggest a look to ${sendTo}` : "Save look"}</h2>
           <button type="button" disabled={isSaving} onClick={onDismiss} aria-label="Close save look">
             Close
           </button>
@@ -84,8 +90,24 @@ export function SaveLookDialog({ open, onDismiss, onSave }: SaveLookDialogProps)
           />
         </label>
 
+        {sendTo ? (
+          <label className={styles.field}>
+            <span>Note (optional)</span>
+            <input
+              name="lookNote"
+              autoComplete="off"
+              value={note}
+              maxLength={NOTE_MAX_LENGTH}
+              onChange={(event) => setNote(event.target.value)}
+              disabled={isSaving}
+            />
+          </label>
+        ) : null}
+
         <p id="save-look-note" className={styles.note}>
-          This creates a new look in your wardrobe. Existing looks are not changed.
+          {sendTo
+            ? `${sendTo} sees it on their profile and can save it to their own looks.`
+            : "This creates a new look in your wardrobe. Existing looks are not changed."}
         </p>
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
 
@@ -94,7 +116,7 @@ export function SaveLookDialog({ open, onDismiss, onSave }: SaveLookDialogProps)
           type="submit"
           disabled={isSaving || name.trim().length === 0}
         >
-          {isSaving ? "Saving…" : "Save"}
+          {isSaving ? (sendTo ? "Sending…" : "Saving…") : (sendTo ? "Send" : "Save")}
         </button>
       </form>
     </dialog>

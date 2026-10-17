@@ -2,7 +2,7 @@ import { GarmentImage } from "@/features/garments/components/garment-image";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { deleteGarment } from "@/features/garments/actions/garment-actions";
+import { deleteGarment, setGarmentHiddenFromFriends } from "@/features/garments/actions/garment-actions";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import { garmentBackImageUrl } from "@/features/garments/garment-images";
 import { GarmentTurntableLoader } from "@/features/presentation-3d/components/garment-turntable-loader";
@@ -30,6 +30,38 @@ function getGarmentImages(garment: Garment): readonly GarmentImage[] {
     { label: "Front", src: garment.imageUrl },
     { label: "Back", src: backImage },
   ];
+}
+
+// Friends see every piece unless it is hidden here (ADR 0030); looks that include it are hidden too.
+function FriendPrivacyControl({ garmentId, hidden }: { readonly garmentId: string; readonly hidden: boolean }) {
+  const router = useRouter();
+  const [value, setValue] = useState(hidden);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  async function change(next: boolean) {
+    setBusy(true);
+    setMessage("");
+    setValue(next);
+    const result = await setGarmentHiddenFromFriends({ garmentId, hidden: next });
+    setBusy(false);
+    if (!result.ok) {
+      setValue(!next);
+      setMessage(result.message);
+      return;
+    }
+    router.refresh();
+  }
+
+  return (
+    <div className={styles.detailPrivacy}>
+      <label>
+        <input type="checkbox" checked={value} disabled={busy} onChange={(event) => change(event.target.checked)} />
+        Hide from friends
+      </label>
+      <p role="status" aria-live="polite">{message || (value ? "Friends do not see this piece or looks with it." : "")}</p>
+    </div>
+  );
 }
 
 function DeleteGarmentControl({ garmentId }: { readonly garmentId: string }) {
@@ -195,10 +227,13 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
         </dl>
 
         {canEdit ? (
-          <DeleteGarmentControl garmentId={garment.id} />
-        ) : (
+          <>
+            <FriendPrivacyControl garmentId={garment.id} hidden={garment.hiddenFromFriends ?? false} />
+            <DeleteGarmentControl garmentId={garment.id} />
+          </>
+        ) : garment.imageUrl.startsWith("/mock/") ? (
           <p className={styles.detailPanelNote}>Demo piece. Sign in to build your own wardrobe.</p>
-        )}
+        ) : null}
       </motion.aside>
     </>
   );

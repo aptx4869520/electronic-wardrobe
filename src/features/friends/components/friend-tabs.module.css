@@ -1,0 +1,47 @@
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 56px;
+  padding: 8px var(--page-gutter);
+}
+
+.tabs p {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 560;
+}
+
+.tabs div {
+  display: flex;
+  gap: 4px;
+}
+
+.tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  text-decoration: none;
+}
+
+.tabs a[aria-current="page"] {
+  background: var(--color-ink);
+  color: var(--color-inverse);
+}
+
+.tabs a:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Looks and Suggest fill the rest of the screen, as Model and Compose do. */
+.fill {
+  height: calc(100dvh - var(--header-height) - 56px);
+  min-height: 520px;
+}

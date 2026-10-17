@@ -9,6 +9,8 @@ import {
   createPostgresFriendRepository,
   type FriendRepository,
 } from "@/features/friends/repositories/postgres-friend-repository";
+import { createPostgresSuggestionRepository } from "@/features/friends/repositories/postgres-suggestion-repository";
+import { createPostgresCurrentMemberGarmentRepository } from "@/features/garments/repositories/postgres-current-member-garment-repository";
 import {
   createTransactionRunner,
   type SqlTransaction,
@@ -149,5 +151,64 @@ describeDatabase("PostgreSQL FriendRepository", () => {
     expect(await asAna.sendRequest(`usr_${randomUUID()}`)).toBe("not-found");
     expect(await asCai.sharedWorkspaceOf(ben.appUserId)).toBeNull();
     expect(await asCai.sharedWorkspaceOf(cai.appUserId)).toBeNull();
+  });
+
+  it("lets a friend suggest looks from pieces the other shares, and the other answer them", async () => {
+    // Ana and Ben are friends sharing both ways (earlier tests); Cai is not Ana's friend.
+    const anaGarments = createPostgresCurrentMemberGarmentRepository(runTransaction, ana);
+    const shirt = await anaGarments.create({ name: "Shirt", category: "tops" });
+    const secret = await anaGarments.create({ name: "Secret", category: "bottoms" });
+    expect(await anaGarments.setHiddenFromFriends(secret.id, true)).toBe(true);
+    expect((await anaGarments.getById(secret.id))?.hiddenFromFriends).toBe(true);
+    const benGarment = await createPostgresCurrentMemberGarmentRepository(runTransaction, ben)
+      .create({ name: "Ben's coat", category: "outerwear" });
+
+    const fromBen = createPostgresSuggestionRepository(runTransaction, ben.appUserId);
+    const fromCai = createPostgresSuggestionRepository(runTransaction, cai.appUserId);
+    const forAna = createPostgresSuggestionRepository(runTransaction, ana.appUserId);
+    const look = (garmentIds: string[]) => ({ toUserId: ana.appUserId, name: "Weekend", note: "Try this", garmentIds });
+
+    expect(await fromCai.send(look([shirt.id]))).toBe("not-found");
+    expect(await fromBen.send(look([secret.id]))).toBe("invalid");
+    expect(await fromBen.send(look([benGarment.id]))).toBe("invalid");
+    expect(await fromBen.send({ ...look([shirt.id]), name: "  " })).toBe("invalid");
+    expect(await fromBen.send(look([shirt.id]))).toBe("sent");
+
+    const [waiting] = await forAna.inbox();
+    expect(waiting).toMatchObject({ fromUserId: ben.appUserId, fromName: "Member ben", name: "Weekend", note: "Try this", garmentIds: [shirt.id] });
+    expect(await forAna.pendingCounts()).toMatchObject({ suggestions: 1 });
+    // Only the recipient answers, once.
+    expect(await fromBen.respond(waiting.id, true)).toBeNull();
+    expect(await forAna.respond(waiting.id, true)).toMatchObject({ name: "Weekend" });
+    expect(await forAna.respond(waiting.id, false)).toBeNull();
+    expect(await forAna.inbox()).toEqual([]);
+
+    for (let index = 0; index < 10; index += 1) expect(await fromBen.send(look([shirt.id]))).toBe("sent");
+    expect(await fromBen.send(look([shirt.id]))).toBe("too-many");
+  });
+
+  it("makes a new invite code that replaces the old one", async () => {
+    const old = await asAna.inviteCode();
+    const fresh = await asAna.regenerateInviteCode();
+    expect(fresh).not.toBe(old);
+    expect(await asBen.findByInviteCode(old)).toBeNull();
+    expect(await asBen.findByInviteCode(fresh)).toMatchObject({ id: ana.appUserId });
+  });
+
+  it("blocks: ends the friendship and pending suggestions, and stops either asking until lifted", async () => {
+    expect(await asAna.block(ben.appUserId)).toBe(true);
+    expect(await asBen.sharedWorkspaceOf(ana.appUserId)).toBeNull();
+    expect(await asAna.sharedWorkspaceOf(ben.appUserId)).toBeNull();
+    expect(await createPostgresSuggestionRepository(runTransaction, ana.appUserId).inbox()).toEqual([]);
+    expect((await asAna.listBlocked()).map((user) => user.id)).toEqual([ben.appUserId]);
+
+    // Ben is not told: Ana looks like an unknown member.
+    expect(await asBen.sendRequest(ana.appUserId)).toBe("not-found");
+    expect(await asAna.sendRequest(ben.appUserId)).toBe("not-found");
+    expect(await asBen.findByInviteCode(await asAna.inviteCode())).toBeNull();
+
+    expect(await asBen.unblock(ana.appUserId)).toBe(false);
+    expect(await asAna.unblock(ben.appUserId)).toBe(true);
+    expect(await asBen.sendRequest(ana.appUserId)).toBe("sent");
   });
 });

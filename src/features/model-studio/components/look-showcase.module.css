@@ -52,6 +52,25 @@
   object-fit: contain;
 }
 
+.pieces {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px;
+}
+
+.piece {
+  position: relative;
+  width: clamp(120px, 18vw, 200px);
+  aspect-ratio: 3 / 4;
+}
+
+.piece img { object-fit: contain; }
+
 .empty {
   position: absolute;
   inset: 0;

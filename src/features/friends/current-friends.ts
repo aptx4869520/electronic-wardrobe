@@ -2,16 +2,27 @@ import "server-only";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import type { FriendsPanelProps } from "@/features/friends/components/friends-panel";
 import { createPostgresFriendRepository } from "@/features/friends/repositories/postgres-friend-repository";
+import {
+  createPostgresSuggestionRepository,
+  type LookSuggestion,
+} from "@/features/friends/repositories/postgres-suggestion-repository";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
 
 // The signed-in member's friends and invite code for the profile, or null when there is no
 // member session or the database is unavailable (the profile then simply has no friends panel).
-export async function getCurrentFriends(): Promise<FriendsPanelProps | null> {
+export type CurrentFriends = Omit<FriendsPanelProps, "suggestions"> & { readonly suggestions: readonly LookSuggestion[] };
+
+export async function getCurrentFriends(): Promise<CurrentFriends | null> {
   const session = await getPersonalWorkspaceSession();
   if (session.kind !== "authenticated") return null;
   try {
     const repository = createPostgresFriendRepository(runPostgresTransaction, session.context.appUserId);
-    const [inviteCode, list] = await Promise.all([repository.inviteCode(), repository.list()]);
+    const [inviteCode, list, blocked, suggestions] = await Promise.all([
+      repository.inviteCode(),
+      repository.list(),
+      repository.listBlocked(),
+      createPostgresSuggestionRepository(runPostgresTransaction, session.context.appUserId).inbox(),
+    ]);
     return {
       inviteCode,
       friends: list.friends.map((friend) => ({
@@ -21,7 +32,13 @@ export async function getCurrentFriends(): Promise<FriendsPanelProps | null> {
         iShare: friend.iShare,
         theyShare: friend.theyShare,
       })),
-      incoming: list.incoming.map((request) => ({ friendshipId: request.friendshipId, name: request.user.displayName })),
+      incoming: list.incoming.map((request) => ({
+        friendshipId: request.friendshipId,
+        userId: request.user.id,
+        name: request.user.displayName,
+      })),
+      blocked: blocked.map((user) => ({ userId: user.id, name: user.displayName })),
+      suggestions,
       outgoing: list.outgoing.map((request) => ({ friendshipId: request.friendshipId, name: request.user.displayName })),
     };
   } catch {

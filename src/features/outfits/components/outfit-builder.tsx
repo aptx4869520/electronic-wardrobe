@@ -16,6 +16,7 @@ import { LookModelView } from "@/features/model-studio/components/look-model-vie
 import { stagePiecesOf } from "@/features/model-studio/model-garments";
 import { LookTurntableLoader } from "@/features/presentation-3d/components/look-turntable-loader";
 import { saveLook } from "@/features/outfits/actions/save-look";
+import { sendLookSuggestion } from "@/features/friends/actions/friends";
 import { validateLookDraft } from "@/features/outfits/services/save-outfit";
 import type { OutfitWorkspace } from "@/features/outfits/services/outfit-workspace";
 import type { Outfit } from "@/features/outfits/types";
@@ -26,8 +27,10 @@ import styles from "@/features/outfits/components/outfit-builder.module.css";
 
 interface OutfitBuilderProps {
   readonly workspace: OutfitWorkspace;
-  // Visitors browse the demo wardrobe and must sign in to save; members save to their workspace.
-  readonly mode: "demo" | "member";
+  // Visitors browse the demo wardrobe and must sign in to save; members save to their workspace;
+  // "friend" composes from a friend's shared wardrobe and sends the look to them (ADR 0030).
+  readonly mode: "demo" | "member" | "friend";
+  readonly friend?: { readonly userId: string; readonly name: string };
 }
 
 const CATEGORY_CONFLICTS: Partial<Record<GarmentCategory, readonly GarmentCategory[]>> = {
@@ -86,7 +89,7 @@ function newestFirst(a: Outfit, b: Outfit) {
   return b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id);
 }
 
-export function OutfitBuilder({ workspace, mode }: OutfitBuilderProps) {
+export function OutfitBuilder({ workspace, mode, friend }: OutfitBuilderProps) {
   const [activeFilter, setActiveFilter] = useState<GarmentFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
@@ -155,9 +158,18 @@ export function OutfitBuilder({ workspace, mode }: OutfitBuilderProps) {
     });
   }
 
-  async function handleSave(name: string) {
+  async function handleSave(name: string, note: string) {
     const draft = { name, garmentIds: selectedGarments.map((garment) => garment.id) };
     validateLookDraft(draft, workspace.garments);
+
+    if (mode === "friend" && friend) {
+      const sent = await sendLookSuggestion({ toUserId: friend.userId, note: note || null, ...draft });
+      if (!sent.ok) throw new Error(sent.message);
+      setSaveMessage(`Sent “${draft.name.trim()}” to ${friend.name}.`);
+      setAnnouncement(`Sent ${draft.name.trim()} to ${friend.name}.`);
+      setIsSaveDialogOpen(false);
+      return;
+    }
 
     pendingLookIdRef.current ??= `outfit_${crypto.randomUUID()}`;
     const result = await saveLook({ id: pendingLookIdRef.current, ...draft });
@@ -294,7 +306,7 @@ export function OutfitBuilder({ workspace, mode }: OutfitBuilderProps) {
                 </ul>
               ) : <span />}
               <div className={styles.selectionActions}>
-                {mode === "member" ? (
+                {mode === "member" || mode === "friend" ? (
                   <button
                     className={styles.saveAction}
                     type="button"
@@ -304,7 +316,7 @@ export function OutfitBuilder({ workspace, mode }: OutfitBuilderProps) {
                       setIsSaveDialogOpen(true);
                     }}
                   >
-                    Save look
+                    {mode === "friend" && friend ? `Send to ${friend.name}` : "Save look"}
                   </button>
                 ) : (
                   <Link className={styles.saveAction} href="/login?next=/outfits">
@@ -465,6 +477,7 @@ export function OutfitBuilder({ workspace, mode }: OutfitBuilderProps) {
         open={isSaveDialogOpen}
         onDismiss={() => setIsSaveDialogOpen(false)}
         onSave={handleSave}
+        sendTo={mode === "friend" ? friend?.name : undefined}
       />
       <p className={styles.srOnly} aria-live="polite">{announcement}</p>
     </div>

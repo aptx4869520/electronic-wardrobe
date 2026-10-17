@@ -259,3 +259,35 @@
   .footer nav { display: none; }
   .footer p:last-child { text-align: right; }
 }
+
+/* Friend requests and suggested looks waiting for the member (ADR 0030). */
+.inboxBadge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-inverse);
+  font-size: 0.6rem;
+  letter-spacing: 0;
+}
+
+.menuRequest {
+  display: grid;
+  gap: 6px;
+  padding: 8px 12px;
+  font-size: 0.78rem;
+}
+
+.menuRequest div { display: flex; gap: 6px; }
+
+.profileMenuPanel .menuRequest button {
+  min-height: 32px;
+  padding: 0 10px;
+  background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+}
+
+.profileMenuPanel { min-width: 220px; }

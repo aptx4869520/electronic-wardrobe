@@ -68,6 +68,7 @@ export function toGarmentView(
     backImageUrl: images?.back,
     depthImageUrl: images?.frontDepth,
     backDepthImageUrl: images?.backDepth,
+    hiddenFromFriends: garment.hiddenFromFriends,
     createdAt: garment.createdAt,
     updatedAt: garment.updatedAt,
   };
