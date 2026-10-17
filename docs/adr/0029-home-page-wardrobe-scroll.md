@@ -20,8 +20,8 @@ a rail that can be seen in 3D.
    (motion's `useScroll`) drives everything: two door panels slide apart by 22 %, the rail of the
    seven demo clothing pieces then slides past until 90 %, and a link to the Closet appears at the end.
 2. The garments are the same browser-built reliefs as Compose (ADR 0025, 0028), hung in one three.js
-   canvas on wire hangers drawn as one closed rounded loop (hook, shoulders, bar), the garment's top
-   at the hanger's neck so the shoulders sit inside it. The only words are "Open the wardrobe." Each turns away as it leaves the centre and sways gently.
+   canvas, each hung from a wire hook only: a full hanger's shoulders and bar poked through the
+   reliefs as they turned. The only words are "Open the wardrobe." Each turns away as it leaves the centre and sways gently.
 3. Three.js loads only when the section is within a screen of view; the reliefs share Compose's cache.
 4. The camera pulls back on narrow screens to keep about 1.7 hangers in view.
 

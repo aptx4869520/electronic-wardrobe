@@ -44,7 +44,7 @@ export const MOTION = {
   },
   // Home page wardrobe (ADR 0029): shares of the section's scroll, and the rail's layout.
   wardrobe: {
-    doorsOpenBy: 0.22, // the doors are fully open at this share
+    doorsOpenBy: 0.3, // the doors are fully open at this share
     firstCentredAt: 0.28, // the first garment is at the centre here, the last at railEndsAt
     railEndsAt: 0.9,
     spacing: 0.9, // metres between hangers

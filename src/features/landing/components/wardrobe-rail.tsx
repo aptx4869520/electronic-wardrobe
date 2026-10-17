@@ -38,24 +38,20 @@ function matte(root: Object3D) {
   });
 }
 
-// A wire hanger drawn as one closed loop: the hook over the rail, down the neck, out along both
-// shoulders and back across the bottom bar, with rounded bends.
-const HANGER_BAR_Y = -0.15;
-const HANGER_NECK_Y = -0.055;
+// Just the hanger's hook: the shoulders and bar of a full hanger poked through the reliefs as
+// they turned (a relief's top edge is not shaped like shoulders). The neck ends inside the garment.
+const HANGER_NECK_Y = -0.06;
 const HANGER_PATH = new CatmullRomCurve3(
   [
     [-0.024, -0.012], [-0.03, 0.006], [-0.018, 0.026], [0, 0.032], [0.018, 0.026], [0.03, 0.006],
-    [0.022, -0.016], [0.006, -0.03], [0, -0.05], // hook, then the neck
-    [0.07, -0.08], [0.16, -0.118], [0.205, -0.138], [0.2, HANGER_BAR_Y], // right shoulder to its end
-    [0.1, HANGER_BAR_Y], [0, HANGER_BAR_Y], [-0.1, HANGER_BAR_Y], // the bar
-    [-0.2, HANGER_BAR_Y], [-0.205, -0.138], [-0.16, -0.118], [-0.07, -0.08], [0, -0.05], // left shoulder back to the neck
+    [0.022, -0.016], [0.006, -0.03], [0, -0.05], [0, HANGER_NECK_Y - 0.03],
   ].map(([x, y]) => new Vector3(x, y, 0)),
   false,
   "centripetal",
 );
 
 function Hanger() {
-  const geometry = useMemo(() => new TubeGeometry(HANGER_PATH, 160, 0.0045, 8, false), []);
+  const geometry = useMemo(() => new TubeGeometry(HANGER_PATH, 64, 0.0045, 8, false), []);
   return (
     <mesh geometry={geometry}>
       <meshStandardMaterial color="#8a857c" metalness={0.65} roughness={0.32} />
@@ -73,8 +69,7 @@ function HangingGarment({ source, index }: { readonly source: ReliefSource; read
   return (
     <group position={[index * RAIL.spacing, 0, 0]} name={`garment-${index}`}>
       <Hanger />
-      {/* The relief is built standing on y = 0. Its top sits at the hanger's neck, so the
-          shoulders hide inside the garment as on a real hanger and only the hook shows. */}
+      {/* The relief is built standing on y = 0; its top meets the hook's neck. */}
       <group position={[0, HANGER_NECK_Y - height, 0]}>
         <primitive object={scene} />
       </group>
