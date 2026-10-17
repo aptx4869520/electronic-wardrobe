@@ -9,6 +9,7 @@ import {
   createPostgresFriendRepository,
   type FriendRepository,
 } from "@/features/friends/repositories/postgres-friend-repository";
+import { createPostgresProfileRepository } from "@/features/profile/repositories/postgres-profile-repository";
 import { createPostgresSuggestionRepository } from "@/features/friends/repositories/postgres-suggestion-repository";
 import { createPostgresCurrentMemberGarmentRepository } from "@/features/garments/repositories/postgres-current-member-garment-repository";
 import {
@@ -210,5 +211,22 @@ describeDatabase("PostgreSQL FriendRepository", () => {
     expect(await asBen.unblock(ana.appUserId)).toBe(false);
     expect(await asAna.unblock(ben.appUserId)).toBe(true);
     expect(await asBen.sendRequest(ana.appUserId)).toBe("sent");
+  });
+
+  it("saves a member's own name, @username and bio, and keeps usernames unique", async () => {
+    const anaProfile = createPostgresProfileRepository(runTransaction, ana.appUserId);
+    const benProfile = createPostgresProfileRepository(runTransaction, ben.appUserId);
+    const handle = `ana_${randomUUID().slice(0, 8)}`;
+    expect(await anaProfile.update({ displayName: "  Ana C  ", username: `@${handle.toUpperCase()}`, bio: "Quiet colours" })).toBe("saved");
+    expect(await anaProfile.get()).toMatchObject({ displayName: "Ana C", username: handle, bio: "Quiet colours" });
+    // Friends see the new name.
+    expect(await asBen.findByInviteCode(await asAna.inviteCode())).toMatchObject({ displayName: "Ana C" });
+
+    expect(await benProfile.update({ displayName: "Ben", username: handle.toUpperCase(), bio: "" })).toBe("username-taken");
+    expect(await benProfile.update({ displayName: " ", username: "", bio: "" })).toBe("invalid");
+    expect(await benProfile.update({ displayName: "Ben", username: "no spaces", bio: "" })).toBe("invalid");
+    expect(await benProfile.update({ displayName: "Ben", username: "", bio: "x".repeat(161) })).toBe("invalid");
+    expect(await benProfile.update({ displayName: "Ben", username: "", bio: "" })).toBe("saved");
+    expect(await benProfile.get()).toMatchObject({ displayName: "Ben", username: null, bio: null });
   });
 });

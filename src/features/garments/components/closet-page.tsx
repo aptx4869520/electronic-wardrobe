@@ -36,7 +36,7 @@ export function ClosetPage({ garments, mode, ownerName, looks = [] }: ClosetPage
           <p className={styles.emptyEyebrow}>{ownerName}&rsquo;s wardrobe</p>
           <h1>Nothing here yet.</h1>
           <p>Pieces {ownerName} adds will appear here.</p>
-          <Link className={styles.addFirst} href="/profile">Back to friends</Link>
+          <Link className={styles.addFirst} href="/profile?section=friends">Back to friends</Link>
         </div>
       </div>
     );
@@ -53,7 +53,7 @@ export function ClosetPage({ garments, mode, ownerName, looks = [] }: ClosetPage
         </p>
       ) : mode === "friend" ? (
         <p className={styles.demoNotice}>
-          {ownerName}&rsquo;s wardrobe · <Link href="/profile">Back to friends</Link>
+          {ownerName}&rsquo;s wardrobe · <Link href="/profile?section=friends">Back to friends</Link>
         </p>
       ) : (
         <Link className={styles.addPiece} href="/closet/new">+ Add piece</Link>

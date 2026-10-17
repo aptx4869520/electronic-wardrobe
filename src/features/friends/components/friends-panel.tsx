@@ -36,12 +36,18 @@ export interface FriendsPanelProps {
     readonly note: string | null;
     readonly pieces: readonly { readonly id: string; readonly name: string; readonly imageUrl: string }[];
   }[];
+  // Which parts to show; the profile places them in different sections (ADR 0031).
+  readonly show?: readonly FriendsPanelPart[];
 }
+
+export type FriendsPanelPart = "invite" | "requests" | "suggestions" | "friends" | "outgoing" | "blocked";
+const ALL_PARTS: readonly FriendsPanelPart[] = ["invite", "requests", "suggestions", "friends", "outgoing", "blocked"];
 
 // Friends on the profile (ADR 0023, 0030): invite link, requests to answer, looks friends suggest,
 // each friend with a switch for whether they may see my wardrobe, and blocks. The server
 // re-renders the lists after each action.
-export function FriendsPanel({ inviteCode, friends, incoming, outgoing, blocked, suggestions }: FriendsPanelProps) {
+export function FriendsPanel({ inviteCode, friends, incoming, outgoing, blocked, suggestions, show = ALL_PARTS }: FriendsPanelProps) {
+  const has = (part: FriendsPanelPart) => show.includes(part);
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   const [code, setCode] = useState(inviteCode);
@@ -82,10 +88,11 @@ export function FriendsPanel({ inviteCode, friends, incoming, outgoing, blocked,
   }
 
   return (
-    <section className={styles.panel} id="friends" aria-labelledby="friends-title">
+    <section className={styles.panel} id="friends" aria-label="Friends">
+      {has("invite") ? (
       <header className={styles.header}>
-        <p>Friends</p>
-        <h2 id="friends-title">People who can see your wardrobe.</h2>
+        <h2>Invite a friend</h2>
+        <p className={styles.headerNote}>Send your link; you become friends when they accept.</p>
         <div className={styles.headerActions}>
           <button type="button" className={styles.primary} onClick={copyInvite}>
             Copy invite link
@@ -95,8 +102,9 @@ export function FriendsPanel({ inviteCode, friends, incoming, outgoing, blocked,
           </button>
         </div>
       </header>
+      ) : null}
 
-      {incoming.length > 0 && (
+      {has("requests") && incoming.length > 0 && (
         <div className={styles.group}>
           <h3>Asked to be your friend</h3>
           <ul>
@@ -127,7 +135,11 @@ export function FriendsPanel({ inviteCode, friends, incoming, outgoing, blocked,
         </div>
       )}
 
-      {suggestions.length > 0 && (
+      {has("suggestions") && suggestions.length === 0 ? (
+        <p className={styles.empty}>No suggestions yet. Friends can compose looks from your pieces and send them here.</p>
+      ) : null}
+
+      {has("suggestions") && suggestions.length > 0 && (
         <div className={styles.group}>
           <h3>Looks friends suggested</h3>
           <ul>
@@ -171,6 +183,7 @@ export function FriendsPanel({ inviteCode, friends, incoming, outgoing, blocked,
         </div>
       )}
 
+      {has("friends") ? (
       <div className={styles.group}>
         <h3>Friends</h3>
         {friends.length === 0 ? (
@@ -212,8 +225,9 @@ export function FriendsPanel({ inviteCode, friends, incoming, outgoing, blocked,
           </ul>
         )}
       </div>
+      ) : null}
 
-      {outgoing.length > 0 && (
+      {has("outgoing") && outgoing.length > 0 && (
         <div className={styles.group}>
           <h3>Waiting for an answer</h3>
           <ul>
@@ -233,7 +247,9 @@ export function FriendsPanel({ inviteCode, friends, incoming, outgoing, blocked,
         </div>
       )}
 
-      {blocked.length > 0 && (
+      {has("blocked") && blocked.length === 0 ? <p className={styles.empty}>You have not blocked anyone.</p> : null}
+
+      {has("blocked") && blocked.length > 0 && (
         <div className={styles.group}>
           <h3>Blocked</h3>
           <ul>

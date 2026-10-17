@@ -1,9 +1,8 @@
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import type { Garment } from "@/features/garments/types";
 import type { Outfit } from "@/features/outfits/types";
-import { LogoutButton } from "@/features/auth/components/logout-button";
 import styles from "@/features/profile/components/profile-page.module.css";
 
 interface ProfileOutfit {
@@ -11,52 +10,25 @@ interface ProfileOutfit {
   readonly garments: readonly Garment[];
 }
 
-interface ProfilePageProps {
-  readonly displayName: string;
+interface ProfileOverviewProps {
   readonly garmentCount: number;
   readonly categoryCount: number;
   readonly outfits: readonly ProfileOutfit[];
-  // The friends panel, rendered by the route (it needs the member's session).
-  readonly friends?: ReactNode;
 }
 
-function getInitials(displayName: string) {
-  return displayName
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
-}
-
-export function ProfilePage({ displayName, garmentCount, categoryCount, outfits, friends }: ProfilePageProps) {
+// The profile's Overview section (ADR 0031): counts, shortcuts and the saved looks.
+export function ProfileOverview({ garmentCount, categoryCount, outfits }: ProfileOverviewProps) {
   return (
     <div className={styles.page}>
-      <section className={styles.identity} aria-labelledby="profile-title">
-        <div className={styles.monogram} aria-hidden="true">
-          <span>{getInitials(displayName)}</span>
-          <small>Personal archive</small>
-        </div>
-
-        <div className={styles.identityCopy}>
-          <p className={styles.eyebrow}>Collection colophon</p>
-          <h1 id="profile-title">{displayName}</h1>
-          <p className={styles.bio}>A personal record of garments and composed looks.</p>
-          <div className={styles.profileActions}>
-            <Link href="/closet">Open closet <span aria-hidden="true">↘</span></Link>
-            <Link href="/outfits">Compose a look <span aria-hidden="true">↘</span></Link>
-            <LogoutButton />
-          </div>
-        </div>
-
-        <dl className={styles.stats}>
-          <div><dt>Pieces</dt><dd>{String(garmentCount).padStart(2, "0")}</dd></div>
-          <div><dt>Categories</dt><dd>{String(categoryCount).padStart(2, "0")}</dd></div>
-          <div><dt>Recorded looks</dt><dd>{String(outfits.length).padStart(2, "0")}</dd></div>
-        </dl>
-      </section>
-
-      {friends}
+      <dl className={styles.stats}>
+        <div><dt>Pieces</dt><dd>{String(garmentCount).padStart(2, "0")}</dd></div>
+        <div><dt>Categories</dt><dd>{String(categoryCount).padStart(2, "0")}</dd></div>
+        <div><dt>Recorded looks</dt><dd>{String(outfits.length).padStart(2, "0")}</dd></div>
+      </dl>
+      <div className={styles.profileActions}>
+        <Link href="/closet">Open closet <span aria-hidden="true">↘</span></Link>
+        <Link href="/outfits">Compose a look <span aria-hidden="true">↘</span></Link>
+      </div>
 
       <section className={styles.looks} aria-labelledby="recorded-looks-title">
         <header className={styles.looksHeader}>

@@ -94,11 +94,11 @@ export function AuthNavAction() {
           </div>
         ))}
         {inbox && inbox.suggestions > 0 ? (
-          <Link href="/profile#friends">
+          <Link href="/profile?section=suggestions">
             {inbox.suggestions === 1 ? "1 look suggested by a friend" : `${inbox.suggestions} looks suggested by friends`}
           </Link>
         ) : null}
-        <Link href="/profile#friends">Friends</Link>
+        <Link href="/profile?section=friends">Friends</Link>
         <button
           type="button"
           disabled={loggingOut}

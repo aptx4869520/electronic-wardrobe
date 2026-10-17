@@ -1,0 +1,212 @@
+/* Profile (ADR 0031): side menu on the left, the chosen section beside it. */
+.shell {
+  display: grid;
+  grid-template-columns: minmax(200px, 240px) minmax(0, 1fr);
+  gap: clamp(28px, 4vw, 64px);
+  width: min(100%, var(--layout-max));
+  min-height: calc(100svh - var(--header-height));
+  margin-inline: auto;
+  padding: clamp(24px, 3vw, 40px) var(--page-gutter) 64px;
+}
+
+.side {
+  position: sticky;
+  top: calc(var(--header-height) + 24px);
+  align-self: start;
+  display: grid;
+  gap: 24px;
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 12px;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-inverse);
+  font-weight: 560;
+  object-fit: cover;
+}
+
+.name { margin: 0; font-size: 0.92rem; font-weight: 560; }
+.handle { margin: 2px 0 0; color: var(--color-muted); font-size: 0.78rem; }
+
+.nav { display: grid; gap: 2px; }
+
+.nav a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 12px;
+  color: var(--color-muted);
+  font-size: 0.86rem;
+  text-decoration: none;
+  transition: color 180ms ease;
+}
+
+.nav a:hover, .nav a[aria-current="page"] { color: var(--color-ink); }
+
+.nav a:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+  text-decoration: none;
+}
+
+.navActive {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+}
+
+.navLabel { position: relative; }
+
+.navCount {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-inverse);
+  font-size: 0.66rem;
+}
+
+.content { min-width: 0; }
+
+.content h1 {
+  margin: 4px 0 28px;
+  font-size: var(--type-heading);
+  font-weight: 560;
+}
+
+.content h2 {
+  margin: 36px 0 14px;
+  font-size: 0.95rem;
+  font-weight: 560;
+}
+
+.muted { color: var(--color-muted); font-size: 0.84rem; line-height: 1.55; }
+
+.form { display: grid; gap: 22px; max-width: 520px; }
+
+.avatarRow { display: flex; align-items: center; gap: 14px; }
+.avatarRow .avatar { width: 64px; height: 64px; font-size: 1.4rem; }
+.avatarRow p { margin: 0; color: var(--color-muted); font-size: 0.82rem; }
+
+.field { display: grid; gap: 6px; }
+.field > span { font-size: 0.8rem; font-weight: 560; }
+.field small { color: var(--color-muted); font-size: 0.74rem; }
+
+.field input,
+.field textarea,
+.prefixed {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.92rem;
+}
+
+.field textarea { padding-block: 12px; resize: vertical; }
+
+.prefixed { display: flex; align-items: center; gap: 2px; }
+.prefixed > span { color: var(--color-muted); }
+.prefixed input { min-height: 44px; padding: 0; background: transparent; }
+
+.field input:focus-visible,
+.field textarea:focus-visible,
+.prefixed:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.prefixed input:focus-visible { outline: none; }
+
+.formActions { display: flex; align-items: center; gap: 16px; }
+.formActions p { margin: 0; color: var(--color-muted); font-size: 0.82rem; }
+
+.primary,
+.pieceList button,
+.accountActions button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--color-ink);
+  color: var(--color-inverse);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.primary:disabled { opacity: 0.35; cursor: default; }
+
+.pieceList { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+
+.pieceList li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-surface) 80%, transparent);
+}
+
+.pieceList li > span:nth-child(2) { flex: 1; font-size: 0.88rem; }
+
+.pieceList button {
+  min-height: 36px;
+  padding: 0 14px;
+  background: transparent;
+  color: var(--color-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 22%, transparent);
+}
+
+.pieceThumb {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  background: var(--color-canvas);
+  overflow: hidden;
+}
+
+.pieceThumb img { object-fit: contain; }
+
+@media (max-width: 760px) {
+  .shell { grid-template-columns: 1fr; gap: 20px; }
+  .side { position: static; gap: 14px; }
+  /* The menu becomes a row of pills that scrolls sideways. */
+  .nav {
+    display: flex;
+    gap: 4px;
+    margin-inline: calc(var(--page-gutter) * -1);
+    padding-inline: var(--page-gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .nav a { flex: none; gap: 8px; border-radius: 999px; }
+  .navActive { border-radius: 999px; }
+}
+
+.accountActions { display: grid; gap: 14px; justify-items: start; }
