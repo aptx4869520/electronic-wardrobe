@@ -77,7 +77,6 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
 
   return (
     <section className={styles.panel} aria-labelledby="login-title" aria-busy={isSubmitting}>
-      <div className={styles.index} aria-hidden="true">EW—01 / ACCOUNT</div>
       <div className={styles.copy}>
         <p className={styles.eyebrow}>Personal archive</p>
         <h1 id="login-title">Sign in to your wardrobe.</h1>
@@ -101,7 +100,6 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
           <p className={styles.notice} role="alert">{message}</p>
         ) : null}
       </div>
-      <p className={styles.privacy}>Authentication is handled by Google through Firebase.</p>
     </section>
   );
 }
