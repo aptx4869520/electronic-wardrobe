@@ -8,42 +8,252 @@ import {
   useVideoConfig,
 } from "remotion";
 import { color, fontFamily, garments, grid, headline, label, outfit } from "./tokens";
+import { canvas, quadTransform, sceneBox, screenCentre, screenQuad, screenRect, type Point } from "./screen";
 
 const ease = Easing.bezier(0.16, 1, 0.3, 1);
+const inOut = Easing.bezier(0.65, 0, 0.35, 1);
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
+const FRAME_CENTRE: Point = { x: 960, y: 540 };
 
-// 0.0–1.2 s  hairline grid draws
-// 1.2–4.4 s  ten archive pieces fill the grid, counter 01 → 10
-// 5.0–6.0 s  grid clears
-// 6.0–8.0 s  three pieces compose the Evening Column outfit
-// 8.0–10 s   title settles and holds (the last frame is the page poster)
+// The store becomes the wardrobe (ADR 0034). Seconds:
+// 0.0–2.0   the quiet store from the page's hero, the camera drifting in
+// 2.0–3.2   a scan line passes; behind it a monitor stands on the stone table
+// 3.2–5.2   the camera moves up to the monitor
+// 5.2–7.0   the store is drawn into the screen; the camera backs off into an empty white room
+// 7.0–9.6   on the screen the store becomes the archive grid, then the grid clears
+// 9.6–11.2  the camera goes into the screen as the Evening Column composes
+// 11.2–13   title settles and holds (the last frame is the page poster)
+const T = {
+  scan: [2, 3.2],
+  approach: [3.2, 5.2],
+  draw: [5.2, 7],
+  enter: [9.6, 11.2],
+  // Screen clock: seconds after the store has gone into the screen.
+  tiles: 0.35,
+  gridOut: [2.2, 2.6],
+  compose: 2.6,
+  title: 3.9,
+} as const;
+
+// The camera scale at which the screen, squared up, covers the whole frame.
+const COVER = Math.max(1920 / screenRect.width, 1080 / screenRect.height);
+// How much the store shrinks to sit in the screen, covering it like the screen's own picture.
+const STORE_FIT = Math.max(canvas.width / 1920, canvas.height / sceneBox.height);
+const SCENE_CENTRE: Point = { x: 960, y: sceneBox.top + sceneBox.height / 2 };
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const lerpPoint = (a: Point, b: Point, t: number): Point => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) });
+// Zooms read as even when the scale moves geometrically.
+const zoom = (a: number, b: number, t: number) => a * Math.pow(b / a, t);
+const span = (range: readonly number[]) => [range[0], range[1]];
+
 export const TitleFilm: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const s = frame / fps;
+  const at = (range: readonly number[], easing = inOut) => interpolate(s, span(range), [0, 1], { ...clamp, easing });
 
-  const gridOut = interpolate(frame, [5 * fps, 5.8 * fps], [1, 0], { ...clamp, easing: ease });
-  const composeIn = 6 * fps;
-  const titleIn = 8 * fps;
+  const drift = at([0, T.approach[0]], Easing.linear);
+  const approach = at(T.approach);
+  const draw = at(T.draw);
+  const hold = at([T.draw[1], T.enter[0]], Easing.linear);
+  const enter = at(T.enter);
+
+  // Camera: a scale, and the scene point held at the frame's centre.
+  const room: Point = { x: 980, y: 600 };
+  let scale = zoom(1, 1.08, drift);
+  let focus = lerpPoint(FRAME_CENTRE, screenCentre, drift * 0.15);
+  if (s >= T.approach[0]) {
+    scale = zoom(1.08, 2.2, approach);
+    focus = lerpPoint(lerpPoint(FRAME_CENTRE, screenCentre, 0.15), screenCentre, approach);
+  }
+  if (s >= T.draw[0]) {
+    scale = zoom(2.2, 1.25, draw);
+    focus = lerpPoint(screenCentre, room, draw);
+  }
+  if (s >= T.draw[1]) {
+    scale = zoom(1.25, 1.4, hold);
+    focus = lerpPoint(room, { x: 975, y: 580 }, hold);
+  }
+  if (s >= T.enter[0]) {
+    scale = zoom(1.4, COVER, enter);
+    focus = lerpPoint({ x: 975, y: 580 }, screenCentre, Math.min(1, enter * 1.6));
+  }
+  const toFrame = (p: Point): Point => ({
+    x: FRAME_CENTRE.x + (p.x - focus.x) * scale,
+    y: FRAME_CENTRE.y + (p.y - focus.y) * scale,
+  });
+  const camera = `translate(${FRAME_CENTRE.x - focus.x * scale}px, ${FRAME_CENTRE.y - focus.y * scale}px) scale(${scale})`;
+
+  // As the camera reaches the screen it squares up to it.
+  const square = interpolate(enter, [0.55, 1], [0, 1], { ...clamp, easing: inOut });
+  const rectCorners: Point[] = [
+    { x: screenRect.left, y: screenRect.top },
+    { x: screenRect.left + screenRect.width, y: screenRect.top },
+    { x: screenRect.left + screenRect.width, y: screenRect.top + screenRect.height },
+    { x: screenRect.left, y: screenRect.top + screenRect.height },
+  ];
+  const screenOnFrame = screenQuad.map((p, i) => toFrame(lerpPoint(p, rectCorners[i], square)));
 
   return (
-    <AbsoluteFill style={{ backgroundColor: color.canvas, color: color.ink, fontFamily }}>
-      <Header frame={frame} fps={fps} />
-      <AbsoluteFill style={{ opacity: gridOut }}>
-        <GridLines frame={frame} fps={fps} />
-        {garments.map((id, index) => (
-          <ArchiveTile key={id} id={id} index={index} frame={frame} fps={fps} />
-        ))}
+    <AbsoluteFill style={{ backgroundColor: color.canvas, color: color.ink, fontFamily, overflow: "hidden" }}>
+      {/* The empty white room: only the monitor on its block. */}
+      <AbsoluteFill style={{ transformOrigin: "0 0", transform: camera, opacity: square > 0.98 ? 0 : 1 }}>
+        <Img src={staticFile("film/monitor-plinth.webp")} style={sceneStyle} />
       </AbsoluteFill>
-      {frame >= composeIn - fps && <Compose frame={frame - composeIn} fps={fps} titleIn={titleIn - composeIn} />}
-      {frame >= titleIn - fps && <Title frame={frame - titleIn} fps={fps} />}
+
+      {/* The screen, drawn at full size and mapped onto the monitor so it stays sharp up close. */}
+      <div
+        style={{
+          position: "absolute",
+          left: 0,
+          top: 0,
+          width: canvas.width,
+          height: canvas.height,
+          overflow: "hidden",
+          transformOrigin: "0 0",
+          transform: quadTransform(canvas.width, canvas.height, screenOnFrame),
+        }}
+      >
+        <ScreenCanvas clock={s - T.draw[1]} fps={fps} />
+      </div>
+
+      {s < T.draw[1] && <Store s={s} camera={camera} draw={draw} />}
+    </AbsoluteFill>
+  );
+};
+
+const sceneStyle: React.CSSProperties = {
+  position: "absolute",
+  left: 0,
+  top: sceneBox.top,
+  width: 1920,
+  height: sceneBox.height,
+};
+
+// The store, on top until it has been drawn into the screen.
+const Store: React.FC<{ s: number; camera: string; draw: number }> = ({ s, camera, draw }) => {
+  const scan = interpolate(s, span(T.scan), [0, 1], { ...clamp, easing: inOut });
+  const line = interpolate(scan, [0, 1], [-4, 1924]);
+
+  // Drawn in: the store shrinks into the screen and is cut to its outline.
+  const shrink = zoom(1, STORE_FIT * (screenRect.width / canvas.width), draw);
+  const centre = lerpPoint(SCENE_CENTRE, screenCentre, draw);
+  const outer: Point[] = [
+    { x: -400, y: -400 },
+    { x: 2320, y: -400 },
+    { x: 2320, y: 1480 },
+    { x: -400, y: 1480 },
+  ];
+  const cut = interpolate(draw, [0.35, 1], [0, 1], clamp);
+  const clip = outer
+    .map((p, i) => lerpPoint(p, screenQuad[i], cut))
+    .map((p) => `${p.x}px ${p.y}px`)
+    .join(", ");
+
+  return (
+    <AbsoluteFill style={{ transformOrigin: "0 0", transform: camera }}>
+      <AbsoluteFill style={{ clipPath: draw > 0 ? `polygon(${clip})` : undefined }}>
+        <AbsoluteFill
+          style={{
+            transformOrigin: "0 0",
+            transform: `translate(${centre.x}px, ${centre.y}px) scale(${shrink}) translate(${-SCENE_CENTRE.x}px, ${-SCENE_CENTRE.y}px)`,
+            filter: draw > 0 ? `blur(${Math.sin(draw * Math.PI) * 6}px)` : undefined,
+          }}
+        >
+          <StoreScene />
+          {/* Before the scan the store is the page's hero photograph, without the monitor. */}
+          <div style={{ position: "absolute", inset: 0, clipPath: `inset(0 0 0 ${line}px)` }}>
+            <Img src={staticFile("editorial/quiet-store-hero.webp")} style={{ ...sceneStyle, objectFit: "cover" }} />
+          </div>
+        </AbsoluteFill>
+      </AbsoluteFill>
+      {scan > 0 && scan < 1 && (
+        <div
+          style={{
+            position: "absolute",
+            left: line - 1,
+            top: -200,
+            width: 2,
+            height: 1480,
+            backgroundColor: "#ffffff",
+            boxShadow: "0 0 24px 6px rgb(255 255 255 / 55%)",
+          }}
+        />
+      )}
+    </AbsoluteFill>
+  );
+};
+
+// The store with the monitor; its own screen shows the wordmark.
+const StoreScene: React.FC = () => (
+  <>
+    <Img src={staticFile("film/store-monitor.webp")} style={sceneStyle} />
+    <div
+      style={{
+        position: "absolute",
+        left: 0,
+        top: 0,
+        width: canvas.width,
+        height: canvas.height,
+        transformOrigin: "0 0",
+        transform: quadTransform(canvas.width, canvas.height, screenQuad),
+        backgroundColor: color.canvas,
+        display: "grid",
+        placeItems: "center",
+      }}
+    >
+      <div style={{ ...label, fontSize: 120, letterSpacing: "0.04em" }}>E Wardrobe</div>
+    </div>
+  </>
+);
+
+// What the monitor shows once the store is inside it: the store, then the archive, then the look.
+const ScreenCanvas: React.FC<{ clock: number; fps: number }> = ({ clock, fps }) => {
+  const frame = clock * fps;
+  const storeOut = interpolate(clock, [T.tiles + 0.2, T.tiles + 1.4], [1, 0], clamp);
+  const gridOut = interpolate(clock, span(T.gridOut), [1, 0], { ...clamp, easing: ease });
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: color.canvas }}>
+      {storeOut > 0 && (
+        <AbsoluteFill
+          style={{
+            opacity: storeOut,
+            transformOrigin: "0 0",
+            transform: `translate(${canvas.width / 2}px, ${canvas.height / 2}px) scale(${STORE_FIT}) translate(${-SCENE_CENTRE.x}px, ${-SCENE_CENTRE.y}px)`,
+          }}
+        >
+          <StoreScene />
+        </AbsoluteFill>
+      )}
+      {/* The original 1920 × 1080 layout, centred in the taller screen. */}
+      <div style={{ position: "absolute", left: 0, top: (canvas.height - 1080) / 2, width: 1920, height: 1080 }}>
+        <Header frame={frame} fps={fps} />
+        <AbsoluteFill style={{ opacity: gridOut }}>
+          <GridLines frame={frame} fps={fps} />
+          {garments.map((id, index) => (
+            <ArchiveTile key={id} id={id} index={index} frame={frame} fps={fps} />
+          ))}
+        </AbsoluteFill>
+        {clock >= T.compose - 0.5 && (
+          <Compose frame={frame - T.compose * fps} fps={fps} titleIn={(T.title - T.compose) * fps} />
+        )}
+        {clock >= T.title - 0.5 && <Title frame={frame - T.title * fps} fps={fps} />}
+      </div>
     </AbsoluteFill>
   );
 };
 
 const Header: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
   const revealed = garments.filter((_, i) => frame >= tileStart(i, fps) + 6).length;
-  const archiveOpacity = interpolate(frame, [0.2 * fps, 0.8 * fps, 5 * fps, 5.6 * fps], [0, 1, 1, 0], clamp);
-  const composeOpacity = interpolate(frame, [6 * fps, 6.6 * fps], [0, 1], clamp);
+  const archiveOpacity = interpolate(
+    frame,
+    [T.tiles * fps, (T.tiles + 0.4) * fps, T.gridOut[0] * fps, T.gridOut[1] * fps],
+    [0, 1, 1, 0],
+    clamp,
+  );
+  const composeOpacity = interpolate(frame, [T.compose * fps, (T.compose + 0.5) * fps], [0, 1], clamp);
 
   return (
     <>
@@ -88,7 +298,7 @@ const GridLines: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => 
             height,
             backgroundColor: color.line,
             transformOrigin: "top",
-            scale: `1 ${interpolate(frame, [c * 2, c * 2 + 1.1 * fps], [0, 1], { ...clamp, easing: ease })}`,
+            scale: `1 ${interpolate(frame, [c * 2, c * 2 + 0.7 * fps], [0, 1], { ...clamp, easing: ease })}`,
           }}
         />
       ))}
@@ -103,7 +313,7 @@ const GridLines: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => 
             height: 1,
             backgroundColor: color.line,
             transformOrigin: "left",
-            scale: `${interpolate(frame, [4 + r * 3, 4 + r * 3 + 1.1 * fps], [0, 1], { ...clamp, easing: ease })} 1`,
+            scale: `${interpolate(frame, [4 + r * 3, 4 + r * 3 + 0.7 * fps], [0, 1], { ...clamp, easing: ease })} 1`,
           }}
         />
       ))}
@@ -111,7 +321,7 @@ const GridLines: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => 
   );
 };
 
-const tileStart = (index: number, fps: number) => 1.2 * fps + index * 8;
+const tileStart = (index: number, fps: number) => T.tiles * fps + index * 4;
 
 const ArchiveTile: React.FC<{ id: string; index: number; frame: number; fps: number }> = ({
   id,
@@ -120,7 +330,7 @@ const ArchiveTile: React.FC<{ id: string; index: number; frame: number; fps: num
   fps,
 }) => {
   const start = tileStart(index, fps);
-  const reveal = interpolate(frame, [start, start + 0.9 * fps], [0, 1], { ...clamp, easing: ease });
+  const reveal = interpolate(frame, [start, start + 0.7 * fps], [0, 1], { ...clamp, easing: ease });
   const column = index % grid.columns;
   const row = Math.floor(index / grid.columns);
 
@@ -158,13 +368,13 @@ const pieces = {
 
 const Compose: React.FC<{ frame: number; fps: number; titleIn: number }> = ({ frame, fps, titleIn }) => {
   // The list yields to the title; the outfit stays as the title's image.
-  const listOut = interpolate(frame, [titleIn - 0.6 * fps, titleIn], [1, 0], clamp);
+  const listOut = interpolate(frame, [titleIn - 0.4 * fps, titleIn], [1, 0], clamp);
 
   return (
     <>
       {outfit.map((piece, i) => {
-        const start = i * 6;
-        const t = interpolate(frame, [start, start + 1.1 * fps], [0, 1], { ...clamp, easing: ease });
+        const start = i * 5;
+        const t = interpolate(frame, [start, start + 0.9 * fps], [0, 1], { ...clamp, easing: ease });
         const place = pieces[piece.id];
         return (
           <Img
@@ -187,8 +397,8 @@ const Compose: React.FC<{ frame: number; fps: number; titleIn: number }> = ({ fr
       <div style={{ position: "absolute", left: 1140, top: 300, width: 660, opacity: listOut }}>
         <div style={{ ...label, color: color.muted, marginBottom: 36 }}>Evening Column</div>
         {outfit.map((piece, i) => {
-          const start = 0.4 * fps + i * 6;
-          const t = interpolate(frame, [start, start + 0.9 * fps], [0, 1], { ...clamp, easing: ease });
+          const start = 0.3 * fps + i * 5;
+          const t = interpolate(frame, [start, start + 0.8 * fps], [0, 1], { ...clamp, easing: ease });
           return (
             <div
               key={piece.id}

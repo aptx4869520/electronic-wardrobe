@@ -20,7 +20,7 @@ Decisions: `docs/adr/` 0007, 0009–0032. Principle (owner, 2026-10-16): generat
   demo shoes and bag keep generated models. Paired top/outer are spaced by width; dragging to the limit flips.
 - Member try-on on Compose ("Try on", ADR 0026): step-by-step on the server, kept per look, 3 new a
   day; picked shoes go on the bare feet. Verified locally (fake models; real runs ≈60 s). Cloud migration `20261017090000` applied 2026-10-16 (RLS on, no API grants).
-- Home: hero, film, then a scroll-driven wardrobe (doors open, rail of 3D reliefs on hangers, ADR 0029).
+- Home: hero, full-screen film (the store drawn into a monitor, ADR 0034), then a scroll-driven wardrobe (doors open, rail of 3D reliefs on hangers, ADR 0029).
 - Friends (ADR 0023, 0030): invite link (+ new link), accept/decline, per-friend sharing, header inbox,
   friend's Closet / Looks / Suggest a look, per-piece "hide from friends", blocks. Cloud migration
   `20261017120000` applied 2026-10-18 (RLS on, no API grants); verified locally (DB tests), not with two real accounts.
@@ -68,7 +68,9 @@ Decisions: `docs/adr/` 0007, 0009–0032. Principle (owner, 2026-10-16): generat
 2. Preview: upload one garment → expect cutout, then Compose 360° shows a relief with folds → if flat,
    check Vercel logs for "Depth map skipped"; if missing, check the browser console for CORS errors.
 3. Friends with two Google accounts on the Preview: invite → accept → view → unshare.
-4. Production switch (owner approval), then real-phone and Safari pass.
+4. Owner reviews the new film (ADR 0034) → if the opening needs real camera motion, try a generated clip
+   for 0–3 s only; otherwise make the upright 9:16 cut (`video/src/Root.tsx`, new stills) for phones.
+5. Production switch (owner approval), then real-phone and Safari pass.
 
 ## 驗證方式
 - `npm run check` — passed 2026-10-16 (61 unit tests, build OK).

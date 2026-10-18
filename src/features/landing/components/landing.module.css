@@ -138,18 +138,31 @@
 }
 
 
+/* The film fills the screen on its own, like the hero: nothing of the sections around it shows. */
+.film {
+  height: 100svh;
+  scroll-margin-top: 0;
+  background: var(--color-canvas);
+}
+
 .filmFrame {
   position: relative;
+  height: 100%;
   margin: 0;
-  padding: clamp(24px, 4vw, 64px) var(--page-gutter);
 }
 
 .filmVideo {
   display: block;
   width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
+  height: 100%;
+  object-fit: cover;
   background: var(--color-canvas);
+}
+
+/* On upright screens a cropped 16:9 film loses the monitor and the title, so it is shown whole;
+   its edges are the page colour, so the bands above and below read as part of the frame. */
+@media (max-aspect-ratio: 1 / 1) {
+  .filmVideo { object-fit: contain; }
 }
 
 .filmCaption {
@@ -163,8 +176,8 @@
 
 .filmControl {
   position: absolute;
-  right: calc(var(--page-gutter) + 16px);
-  bottom: calc(clamp(24px, 4vw, 64px) + 16px);
+  right: var(--page-gutter);
+  bottom: clamp(24px, 4vw, 48px);
   padding: 10px 0 6px;
   border: 0;
   border-bottom: 1px solid currentColor;
@@ -201,8 +214,6 @@
   .heroTitle { max-width: 9ch; font-size: clamp(3.7rem, 15vw, 6.5rem); }
   .heroImage { object-position: 61% center; }
   .heroIndex { padding-inline: 20px; }
-  .filmFrame { padding: 20px; }
-  .filmControl { right: 36px; bottom: 36px; }
 }
 
 @media (max-width: 520px) {

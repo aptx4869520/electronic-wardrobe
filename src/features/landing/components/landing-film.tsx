@@ -58,7 +58,7 @@ export function LandingFilm() {
           muted
           playsInline
           preload="none"
-          poster="/video/title-film-poster.webp"
+          poster="/video/store-film-poster.webp"
           aria-describedby="film-title"
           onPlay={() => setState("playing")}
           onPause={(event) => {
@@ -66,12 +66,12 @@ export function LandingFilm() {
           }}
           onEnded={() => setState("ended")}
         >
-          <source src="/video/title-film.webm" type="video/webm" />
-          <source src="/video/title-film.mp4" type="video/mp4" />
+          <source src="/video/store-film.webm" type="video/webm" />
+          <source src="/video/store-film.mp4" type="video/mp4" />
         </video>
         <figcaption id="film-title" className={styles.filmCaption}>
-          Ten archive pieces fill the grid, then three of them compose the Evening Column:
-          your wardrobe, composed.
+          The quiet store is drawn into a monitor in an empty white room. On its screen ten archive
+          pieces fill the grid, then three of them compose the Evening Column: your wardrobe, composed.
         </figcaption>
         {state !== "playing" && (
           <button type="button" className={styles.filmControl} onClick={play}>
