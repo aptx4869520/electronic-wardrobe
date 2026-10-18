@@ -22,6 +22,8 @@ a rail that can be seen in 3D.
 2. The garments are the same browser-built reliefs as Compose (ADR 0025, 0028), hung in one three.js
    canvas on simple wire hangers (a hook, a short neck and a straight bar), the garment hanging below
    the bar. A full hanger with shoulders was tried and poked through the reliefs as they turned.
+   The hook lies across the rail, its inside resting on it, and stays still; only the neck, bar and
+   garment swivel under it (up to about 46° away from the centre), so no hook ever cuts the rail.
    The only words are "Open the wardrobe." Each turns away as it leaves the centre and sways gently.
 3. Three.js loads only when the section is within a screen of view; the reliefs share Compose's cache.
 4. The camera pulls back on narrow screens to keep about 1.7 hangers in view.

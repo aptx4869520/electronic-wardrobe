@@ -41,20 +41,45 @@ function matte(root: Object3D) {
 // A plain wire hanger: one wire from the hook's tip, over the rail, down the neck to the middle of a
 // straight bar the garment hangs from (like a "?" standing on a bar).
 const BAR_Y = -0.09;
+const NECK_Y = -0.05;
+const RAIL_RADIUS = 0.012;
+const WIRE = 0.004;
+
+// The hook hangs over the rail as a real one does: in the plane across the rail, from the neck up
+// behind the rail, over its top and down in front to the tip. Its inside rests on the rail, so it
+// never cuts through it. It stays still; only the hanger below the neck swivels with the garment.
+const HOOK_RADIUS = 0.024;
+const HOOK_CENTRE_Y = RAIL_RADIUS + WIRE - HOOK_RADIUS;
 const HOOK_PATH = new CatmullRomCurve3(
   [
-    [-0.024, -0.012], [-0.03, 0.006], [-0.018, 0.026], [0, 0.032], [0.018, 0.026], [0.03, 0.006],
-    [0.022, -0.016], [0.006, -0.03], [0, -0.05], [0, BAR_Y],
-  ].map(([x, y]) => new Vector3(x, y, 0)),
+    new Vector3(0, NECK_Y, 0),
+    new Vector3(0, NECK_Y + 0.012, -0.008),
+    // From behind the rail (0°), over its top (90°), to the tip in front (205°).
+    ...[-25, 15, 50, 90, 130, 165, 205].map((degrees) => {
+      const angle = (degrees * Math.PI) / 180;
+      // Across the rail: z is front (+) to back (-).
+      return new Vector3(0, HOOK_CENTRE_Y + Math.sin(angle) * HOOK_RADIUS, -Math.cos(angle) * HOOK_RADIUS);
+    }),
+  ],
   false,
   "centripetal",
 );
 
+function Hook() {
+  const hook = useMemo(() => new TubeGeometry(HOOK_PATH, 64, WIRE, 8, false), []);
+  return (
+    <mesh geometry={hook}>
+      <meshStandardMaterial color="#8a857c" metalness={0.6} roughness={0.35} />
+    </mesh>
+  );
+}
+
+// The part that swivels under the hook: the neck down to a straight bar.
 function Hanger({ width }: { readonly width: number }) {
-  const hook = useMemo(() => new TubeGeometry(HOOK_PATH, 64, 0.004, 8, false), []);
   return (
     <group>
-      <mesh geometry={hook}>
+      <mesh position={[0, (NECK_Y + BAR_Y) / 2, 0]}>
+        <cylinderGeometry args={[WIRE, WIRE, NECK_Y - BAR_Y, 8]} />
         <meshStandardMaterial color="#8a857c" metalness={0.6} roughness={0.35} />
       </mesh>
       <mesh position={[0, BAR_Y, 0]} rotation={[0, 0, Math.PI / 2]}>
@@ -105,10 +130,14 @@ function HangingGarment({ source, index }: { readonly source: ReliefSource; read
   const edge = useMemo(() => topEdge(scene), [scene]);
   return (
     <group position={[index * RAIL.spacing, 0, 0]} name={`garment-${index}`}>
-      <Hanger width={Math.min(0.42, edge.width * 0.9)} />
-      {/* Its top edge rests on the bar, centred under the hook. */}
-      <group position={[-edge.centre, BAR_Y + 0.004 - edge.top, 0]}>
-        <primitive object={scene} />
+      <Hook />
+      {/* Everything below the neck turns about the hook's axis, like a hanger swivelling on its hook. */}
+      <group name="swivel">
+        <Hanger width={Math.min(0.42, edge.width * 0.9)} />
+        {/* Its top edge rests on the bar, centred under the hook. */}
+        <group position={[-edge.centre, BAR_Y + 0.004 - edge.top, 0]}>
+          <primitive object={scene} />
+        </group>
       </group>
     </group>
   );
@@ -128,7 +157,8 @@ function Rail({ sources, progress }: { readonly sources: readonly ReliefSource[]
       const distance = child.position.x + offset;
       const turn = Math.max(-RAIL.maxTurn, Math.min(RAIL.maxTurn, -distance * RAIL.turnPerMetre));
       const sway = Math.sin(clock.elapsedTime * RAIL.swaySpeed * Math.PI * 2 + child.position.x) * RAIL.swayAmplitude;
-      child.rotation.y = turn + sway;
+      const swivel = child.getObjectByName("swivel");
+      if (swivel) swivel.rotation.y = turn + sway;
     });
   });
   const length = (sources.length + 6) * RAIL.spacing;

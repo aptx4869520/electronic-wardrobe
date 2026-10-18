@@ -48,9 +48,9 @@ export const MOTION = {
     firstCentredAt: 0.28, // the first garment is at the centre here, the last at railEndsAt
     railEndsAt: 0.9,
     spacing: 0.9, // metres between hangers
-    turnPerMetre: 1.1, // radians a garment is turned per metre from the centre (carousel look)
-    maxTurn: 1.15,
-    swayAmplitude: 0.18, // gentle idle sway of every garment, radians
+    turnPerMetre: 0.9, // radians a garment is turned per metre from the centre (carousel look)
+    maxTurn: 0.8, // about 46°: garments turn on their hooks, never far enough to face sideways
+    swayAmplitude: 0.1, // gentle idle sway of every garment, radians
     swaySpeed: 0.35, // sway cycles per second
   },
   film: {
