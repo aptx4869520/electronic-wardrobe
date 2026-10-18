@@ -41,7 +41,9 @@
   text-decoration: none;
 }
 
-.mark { justify-self: start; gap: 10px; }
+/* Padding so the focus pill wraps the logo and its name; the negative margin keeps the logo
+   aligned with the page edge. */
+.mark { justify-self: start; gap: 10px; padding-inline: 8px; margin-left: -8px; border-radius: 999px; }
 
 /* On phones the logo alone stands for the site; the wordmark would crowd the menu. */
 @media (max-width: 720px) {
@@ -55,12 +57,13 @@
 .navigation a, .headerAction { padding-inline: 14px; transition: opacity 180ms ease; }
 .navigation a:not([aria-current="page"]), .headerAction:not([aria-current="page"]) { opacity: 0.62; }
 .navigation a:hover, .navigation a:focus-visible, .headerAction:hover, .headerAction:focus-visible { opacity: 1; }
-/* Keyboard focus shows as a ring around the pill, never the site-wide link underline. */
+/* Keyboard focus darkens the pill behind the link: no underline, and no ring that could look like
+   a stuck button when a browser moves focus there itself. */
 .mark:focus-visible, .navigation a:focus-visible, .headerAction:focus-visible {
   text-decoration: none;
-  outline: 2px solid var(--color-focus);
-  outline-offset: -4px;
+  outline: none;
   border-radius: 999px;
+  background: color-mix(in srgb, var(--color-ink) 12%, transparent);
 }
 .headerAction[aria-current="page"] {
   border-radius: 999px;

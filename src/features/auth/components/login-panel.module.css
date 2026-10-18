@@ -109,3 +109,20 @@
 }
 
 .notice { min-height: 1.4em; }
+
+/* Messages as soft tinted notes that sit in the neutral palette: warm amber when one more step is
+   needed (nothing failed), muted brick red when sign-in failed. */
+.notice[data-tone] {
+  padding: 12px 14px;
+  border-radius: 12px;
+}
+
+.notice[data-tone="guide"] {
+  background: rgb(176 128 40 / 12%);
+  color: #75501a;
+}
+
+.notice[data-tone="error"] {
+  background: rgb(156 61 48 / 9%);
+  color: #94392d;
+}

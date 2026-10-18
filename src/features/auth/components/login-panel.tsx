@@ -114,6 +114,8 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
   const { status } = useAuthSession();
   const [busy, setBusy] = useState<Method | "email" | null>(null);
   const [message, setMessage] = useState(initialNotice ?? "");
+  // "guide": one more step is needed (linking, an expired session); "error": sign-in failed.
+  const [tone, setTone] = useState<"guide" | "error">("guide");
   const [email, setEmail] = useState("");
   const [linkSentTo, setLinkSentTo] = useState<string | null>(null);
   // Opened an email link in a browser that did not ask for it: the address is needed again.
@@ -154,6 +156,7 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
     if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
       setMessage("");
     } else {
+      setTone("error");
       setMessage(errorMessages[code] ?? `Sign-in could not be completed${code ? ` (${code})` : ""}. Please try again.`);
     }
     setBusy(null);
@@ -174,6 +177,7 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
           ? GithubAuthProvider.credentialFromError(error as never)
           : GoogleAuthProvider.credentialFromError(error as never);
         if (credential) pending.current = { credential, label: method.label.replace("Continue with ", "") };
+        setTone("guide");
         setMessage(
           `This email already signs in another way. Sign in with that way once (Google, GitHub or an email link)`
           + ` and ${pending.current?.label ?? "this method"} will be added to the same wardrobe.`,
@@ -299,7 +303,7 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
             Sign-in has not been configured for this environment yet.
           </p>
         ) : message ? (
-          <p className={styles.notice} role="alert">{message}</p>
+          <p className={styles.notice} data-tone={tone} role="alert">{message}</p>
         ) : null}
       </div>
     </section>

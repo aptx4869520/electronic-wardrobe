@@ -45,10 +45,12 @@ const NECK_Y = -0.05;
 const RAIL_RADIUS = 0.012;
 const WIRE = 0.004;
 
-// The hook hangs over the rail as a real one does: in the plane across the rail, from the neck up
-// behind the rail, over its top and down in front to the tip. Its inside rests on the rail, so it
-// never cuts through it. It stays still; only the hanger below the neck swivels with the garment.
+// The hook hangs over the rail as a real one does: from the neck up behind the rail, over its top
+// and down in front to the tip. Seen along the rail its inside is a circle resting on the rail, so it
+// never cuts through it. Its plane is turned HOOK_TURN from straight across the rail, so from the
+// front it still shows its "?" shape. It stays still; only the hanger below the neck swivels.
 const HOOK_RADIUS = 0.024;
+const HOOK_TURN = (40 * Math.PI) / 180;
 const HOOK_CENTRE_Y = RAIL_RADIUS + WIRE - HOOK_RADIUS;
 const HOOK_PATH = new CatmullRomCurve3(
   [
@@ -57,8 +59,10 @@ const HOOK_PATH = new CatmullRomCurve3(
     // From behind the rail (0°), over its top (90°), to the tip in front (205°).
     ...[-25, 15, 50, 90, 130, 165, 205].map((degrees) => {
       const angle = (degrees * Math.PI) / 180;
-      // Across the rail: z is front (+) to back (-).
-      return new Vector3(0, HOOK_CENTRE_Y + Math.sin(angle) * HOOK_RADIUS, -Math.cos(angle) * HOOK_RADIUS);
+      // z is front (+) to back (-) across the rail; x follows from the turned plane, which leaves the
+      // distance to the rail's axis (from y and z only) unchanged.
+      const z = -Math.cos(angle) * HOOK_RADIUS;
+      return new Vector3(z * Math.tan(HOOK_TURN), HOOK_CENTRE_Y + Math.sin(angle) * HOOK_RADIUS, z);
     }),
   ],
   false,
