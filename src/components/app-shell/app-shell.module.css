@@ -41,7 +41,12 @@
   text-decoration: none;
 }
 
-.mark { justify-self: start; }
+.mark { justify-self: start; gap: 10px; }
+
+/* On phones the logo alone stands for the site; the wordmark would crowd the menu. */
+@media (max-width: 720px) {
+  .markText { display: none; }
+}
 .navigation { display: flex; align-items: center; gap: 30px; }
 .navigation a, .headerAction { position: relative; }
 

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import styles from "@/components/app-shell/app-shell.module.css";
+import { WardrobeMark } from "@/components/app-shell/wardrobe-mark";
 import { AuthNavAction } from "@/features/auth/components/auth-nav-action";
 
 const navigation = [
@@ -74,7 +75,8 @@ export function SiteHeader() {
           if (event.detail > 0) event.currentTarget.blur();
         }}
       >
-        EW—01
+        <WardrobeMark />
+        <span className={styles.markText}>EW—01</span>
       </Link>
       <nav className={styles.navigation} aria-label="Primary navigation">
         {navigation.map((item) => (
