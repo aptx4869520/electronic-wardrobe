@@ -1,13 +1,13 @@
 # Current State
 
-Updated: 2026-10-16 · Branch: `feature/midterm-integration` (pushed; Vercel Preview builds from it)
+Updated: 2026-10-18 · Branch: `feature/midterm-integration` (pushed; Vercel Preview builds from it)
 Earlier checkpoints and validation evidence: [docs/archive/CURRENT_STATE-until-2026-10-15.md](docs/archive/CURRENT_STATE-until-2026-10-15.md).
 
 ## 目標
 Public midterm release by 2026-10-26 ([PROJECT.md](PROJECT.md)): classmates browse a demo wardrobe without
 signing in, sign in with Google to build their own wardrobe from photos, compose looks, and see them
 in 3D and on a model. Teacher's feedback: a real try-on result (3D, or at least 2D) and clear friend rules.
-Decisions: `docs/adr/` 0007, 0009–0032. Principle (owner, 2026-10-16): generate per garment, assemble per look.
+Decisions: `docs/adr/` 0007, 0009–0035. Principle (owner, 2026-10-16): generate per garment, assemble per look.
 
 ## 目前狀態
 - Preview works end to end (owner-verified 2026-10-15): branch domain
@@ -38,6 +38,10 @@ Decisions: `docs/adr/` 0007, 0009–0032. Principle (owner, 2026-10-16): generat
 - Garments uploaded before 2026-10-16 have no depth map (rounded relief only) until the photo is replaced.
 - Hanger mask model cold-starts (30–83 s); mitigated by warm-up and a 25 s budget.
 - Not yet tested on a physical phone or Safari; HEIC uploads untested on iPhone.
+- Opening film (ADR 0035): owner finds the generated result not good enough; deferred until after the
+  midterm. Phones show it whole (16:9 with bands).
+- Not yet checked: whether the friend rules are explained in the UI, first-run guidance for an empty
+  wardrobe, link preview (OG image), Replicate balance for demo day (throttles under US$5).
 
 ## 試過但放棄的做法與原因
 - Reshaping 3D garments onto a mannequin (tore meshes, ADR 0015); 360° orbit of worn outfits (ADR 0018).
@@ -62,17 +66,18 @@ Decisions: `docs/adr/` 0007, 0009–0032. Principle (owner, 2026-10-16): generat
 - Replicate throttles hard (429) while the balance is under US$5; send predictions one at a time.
 
 ## 下一步
-1. Sign in on the Preview, Compose → pick a top and bottoms (and shoes) → "Try on" → picture in about a
-   minute; if it says unavailable, check Vercel logs for "Try-on failed" / "Try-on request failed".
-   Then save the look and open Model → expect the kept picture, not a new try-on.
-2. Preview: upload one garment → expect cutout, then Compose 360° shows a relief with folds → if flat,
-   check Vercel logs for "Depth map skipped"; if missing, check the browser console for CORS errors.
-3. Friends with two Google accounts on the Preview: invite → accept → view → unshare.
-4. Owner reviews the machiya film (ADR 0035) → then the upright 9:16 cut for phones (new stills and a
-   9:16 Kling clip, a second composition in `video/src/Root.tsx`).
-5. Production switch (owner approval), then real-phone and Safari pass.
+Cloud test on the Preview first (started 2026-10-18), fix what it finds, then release. Each step:
+1. Try-on: sign in → Compose → top + bottoms (+ shoes) → "Try on" → picture in about a minute; then
+   save the look → Model shows the kept picture. Fails → Vercel logs "Try-on failed" / "request failed".
+2. Upload one garment → cutout, then Compose 360° relief with folds. Flat → logs "Depth map skipped";
+   missing → browser console CORS errors on Storage URLs.
+3. Friends with two accounts: invite → accept → view closet/looks → suggest a look → unshare → block.
+4. Sign-in: finish linking GitHub (Google sign-in on the same page); switch on Email link in Firebase.
+5. Check Replicate balance; add friend-rule copy if missing.
+6. Production switch (owner approval; add the domain to Firebase authorized domains), then phone/Safari.
+7. After the midterm: redo the opening film and its 9:16 cut (ADR 0035).
 
 ## 驗證方式
-- `npm run check` — passed 2026-10-16 (61 unit tests, build OK).
+- `npm run check` — passed 2026-10-18 (73 unit tests, build OK).
 - `npm run test:db` with `TEST_DATABASE_URL`/`TEST_SUPABASE_URL`/`TEST_SUPABASE_SERVICE_ROLE_KEY` on local Supabase — 50/50.
 - Browser (local): Compose 360° with demo garments forced through reliefs + depth maps rendered correctly.
