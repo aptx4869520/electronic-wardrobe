@@ -273,7 +273,7 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
               : sendLink}
           >
             <label htmlFor="sign-in-email" className={styles.emailLabel}>
-              {confirmingLink ? "Enter the email this link was sent to" : "Or get a sign-in link by email"}
+              {confirmingLink ? "Enter the email this link was sent to" : "or get a sign-in link by email"}
             </label>
             <div className={styles.emailRow}>
               <span className={styles.emailMark}><MailMark /></span>
