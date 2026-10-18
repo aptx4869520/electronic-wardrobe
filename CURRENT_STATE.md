@@ -24,8 +24,8 @@ Decisions: `docs/adr/` 0007, 0009–0032. Principle (owner, 2026-10-16): generat
 - Friends (ADR 0023, 0030): invite link (+ new link), accept/decline, per-friend sharing, header inbox,
   friend's Closet / Looks / Suggest a look, per-piece "hide from friends", blocks. Cloud migration
   `20261017120000` applied 2026-10-18 (RLS on, no API grants); verified locally (DB tests), not with two real accounts.
-- Sign-in (ADR 0032): Google, GitHub, Apple and email link on /login; GitHub, Apple and email link
-  must be switched on in the Firebase console (owner) before they work.
+- Sign-in (ADR 0032): Google, GitHub and email link on /login. GitHub configured by the owner
+  2026-10-18; email link must be switched on in the Firebase console before it works.
 - Profile `/profile?section=` (ADR 0031): side menu with Overview, Profile (name/@username/bio), Friends,
   Suggestions, Privacy, Account. Layout checked with fake data; not yet signed in on the Preview.
 - Production (`electronic-wardrobe-01.vercel.app`) still serves old `feature/closet-grid`.
