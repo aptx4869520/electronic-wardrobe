@@ -1,47 +1,70 @@
-// Where the monitor's screen sits in the two generated scenes (ADR 0034). Both scenes are
-// 1344 × 768 and put the screen at the same place; corners are measured on the green screen
-// and scaled to the 1920 × 1080 frame the scenes cover.
-const SCENE = { width: 1344, height: 768 } as const;
+// Where things sit in the film's frame (ADR 0034). The opening clip (Kling, 1928 × 1072) and the
+// still it ends on (nano-banana-pro, 2752 × 1536) match, so the still is placed exactly where the
+// clip's last frame is: cover-fitted into the clip, and the clip cover-fitted into the frame.
 const FRAME = { width: 1920, height: 1080 } as const;
-
-// The scenes are a little taller than 16:9, so they are scaled to the frame's width and centred.
-const sceneScale = FRAME.width / SCENE.width;
-const sceneTop = (FRAME.height - SCENE.height * sceneScale) / 2;
+const CLIP = { width: 1928, height: 1072 } as const;
+const STILL = { width: 2752, height: 1536 } as const;
 
 export interface Point {
   readonly x: number;
   readonly y: number;
 }
 
-const toFrame = (x: number, y: number): Point => ({ x: x * sceneScale, y: sceneTop + y * sceneScale });
+export interface Box {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
 
-// Top-left, top-right, bottom-right, bottom-left.
+const cover = (inner: { width: number; height: number }, outer: Box): Box => {
+  const scale = Math.max(outer.width / inner.width, outer.height / inner.height);
+  const width = inner.width * scale;
+  const height = inner.height * scale;
+  return { left: outer.left + (outer.width - width) / 2, top: outer.top + (outer.height - height) / 2, width, height };
+};
+
+export const clipBox = cover(CLIP, { left: 0, top: 0, ...FRAME });
+export const sceneBox = cover(STILL, clipBox);
+
+const stillToFrame = (x: number, y: number): Point => ({
+  x: sceneBox.left + (x * sceneBox.width) / STILL.width,
+  y: sceneBox.top + (y * sceneBox.height) / STILL.height,
+});
+
+// The screen's glass in the still, measured on a green version of it. TL, TR, BR, BL.
 export const screenQuad: readonly Point[] = [
-  toFrame(606.5, 339),
-  toFrame(759, 335),
-  toFrame(750, 443.5),
-  toFrame(597, 440),
+  stillToFrame(977, 647),
+  stillToFrame(1805, 645),
+  stillToFrame(1811, 1116),
+  stillToFrame(970, 1116),
 ];
-
-export const sceneBox = {
-  top: sceneTop,
-  height: SCENE.height * sceneScale,
-} as const;
 
 const xs = screenQuad.map((p) => p.x);
 const ys = screenQuad.map((p) => p.y);
 
 // The screen squared up: what the quad becomes as the camera arrives in front of it.
-export const screenRect = {
+export const screenRect: Box = {
   left: Math.min(...xs),
   top: Math.min(...ys),
   width: Math.max(...xs) - Math.min(...xs),
   height: Math.max(...ys) - Math.min(...ys),
-} as const;
+};
 
 export const screenCentre: Point = {
   x: screenRect.left + screenRect.width / 2,
   y: screenRect.top + screenRect.height / 2,
+};
+
+// The white room is a cut-out of the display and table on their own (976 × 866, taken from a
+// 2752 × 1536 picture at 888, 508), placed so its screen lies over the still's screen.
+const WHITE = { width: 976, height: 866, screenLeft: 1062 - 888, screenTop: 528 - 508, screenWidth: 629 } as const;
+const whiteScale = screenRect.width / WHITE.screenWidth;
+export const whiteBox: Box = {
+  left: screenRect.left - WHITE.screenLeft * whiteScale,
+  top: screenRect.top - WHITE.screenTop * whiteScale,
+  width: WHITE.width * whiteScale,
+  height: WHITE.height * whiteScale,
 };
 
 // What the screen shows is drawn at full frame width and the screen's own proportions, so when

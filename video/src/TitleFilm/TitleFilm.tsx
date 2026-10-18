@@ -2,13 +2,25 @@ import {
   AbsoluteFill,
   Easing,
   Img,
+  OffthreadVideo,
   interpolate,
   staticFile,
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
 import { color, fontFamily, garments, grid, headline, label, outfit } from "./tokens";
-import { canvas, quadTransform, sceneBox, screenCentre, screenQuad, screenRect, type Point } from "./screen";
+import {
+  canvas,
+  clipBox,
+  quadTransform,
+  sceneBox,
+  screenCentre,
+  screenQuad,
+  screenRect,
+  whiteBox,
+  type Box,
+  type Point,
+} from "./screen";
 
 const ease = Easing.bezier(0.16, 1, 0.3, 1);
 const inOut = Easing.bezier(0.65, 0, 0.35, 1);
@@ -16,19 +28,18 @@ const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const FRAME_CENTRE: Point = { x: 960, y: 540 };
 
 // The store becomes the wardrobe (ADR 0034). Seconds:
-// 0.0–2.0   the quiet store from the page's hero, the camera drifting in
-// 2.0–3.2   a scan line passes; behind it a monitor stands on the stone table
-// 3.2–5.2   the camera moves up to the monitor
-// 5.2–7.0   the store is drawn into the screen; the camera backs off into an empty white room
-// 7.0–9.6   on the screen the store becomes the archive grid, then the grid clears
-// 9.6–11.2  the camera goes into the screen as the Evening Column composes
-// 11.2–13   title settles and holds (the last frame is the page poster)
+// 0.0–5.1    a camera move through a quiet Kyoto-style shop, ending in front of a dark monitor
+// 5.1–6.0    the monitor wakes
+// 6.0–7.8    the shop is drawn into the screen; the camera backs off into an empty white room
+// 7.8–10.4   on the screen the shop becomes the archive grid, then the grid clears
+// 10.4–12.0  the camera goes into the screen as the Evening Column composes
+// 12.0–13.8  title settles and holds (the last frame is the page's after-playback frame)
 const T = {
-  scan: [2, 3.2],
-  approach: [3.2, 5.2],
-  draw: [5.2, 7],
-  enter: [9.6, 11.2],
-  // Screen clock: seconds after the store has gone into the screen.
+  clipEnd: 122 / 24,
+  wake: [5.1, 5.9],
+  draw: [6, 7.8],
+  enter: [10.4, 12],
+  // Screen clock: seconds after the shop has gone into the screen.
   tiles: 0.35,
   gridOut: [2.2, 2.6],
   compose: 2.6,
@@ -37,15 +48,23 @@ const T = {
 
 // The camera scale at which the screen, squared up, covers the whole frame.
 const COVER = Math.max(1920 / screenRect.width, 1080 / screenRect.height);
-// How much the store shrinks to sit in the screen, covering it like the screen's own picture.
-const STORE_FIT = Math.max(canvas.width / 1920, canvas.height / sceneBox.height);
-const SCENE_CENTRE: Point = { x: 960, y: sceneBox.top + sceneBox.height / 2 };
+// How much the shop is scaled to cover the screen's picture, as the screen's own content.
+const STORE_FIT = Math.max(canvas.width / sceneBox.width, canvas.height / sceneBox.height);
+const SCENE_CENTRE: Point = { x: sceneBox.left + sceneBox.width / 2, y: sceneBox.top + sceneBox.height / 2 };
+const ROOM: Point = { x: whiteBox.left + whiteBox.width / 2, y: whiteBox.top + whiteBox.height * 0.47 };
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const lerpPoint = (a: Point, b: Point, t: number): Point => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) });
 // Zooms read as even when the scale moves geometrically.
 const zoom = (a: number, b: number, t: number) => a * Math.pow(b / a, t);
 const span = (range: readonly number[]) => [range[0], range[1]];
+const boxStyle = (box: Box): React.CSSProperties => ({
+  position: "absolute",
+  left: box.left,
+  top: box.top,
+  width: box.width,
+  height: box.height,
+});
 
 export const TitleFilm: React.FC = () => {
   const frame = useCurrentFrame();
@@ -53,31 +72,27 @@ export const TitleFilm: React.FC = () => {
   const s = frame / fps;
   const at = (range: readonly number[], easing = inOut) => interpolate(s, span(range), [0, 1], { ...clamp, easing });
 
-  const drift = at([0, T.approach[0]], Easing.linear);
-  const approach = at(T.approach);
+  const wake = at(T.wake, ease);
+  const settle = at([T.clipEnd, T.draw[0]], Easing.linear);
   const draw = at(T.draw);
   const hold = at([T.draw[1], T.enter[0]], Easing.linear);
   const enter = at(T.enter);
 
-  // Camera: a scale, and the scene point held at the frame's centre.
-  const room: Point = { x: 980, y: 600 };
-  let scale = zoom(1, 1.08, drift);
-  let focus = lerpPoint(FRAME_CENTRE, screenCentre, drift * 0.15);
-  if (s >= T.approach[0]) {
-    scale = zoom(1.08, 2.2, approach);
-    focus = lerpPoint(lerpPoint(FRAME_CENTRE, screenCentre, 0.15), screenCentre, approach);
-  }
+  // Camera on the stills: a scale, and the scene point held at the frame's centre.
+  const near = lerpPoint(FRAME_CENTRE, screenCentre, 0.3);
+  let scale = zoom(1, 1.05, settle);
+  let focus = lerpPoint(FRAME_CENTRE, near, settle);
   if (s >= T.draw[0]) {
-    scale = zoom(2.2, 1.25, draw);
-    focus = lerpPoint(screenCentre, room, draw);
+    scale = zoom(1.05, 0.62, draw);
+    focus = lerpPoint(near, ROOM, draw);
   }
   if (s >= T.draw[1]) {
-    scale = zoom(1.25, 1.4, hold);
-    focus = lerpPoint(room, { x: 975, y: 580 }, hold);
+    scale = zoom(0.62, 0.7, hold);
+    focus = ROOM;
   }
   if (s >= T.enter[0]) {
-    scale = zoom(1.4, COVER, enter);
-    focus = lerpPoint({ x: 975, y: 580 }, screenCentre, Math.min(1, enter * 1.6));
+    scale = zoom(0.7, COVER, enter);
+    focus = lerpPoint(ROOM, screenCentre, Math.min(1, enter * 1.6));
   }
   const toFrame = (p: Point): Point => ({
     x: FRAME_CENTRE.x + (p.x - focus.x) * scale,
@@ -94,12 +109,23 @@ export const TitleFilm: React.FC = () => {
     { x: screenRect.left, y: screenRect.top + screenRect.height },
   ];
   const screenOnFrame = screenQuad.map((p, i) => toFrame(lerpPoint(p, rectCorners[i], square)));
+  const clipOut = interpolate(s, [T.clipEnd - 0.2, T.clipEnd], [1, 0], clamp);
 
   return (
     <AbsoluteFill style={{ backgroundColor: color.canvas, color: color.ink, fontFamily, overflow: "hidden" }}>
-      {/* The empty white room: only the monitor on its block. */}
+      {/* The empty white room: only the monitor on its table. */}
       <AbsoluteFill style={{ transformOrigin: "0 0", transform: camera, opacity: square > 0.98 ? 0 : 1 }}>
-        <Img src={staticFile("film/monitor-plinth.webp")} style={sceneStyle} />
+        <div
+          style={{
+            position: "absolute",
+            left: whiteBox.left - whiteBox.width * 0.1,
+            top: whiteBox.top + whiteBox.height * 0.9,
+            width: whiteBox.width * 1.2,
+            height: whiteBox.height * 0.22,
+            background: "radial-gradient(closest-side, rgb(60 50 40 / 22%), rgb(60 50 40 / 0%))",
+          }}
+        />
+        <Img src={staticFile("film/kyoto-white.webp")} style={boxStyle(whiteBox)} />
       </AbsoluteFill>
 
       {/* The screen, drawn at full size and mapped onto the monitor so it stays sharp up close. */}
@@ -118,34 +144,30 @@ export const TitleFilm: React.FC = () => {
         <ScreenCanvas clock={s - T.draw[1]} fps={fps} />
       </div>
 
-      {s < T.draw[1] && <Store s={s} camera={camera} draw={draw} />}
+      {s < T.draw[1] && <Store camera={camera} draw={draw} wake={wake} />}
+
+      {/* The opening camera move, ending exactly on the still above. */}
+      {clipOut > 0 && (
+        <AbsoluteFill style={{ opacity: clipOut }}>
+          <OffthreadVideo src={staticFile("film/kyoto-move.mp4")} muted style={boxStyle(clipBox)} />
+        </AbsoluteFill>
+      )}
     </AbsoluteFill>
   );
 };
 
-const sceneStyle: React.CSSProperties = {
-  position: "absolute",
-  left: 0,
-  top: sceneBox.top,
-  width: 1920,
-  height: sceneBox.height,
-};
-
-// The store, on top until it has been drawn into the screen.
-const Store: React.FC<{ s: number; camera: string; draw: number }> = ({ s, camera, draw }) => {
-  const scan = interpolate(s, span(T.scan), [0, 1], { ...clamp, easing: inOut });
-  const line = interpolate(scan, [0, 1], [-4, 1924]);
-
-  // Drawn in: the store shrinks into the screen and is cut to its outline.
+// The shop, on top until it has been drawn into the screen.
+const Store: React.FC<{ camera: string; draw: number; wake: number }> = ({ camera, draw, wake }) => {
+  // Drawn in: the shop shrinks into the screen and is cut to its outline.
   const shrink = zoom(1, STORE_FIT * (screenRect.width / canvas.width), draw);
   const centre = lerpPoint(SCENE_CENTRE, screenCentre, draw);
   const outer: Point[] = [
-    { x: -400, y: -400 },
-    { x: 2320, y: -400 },
-    { x: 2320, y: 1480 },
-    { x: -400, y: 1480 },
+    { x: -3000, y: -3000 },
+    { x: 4920, y: -3000 },
+    { x: 4920, y: 4080 },
+    { x: -3000, y: 4080 },
   ];
-  const cut = interpolate(draw, [0.35, 1], [0, 1], clamp);
+  const cut = interpolate(draw, [0.3, 1], [0, 1], { ...clamp, easing: inOut });
   const clip = outer
     .map((p, i) => lerpPoint(p, screenQuad[i], cut))
     .map((p) => `${p.x}px ${p.y}px`)
@@ -158,37 +180,20 @@ const Store: React.FC<{ s: number; camera: string; draw: number }> = ({ s, camer
           style={{
             transformOrigin: "0 0",
             transform: `translate(${centre.x}px, ${centre.y}px) scale(${shrink}) translate(${-SCENE_CENTRE.x}px, ${-SCENE_CENTRE.y}px)`,
-            filter: draw > 0 ? `blur(${Math.sin(draw * Math.PI) * 6}px)` : undefined,
+            filter: draw > 0 ? `blur(${Math.sin(draw * Math.PI) * 5}px)` : undefined,
           }}
         >
-          <StoreScene />
-          {/* Before the scan the store is the page's hero photograph, without the monitor. */}
-          <div style={{ position: "absolute", inset: 0, clipPath: `inset(0 0 0 ${line}px)` }}>
-            <Img src={staticFile("editorial/quiet-store-hero.webp")} style={{ ...sceneStyle, objectFit: "cover" }} />
-          </div>
+          <StoreScene wake={wake} />
         </AbsoluteFill>
       </AbsoluteFill>
-      {scan > 0 && scan < 1 && (
-        <div
-          style={{
-            position: "absolute",
-            left: line - 1,
-            top: -200,
-            width: 2,
-            height: 1480,
-            backgroundColor: "#ffffff",
-            boxShadow: "0 0 24px 6px rgb(255 255 255 / 55%)",
-          }}
-        />
-      )}
     </AbsoluteFill>
   );
 };
 
-// The store with the monitor; its own screen shows the wordmark.
-const StoreScene: React.FC = () => (
+// The shop still; its monitor wakes to the wordmark.
+const StoreScene: React.FC<{ wake?: number }> = ({ wake = 1 }) => (
   <>
-    <Img src={staticFile("film/store-monitor.webp")} style={sceneStyle} />
+    <Img src={staticFile("film/kyoto-close.webp")} style={boxStyle(sceneBox)} />
     <div
       style={{
         position: "absolute",
@@ -199,11 +204,14 @@ const StoreScene: React.FC = () => (
         transformOrigin: "0 0",
         transform: quadTransform(canvas.width, canvas.height, screenQuad),
         backgroundColor: color.canvas,
+        opacity: wake,
         display: "grid",
         placeItems: "center",
       }}
     >
-      <div style={{ ...label, fontSize: 120, letterSpacing: "0.04em" }}>E Wardrobe</div>
+      <div style={{ ...label, fontSize: 96, letterSpacing: "0.08em", opacity: interpolate(wake, [0.5, 1], [0, 1], clamp) }}>
+        E Wardrobe
+      </div>
     </div>
   </>
 );
