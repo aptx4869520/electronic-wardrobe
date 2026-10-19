@@ -243,6 +243,31 @@ describeDatabase("PostgreSQL CurrentMemberGarmentRepository", () => {
     expect(await repoA.getById(garment.id)).not.toBeNull();
   });
 
+  it("leaves the looks that use a garment when asked, deleting a look left empty", async () => {
+    const tote = await repoA.create({ name: "Tote", category: "accessories" });
+    const boots = await repoA.create({ name: "Boots", category: "footwear" });
+    const pair = `outfit_${randomUUID()}`;
+    const alone = `outfit_${randomUUID()}`;
+    await clientPool.query(
+      "insert into public.outfits (id, workspace_id, name) values ($1, $3, 'Pair'), ($2, $3, 'Alone')",
+      [pair, alone, memberA.workspaceId],
+    );
+    await clientPool.query(
+      `insert into public.outfit_items (workspace_id, outfit_id, garment_id, position)
+       values ($1, $2, $3, 0), ($1, $2, $4, 1), ($1, $5, $3, 0)`,
+      [memberA.workspaceId, pair, tote.id, boots.id, alone],
+    );
+
+    expect([...await repoA.lookNamesUsing(tote.id)].sort()).toEqual(["Alone", "Pair"]);
+    await repoA.remove(tote.id, { fromLooks: true });
+
+    expect(await repoA.getById(tote.id)).toBeNull();
+    const looks = await clientPool.query("select id from public.outfits where id = any($1::text[])", [[pair, alone]]);
+    expect(looks.rows.map((row) => row.id)).toEqual([pair]);
+    const items = await clientPool.query("select garment_id from public.outfit_items where outfit_id = $1", [pair]);
+    expect(items.rows.map((row) => row.garment_id)).toEqual([boots.id]);
+  });
+
   it("reports the ready front image as primaryMediaId", async () => {
     const garment = await repoA.create({ name: "Ink Denim", category: "bottoms" });
     const assetId = `asset_${randomUUID()}`;

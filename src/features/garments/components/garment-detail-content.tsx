@@ -2,7 +2,7 @@ import { GarmentImage } from "@/features/garments/components/garment-image";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { deleteGarment, setGarmentHiddenFromFriends } from "@/features/garments/actions/garment-actions";
+import { deleteGarment, lookNamesForGarment, setGarmentHiddenFromFriends } from "@/features/garments/actions/garment-actions";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import { garmentBackImageUrl } from "@/features/garments/garment-images";
 import { GarmentTurntableLoader } from "@/features/presentation-3d/components/garment-turntable-loader";
@@ -92,18 +92,31 @@ function FriendPrivacyControl({ garmentId, hidden }: { readonly garmentId: strin
 
 function DeleteGarmentControl({ garmentId }: { readonly garmentId: string }) {
   const router = useRouter();
-  const [confirming, setConfirming] = useState(false);
+  // Null until the member asks to delete; then the saved looks the piece is in, if any.
+  const [looks, setLooks] = useState<readonly string[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+
+  async function ask() {
+    setBusy(true);
+    setMessage("");
+    const result = await lookNamesForGarment({ garmentId });
+    setBusy(false);
+    if (!result.ok) {
+      setMessage(result.message);
+      return;
+    }
+    setLooks(result.looks);
+  }
 
   async function remove() {
     setBusy(true);
     setMessage("");
-    const result = await deleteGarment({ garmentId });
+    const result = await deleteGarment({ garmentId, fromLooks: true });
     if (!result.ok) {
       setMessage(result.message);
       setBusy(false);
-      setConfirming(false);
+      setLooks(null);
       return;
     }
     router.replace("/closet");
@@ -112,15 +125,23 @@ function DeleteGarmentControl({ garmentId }: { readonly garmentId: string }) {
 
   return (
     <div className={styles.detailActions}>
-      {confirming ? (
+      {looks ? (
         <>
-          <button type="button" className={styles.detailDanger} onClick={remove} disabled={busy}>
-            {busy ? "Deleting…" : "Delete permanently"}
-          </button>
-          <button type="button" onClick={() => setConfirming(false)} disabled={busy}>Keep</button>
+          {looks.length > 0 ? (
+            <p className={styles.detailWarning}>
+              {`It is in ${looks.length === 1 ? "a saved look" : `${looks.length} saved looks`}: ${looks.join(", ")}. `}
+              It will be taken out of {looks.length === 1 ? "it" : "them"}, and a look left empty is deleted.
+            </p>
+          ) : null}
+          <div className={styles.detailActionRow}>
+            <button type="button" className={styles.detailDanger} onClick={remove} disabled={busy}>
+              {busy ? "Deleting…" : "Delete permanently"}
+            </button>
+            <button type="button" onClick={() => setLooks(null)} disabled={busy}>Keep</button>
+          </div>
         </>
       ) : (
-        <button type="button" onClick={() => setConfirming(true)}>Delete piece</button>
+        <button type="button" onClick={ask} disabled={busy}>Delete piece</button>
       )}
       <p role="status" aria-live="polite">{message}</p>
     </div>

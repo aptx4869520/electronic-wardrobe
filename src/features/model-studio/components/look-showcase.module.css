@@ -125,8 +125,14 @@
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
+
+/* Delete is offered quietly, without a frame; confirming turns it red. */
+.actions .quiet { border-color: transparent; color: var(--color-muted); }
+.actions .quiet:hover { color: var(--color-ink); }
+.actions .danger { border-color: transparent; background: var(--color-danger); color: #fff; }
 
 .looks {
   min-height: 0;

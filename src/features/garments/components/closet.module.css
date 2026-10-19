@@ -920,6 +920,17 @@
   cursor: pointer;
 }
 
+.detailActionRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.detailActions .detailWarning {
+  color: rgb(244 242 237 / 82%);
+  line-height: 1.5;
+}
+
 .detailActions .detailDanger {
   border-color: #e06a5f;
   background: #b3261e;

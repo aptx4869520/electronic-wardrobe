@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import { createPostgresCurrentMemberGarmentRepository } from "@/features/garments/repositories/postgres-current-member-garment-repository";
 import { createPostgresCurrentMemberOutfitRepository } from "@/features/outfits/repositories/postgres-current-member-outfit-repository";
@@ -8,6 +9,7 @@ import type { Outfit } from "@/features/outfits/types";
 import { toOutfitView } from "@/features/wardrobe/member-wardrobe";
 import {
   RepositoryConflictError,
+  RepositoryEntityNotFoundError,
   RepositoryValidationError,
 } from "@/lib/errors/repository-error";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
@@ -78,4 +80,26 @@ export async function saveLook(input: unknown): Promise<SaveLookResult> {
     }
     return { ok: false, reason: "failed", message: "Saving is unavailable right now. Try again soon." };
   }
+}
+
+export type DeleteLookResult = { readonly ok: true } | { readonly ok: false; readonly message: string };
+
+// Deletes one of the signed-in member's saved looks; its pieces stay in the wardrobe.
+export async function deleteLook(input: unknown): Promise<DeleteLookResult> {
+  const lookId = (input as { lookId?: unknown } | null)?.lookId;
+  if (typeof lookId !== "string" || lookId.length > MAX_ID_LENGTH || !lookId.startsWith("outfit_")) {
+    return { ok: false, message: "This look could not be found." };
+  }
+  const session = await getPersonalWorkspaceSession();
+  if (session.kind !== "authenticated") return { ok: false, message: "Sign in to manage your looks." };
+  try {
+    await createPostgresCurrentMemberOutfitRepository(runPostgresTransaction, session.context).remove(lookId);
+  } catch (error) {
+    if (!(error instanceof RepositoryEntityNotFoundError)) {
+      return { ok: false, message: "Deleting is unavailable right now. Try again soon." };
+    }
+  }
+  revalidatePath("/model");
+  revalidatePath("/outfits");
+  return { ok: true };
 }

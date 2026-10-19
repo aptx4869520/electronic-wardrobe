@@ -110,16 +110,33 @@ export async function finalizeGarmentImageUpload(
   }
 }
 
-export async function deleteGarment(input: unknown): Promise<ActionResult> {
+// The saved looks a piece is in, so deleting it can say what else changes.
+export async function lookNamesForGarment(input: unknown): Promise<ActionResult<{ readonly looks: readonly string[] }>> {
   const garmentId = String((input as { garmentId?: unknown } | null)?.garmentId ?? "");
   if (!/^garment_[0-9a-f-]{36}$/.test(garmentId)) return { ok: false, message: "This piece could not be found." };
   const context = await memberContext();
   if (!context) return signInRequired();
   try {
-    await createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context).remove(garmentId);
+    const looks = await createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context).lookNamesUsing(garmentId);
+    return { ok: true, looks };
+  } catch {
+    return { ok: false, message: UNAVAILABLE };
+  }
+}
+
+// With `fromLooks`, the piece also leaves the saved looks that use it (a look left empty is deleted).
+export async function deleteGarment(input: unknown): Promise<ActionResult> {
+  const { garmentId: rawId, fromLooks } = (input ?? {}) as { garmentId?: unknown; fromLooks?: unknown };
+  const garmentId = String(rawId ?? "");
+  if (!/^garment_[0-9a-f-]{36}$/.test(garmentId)) return { ok: false, message: "This piece could not be found." };
+  const context = await memberContext();
+  if (!context) return signInRequired();
+  try {
+    await createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context)
+      .remove(garmentId, { fromLooks: fromLooks === true });
   } catch (error) {
     if (error instanceof RepositoryConflictError) {
-      return { ok: false, message: "This piece is part of a saved look. Remove it from the look first." };
+      return { ok: false, message: "This piece is part of a saved look. Refresh the page and try again." };
     }
     if (error instanceof RepositoryEntityNotFoundError) return { ok: false, message: "This piece could not be found." };
     return { ok: false, message: UNAVAILABLE };
@@ -129,6 +146,7 @@ export async function deleteGarment(input: unknown): Promise<ActionResult> {
   await garmentImageServiceFor(context).cleanUp().catch(() => undefined);
   revalidatePath("/closet");
   revalidatePath("/outfits");
+  revalidatePath("/model");
   return { ok: true };
 }
 

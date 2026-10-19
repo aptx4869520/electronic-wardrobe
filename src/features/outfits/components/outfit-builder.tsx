@@ -91,6 +91,10 @@ function newestFirst(a: Outfit, b: Outfit) {
   return b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id);
 }
 
+function sameSet(a: readonly string[], b: readonly string[]) {
+  return a.length === b.length && a.every((id) => b.includes(id));
+}
+
 export function OutfitBuilder({ workspace, mode, friend, initialLookId }: OutfitBuilderProps) {
   const [activeFilter, setActiveFilter] = useState<GarmentFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -103,6 +107,8 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
   // Flat lay, the 360° view, or (members) the look worn by the mannequin.
   const [view, setView] = useState<"flat" | "360" | "try-on">("flat");
   const [savedLooks, setSavedLooks] = useState<readonly Outfit[]>(workspace.savedLooks);
+  // The saved look last opened here, named in the Saved looks menu while it is on screen.
+  const [loadedLookId, setLoadedLookId] = useState<string | null>(initialLookId ?? null);
   const [announcement, setAnnouncement] = useState("");
   const [saveMessage, setSaveMessage] = useState("");
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
@@ -144,12 +150,21 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
     if (!look) return;
     const accessibleIds = new Set(workspace.garments.map((garment) => garment.id));
     setSelectedIds(look.garmentIds.filter((id) => accessibleIds.has(id)));
+    setLoadedLookId(look.id);
     setSaveMessage("");
     setAnnouncement(`Loaded ${look.name}.`);
   }
 
+  const loadedLook = savedLooks.find((look) => look.id === loadedLookId) ?? null;
+  // Still exactly the pieces of the opened look (pieces no longer in the wardrobe aside).
+  const loadedUnchanged = loadedLook !== null && sameSet(
+    loadedLook.garmentIds.filter((id) => workspace.garments.some((garment) => garment.id === id)),
+    selectedIds,
+  );
+
   function clearLook() {
     setSelectedIds([]);
+    setLoadedLookId(null);
     setSaveMessage("");
     setAnnouncement("Cleared the current look.");
   }
@@ -463,14 +478,10 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
 
           <label className={styles.savedLooks}>
             <span className={styles.srOnly}>Saved looks</span>
-            <select
-              value=""
-              onChange={(event) => {
-                loadLook(event.target.value);
-                event.currentTarget.value = "";
-              }}
-            >
-              <option value="">Saved looks</option>
+            <select value={loadedUnchanged ? loadedLook.id : ""} onChange={(event) => loadLook(event.target.value)}>
+              <option value="" disabled={loadedUnchanged}>
+                {loadedLook && !loadedUnchanged ? `${loadedLook.name} (edited)` : "Saved looks"}
+              </option>
               {savedLooks.map((look) => (
                 <option value={look.id} key={look.id}>{look.name}</option>
               ))}

@@ -216,9 +216,44 @@ export function createPostgresCurrentMemberGarmentRepository(
       });
     },
 
-    async remove(id: string): Promise<void> {
+    async lookNamesUsing(id: string): Promise<readonly string[]> {
+      return runTransaction(async (transaction) => {
+        const result = await transaction.query<{ name: string }>(
+          `select o.name from public.outfits o
+             join public.outfit_items i on i.workspace_id = o.workspace_id and i.outfit_id = o.id
+            where o.workspace_id = $1 and i.garment_id = $2
+            order by o.created_at desc, o.id desc`,
+          [workspaceId, id],
+        );
+        return result.rows.map((row) => row.name);
+      });
+    },
+
+    async remove(id: string, options: { readonly fromLooks?: boolean } = {}): Promise<void> {
       try {
         await runTransaction(async (transaction) => {
+          if (options.fromLooks) {
+            const left = await transaction.query<{ outfit_id: string }>(
+              `delete from public.outfit_items where workspace_id = $1 and garment_id = $2
+               returning outfit_id`,
+              [workspaceId, id],
+            );
+            const touched = left.rows.map((row) => row.outfit_id);
+            if (touched.length > 0) {
+              // A look with nothing left in it is gone; the others now show one piece fewer.
+              await transaction.query(
+                `delete from public.outfits o
+                  where o.workspace_id = $1 and o.id = any($2::text[])
+                    and not exists (select 1 from public.outfit_items i
+                                     where i.workspace_id = o.workspace_id and i.outfit_id = o.id)`,
+                [workspaceId, touched],
+              );
+              await transaction.query(
+                "update public.outfits set updated_at = now() where workspace_id = $1 and id = any($2::text[])",
+                [workspaceId, touched],
+              );
+            }
+          }
           // The cascade removes only the garment's image links. Queue its image records for
           // object cleanup in the same transaction, so a rejected delete leaves them untouched.
           await transaction.query(

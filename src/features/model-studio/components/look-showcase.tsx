@@ -3,11 +3,12 @@
 import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import type { Garment } from "@/features/garments/types";
 import { demoTryOnUrl } from "@/features/model-studio/model-garments";
+import { deleteLook } from "@/features/outfits/actions/save-look";
 import type { Outfit } from "@/features/outfits/types";
 import { TryOnView } from "@/features/try-on/components/try-on-view";
 import { MOTION } from "@/lib/config/motion";
@@ -34,7 +35,8 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
     return looks.some((look) => look.id === asked) ? asked : looks[0]?.id ?? null;
   });
   const [copied, setCopied] = useState(false);
-  const look = looks.find((candidate) => candidate.id === lookId) ?? null;
+  // After a look is deleted the list refreshes without it; the first remaining look shows instead.
+  const look = looks.find((candidate) => candidate.id === lookId) ?? looks[0] ?? null;
   const worn = (look?.garmentIds ?? []).flatMap((id) => byId.get(id) ?? []);
 
   // Keep the chosen look in the address bar so it can be shared.
@@ -88,8 +90,9 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
                 <p>{worn.map((garment) => garment.name).join(" · ")}</p>
               </div>
               <div className={styles.actions}>
-                {mode !== "friend" ? <Link href={`/outfits?look=${encodeURIComponent(look.id)}`}>Edit in Compose</Link> : null}
+                {mode !== "friend" ? <Link href={`/outfits?look=${encodeURIComponent(look.id)}`}>Open in Compose</Link> : null}
                 <button type="button" onClick={copyLink}>{copied ? "Link copied" : "Copy link"}</button>
+                {mode === "member" ? <DeleteLook key={look.id} lookId={look.id} /> : null}
               </div>
             </div>
           ) : null}
@@ -180,5 +183,41 @@ function DemoPicture({ garmentIds }: { readonly garmentIds: readonly string[] })
         priority
       />
     </figure>
+  );
+}
+
+// Deleting a look keeps its pieces in the wardrobe; it asks once before it goes.
+function DeleteLook({ lookId }: { readonly lookId: string }) {
+  const router = useRouter();
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function remove() {
+    setBusy(true);
+    const result = await deleteLook({ lookId });
+    setBusy(false);
+    if (!result.ok) {
+      setFailed(true);
+      setConfirming(false);
+      return;
+    }
+    router.refresh();
+  }
+
+  if (!confirming) {
+    return (
+      <button type="button" className={styles.quiet} onClick={() => setConfirming(true)}>
+        {failed ? "Not deleted. Try again" : "Delete look"}
+      </button>
+    );
+  }
+  return (
+    <>
+      <button type="button" className={styles.danger} onClick={remove} disabled={busy}>
+        {busy ? "Deleting…" : "Delete this look"}
+      </button>
+      <button type="button" className={styles.quiet} onClick={() => setConfirming(false)} disabled={busy}>Keep</button>
+    </>
   );
 }

@@ -53,7 +53,11 @@ export interface CurrentMemberGarmentRepository {
   getById(id: string): Promise<CurrentMemberGarment | null>;
   create(input: CreateCurrentMemberGarmentInput): Promise<CurrentMemberGarment>;
   updateMetadata(id: string, input: UpdateCurrentMemberGarmentMetadataInput): Promise<CurrentMemberGarment>;
-  remove(id: string): Promise<void>;
+  // Refuses (RepositoryConflictError) while saved looks use the piece, unless `fromLooks`: then it
+  // leaves those looks in the same transaction, and a look left with no pieces is deleted.
+  remove(id: string, options?: { readonly fromLooks?: boolean }): Promise<void>;
+  // Names of the saved looks that use the piece, newest first.
+  lookNamesUsing(id: string): Promise<readonly string[]>;
   // Returns false when the garment is not in this workspace.
   setHiddenFromFriends(id: string, hidden: boolean): Promise<boolean>;
 }
