@@ -168,9 +168,6 @@
   text-decoration: none; /* also rendered as the visitor's sign-in link */
   background: var(--color-ink);
   color: var(--color-inverse);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 18%),
-    0 7px 16px rgb(11 11 11 / 16%);
 }
 
 .clearAction {
@@ -180,12 +177,11 @@
   color: var(--color-muted);
 }
 
+/* Flat: a drop shadow was clipped by the bar into a visible box. Hover lifts the fill instead. */
 .saveAction:hover,
 .saveAction:focus-visible {
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 22%),
-    0 10px 22px rgb(11 11 11 / 22%);
-  transform: translateY(-1px);
+  outline: none;
+  background: color-mix(in srgb, var(--color-ink) 84%, var(--color-inverse));
 }
 
 .clearAction:hover,
@@ -213,8 +209,7 @@
   gap: 10px;
   min-width: 0;
   margin: 0;
-  /* Room for the remove buttons, which sit over each thumbnail's corner. */
-  padding: 8px 8px 4px 0;
+  padding: 4px 0;
   overflow-x: auto;
   overscroll-behavior-inline: contain;
   list-style: none;
@@ -237,23 +232,44 @@
 
 .selectedImage img { object-fit: contain; padding: 6px; }
 
+/* The whole thumbnail is the remove button: hovering darkens it and shows the cross inside, so
+   nothing sticks out of the row. */
 .removePiece {
   position: absolute;
-  top: -8px;
-  right: -8px;
+  inset: 0;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
   padding: 0;
   border: 0;
-  border-radius: 999px;
-  background: var(--color-ink);
+  border-radius: 12px;
+  background: transparent;
   color: var(--color-inverse);
   cursor: pointer;
+  transition: background-color 160ms ease;
 }
 
-.removePiece:hover { transform: scale(1.08); }
+.removePiece svg { opacity: 0; transition: opacity 160ms ease; }
+
+.removePiece:hover,
+.removePiece:focus-visible {
+  outline: none;
+  background: color-mix(in srgb, var(--color-ink) 52%, transparent);
+}
+
+.removePiece:hover svg,
+.removePiece:focus-visible svg { opacity: 1; }
+
+/* Touch screens cannot hover: a small cross stays in the corner. */
+@media (hover: none) {
+  .removePiece { place-items: start end; padding: 5px; }
+  .removePiece svg {
+    box-sizing: content-box;
+    padding: 4px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--color-ink) 70%, transparent);
+    opacity: 1;
+  }
+}
 .emptySelection { padding-block: 18px; }
 .persistenceStatus { min-height: 28px; }
 

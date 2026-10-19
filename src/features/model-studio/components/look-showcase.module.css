@@ -183,9 +183,10 @@
 .lookName,
 .thumbs { position: relative; }
 
+/* Drawn inside the card: an outside ring was cut off by the scrolling list around it. */
 .look:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-ink) 32%, transparent);
 }
 
 .lookName {

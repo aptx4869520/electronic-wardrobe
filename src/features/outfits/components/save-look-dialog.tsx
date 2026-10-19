@@ -69,8 +69,10 @@ export function SaveLookDialog({ open, onDismiss, onSave, sendTo }: SaveLookDial
       <form className={styles.form} onSubmit={submit}>
         <div className={styles.heading}>
           <h2 id="save-look-title">{sendTo ? `Suggest a look to ${sendTo}` : "Save look"}</h2>
-          <button type="button" disabled={isSaving} onClick={onDismiss} aria-label="Close save look">
-            Close
+          <button type="button" className={styles.close} disabled={isSaving} onClick={onDismiss} aria-label="Close save look">
+            <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+              <path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
           </button>
         </div>
 

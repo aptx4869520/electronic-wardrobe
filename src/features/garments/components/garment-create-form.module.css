@@ -193,16 +193,24 @@
   cursor: progress;
 }
 
+/* A real button, but quiet: no fill or border until hovered, so "Add" stays the obvious action. */
 .cancel {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 14px;
   color: var(--color-muted);
   font-size: 0.82rem;
+  font-weight: 520;
+  text-decoration: none;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 
-.status {
-  min-height: 1.2em;
-  margin: -12px 0 0;
-  color: var(--color-muted);
-  font-size: 0.78rem;
+.cancel:hover, .cancel:focus-visible {
+  outline: none;
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  color: var(--color-ink);
 }
 
 .error {

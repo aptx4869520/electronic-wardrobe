@@ -9,6 +9,7 @@ import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import type { GarmentCategory } from "@/features/garments/types";
 import { uploadGarmentPhoto, type UploadStage } from "@/features/media/client/upload-garment-photo";
 import styles from "@/features/garments/components/garment-create-form.module.css";
+import { estimate, ProgressMeter, useTicker } from "@/components/progress/progress-meter";
 
 type Role = "front" | "back";
 
@@ -23,6 +24,16 @@ const STAGE_LABELS: Record<UploadStage, string> = {
   uploading: "Uploading",
   processing: "Removing background",
 };
+
+// Each stage's share of a photo's progress bar and how long it usually takes. The server does not
+// report progress while it removes the background, so the bar there is an estimate.
+const STAGE_PROGRESS: Record<UploadStage, readonly [from: number, to: number, expectedMs: number]> = {
+  preparing: [0, 10, 1500],
+  uploading: [10, 30, 4000],
+  processing: [30, 96, 35000],
+};
+
+type PhotoProgress = { readonly stage: UploadStage | "done"; readonly since: number };
 
 const SEASON_LABELS: Record<(typeof GARMENT_SEASONS)[number], string> = {
   spring: "Spring",
@@ -89,6 +100,9 @@ export function GarmentCreateForm() {
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<Partial<Record<Role, PhotoProgress>>>({});
+  const [startedAt, setStartedAt] = useState(0);
+  const now = useTicker(busy);
 
   useEffect(() => {
     void prepareGarmentPhotoProcessing().catch(() => undefined);
@@ -122,7 +136,17 @@ export function GarmentCreateForm() {
     setStatus("");
     setError("");
     setBusy(false);
+    setProgress({});
   }
+
+  const tracked = Object.values(progress);
+  const percent = tracked.length === 0
+    ? estimate(0, 4, now - startedAt, 800)
+    : tracked.reduce((sum, item) => {
+      if (item.stage === "done") return sum + 100;
+      const [from, to, expectedMs] = STAGE_PROGRESS[item.stage];
+      return sum + estimate(from, to, Math.max(0, now - item.since), expectedMs);
+    }, 0) / tracked.length;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -132,6 +156,8 @@ export function GarmentCreateForm() {
     }
     setBusy(true);
     setError("");
+    setStartedAt(Date.now());
+    setProgress({});
 
     try {
       let id = garmentId;
@@ -155,12 +181,15 @@ export function GarmentCreateForm() {
       await Promise.all((["front", "back"] as const).map(async (role) => {
         const file = photos[role]?.file;
         if (!file || uploaded[role]) return;
+        setProgress((current) => ({ ...current, [role]: { stage: "preparing", since: Date.now() } }));
         await uploadGarmentPhoto(garment, role, file, (stage) => {
           stages[role] = STAGE_LABELS[stage];
           showStages();
+          setProgress((current) => ({ ...current, [role]: { stage, since: Date.now() } }));
         });
         stages[role] = "Done";
         showStages();
+        setProgress((current) => ({ ...current, [role]: { stage: "done", since: Date.now() } }));
         setUploaded((current) => ({ ...current, [role]: true }));
       }));
 
@@ -277,7 +306,7 @@ export function GarmentCreateForm() {
         </button>
         <Link className={styles.cancel} href="/closet">Cancel</Link>
       </div>
-      <p className={styles.status} role="status" aria-live="polite">{status}</p>
+      {busy ? <ProgressMeter value={percent} detail={status || "Starting"} /> : null}
       {error ? <p className={styles.error} role="alert">{error}</p> : null}
     </form>
   );

@@ -4,8 +4,11 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { advanceTryOn, peekTryOn, startTryOn, type TryOnActionResult } from "@/features/try-on/actions/try-on";
 import styles from "@/features/try-on/components/try-on-view.module.css";
+import { estimate, ProgressMeter, useTicker } from "@/components/progress/progress-meter";
 
 const POLL_MS = 3000;
+// A whole try-on takes about a minute; each step's share of it is estimated between updates.
+const EXPECTED_MS = 60_000;
 
 const MESSAGES: Partial<Record<TryOnActionResult["status"], string>> = {
   "quota-exceeded": "You have used today's 3 new try-ons. Looks you already tried still open.",
@@ -23,15 +26,27 @@ export function TryOnView({ garmentIds, onRequest = false }: {
   readonly garmentIds: readonly string[];
   readonly onRequest?: boolean;
 }) {
-  const [result, setResult] = useState<TryOnActionResult | null>(null);
+  // The latest answer and when its step began, so the bar can move while the server works.
+  const [tracked, setTracked] = useState<{ readonly result: TryOnActionResult | null; readonly since: number }>(
+    () => ({ result: null, since: Date.now() }),
+  );
+  const { result, since: stepSince } = tracked;
   const key = garmentIds.join(",");
   const run = useRef(0);
+  const working = result === null || result.status === "processing";
+  const now = useTicker(working);
 
   const begin = useCallback(async (peek: boolean) => {
     const current = ++run.current;
+    let step = -1;
+    let since = Date.now();
     let next = await (peek ? peekTryOn : startTryOn)(key.split(","));
     while (current === run.current) {
-      setResult(next);
+      if (next.status === "processing" && next.step !== step) {
+        step = next.step;
+        since = Date.now();
+      }
+      setTracked({ result: next, since });
       if (next.status !== "processing") return;
       await new Promise((resolve) => setTimeout(resolve, POLL_MS));
       if (current !== run.current) return;
@@ -63,8 +78,11 @@ export function TryOnView({ garmentIds, onRequest = false }: {
   }
 
   const progress = result?.status === "processing"
-    ? `Dressing the mannequin… step ${result.step + 1} of ${result.steps}. This takes about a minute.`
-    : result === null ? "Starting the try-on…" : MESSAGES[result.status];
+    ? `Dressing the mannequin, step ${result.step + 1} of ${result.steps}. About a minute in all.`
+    : result === null ? "Starting the try-on" : MESSAGES[result.status];
+  const percent = result?.status === "processing"
+    ? ((result.step + estimate(0, 0.95, now - stepSince, EXPECTED_MS / result.steps)) / result.steps) * 100
+    : estimate(0, 4, now - stepSince, 1500);
 
   if (result?.status === "not-started") {
     return (
@@ -78,13 +96,21 @@ export function TryOnView({ garmentIds, onRequest = false }: {
           <button
             type="button"
             onClick={() => {
-              setResult(null);
+              setTracked({ result: null, since: Date.now() });
               void begin(false);
             }}
           >
             Dress the mannequin
           </button>
         ) : null}
+      </div>
+    );
+  }
+
+  if (working) {
+    return (
+      <div className={styles.status}>
+        <ProgressMeter value={percent} detail={progress ?? ""} />
       </div>
     );
   }
@@ -96,7 +122,7 @@ export function TryOnView({ garmentIds, onRequest = false }: {
         <button
           type="button"
           onClick={() => {
-            setResult(null);
+            setTracked({ result: null, since: Date.now() });
             void begin(false);
           }}
         >

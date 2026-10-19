@@ -1,7 +1,7 @@
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { deleteGarment, setGarmentHiddenFromFriends } from "@/features/garments/actions/garment-actions";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import { garmentBackImageUrl } from "@/features/garments/garment-images";
@@ -38,15 +38,23 @@ function FriendPrivacyControl({ garmentId, hidden }: { readonly garmentId: strin
   const [value, setValue] = useState(hidden);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  // The new state is named for a moment after a change, then the switch speaks for itself.
+  const [flash, setFlash] = useState(false);
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(flashTimer.current), []);
 
   async function change(next: boolean) {
     setBusy(true);
     setMessage("");
     setValue(next);
+    clearTimeout(flashTimer.current);
+    setFlash(true);
+    flashTimer.current = setTimeout(() => setFlash(false), 1600);
     const result = await setGarmentHiddenFromFriends({ garmentId, hidden: next });
     setBusy(false);
     if (!result.ok) {
       setValue(!next);
+      setFlash(false);
       setMessage(result.message);
       return;
     }
@@ -63,15 +71,21 @@ function FriendPrivacyControl({ garmentId, hidden }: { readonly garmentId: strin
         className={styles.detailSwitch}
         aria-checked={!value}
         aria-labelledby={`friends-${garmentId}`}
+        aria-describedby={`friends-tip-${garmentId}`}
         disabled={busy}
         onClick={() => change(!value)}
       >
         <span className={styles.detailSwitchTrack} aria-hidden="true" />
-        {value ? "Hidden" : "Can see it"}
+        <span className={styles.detailSwitchState} data-visible={flash} aria-hidden="true">
+          {value ? "Hidden" : "Shown"}
+        </span>
+        <span className={styles.detailSwitchTip} id={`friends-tip-${garmentId}`} role="tooltip">
+          {value
+            ? "Hidden from friends, and so are looks with this piece."
+            : "Friends who can see your wardrobe see this piece."}
+        </span>
       </button>
-      <p role="status" aria-live="polite">
-        {message || (value ? "Looks with this piece are hidden from friends too." : "")}
-      </p>
+      {message ? <p role="alert">{message}</p> : null}
     </div>
   );
 }

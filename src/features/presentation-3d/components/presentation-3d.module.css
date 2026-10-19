@@ -21,4 +21,19 @@
   text-align: center;
   text-transform: uppercase;
   pointer-events: none;
+  /* Shown only while the pointer is over the piece, so it does not sit under every view. */
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.turntable:hover .hint { opacity: 1; }
+
+/* Touch screens have no hover: the hint shows for a moment when the view opens, then fades. */
+@media (hover: none) {
+  .hint { animation: hint-once 3.2s ease forwards; }
+}
+
+@keyframes hint-once {
+  0%, 70% { opacity: 1; }
+  100% { opacity: 0; }
 }

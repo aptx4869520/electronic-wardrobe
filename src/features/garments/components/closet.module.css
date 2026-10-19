@@ -792,6 +792,14 @@
   transform: translateX(-50%);
 }
 
+/* Filled buttons show focus by a lighter fill, not the global link underline. */
+.emptyWardrobe .addFirst:focus-visible,
+.addPiece:focus-visible {
+  outline: none;
+  text-decoration: none;
+  background: color-mix(in srgb, var(--color-ink) 82%, var(--color-inverse));
+}
+
 .detailPrivacy {
   display: grid;
   grid-template-columns: minmax(82px, 0.74fr) minmax(0, 1.3fr);
@@ -808,6 +816,7 @@
 }
 
 .detailSwitch {
+  position: relative;
   display: inline-flex;
   justify-self: start;
   align-items: center;
@@ -821,6 +830,38 @@
 }
 
 .detailSwitch:disabled { cursor: progress; }
+
+.detailSwitchState {
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.detailSwitchState[data-visible="true"] { opacity: 1; transform: none; }
+
+/* The explanation waits for the pointer (or keyboard focus) on the switch. */
+.detailSwitchTip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: -6px;
+  z-index: 2;
+  width: max-content;
+  max-width: 220px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f4f2ed;
+  color: #1c1b18;
+  font-size: 0.66rem;
+  line-height: 1.4;
+  text-align: left;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.detailSwitch:hover .detailSwitchTip,
+.detailSwitch:focus-visible .detailSwitchTip { opacity: 1; transform: none; }
 
 .detailSwitchTrack {
   position: relative;

@@ -287,7 +287,7 @@ export function OutfitBuilder({ workspace, mode, friend }: OutfitBuilderProps) {
               {selectedGarments.length > 0 ? (
                 <ul className={styles.selectedList}>
                   {selectedGarments.map((garment) => (
-                    <li key={garment.id} title={garment.name}>
+                    <li key={garment.id}>
                       <span className={styles.selectedImage}>
                         <GarmentImage src={garment.imageUrl} alt={garment.name} fill sizes="56px" />
                       </span>

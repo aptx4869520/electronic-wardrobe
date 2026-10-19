@@ -31,14 +31,24 @@
   letter-spacing: -0.01em;
 }
 
-.heading button {
-  min-height: 44px;
+.close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
   padding: 0;
-  background: transparent;
-  color: var(--color-muted);
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  color: var(--color-ink);
   cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 0.28em;
+  transition: background-color 160ms ease;
+}
+
+.close:hover, .close:focus-visible {
+  outline: none;
+  background: color-mix(in srgb, var(--color-ink) 12%, transparent);
 }
 
 .field {
@@ -86,7 +96,7 @@
 }
 
 .submit:disabled,
-.heading button:disabled {
+.close:disabled {
   cursor: not-allowed;
   opacity: 0.36;
 }
