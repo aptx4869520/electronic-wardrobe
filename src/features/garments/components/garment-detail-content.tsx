@@ -53,13 +53,25 @@ function FriendPrivacyControl({ garmentId, hidden }: { readonly garmentId: strin
     router.refresh();
   }
 
+  // Laid out as one more row of the record: the switch is on while friends can see the piece.
   return (
     <div className={styles.detailPrivacy}>
-      <label>
-        <input type="checkbox" checked={value} disabled={busy} onChange={(event) => change(event.target.checked)} />
-        Hide from friends
-      </label>
-      <p role="status" aria-live="polite">{message || (value ? "Friends do not see this piece or looks with it." : "")}</p>
+      <span className={styles.detailPrivacyLabel} id={`friends-${garmentId}`}>Friends</span>
+      <button
+        type="button"
+        role="switch"
+        className={styles.detailSwitch}
+        aria-checked={!value}
+        aria-labelledby={`friends-${garmentId}`}
+        disabled={busy}
+        onClick={() => change(!value)}
+      >
+        <span className={styles.detailSwitchTrack} aria-hidden="true" />
+        {value ? "Hidden" : "Can see it"}
+      </button>
+      <p role="status" aria-live="polite">
+        {message || (value ? "Looks with this piece are hidden from friends too." : "")}
+      </p>
     </div>
   );
 }

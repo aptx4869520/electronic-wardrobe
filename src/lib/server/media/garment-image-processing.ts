@@ -13,6 +13,15 @@ const MIN_FOREGROUND_RATIO = 0.01;
 // A garment mask that would erase more than this share of the cutout is treated as a miss and
 // ignored, so a wrong mask can never cost more than the hanger it was meant to remove.
 const MAX_MASK_REMOVAL_RATIO = 0.5;
+// Hanger hooks and stray specks (ADR 0036). A hook is the run of thin rows at the very top of a
+// hung piece: narrower than this share of the piece's widest row, and its parts this close together
+// (two straps far apart are kept). At most this share of the piece's height is trimmed.
+const HOOK_MAX_WIDTH = 0.07;
+const HOOK_MAX_SPAN = 0.12;
+const HOOK_MAX_DEPTH = 0.25;
+// Separate blobs smaller than this share of the largest one (wall marks, dust, a hook's tip) are
+// dropped; a pair of shoes, each a blob of similar size, keeps both.
+const MIN_PART_RATIO = 0.08;
 const SOURCE_FORMATS = new Set(["jpeg", "png", "webp"]);
 const MAX_SOURCE_PIXELS = 40_000_000;
 
@@ -83,6 +92,7 @@ export async function toRemovalDataUri(source: Uint8Array): Promise<string> {
 export async function processCutout(
   png: Uint8Array,
   garmentMask?: Uint8Array,
+  options: { readonly trimHook?: boolean } = {},
 ): Promise<ProcessedImage & { readonly maskApplied: boolean }> {
   const { data, info } = await sharp(png, { limitInputPixels: MAX_SOURCE_PIXELS })
     .ensureAlpha()
@@ -90,19 +100,24 @@ export async function processCutout(
     .toBuffer({ resolveWithObject: true });
   const { width, height } = info;
   const maskApplied = garmentMask ? await applyGarmentMask(data, width, height, garmentMask) : false;
+
+  for (let index = 3; index < data.length; index += 4) {
+    if (data[index] >= OPAQUE_FROM) data[index] = 255;
+    else if (data[index] <= CLEAR_UNTIL) data[index] = 0;
+  }
+  // Without these the crop below would reach out to a hook or a wall mark, and the piece would sit
+  // smaller and off-centre, differently on its front and back photos.
+  if (options.trimHook) trimHangerHook(data, width, height);
+  dropSpecks(data, width, height);
+
   let left = width;
   let right = -1;
   let top = height;
   let bottom = -1;
   let foreground = 0;
-
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
-      const alphaIndex = (y * width + x) * 4 + 3;
-      const alpha = data[alphaIndex];
-      if (alpha >= OPAQUE_FROM) data[alphaIndex] = 255;
-      else if (alpha <= CLEAR_UNTIL) data[alphaIndex] = 0;
-      if (data[alphaIndex] > 0) {
+      if (data[(y * width + x) * 4 + 3] > 0) {
         foreground += 1;
         if (x < left) left = x;
         if (x > right) right = x;
@@ -120,6 +135,91 @@ export async function processCutout(
   const cropped = sharp(data, { raw: { width, height, channels: 4 } })
     .extract({ left, top, width: cropWidth, height: cropHeight });
   return { ...(await toSquareWebp(cropped, cropWidth, cropHeight)), maskApplied };
+}
+
+// Clears the thin rows at the top of a hung piece: the hanger's hook (or a clip hanger's hook).
+export function trimHangerHook(rgba: Uint8Array, width: number, height: number): number {
+  const rows: { left: number; right: number; filled: number }[] = [];
+  let widest = 0;
+  let first = -1;
+  let last = -1;
+  for (let y = 0; y < height; y += 1) {
+    let left = -1;
+    let right = -1;
+    let filled = 0;
+    for (let x = 0; x < width; x += 1) {
+      if (rgba[(y * width + x) * 4 + 3] === 0) continue;
+      filled += 1;
+      if (left < 0) left = x;
+      right = x;
+    }
+    rows.push({ left, right, filled });
+    if (filled > 0) {
+      if (first < 0) first = y;
+      last = y;
+      widest = Math.max(widest, filled);
+    }
+  }
+  if (first < 0) return 0;
+
+  const limit = first + Math.floor((last - first + 1) * HOOK_MAX_DEPTH);
+  let end = first;
+  while (end < limit) {
+    const row = rows[end];
+    const thin = row.filled < widest * HOOK_MAX_WIDTH && row.right - row.left < widest * HOOK_MAX_SPAN;
+    if (row.filled > 0 && !thin) break;
+    end += 1;
+  }
+  // A piece that is thin all the way down (a scarf, a belt) is not a hook on top of something.
+  if (end >= limit) return 0;
+  for (let y = first; y < end; y += 1) {
+    for (let x = 0; x < width; x += 1) rgba[(y * width + x) * 4 + 3] = 0;
+  }
+  return end - first;
+}
+
+// Keeps the piece's main blobs and clears small separate ones.
+export function dropSpecks(rgba: Uint8Array, width: number, height: number): number {
+  const labels = new Int32Array(width * height);
+  const sizes: number[] = [0];
+  const stack: number[] = [];
+  for (let start = 0; start < width * height; start += 1) {
+    if (labels[start] !== 0 || rgba[start * 4 + 3] === 0) continue;
+    const label = sizes.length;
+    let size = 0;
+    labels[start] = label;
+    stack.push(start);
+    while (stack.length > 0) {
+      const index = stack.pop() as number;
+      size += 1;
+      const x = index % width;
+      const y = (index - x) / width;
+      for (let dy = -1; dy <= 1; dy += 1) {
+        const ny = y + dy;
+        if (ny < 0 || ny >= height) continue;
+        for (let dx = -1; dx <= 1; dx += 1) {
+          const nx = x + dx;
+          if (nx < 0 || nx >= width) continue;
+          const next = ny * width + nx;
+          if (labels[next] === 0 && rgba[next * 4 + 3] > 0) {
+            labels[next] = label;
+            stack.push(next);
+          }
+        }
+      }
+    }
+    sizes.push(size);
+  }
+  const largest = Math.max(0, ...sizes);
+  let cleared = 0;
+  for (let index = 0; index < width * height; index += 1) {
+    const label = labels[index];
+    if (label !== 0 && sizes[label] < largest * MIN_PART_RATIO) {
+      rgba[index * 4 + 3] = 0;
+      cleared += 1;
+    }
+  }
+  return cleared;
 }
 
 // Zeroes alpha outside the garment mask in place. Returns false (and changes nothing) when the

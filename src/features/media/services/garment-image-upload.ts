@@ -62,6 +62,9 @@ export interface GarmentImageServiceDependencies {
   readonly now?: () => Date;
 }
 
+// Pieces photographed on a hanger; shoes and bags have no hook, and a bag's handle must stay.
+const HUNG_CATEGORIES: ReadonlySet<GarmentCategory> = new Set(["tops", "outerwear", "dresses", "bottoms"]);
+
 const ASSET_ID = /^asset_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const EXTENSIONS: Record<(typeof MEDIA_POLICY.sourceMimeTypes)[number], string> = {
   "image/jpeg": "jpg",
@@ -152,7 +155,8 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
             remover.removeBackground(removalInput),
             garmentMask(removalInput, category),
           ]);
-          const image = await processCutout(cutout, mask);
+          // Hung pieces may still show a hook when the mask model was too slow to answer.
+          const image = await processCutout(cutout, mask, { trimHook: category !== null && HUNG_CATEGORIES.has(category) });
           const processorVersion = image.maskApplied && masker ? `${remover.version}+${masker.version}` : remover.version;
           return { image, processorVersion };
         }

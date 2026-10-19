@@ -7,7 +7,7 @@ Earlier checkpoints and validation evidence: [docs/archive/CURRENT_STATE-until-2
 Public midterm release by 2026-10-26 ([PROJECT.md](PROJECT.md)): classmates browse a demo wardrobe without
 signing in, sign in with Google to build their own wardrobe from photos, compose looks, and see them
 in 3D and on a model. Teacher's feedback: a real try-on result (3D, or at least 2D) and clear friend rules.
-Decisions: `docs/adr/` 0007, 0009–0035. Principle (owner, 2026-10-16): generate per garment, assemble per look.
+Decisions: `docs/adr/` 0007, 0009–0036. Principle (owner, 2026-10-16): generate per garment, assemble per look.
 
 ## 目前狀態
 - Preview works end to end (owner-verified 2026-10-15): branch domain
@@ -36,7 +36,7 @@ Decisions: `docs/adr/` 0007, 0009–0035. Principle (owner, 2026-10-16): generat
 - Member try-on: one trouser mask width for all (very wide trousers come out straight/flared).
 - Relief sizes are per category (a long coat shows as long as a blazer); no back photo → mirrored front.
 - Garments uploaded before 2026-10-16 have no depth map (rounded relief only) until the photo is replaced.
-- Hanger mask model cold-starts (30–83 s); mitigated by warm-up and a 25 s budget.
+- Hanger mask model cold-starts (30–83 s); hooks are now also trimmed without it (ADR 0036). Pieces added before 2026-10-19 keep the hook until re-photographed.
 - Not yet tested on a physical phone or Safari; HEIC uploads untested on iPhone.
 - Opening film (ADR 0035): owner finds the generated result not good enough; deferred until after the
   midterm. Phones show it whole (16:9 with bands).
@@ -69,7 +69,7 @@ Decisions: `docs/adr/` 0007, 0009–0035. Principle (owner, 2026-10-16): generat
 Cloud test on the Preview first (started 2026-10-18), fix what it finds, then release. Each step:
 1. Try-on: sign in → Compose → top + bottoms (+ shoes) → "Try on" → picture in about a minute; then
    save the look → Model shows the kept picture. Fails → Vercel logs "Try-on failed" / "request failed".
-2. Upload one garment → cutout, then Compose 360° relief with folds. Flat → logs "Depth map skipped";
+2. Upload one garment (owner did 2026-10-19: hook, offset, form fixed in ADR 0036; re-test) → cutout, then Compose 360° relief with folds. Flat → logs "Depth map skipped";
    missing → browser console CORS errors on Storage URLs.
 3. Friends with two accounts: invite → accept → view closet/looks → suggest a look → unshare → block.
 4. Sign-in: finish linking GitHub (Google sign-in on the same page); switch on Email link in Firebase.

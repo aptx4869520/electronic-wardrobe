@@ -794,32 +794,70 @@
 
 .detailPrivacy {
   display: grid;
-  gap: 6px;
-  margin-top: auto;
-  padding-top: 28px;
+  grid-template-columns: minmax(82px, 0.74fr) minmax(0, 1.3fr);
+  align-items: center;
+  gap: 4px 18px;
+  padding: 11px 0;
 }
 
-.detailPrivacy label {
-  display: flex;
+.detailPrivacyLabel {
+  color: rgb(244 242 237 / 42%);
+  font: 500 0.52rem/1.35 var(--font-geist-mono), monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.detailSwitch {
+  display: inline-flex;
+  justify-self: start;
   align-items: center;
   gap: 10px;
-  color: #f4f2ed;
-  font-size: 0.76rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgb(244 242 237 / 88%);
+  font-size: 0.74rem;
   cursor: pointer;
 }
 
-.detailPrivacy input {
-  width: 18px;
+.detailSwitch:disabled { cursor: progress; }
+
+.detailSwitchTrack {
+  position: relative;
+  width: 30px;
   height: 18px;
-  accent-color: #f4f2ed;
+  border-radius: 999px;
+  background: rgb(244 242 237 / 20%);
+  transition: background-color 180ms ease;
 }
 
-.detailPrivacy p {
-  min-height: 1em;
-  margin: 0;
-  color: rgb(244 242 237 / 60%);
-  font-size: 0.7rem;
+.detailSwitchTrack::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgb(244 242 237 / 70%);
+  content: "";
+  transition: transform 180ms ease, background-color 180ms ease;
 }
+
+.detailSwitch[aria-checked="true"] .detailSwitchTrack { background: #f4f2ed; }
+.detailSwitch[aria-checked="true"] .detailSwitchTrack::after { background: #1c1b18; transform: translateX(12px); }
+.detailSwitch:focus-visible { outline: none; }
+.detailSwitch:focus-visible .detailSwitchTrack { box-shadow: 0 0 0 2px rgb(244 242 237 / 45%); }
+
+.detailPrivacy p {
+  grid-column: 2;
+  min-height: 0;
+  margin: 0;
+  color: rgb(244 242 237 / 45%);
+  font-size: 0.66rem;
+  line-height: 1.4;
+}
+
+.detailPrivacy p:empty { display: none; }
 
 .detailActions {
   display: grid;
@@ -828,7 +866,6 @@
   padding-top: 28px;
 }
 
-.detailPrivacy + .detailActions { margin-top: 0; padding-top: 16px; }
 
 .detailActions button {
   justify-self: start;

@@ -4,8 +4,10 @@ import {
   DISPLAY_IMAGE_MAX_EDGE,
   ImageProcessingError,
   inspectSourceImage,
+  dropSpecks,
   processCutout,
   toRemovalDataUri,
+  trimHangerHook,
   processPhoto,
 } from "@/lib/server/media/garment-image-processing";
 
@@ -81,11 +83,12 @@ describe("garment image processing", () => {
   });
 
   it("erases what the garment mask excludes, such as a hanger above the garment", async () => {
-    // Garment box plus a thin "hanger" bar above it, both opaque in the cutout.
+    // Garment box plus a thin "hanger" bar touching its top, both opaque in the cutout (a bar on its
+    // own would already be dropped as a separate speck).
     const garment = await sharp({ create: { width: 400, height: 500, channels: 4, background: { r: 30, g: 30, b: 30, alpha: 1 } } }).png().toBuffer();
     const hanger = await sharp({ create: { width: 500, height: 30, channels: 4, background: { r: 90, g: 90, b: 90, alpha: 1 } } }).png().toBuffer();
     const png = new Uint8Array(await sharp({ create: { width: 800, height: 900, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
-      .composite([{ input: hanger, left: 150, top: 100 }, { input: garment, left: 200, top: 200 }]).png().toBuffer());
+      .composite([{ input: hanger, left: 150, top: 175 }, { input: garment, left: 200, top: 200 }]).png().toBuffer());
     const whiteBox = await sharp({ create: { width: 400, height: 500, channels: 3, background: "#fff" } }).png().toBuffer();
     const mask = new Uint8Array(await sharp({ create: { width: 800, height: 900, channels: 3, background: "#000" } })
       .composite([{ input: whiteBox, left: 200, top: 200 }]).jpeg().toBuffer());
@@ -104,5 +107,43 @@ describe("garment image processing", () => {
     expect(result.maskApplied).toBe(false);
     expect(await alphaAt(result.bytes, result.width / 2, result.height / 2)).toBe(255);
   });
-});
 
+  describe("hooks and specks (ADR 0036)", () => {
+    // An alpha-only RGBA buffer with filled rectangles.
+    function canvas(width: number, height: number, boxes: readonly [number, number, number, number][]) {
+      const rgba = new Uint8Array(width * height * 4);
+      for (const [left, top, w, h] of boxes) {
+        for (let y = top; y < top + h; y += 1) for (let x = left; x < left + w; x += 1) rgba[(y * width + x) * 4 + 3] = 255;
+      }
+      return rgba;
+    }
+    const opaque = (rgba: Uint8Array, width: number, x: number, y: number) => rgba[(y * width + x) * 4 + 3] > 0;
+
+    it("clears a thin hook above a hung piece and keeps the piece", () => {
+      // A 4 px hook, 30 rows tall, on top of a 100 px wide coat.
+      const rgba = canvas(200, 300, [[98, 20, 4, 30], [50, 50, 100, 200]]);
+      expect(trimHangerHook(rgba, 200, 300)).toBe(30);
+      expect(opaque(rgba, 200, 99, 30)).toBe(false);
+      expect(opaque(rgba, 200, 99, 60)).toBe(true);
+    });
+
+    it("keeps two straps that stand far apart", () => {
+      const rgba = canvas(200, 300, [[60, 20, 3, 30], [137, 20, 3, 30], [50, 50, 100, 200]]);
+      expect(trimHangerHook(rgba, 200, 300)).toBe(0);
+      expect(opaque(rgba, 200, 61, 30)).toBe(true);
+    });
+
+    it("leaves a piece that is thin all the way down", () => {
+      const rgba = canvas(200, 300, [[98, 20, 4, 260]]);
+      expect(trimHangerHook(rgba, 200, 300)).toBe(0);
+    });
+
+    it("drops a small separate mark but keeps both shoes of a pair", () => {
+      const rgba = canvas(300, 200, [[20, 50, 100, 80], [170, 50, 100, 80], [5, 180, 6, 6]]);
+      expect(dropSpecks(rgba, 300, 200)).toBe(36);
+      expect(opaque(rgba, 300, 7, 182)).toBe(false);
+      expect(opaque(rgba, 300, 60, 90)).toBe(true);
+      expect(opaque(rgba, 300, 220, 90)).toBe(true);
+    });
+  });
+});

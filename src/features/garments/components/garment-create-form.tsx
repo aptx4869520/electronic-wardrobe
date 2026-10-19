@@ -109,6 +109,21 @@ export function GarmentCreateForm() {
     setPhotos((current) => ({ ...current, [role]: next }));
   }
 
+  function reset() {
+    for (const photo of Object.values(photos)) if (photo) URL.revokeObjectURL(photo.previewUrl);
+    setPhotos({ front: null, back: null });
+    setName("");
+    setCategory("");
+    setBrand("");
+    setColor("");
+    setSeason("");
+    setGarmentId(null);
+    setUploaded({ front: false, back: false });
+    setStatus("");
+    setError("");
+    setBusy(false);
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!photos.front && !uploaded.front) {
@@ -128,18 +143,29 @@ export function GarmentCreateForm() {
         setGarmentId(id);
       }
 
-      let photoKept = false;
-      for (const role of ["front", "back"] as const) {
+      // Front and back are processed side by side, which roughly halves the wait for two photos.
+      const stages: Partial<Record<Role, string>> = {};
+      const showStages = () => setStatus(
+        (["front", "back"] as const)
+          .filter((role) => stages[role])
+          .map((role) => `${role === "front" ? "Front" : "Back"} · ${stages[role]}`)
+          .join("  ·  "),
+      );
+      const garment = id;
+      await Promise.all((["front", "back"] as const).map(async (role) => {
         const file = photos[role]?.file;
-        if (!file || uploaded[role]) continue;
-        const removed = await uploadGarmentPhoto(id, role, file, (stage) => {
-          setStatus(`${role === "front" ? "Front" : "Back"} photo · ${STAGE_LABELS[stage]}`);
+        if (!file || uploaded[role]) return;
+        await uploadGarmentPhoto(garment, role, file, (stage) => {
+          stages[role] = STAGE_LABELS[stage];
+          showStages();
         });
-        photoKept ||= !removed;
+        stages[role] = "Done";
+        showStages();
         setUploaded((current) => ({ ...current, [role]: true }));
-      }
+      }));
 
-      setStatus(photoKept ? "Saved. The background could not be removed, so the photo is shown as taken." : "Saved.");
+      // The page stays mounted when hidden (cacheComponents), so it starts empty for the next piece.
+      reset();
       router.push(`/closet?item=${encodeURIComponent(id)}`);
       router.refresh();
     } catch (caught) {
