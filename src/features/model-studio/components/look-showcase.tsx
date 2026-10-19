@@ -88,7 +88,7 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
                 <p>{worn.map((garment) => garment.name).join(" · ")}</p>
               </div>
               <div className={styles.actions}>
-                {mode !== "friend" ? <Link href="/outfits">Edit in Compose</Link> : null}
+                {mode !== "friend" ? <Link href={`/outfits?look=${encodeURIComponent(look.id)}`}>Edit in Compose</Link> : null}
                 <button type="button" onClick={copyLink}>{copied ? "Link copied" : "Copy link"}</button>
               </div>
             </div>

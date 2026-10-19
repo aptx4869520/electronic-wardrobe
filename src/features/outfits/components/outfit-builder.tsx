@@ -31,6 +31,8 @@ interface OutfitBuilderProps {
   // "friend" composes from a friend's shared wardrobe and sends the look to them (ADR 0030).
   readonly mode: "demo" | "member" | "friend";
   readonly friend?: { readonly userId: string; readonly name: string };
+  // A saved look to start from; unknown ids are ignored.
+  readonly initialLookId?: string;
 }
 
 const CATEGORY_CONFLICTS: Partial<Record<GarmentCategory, readonly GarmentCategory[]>> = {
@@ -89,10 +91,15 @@ function newestFirst(a: Outfit, b: Outfit) {
   return b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id);
 }
 
-export function OutfitBuilder({ workspace, mode, friend }: OutfitBuilderProps) {
+export function OutfitBuilder({ workspace, mode, friend, initialLookId }: OutfitBuilderProps) {
   const [activeFilter, setActiveFilter] = useState<GarmentFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
+  const [selectedIds, setSelectedIds] = useState<readonly string[]>(() => {
+    const look = workspace.savedLooks.find((candidate) => candidate.id === initialLookId);
+    if (!look) return [];
+    const accessibleIds = new Set(workspace.garments.map((garment) => garment.id));
+    return look.garmentIds.filter((id) => accessibleIds.has(id));
+  });
   // Flat lay, the 360° view, or (members) the look worn by the mannequin.
   const [view, setView] = useState<"flat" | "360" | "try-on">("flat");
   const [savedLooks, setSavedLooks] = useState<readonly Outfit[]>(workspace.savedLooks);
