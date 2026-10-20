@@ -32,3 +32,9 @@ differently on its front and back photos.
 - Pieces added before this keep their hook until their photos are replaced.
 - Side-by-side processing sends up to four predictions at once; with a Replicate balance under
   US$5 these are throttled and retried, so keep the balance above it.
+
+## Addendum, 2026-10-20
+
+A blazer uploaded after this still showed its hook: the hook's curled top measured about 9 % of
+the piece's width, over the 7 % limit, so nothing was trimmed. The limits are now 12 % width,
+14 % span and the top 15 % of the height (was 25 %), with a test for a curled hook.

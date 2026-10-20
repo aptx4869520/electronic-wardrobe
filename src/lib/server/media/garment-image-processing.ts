@@ -15,10 +15,11 @@ const MIN_FOREGROUND_RATIO = 0.01;
 const MAX_MASK_REMOVAL_RATIO = 0.5;
 // Hanger hooks and stray specks (ADR 0036). A hook is the run of thin rows at the very top of a
 // hung piece: narrower than this share of the piece's widest row, and its parts this close together
-// (two straps far apart are kept). At most this share of the piece's height is trimmed.
-const HOOK_MAX_WIDTH = 0.07;
-const HOOK_MAX_SPAN = 0.12;
-const HOOK_MAX_DEPTH = 0.25;
+// (two straps far apart are kept). At most this share of the piece's height is trimmed. A real
+// hook's curled top measured about 9 % of a blazer's width over 9 % of its height (2026-10-20).
+const HOOK_MAX_WIDTH = 0.12;
+const HOOK_MAX_SPAN = 0.14;
+const HOOK_MAX_DEPTH = 0.15;
 // Separate blobs smaller than this share of the largest one (wall marks, dust, a hook's tip) are
 // dropped; a pair of shoes, each a blob of similar size, keeps both.
 const MIN_PART_RATIO = 0.08;

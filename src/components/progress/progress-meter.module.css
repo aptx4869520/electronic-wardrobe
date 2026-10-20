@@ -7,9 +7,10 @@
   cursor: default;
 }
 
+/* "Loading 42%": the number follows the word, read as one phrase (owner, 2026-10-20). */
 .row {
   display: flex;
-  justify-content: space-between;
+  gap: 8px;
   color: var(--color-muted);
   font: 500 0.64rem/1 var(--font-geist-mono), monospace;
   letter-spacing: 0.08em;

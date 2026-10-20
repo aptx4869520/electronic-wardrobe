@@ -127,6 +127,14 @@ describe("garment image processing", () => {
       expect(opaque(rgba, 200, 99, 60)).toBe(true);
     });
 
+    it("clears a curled hook whose loop is wider than its stem", () => {
+      // Stem 4 px wide, then a 10 px tall loop 30 px wide, on a 300 px wide jacket.
+      const rgba = canvas(400, 600, [[180, 20, 30, 10], [193, 30, 4, 40], [50, 70, 300, 500]]);
+      expect(trimHangerHook(rgba, 400, 600)).toBe(50);
+      expect(opaque(rgba, 400, 190, 25)).toBe(false);
+      expect(opaque(rgba, 400, 200, 80)).toBe(true);
+    });
+
     it("keeps two straps that stand far apart", () => {
       const rgba = canvas(200, 300, [[60, 20, 3, 30], [137, 20, 3, 30], [50, 50, 100, 200]]);
       expect(trimHangerHook(rgba, 200, 300)).toBe(0);
