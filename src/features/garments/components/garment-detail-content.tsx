@@ -6,7 +6,7 @@ import { deleteGarment, lookNamesForGarment, setGarmentHiddenFromFriends } from 
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import { garmentBackImageUrl } from "@/features/garments/garment-images";
 import { GarmentTurntableLoader } from "@/features/presentation-3d/components/garment-turntable-loader";
-import { TouchUpControl } from "@/features/garments/components/touch-up-control";
+import { TouchUpActions, TouchUpMessage, TouchUpStage, useTouchUp } from "@/features/garments/components/touch-up-control";
 import type { Garment } from "@/features/garments/types";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/garments/components/closet.module.css";
@@ -154,6 +154,10 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
   const [show3d, setShow3d] = useState(false);
   const images = getGarmentImages(garment);
   const activeImage = images[activeImageIndex] ?? images[0];
+  const role = activeImage.label === "Back" ? "back" : "front";
+  const touchUp = useTouchUp(garment.id, role);
+  // While a touch-up is running or offered, the photo area belongs to it.
+  const touchingUp = touchUp.state.kind !== "idle";
   const frontImage = (
     <GarmentImage
       src={images[0].src}
@@ -208,6 +212,7 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
                 )}
               </motion.div>
             </AnimatePresence>
+            {canEdit && !show3d ? <TouchUpStage touchUp={touchUp} /> : null}
           </motion.div>
 
           <motion.div
@@ -219,7 +224,7 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
             role="group"
             aria-label="Garment images"
           >
-            {images.map((image, index) => (
+            {!touchingUp ? images.map((image, index) => (
               <button
                 type="button"
                 className={styles.detailThumbnail}
@@ -234,8 +239,10 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
               >
                 <GarmentImage src={image.src} alt="" fill sizes="72px" />
               </button>
-            ))}
+            )) : null}
+            {canEdit && !show3d ? <TouchUpActions touchUp={touchUp} role={role} /> : null}
           </motion.div>
+          {canEdit ? <TouchUpMessage touchUp={touchUp} /> : null}
         </div>
 
         {/* A view mode, not another image: placed like Compose's switch, apart from the photos. */}
@@ -277,12 +284,6 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
         {canEdit ? (
           <>
             <FriendPrivacyControl garmentId={garment.id} hidden={garment.hiddenFromFriends ?? false} />
-            {/* Touches up the photo on screen; a new photo restarts it (key). */}
-            <TouchUpControl
-              key={activeImage.label}
-              garmentId={garment.id}
-              role={activeImage.label === "Back" ? "back" : "front"}
-            />
             <DeleteGarmentControl garmentId={garment.id} />
           </>
         ) : garment.imageUrl.startsWith("/mock/") ? (

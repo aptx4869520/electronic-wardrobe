@@ -32,3 +32,19 @@ every upload.
 
 - A candidate abandoned without Keep or Discard stays in Storage until cleaned by hand.
 - The model may alter buttons or seams; the comparison is the safeguard.
+
+## Addendum, 2026-10-20: repair only where the hanger or clips were
+
+First tries showed the model redesigning: trousers got a new waistband, a back became a front,
+a collar gained a label. Now:
+
+1. A third step comes first for hung pieces: the garment masker (grounded SAM, already used at
+   upload) segments the garment without hangers and clips. The repair region is what the cutout
+   has but the mask lacks (the hanger and its neck), plus notches that closing the outline fills in
+   the top quarter of the piece (clip marks), widened 6 px. With no region, nothing is sent to the
+   model ("nothing to fix").
+2. The model still paints the whole photo, but only the region is taken from it, feathered at its
+   edge; every other pixel stays as photographed.
+3. The prompt names the side (front or back) and forbids adding labels, tags, logos or text.
+4. The touch-up moved to the photo: "Touch up" beside the thumbnails, progress over the photo,
+   the two versions side by side in its place, chosen with "Use touched-up" or "Keep original".

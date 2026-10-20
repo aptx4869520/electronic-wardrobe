@@ -7,27 +7,30 @@ import { advanceTouchUp, discardTouchUp, keepTouchUp, startTouchUp, type TouchUp
 import styles from "@/features/garments/components/closet.module.css";
 
 const POLL_MS = 3000;
-// Painting and cutting out again take about this long together.
-const EXPECTED_MS = 30_000;
+// Masking, painting and cutting out again take about this long together.
+const EXPECTED_MS = 40_000;
 
 const MESSAGES: Partial<Record<TouchUpResult["status"], string>> = {
   failed: "The touch-up did not work this time. The photo is unchanged.",
   "not-found": "This photo could not be found. Refresh the page and try again.",
   "limit-reached": "You have reached today's photo limit. Try again tomorrow.",
+  "nothing-to-fix": "No hanger or clip marks found on this photo, so nothing was changed.",
   unavailable: "Touch-up is unavailable right now.",
 };
 
-type State =
+const STEP_DETAIL = ["Finding the hanger and clips", "Painting out the hanger and clips", "Cutting the piece out again"];
+
+export type TouchUpState =
   | { readonly kind: "idle"; readonly message?: string }
   | { readonly kind: "working"; readonly step: number; readonly steps: number; readonly since: number }
-  | { readonly kind: "ready"; readonly token: string; readonly beforeUrl: string; readonly afterUrl: string }
-  | { readonly kind: "saving"; readonly token: string; readonly beforeUrl: string; readonly afterUrl: string };
+  | { readonly kind: "ready" | "saving"; readonly token: string; readonly beforeUrl: string; readonly afterUrl: string };
 
-// AI touch-up of the photo on screen (ADR 0040): paints out hangers and clips, then shows the
-// result beside the current photo; nothing changes until "Keep".
-export function TouchUpControl({ garmentId, role }: { readonly garmentId: string; readonly role: "front" | "back" }) {
+// AI touch-up of the photo on screen (ADR 0040). The record panel stays for the piece's details;
+// the touch-up lives with the photo: its button under the photo, its progress and its
+// before/after over it.
+export function useTouchUp(garmentId: string, role: "front" | "back") {
   const router = useRouter();
-  const [state, setState] = useState<State>({ kind: "idle" });
+  const [state, setState] = useState<TouchUpState>({ kind: "idle" });
   const run = useRef(0);
   const now = useTicker(state.kind === "working");
   useEffect(() => () => {
@@ -36,7 +39,7 @@ export function TouchUpControl({ garmentId, role }: { readonly garmentId: string
 
   async function begin() {
     const current = ++run.current;
-    setState({ kind: "working", step: 1, steps: 2, since: Date.now() });
+    setState({ kind: "working", step: 1, steps: 3, since: Date.now() });
     let result = await startTouchUp({ garmentId, role });
     let step = 1;
     while (current === run.current) {
@@ -58,74 +61,90 @@ export function TouchUpControl({ garmentId, role }: { readonly garmentId: string
     }
   }
 
-  async function keep(ready: Extract<State, { kind: "ready" }>) {
-    setState({ ...ready, kind: "saving" });
-    const { ok } = await keepTouchUp(ready.token);
-    if (!ok) {
-      setState({ kind: "idle", message: "The touch-up could not be kept. Try again." });
-      return;
-    }
-    setState({ kind: "idle", message: "Touched-up photo kept." });
-    router.refresh();
+  async function chooseTouchedUp() {
+    if (state.kind !== "ready") return;
+    setState({ ...state, kind: "saving" });
+    const { ok } = await keepTouchUp(state.token);
+    setState({ kind: "idle", message: ok ? "Touched-up photo in use." : "The touched-up photo could not be saved. Try again." });
+    if (ok) router.refresh();
   }
 
+  function keepOriginal() {
+    if (state.kind !== "ready") return;
+    void discardTouchUp(state.token);
+    setState({ kind: "idle", message: "Original photo kept." });
+  }
+
+  const percent = state.kind === "working"
+    ? ((state.step - 1 + estimate(0, 0.95, now - state.since, EXPECTED_MS / state.steps)) / state.steps) * 100
+    : 0;
+
+  return { state, begin, chooseTouchedUp, keepOriginal, percent };
+}
+
+type TouchUp = ReturnType<typeof useTouchUp>;
+
+// Over the photo: the progress while working, the two versions side by side when ready.
+export function TouchUpStage({ touchUp }: { readonly touchUp: TouchUp }) {
+  const { state, percent } = touchUp;
   if (state.kind === "working") {
-    const share = (state.step - 1 + estimate(0, 0.95, now - state.since, EXPECTED_MS / state.steps)) / state.steps;
     return (
-      <div className={styles.touchUp}>
-        <div className={styles.touchUpMeter}>
-          <ProgressMeter
-            value={share * 100}
-            detail={state.step === 1 ? "Painting out the hanger and clips" : "Cutting the piece out again"}
-          />
-        </div>
+      <div className={styles.touchUpProgress}>
+        <ProgressMeter value={percent} detail={STEP_DETAIL[state.step - 1] ?? "Working"} />
       </div>
     );
   }
-
-  if (state.kind === "ready" || state.kind === "saving") {
-    return (
-      <div className={styles.touchUp}>
-        <div className={styles.touchUpCompare}>
-          {([["Before", state.beforeUrl], ["After", state.afterUrl]] as const).map(([label, src]) => (
-            <figure key={label}>
-              {/* Short-lived signed URLs of private images; not worth next/image's optimizer. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt={`${label} the touch-up`} />
-              <figcaption>{label}</figcaption>
-            </figure>
-          ))}
-        </div>
-        <div className={styles.detailActionRow}>
-          <button type="button" className={styles.touchUpKeep} disabled={state.kind === "saving"} onClick={() => state.kind === "ready" && keep(state)}>
-            {state.kind === "saving" ? "Keeping…" : "Keep"}
-          </button>
-          <button
-            type="button"
-            disabled={state.kind === "saving"}
-            onClick={() => {
-              void discardTouchUp(state.token);
-              setState({ kind: "idle" });
-            }}
-          >
-            Discard
-          </button>
-        </div>
-      </div>
-    );
-  }
-
+  if (state.kind !== "ready" && state.kind !== "saving") return null;
   return (
-    <div className={styles.touchUp}>
-      <button type="button" className={styles.touchUpButton} onClick={begin} aria-describedby={`touch-up-tip-${garmentId}`}>
-        AI touch-up
-        <span className={styles.touchUpTip} id={`touch-up-tip-${garmentId}`} role="tooltip">
-          For a piece photographed on a hanger or held by clips: AI removes the hanger (its neck too),
-          clips and pegs from the {role} photo and fills in the fabric they covered, such as trousers
-          hung by clips or a collar behind a hanger. You compare before it replaces the photo.
-        </span>
-      </button>
-      {state.message ? <p role="status">{state.message}</p> : null}
+    <div className={styles.touchUpCompare}>
+      {([["Original", state.beforeUrl], ["Touched up", state.afterUrl]] as const).map(([label, src]) => (
+        <figure key={label}>
+          {/* Short-lived signed URLs of private images; not worth next/image's optimizer. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={src} alt={`${label} photo`} />
+          <figcaption>{label}</figcaption>
+        </figure>
+      ))}
     </div>
   );
+}
+
+// Under the photo: the button (with its note on hover), or the choice once a version is ready.
+export function TouchUpActions({ touchUp, role }: { readonly touchUp: TouchUp; readonly role: "front" | "back" }) {
+  const { state } = touchUp;
+  if (state.kind === "ready" || state.kind === "saving") {
+    return (
+      <div className={styles.touchUpChoice}>
+        <button type="button" className={styles.touchUpPrimary} disabled={state.kind === "saving"} onClick={touchUp.chooseTouchedUp}>
+          {state.kind === "saving" ? "Saving…" : "Use touched-up"}
+        </button>
+        <button type="button" disabled={state.kind === "saving"} onClick={touchUp.keepOriginal}>Keep original</button>
+      </div>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className={styles.touchUpButton}
+      disabled={state.kind === "working"}
+      onClick={touchUp.begin}
+      aria-describedby="touch-up-tip"
+    >
+      <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+        <path d="M8 1.5l1.4 4.1 4.1 1.4-4.1 1.4L8 12.5 6.6 8.4 2.5 7l4.1-1.4z" fill="currentColor" />
+      </svg>
+      Touch up
+      <span className={styles.touchUpTip} id="touch-up-tip" role="tooltip">
+        For a piece photographed on a hanger or held by clips: AI removes the hanger (its neck too) and the
+        clips from the {role} photo and fills in only the fabric they covered, such as trousers hung by clips
+        or a collar behind a hanger. You compare both before choosing.
+      </span>
+    </button>
+  );
+}
+
+// A short note after a touch-up, under the photo.
+export function TouchUpMessage({ touchUp }: { readonly touchUp: TouchUp }) {
+  const { state } = touchUp;
+  return state.kind === "idle" && state.message ? <p className={styles.touchUpMessage} role="status">{state.message}</p> : null;
 }

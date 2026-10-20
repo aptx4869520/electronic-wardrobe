@@ -16,7 +16,8 @@ export interface PredictionTarget {
 
 export interface ReplicatePredictions {
   start(target: PredictionTarget): Promise<string>;
-  check(id: string): Promise<PredictionState>;
+  // `outputIndex` picks one image when a model returns several (default: the first).
+  check(id: string, outputIndex?: number): Promise<PredictionState>;
   download(url: string): Promise<Uint8Array>;
 }
 
@@ -76,12 +77,12 @@ export function createReplicatePredictions(options: ReplicatePredictionsOptions)
       }
     },
 
-    async check(id) {
+    async check(id, outputIndex = 0) {
       const response = await fetchImpl(`${API}/predictions/${encodeURIComponent(id)}`, { headers });
       if (!response.ok) throw new PredictionUnavailableError(`status failed (${response.status})`);
       const prediction = await readJson(response);
       if (prediction.status === "starting" || prediction.status === "processing") return { status: "running" };
-      const output = Array.isArray(prediction.output) ? prediction.output[0] : prediction.output;
+      const output = Array.isArray(prediction.output) ? prediction.output[outputIndex] : prediction.output;
       if (prediction.status === "succeeded" && typeof output === "string") return { status: "succeeded", output };
       return { status: "failed" };
     },

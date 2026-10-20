@@ -900,113 +900,125 @@
 
 .detailPrivacy p:empty { display: none; }
 
-/* AI touch-up (ADR 0040), in the dark record panel. */
-.touchUp {
-  display: grid;
-  gap: 12px;
-  padding: 16px 0 0;
-}
-
-.touchUp p {
-  margin: 0;
-  color: rgb(244 242 237 / 62%);
-  font-size: 0.7rem;
-  line-height: 1.45;
-}
-
-.touchUpButton {
-  position: relative;
-  justify-self: start;
-  min-height: 40px;
-  padding: 0 16px;
-  border: 1px solid rgb(244 242 237 / 28%);
-  border-radius: 12px;
-  background: transparent;
-  color: #f4f2ed;
-  font-size: 0.76rem;
-  cursor: pointer;
-}
-
-.touchUpButton:hover,
-.touchUpButton:focus-visible {
-  outline: none;
-  border-color: rgb(244 242 237 / 60%);
-}
-
-/* What it is for, shown while the pointer (or keyboard focus) is on the button. */
-.touchUpTip {
+/* AI touch-up (ADR 0040): with the photo, not in the record panel. */
+.touchUpProgress {
   position: absolute;
-  bottom: calc(100% + 8px);
-  left: 0;
+  bottom: 6%;
+  left: 50%;
   z-index: 3;
-  width: 260px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: #f4f2ed;
-  color: #1c1b18;
-  font-size: 0.66rem;
-  line-height: 1.45;
-  text-align: left;
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(4px);
-  transition: opacity 160ms ease, transform 160ms ease;
-}
-
-.touchUpButton:hover .touchUpTip,
-.touchUpButton:focus-visible .touchUpTip { opacity: 1; transform: none; }
-
-/* The shared meter, drawn light on the dark panel. */
-.touchUpMeter {
-  --color-ink: #f4f2ed;
-  --color-muted: rgb(244 242 237 / 62%);
-  padding-bottom: 28px;
+  width: 240px;
+  padding: 12px 14px 34px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-canvas) 78%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transform: translateX(-50%);
 }
 
 .touchUpCompare {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 12px;
+  background: var(--color-canvas);
 }
 
 .touchUpCompare figure {
   display: grid;
-  gap: 6px;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 8px;
   margin: 0;
 }
 
 .touchUpCompare img {
   width: 100%;
-  aspect-ratio: 1;
+  height: 100%;
+  min-height: 0;
   object-fit: contain;
-  border-radius: 10px;
-  background: rgb(244 242 237 / 8%);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-surface) 70%, transparent);
 }
 
 .touchUpCompare figcaption {
-  color: rgb(244 242 237 / 42%);
-  font: 500 0.52rem/1 var(--font-geist-mono), monospace;
-  letter-spacing: 0.06em;
+  color: var(--color-muted);
+  font: 500 0.6rem/1 var(--font-geist-mono), monospace;
+  letter-spacing: 0.08em;
+  text-align: center;
   text-transform: uppercase;
 }
 
-/* Keep and Discard match the panel's other buttons. */
 .touchUpButton,
-.touchUp .detailActionRow button {
-  min-height: 40px;
-  padding: 0 16px;
-  border: 1px solid rgb(244 242 237 / 28%);
-  border-radius: 12px;
-  background: transparent;
-  color: #f4f2ed;
-  font-size: 0.76rem;
+.touchUpChoice button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
+  color: var(--color-ink);
+  font-size: 0.72rem;
+  white-space: nowrap;
   cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease;
 }
 
-.touchUp .touchUpKeep {
-  border-color: #f4f2ed;
-  background: #f4f2ed;
-  color: #1c1b18;
+.touchUpButton { align-self: center; margin-left: 6px; }
+.touchUpButton:disabled { opacity: 0.5; cursor: progress; }
+
+.touchUpButton:hover,
+.touchUpButton:focus-visible,
+.touchUpChoice button:hover,
+.touchUpChoice button:focus-visible {
+  outline: none;
+  border-color: color-mix(in srgb, var(--color-ink) 45%, transparent);
+}
+
+.touchUpChoice { display: flex; gap: 8px; }
+
+.touchUpChoice .touchUpPrimary {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-inverse);
+}
+
+/* What it is for, shown while the pointer (or keyboard focus) is on the button. */
+.touchUpTip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  z-index: 4;
+  width: 280px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--color-ink);
+  color: var(--color-inverse);
+  font-size: 0.68rem;
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 4px);
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.touchUpButton:hover .touchUpTip,
+.touchUpButton:focus-visible .touchUpTip { opacity: 1; transform: translate(-50%, 0); }
+
+.touchUpMessage {
+  position: absolute;
+  right: 0;
+  bottom: 6px;
+  left: 0;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.72rem;
+  text-align: center;
 }
 
 .detailActions {

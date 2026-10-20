@@ -62,15 +62,19 @@ describe("AI touch-up (ADR 0040)", () => {
   it("paints, cuts out again, offers before and after, and keeps only when asked", async () => {
     const { service, objects, started, adoptImage } = await setup();
 
+    // Trousers hang: the garment masker runs first, then the paint, then the cutout.
     const first = await service.start({ garmentId: GARMENT, role: "front" });
-    expect(first).toMatchObject({ status: "working", step: 1, steps: 2 });
-    expect(started).toEqual(["google/nano-banana"]);
+    expect(first).toMatchObject({ status: "working", step: 1, steps: 3 });
 
     const second = await service.advance((first as { token: string }).token);
     expect(second).toMatchObject({ status: "working", step: 2 });
-    expect(started).toEqual(["google/nano-banana", "remover"]);
+    expect(started).toEqual(["remover", "google/nano-banana"]);
 
-    const ready = await service.advance((second as { token: string }).token);
+    const third = await service.advance((second as { token: string }).token);
+    expect(third).toMatchObject({ status: "working", step: 3 });
+    expect(started).toEqual(["remover", "google/nano-banana", "remover"]);
+
+    const ready = await service.advance((third as { token: string }).token);
     expect(ready).toMatchObject({ status: "ready", beforeUrl: "https://signed/workspaces/ws_a/front/display.webp" });
     expect(adoptImage).not.toHaveBeenCalled();
     const candidates = [...objects.keys()].filter((key) => key.includes("/touch-up/"));
