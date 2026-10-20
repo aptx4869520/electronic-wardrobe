@@ -15,7 +15,7 @@ import { SaveLookDialog } from "@/features/outfits/components/save-look-dialog";
 import { LookModelView } from "@/features/model-studio/components/look-model-view";
 import { stagePiecesOf } from "@/features/model-studio/model-garments";
 import { LookTurntableLoader } from "@/features/presentation-3d/components/look-turntable-loader";
-import { saveLook } from "@/features/outfits/actions/save-look";
+import { deleteLook, saveLook } from "@/features/outfits/actions/save-look";
 import { sendLookSuggestion } from "@/features/friends/actions/friends";
 import { validateLookDraft } from "@/features/outfits/services/save-outfit";
 import type { OutfitWorkspace } from "@/features/outfits/services/outfit-workspace";
@@ -108,6 +108,9 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
   const [savedLooks, setSavedLooks] = useState<readonly Outfit[]>(workspace.savedLooks);
   // The saved look last opened here, named in the Saved looks menu while it is on screen.
   const [loadedLookId, setLoadedLookId] = useState<string | null>(initialLookId ?? null);
+  const [deletingLook, setDeletingLook] = useState(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteFailed, setDeleteFailed] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   // After a save, the look's ID too, for the way to see it on the mannequin.
   const [saveMessage, setSaveMessage] = useState<{ readonly text: string; readonly lookId?: string } | null>(null);
@@ -161,6 +164,21 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
     loadedLook.garmentIds.filter((id) => workspace.garments.some((garment) => garment.id === id)),
     selectedIds,
   );
+
+  // Deletes the saved look on screen; the pieces picked stay, ready to be saved again.
+  async function removeLoadedLook(look: Outfit) {
+    setDeleteBusy(true);
+    const result = await deleteLook({ lookId: look.id });
+    setDeleteBusy(false);
+    if (!result.ok) {
+      setDeleteFailed(true);
+      return;
+    }
+    setSavedLooks((current) => current.filter((candidate) => candidate.id !== look.id));
+    setLoadedLookId(null);
+    setDeletingLook(false);
+    setAnnouncement(`Deleted ${look.name}.`);
+  }
 
   function clearLook() {
     setSelectedIds([]);
@@ -479,17 +497,53 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
             )}
           </div>
 
-          <label className={styles.savedLooks}>
-            <span className={styles.srOnly}>Saved looks</span>
-            <select value={loadedUnchanged ? loadedLook.id : ""} onChange={(event) => loadLook(event.target.value)}>
-              <option value="" disabled={loadedUnchanged}>
-                {loadedLook && !loadedUnchanged ? `${loadedLook.name} (edited)` : "Saved looks"}
-              </option>
-              {savedLooks.map((look) => (
-                <option value={look.id} key={look.id}>{look.name}</option>
-              ))}
-            </select>
-          </label>
+          {/* The saved look on screen can be deleted from here: a bin inside the menu, asked in place. */}
+          {deletingLook && loadedLook ? (
+            <div className={styles.savedLooksConfirm} role="group" aria-label={`Delete ${loadedLook.name}?`}>
+              <span>{deleteFailed ? "Not deleted. Try again?" : `Delete “${loadedLook.name}”?`}</span>
+              <button type="button" className={styles.savedLooksDelete} disabled={deleteBusy} onClick={() => removeLoadedLook(loadedLook)}>
+                {deleteBusy ? "Deleting…" : "Delete"}
+              </button>
+              <button type="button" disabled={deleteBusy} onClick={() => setDeletingLook(false)}>Cancel</button>
+            </div>
+          ) : (
+            <div className={styles.savedLooks}>
+              <select
+                aria-label="Saved looks"
+                value={loadedUnchanged ? loadedLook.id : ""}
+                onChange={(event) => loadLook(event.target.value)}
+              >
+                <option value="" disabled={loadedUnchanged}>
+                  {loadedLook && !loadedUnchanged ? `${loadedLook.name} (edited)` : "Saved looks"}
+                </option>
+                {savedLooks.map((look) => (
+                  <option value={look.id} key={look.id}>{look.name}</option>
+                ))}
+              </select>
+              {loadedLook && mode === "member" ? (
+                <button
+                  type="button"
+                  className={styles.savedLooksBin}
+                  aria-label={`Delete ${loadedLook.name}`}
+                  onClick={() => {
+                    setDeleteFailed(false);
+                    setDeletingLook(true);
+                  }}
+                >
+                  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                    <path
+                      d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5M7 7v4M9 7v4"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+              ) : null}
+            </div>
+          )}
           <a className={styles.mobileJump} href="#look-preview">View look ↑</a>
         </section>
       </div>

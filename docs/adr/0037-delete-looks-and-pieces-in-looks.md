@@ -27,3 +27,13 @@ A saved look could not be deleted anywhere, and a piece used by a look could not
 
 - Kept try-on pictures of a deleted look stay stored under its pieces and are reused if the same
   pieces are composed again.
+
+## Addendum, 2026-10-20: where a look is deleted
+
+"Delete look" sat beside "Open in Compose" and "Copy link", looking as harmless as they are. Now:
+
+1. Model: a × in the corner of each saved look's card (on hover; always, faintly, on touch). The
+   card itself asks ("Delete “name”?" Delete / Keep). The action row keeps only Open and Copy link.
+2. Compose: while a saved look is on screen, a bin sits left of the Saved looks menu's arrow (a bin,
+   not a ×, which in a menu reads as "clear the choice"). The menu's box turns into the question;
+   after deleting, the pieces stay on screen, ready to be saved again.

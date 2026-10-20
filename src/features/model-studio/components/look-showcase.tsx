@@ -92,7 +92,6 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
               <div className={styles.actions}>
                 {mode !== "friend" ? <Link href={`/outfits?look=${encodeURIComponent(look.id)}`}>Open in Compose</Link> : null}
                 <button type="button" onClick={copyLink}>{copied ? "Link copied" : "Copy link"}</button>
-                {mode === "member" ? <DeleteLook key={look.id} lookId={look.id} /> : null}
               </div>
             </div>
           ) : null}
@@ -107,7 +106,7 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
           ) : (
             <ul>
               {looks.map((candidate) => (
-                <li key={candidate.id}>
+                <li key={candidate.id} className={styles.lookItem}>
                   <button
                     type="button"
                     className={styles.look}
@@ -136,6 +135,14 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
                       })}
                     </span>
                   </button>
+                  {mode === "member" ? (
+                    <RemoveLook
+                      look={candidate}
+                      onDeleted={() => {
+                        if (candidate.id === lookId) setLookId(looks.find((other) => other.id !== candidate.id)?.id ?? null);
+                      }}
+                    />
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -186,8 +193,9 @@ function DemoPicture({ garmentIds }: { readonly garmentIds: readonly string[] })
   );
 }
 
-// Deleting a look keeps its pieces in the wardrobe; it asks once before it goes.
-function DeleteLook({ lookId }: { readonly lookId: string }) {
+// A saved look's × (on hover; always on touch): asks inside the card, then deletes the look.
+// Its pieces stay in the wardrobe.
+function RemoveLook({ look, onDeleted }: { readonly look: Outfit; readonly onDeleted: () => void }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -195,29 +203,34 @@ function DeleteLook({ lookId }: { readonly lookId: string }) {
 
   async function remove() {
     setBusy(true);
-    const result = await deleteLook({ lookId });
+    const result = await deleteLook({ lookId: look.id });
     setBusy(false);
     if (!result.ok) {
       setFailed(true);
-      setConfirming(false);
       return;
     }
+    onDeleted();
     router.refresh();
   }
 
   if (!confirming) {
     return (
-      <button type="button" className={styles.quiet} onClick={() => setConfirming(true)}>
-        {failed ? "Not deleted. Try again" : "Delete look"}
+      <button type="button" className={styles.lookRemove} aria-label={`Delete ${look.name}`} onClick={() => setConfirming(true)}>
+        <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
+          <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
       </button>
     );
   }
   return (
-    <>
-      <button type="button" className={styles.danger} onClick={remove} disabled={busy}>
-        {busy ? "Deleting…" : "Delete this look"}
-      </button>
-      <button type="button" className={styles.quiet} onClick={() => setConfirming(false)} disabled={busy}>Keep</button>
-    </>
+    <div className={styles.lookConfirm} role="group" aria-label={`Delete ${look.name}?`}>
+      <span>{failed ? "Not deleted. Try again?" : `Delete “${look.name}”?`}</span>
+      <div>
+        <button type="button" className={styles.lookConfirmDelete} onClick={remove} disabled={busy}>
+          {busy ? "Deleting…" : "Delete"}
+        </button>
+        <button type="button" onClick={() => setConfirming(false)} disabled={busy}>Keep</button>
+      </div>
+    </div>
   );
 }
