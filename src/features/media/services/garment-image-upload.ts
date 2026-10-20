@@ -280,6 +280,43 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
       };
     },
 
+    // Makes an image processed on the server (an AI touch-up, ADR 0040) the garment's image for
+    // this side, through the same records as an upload, depth map included.
+    async adoptImage(input: { garmentId: string; role: GarmentImageRole; image: ProcessedImage; processorVersion: string }) {
+      const assetId = `asset_${randomUUID()}`;
+      const displayKey = `${assetPrefix(context.workspaceId, input.garmentId, input.role, assetId)}/display.webp`;
+      await media.beginUpload({
+        assetId,
+        garmentId: input.garmentId,
+        storageProvider: store.provider,
+        sourceKey: displayKey,
+        mimeType: input.image.mimeType,
+        byteSize: input.image.bytes.byteLength,
+      });
+      await store.write(displayKey, input.image.bytes, input.image.mimeType);
+      await storeDepthMap(displayKey, input.image.bytes);
+      const { replaced } = await media.completeUpload({
+        assetId,
+        garmentId: input.garmentId,
+        role: input.role,
+        storageKey: displayKey,
+        mimeType: input.image.mimeType,
+        byteSize: input.image.bytes.byteLength,
+        checksum: input.image.checksum,
+        width: input.image.width,
+        height: input.image.height,
+        processorVersion: input.processorVersion,
+      });
+      if (replaced) {
+        try {
+          await store.remove(withDepthKeys([replaced.storageKey]));
+          await media.forgetDeleted(replaced.assetId);
+        } catch {
+          // Left in `deleting` for a later cleanup pass.
+        }
+      }
+    },
+
     // Signed read URLs for the ready images of these garments (one batch per page).
     async readImageUrls(garmentIds: readonly string[]): Promise<ReadonlyMap<string, GarmentImageUrls>> {
       const images = await media.listGarmentImages(garmentIds);

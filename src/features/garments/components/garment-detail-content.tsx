@@ -6,6 +6,7 @@ import { deleteGarment, lookNamesForGarment, setGarmentHiddenFromFriends } from 
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import { garmentBackImageUrl } from "@/features/garments/garment-images";
 import { GarmentTurntableLoader } from "@/features/presentation-3d/components/garment-turntable-loader";
+import { TouchUpControl } from "@/features/garments/components/touch-up-control";
 import type { Garment } from "@/features/garments/types";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/garments/components/closet.module.css";
@@ -276,6 +277,12 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
         {canEdit ? (
           <>
             <FriendPrivacyControl garmentId={garment.id} hidden={garment.hiddenFromFriends ?? false} />
+            {/* Touches up the photo on screen; a new photo restarts it (key). */}
+            <TouchUpControl
+              key={activeImage.label}
+              garmentId={garment.id}
+              role={activeImage.label === "Back" ? "back" : "front"}
+            />
             <DeleteGarmentControl garmentId={garment.id} />
           </>
         ) : garment.imageUrl.startsWith("/mock/") ? (

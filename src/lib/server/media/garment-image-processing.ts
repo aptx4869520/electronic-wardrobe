@@ -298,3 +298,15 @@ export async function processDepthMap(png: Uint8Array): Promise<Uint8Array> {
     .png({ compressionLevel: 9 })
     .toBuffer());
 }
+
+// A cutout on a plain white square, as an image model expects a product photo.
+export async function onWhiteJpeg(display: Uint8Array, edge = 1024): Promise<Uint8Array> {
+  const fitted = await sharp(display, { limitInputPixels: MAX_SOURCE_PIXELS })
+    .resize(edge, edge, { fit: "contain", background: { r: 255, g: 255, b: 255, alpha: 0 } })
+    .png()
+    .toBuffer();
+  return new Uint8Array(await sharp({ create: { width: edge, height: edge, channels: 3, background: "#ffffff" } })
+    .composite([{ input: fitted }])
+    .jpeg({ quality: 92 })
+    .toBuffer());
+}

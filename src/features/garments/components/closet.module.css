@@ -900,6 +900,115 @@
 
 .detailPrivacy p:empty { display: none; }
 
+/* AI touch-up (ADR 0040), in the dark record panel. */
+.touchUp {
+  display: grid;
+  gap: 12px;
+  padding: 16px 0 0;
+}
+
+.touchUp p {
+  margin: 0;
+  color: rgb(244 242 237 / 62%);
+  font-size: 0.7rem;
+  line-height: 1.45;
+}
+
+.touchUpButton {
+  position: relative;
+  justify-self: start;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid rgb(244 242 237 / 28%);
+  border-radius: 12px;
+  background: transparent;
+  color: #f4f2ed;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.touchUpButton:hover,
+.touchUpButton:focus-visible {
+  outline: none;
+  border-color: rgb(244 242 237 / 60%);
+}
+
+/* What it is for, shown while the pointer (or keyboard focus) is on the button. */
+.touchUpTip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 3;
+  width: 260px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f4f2ed;
+  color: #1c1b18;
+  font-size: 0.66rem;
+  line-height: 1.45;
+  text-align: left;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.touchUpButton:hover .touchUpTip,
+.touchUpButton:focus-visible .touchUpTip { opacity: 1; transform: none; }
+
+/* The shared meter, drawn light on the dark panel. */
+.touchUpMeter {
+  --color-ink: #f4f2ed;
+  --color-muted: rgb(244 242 237 / 62%);
+  padding-bottom: 28px;
+}
+
+.touchUpCompare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.touchUpCompare figure {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.touchUpCompare img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: 10px;
+  background: rgb(244 242 237 / 8%);
+}
+
+.touchUpCompare figcaption {
+  color: rgb(244 242 237 / 42%);
+  font: 500 0.52rem/1 var(--font-geist-mono), monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Keep and Discard match the panel's other buttons. */
+.touchUpButton,
+.touchUp .detailActionRow button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid rgb(244 242 237 / 28%);
+  border-radius: 12px;
+  background: transparent;
+  color: #f4f2ed;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.touchUp .touchUpKeep {
+  border-color: #f4f2ed;
+  background: #f4f2ed;
+  color: #1c1b18;
+}
+
 .detailActions {
   display: grid;
   gap: 10px;
