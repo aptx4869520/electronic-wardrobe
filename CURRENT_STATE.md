@@ -7,7 +7,7 @@ Earlier checkpoints and validation evidence: [docs/archive/CURRENT_STATE-until-2
 Public midterm release by 2026-10-26 ([PROJECT.md](PROJECT.md)): classmates browse a demo wardrobe without
 signing in, sign in with Google to build their own wardrobe from photos, compose looks, and see them
 in 3D and on a model. Teacher's feedback: a real try-on result (3D, or at least 2D) and clear friend rules.
-Decisions: `docs/adr/` 0007, 0009–0037. Principle (owner, 2026-10-16): generate per garment, assemble per look.
+Decisions: `docs/adr/` 0007, 0009–0038. Principle (owner, 2026-10-16): generate per garment, assemble per look.
 
 ## 目前狀態
 - Preview works end to end (owner-verified 2026-10-15): branch domain
@@ -15,10 +15,10 @@ Decisions: `docs/adr/` 0007, 0009–0037. Principle (owner, 2026-10-16): generat
 - Cloud: Supabase `ieadpsrroowrjdlgnszz` (migrations applied incl. friendships); Vercel `bom1`; Firebase `ew-01-8fa9a`.
 - `/model` (ADR 0027): saved looks worn by the barefoot mannequin, shoes included; demo looks use
   pre-made pictures, members' looks are dressed on request (counts toward 3 a day).
-- Compose `/outfits` 2D / 360° / Try on: in 360° every clothing piece is a photo relief built in the
+- Compose `/outfits` 2D / 360° (try-on moved to Model, ADR 0038): in 360° every clothing piece is a photo relief built in the
   browser from cutouts + depth maps (demo pieces at real lengths, ADR 0028; members' via upload, ADR 0025);
   demo shoes and bag keep generated models. Paired top/outer are spaced by width; dragging to the limit flips.
-- Member try-on on Compose ("Try on", ADR 0026): step-by-step on the server, kept per look, 3 new a
+- Member try-on on Model ("Dress the mannequin" on a saved look, ADR 0026, 0038): step-by-step on the server, kept per look, 3 new a
   day; picked shoes go on the bare feet. Verified locally (fake models; real runs ≈60 s). Cloud migration `20261017090000` applied 2026-10-16 (RLS on, no API grants).
 - Home: hero, full-screen film (a Kyoto-style shop drawn into a monitor, ADR 0034, 0035), then a scroll-driven wardrobe (doors open, rail of 3D reliefs on hangers, ADR 0029).
 - Friends (ADR 0023, 0030): invite link (+ new link), accept/decline, per-friend sharing, header inbox,
@@ -67,8 +67,8 @@ Decisions: `docs/adr/` 0007, 0009–0037. Principle (owner, 2026-10-16): generat
 
 ## 下一步
 Cloud test on the Preview first (started 2026-10-18), fix what it finds, then release. Each step:
-1. Try-on: sign in → Compose → top + bottoms (+ shoes) → "Try on" → picture in about a minute; then
-   save the look → Model shows the kept picture. Fails → Vercel logs "Try-on failed" / "request failed".
+1. Try-on: sign in → Compose → top + bottoms (+ shoes) → Save look → "See it on the model" →
+   "Dress the mannequin" → picture in about a minute; reopening the look shows the kept picture. Fails → Vercel logs "Try-on failed" / "request failed".
 2. Upload one garment (owner did 2026-10-19: hook, offset, form fixed in ADR 0036; re-test) → cutout, then Compose 360° relief with folds. Flat → logs "Depth map skipped";
    missing → browser console CORS errors on Storage URLs.
 3. Friends with two accounts: invite → accept → view closet/looks → suggest a look → unshare → block.

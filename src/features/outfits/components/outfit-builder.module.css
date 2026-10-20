@@ -59,6 +59,12 @@
   line-height: 1.5;
 }
 
+.persistenceStatus a {
+  color: var(--color-ink);
+  font-weight: 560;
+  text-underline-offset: 0.25em;
+}
+
 /* No card behind the look: the garments stand on the page itself, like Model's mannequin. */
 .lookStage {
   position: relative;

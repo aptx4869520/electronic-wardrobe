@@ -20,7 +20,6 @@ import { sendLookSuggestion } from "@/features/friends/actions/friends";
 import { validateLookDraft } from "@/features/outfits/services/save-outfit";
 import type { OutfitWorkspace } from "@/features/outfits/services/outfit-workspace";
 import type { Outfit } from "@/features/outfits/types";
-import { TryOnView } from "@/features/try-on/components/try-on-view";
 import { GARMENT_IMAGE_PLACEHOLDER } from "@/features/wardrobe/member-wardrobe";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/outfits/components/outfit-builder.module.css";
@@ -84,7 +83,6 @@ function selectGarment(
 const VIEWS = [
   { id: "flat", text: "2D", label: "Show flat look" },
   { id: "360", text: "360°", label: "Show 360° look" },
-  { id: "try-on", text: "Try on", label: "Show the look on the mannequin" },
 ] as const;
 
 function newestFirst(a: Outfit, b: Outfit) {
@@ -105,12 +103,14 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
     return look.garmentIds.filter((id) => accessibleIds.has(id));
   });
   // Flat lay, the 360° view, or (members) the look worn by the mannequin.
-  const [view, setView] = useState<"flat" | "360" | "try-on">("flat");
+  // The look is dressed on the mannequin on Model, once saved (ADR 0038), not here.
+  const [view, setView] = useState<"flat" | "360">("flat");
   const [savedLooks, setSavedLooks] = useState<readonly Outfit[]>(workspace.savedLooks);
   // The saved look last opened here, named in the Saved looks menu while it is on screen.
   const [loadedLookId, setLoadedLookId] = useState<string | null>(initialLookId ?? null);
   const [announcement, setAnnouncement] = useState("");
-  const [saveMessage, setSaveMessage] = useState("");
+  // After a save, the look's ID too, for the way to see it on the mannequin.
+  const [saveMessage, setSaveMessage] = useState<{ readonly text: string; readonly lookId?: string } | null>(null);
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   // Reused until a save succeeds, so a retried save cannot create a duplicate look.
   const pendingLookIdRef = useRef<string | null>(null);
@@ -142,7 +142,7 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
     setAnnouncement(change.removed
       ? `Removed ${garment.name}.`
       : `Added ${garment.name}.${replacement}`);
-    setSaveMessage("");
+    setSaveMessage(null);
   }
 
   function loadLook(lookId: string) {
@@ -151,7 +151,7 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
     const accessibleIds = new Set(workspace.garments.map((garment) => garment.id));
     setSelectedIds(look.garmentIds.filter((id) => accessibleIds.has(id)));
     setLoadedLookId(look.id);
-    setSaveMessage("");
+    setSaveMessage(null);
     setAnnouncement(`Loaded ${look.name}.`);
   }
 
@@ -165,7 +165,7 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
   function clearLook() {
     setSelectedIds([]);
     setLoadedLookId(null);
-    setSaveMessage("");
+    setSaveMessage(null);
     setAnnouncement("Cleared the current look.");
   }
 
@@ -187,7 +187,7 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
     if (mode === "friend" && friend) {
       const sent = await sendLookSuggestion({ toUserId: friend.userId, note: note || null, ...draft });
       if (!sent.ok) throw new Error(sent.message);
-      setSaveMessage(`Sent “${draft.name.trim()}” to ${friend.name}.`);
+      setSaveMessage({ text: `Sent “${draft.name.trim()}” to ${friend.name}.` });
       setAnnouncement(`Sent ${draft.name.trim()} to ${friend.name}.`);
       setIsSaveDialogOpen(false);
       return;
@@ -203,7 +203,7 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
       saved,
       ...current.filter((look) => look.id !== saved.id),
     ].sort(newestFirst));
-    setSaveMessage(`Saved “${saved.name}”.`);
+    setSaveMessage({ text: `Saved “${saved.name}”.`, lookId: saved.id });
     setAnnouncement(`Saved ${saved.name}.`);
     setIsSaveDialogOpen(false);
   }
@@ -253,7 +253,7 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
           <div className={styles.lookStage} data-empty={selectedGarments.length === 0}>
             {selectedGarments.length > 0 ? (
               <div className={styles.viewSwitch} role="group" aria-label="Look view">
-                {VIEWS.filter((option) => option.id !== "try-on" || mode === "member").map((option) => (
+                {VIEWS.map((option) => (
                   <button
                     key={option.id}
                     className={styles.viewToggle}
@@ -280,12 +280,7 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
                 exit={{ opacity: 0 }}
                 transition={{ duration: MOTION.duration.state, ease: MOTION.easing.enter }}
               >
-                {view === "try-on" && selectedGarments.length > 0 ? (
-                  <TryOnView
-                    key={selectedGarments.map((garment) => garment.id).join(",")}
-                    garmentIds={selectedGarments.map((garment) => garment.id)}
-                  />
-                ) : view === "360" && selectedGarments.length > 0 ? (
+                {view === "360" && selectedGarments.length > 0 ? (
                   stagePieces.length > 0 ? (
                     <LookModelView pieces={stagePieces} fallback={flatLook} />
                   ) : (
@@ -359,7 +354,15 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
 
             {saveMessage ? (
               <div className={styles.persistenceStatus} aria-live="polite">
-                <p>{saveMessage}</p>
+                <p>
+                  {saveMessage.text}
+                  {saveMessage.lookId ? (
+                    <>
+                      {" "}
+                      <Link href={`/model?look=${encodeURIComponent(saveMessage.lookId)}`}>See it on the model</Link>
+                    </>
+                  ) : null}
+                </p>
               </div>
             ) : null}
           </section>

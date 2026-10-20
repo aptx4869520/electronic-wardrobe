@@ -27,13 +27,17 @@ export function TryOnView({ garmentIds, onRequest = false }: {
   readonly onRequest?: boolean;
 }) {
   // The latest answer and when its step began, so the bar can move while the server works.
-  const [tracked, setTracked] = useState<{ readonly result: TryOnActionResult | null; readonly since: number }>(
-    () => ({ result: null, since: Date.now() }),
-  );
+  // `dressing` is true once a new picture is being made; only then is there progress to show.
+  // Looking up a picture that already exists takes a moment and shows nothing.
+  const [tracked, setTracked] = useState<{
+    readonly result: TryOnActionResult | null;
+    readonly since: number;
+    readonly dressing: boolean;
+  }>(() => ({ result: null, since: Date.now(), dressing: !onRequest }));
   const { result, since: stepSince } = tracked;
   const key = garmentIds.join(",");
   const run = useRef(0);
-  const working = result === null || result.status === "processing";
+  const working = result?.status === "processing" || (result === null && tracked.dressing);
   const now = useTicker(working);
 
   const begin = useCallback(async (peek: boolean) => {
@@ -46,7 +50,7 @@ export function TryOnView({ garmentIds, onRequest = false }: {
         step = next.step;
         since = Date.now();
       }
-      setTracked({ result: next, since });
+      setTracked({ result: next, since, dressing: next.status === "processing" });
       if (next.status !== "processing") return;
       await new Promise((resolve) => setTimeout(resolve, POLL_MS));
       if (current !== run.current) return;
@@ -96,7 +100,7 @@ export function TryOnView({ garmentIds, onRequest = false }: {
           <button
             type="button"
             onClick={() => {
-              setTracked({ result: null, since: Date.now() });
+              setTracked({ result: null, since: Date.now(), dressing: true });
               void begin(false);
             }}
           >
@@ -106,6 +110,9 @@ export function TryOnView({ garmentIds, onRequest = false }: {
       </div>
     );
   }
+
+  // Still looking up whether this look has a picture: nothing to say yet.
+  if (result === null && !tracked.dressing) return <div className={styles.status} aria-busy="true" />;
 
   if (working) {
     return (
@@ -122,7 +129,7 @@ export function TryOnView({ garmentIds, onRequest = false }: {
         <button
           type="button"
           onClick={() => {
-            setTracked({ result: null, since: Date.now() });
+            setTracked({ result: null, since: Date.now(), dressing: true });
             void begin(false);
           }}
         >
