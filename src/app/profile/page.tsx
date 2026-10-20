@@ -7,7 +7,7 @@ import { getCurrentFriends } from "@/features/friends/current-friends";
 import type { Garment } from "@/features/garments/types";
 import { HiddenPieces } from "@/features/profile/components/hidden-pieces";
 import { ProfileDetailsForm } from "@/features/profile/components/profile-details-form";
-import { PROFILE_SECTIONS, type ProfileSection } from "@/features/profile/components/profile-nav";
+import { PROFILE_SECTIONS, type ProfileSection } from "@/features/profile/sections";
 import { ProfileOverview } from "@/features/profile/components/profile-page";
 import { ProfileShell } from "@/features/profile/components/profile-shell";
 import { createPostgresProfileRepository } from "@/features/profile/repositories/postgres-profile-repository";

@@ -73,10 +73,11 @@
 }
 
 /* 2D / 3D switch for the look stage; same label style as other quiet controls. */
+/* Flush with the column's edge, level with Clear below and the search field beside it. */
 .viewSwitch {
   position: absolute;
-  top: 14px;
-  right: 14px;
+  top: 0;
+  right: 0;
   z-index: 60;
   display: flex;
   gap: 6px;
@@ -97,7 +98,8 @@
   cursor: pointer;
 }
 
-.viewToggle:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+/* Focus darkens the pill's own edge instead of drawing a second ring around it. */
+.viewToggle:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px var(--color-ink); }
 .viewToggle { position: relative; transition: color 180ms ease; }
 .viewToggle[aria-pressed="true"] { background: transparent; color: var(--color-inverse); box-shadow: none; }
 .viewActive { position: absolute; inset: 0; border-radius: 999px; background: var(--color-ink); }

@@ -92,62 +92,113 @@
 
 .profileMenu { position: relative; }
 
+.menuButton {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.menuButton:hover,
+.menuButton:focus-visible,
+.profileMenu[data-open="true"] .menuButton {
+  outline: none;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+/* Three lines that fold into a cross while the menu is open. */
+.menuIcon,
+.menuIcon::before,
+.menuIcon::after {
+  display: block;
+  width: 18px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: currentColor;
+  transition: transform 200ms ease, opacity 200ms ease;
+}
+
+.menuIcon { position: relative; }
+.menuIcon::before, .menuIcon::after { position: absolute; left: 0; content: ""; }
+.menuIcon::before { top: -6px; }
+.menuIcon::after { top: 6px; }
+.profileMenu[data-open="true"] .menuIcon { background: transparent; }
+.profileMenu[data-open="true"] .menuIcon::before { transform: translateY(6px) rotate(45deg); }
+.profileMenu[data-open="true"] .menuIcon::after { transform: translateY(-6px) rotate(-45deg); }
+
+.inboxDot {
+  position: absolute;
+  top: 10px;
+  right: 9px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-danger);
+}
+
+/* A light strip that grows leftwards from under the icon; the page shows through it. */
 .profileMenuPanel {
   position: absolute;
   z-index: 80;
-  top: 100%;
-  right: -12px;
-  display: grid;
-  min-width: 150px;
-  padding: 6px;
-  border-radius: 14px;
-  background: var(--color-surface);
-  box-shadow: 0 10px 30px rgb(11 11 11 / 12%), inset 0 0 0 1px var(--color-line);
-  opacity: 0;
-  visibility: hidden;
-  translate: 0 -4px;
-  transition: opacity 160ms ease, translate 160ms ease, visibility 0s linear 160ms;
+  top: calc(100% + 6px);
+  right: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 2px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-canvas) 72%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 8%, transparent);
+  color: var(--color-ink);
+  transform-origin: top right;
+  animation: menu-in 180ms ease;
+}
+
+.profileMenuPanel[hidden] { display: none; }
+
+@keyframes menu-in {
+  from { opacity: 0; transform: translateY(-4px) scaleX(0.92); }
 }
 
 .profileMenuPanel a,
 .profileMenuPanel button {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  min-height: 40px;
-  padding: 0 12px;
+  min-height: 36px;
+  padding: 0 14px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 999px;
   background: transparent;
   color: var(--color-ink);
   font: inherit;
-  font-size: 0.8rem;
-  text-align: left;
+  font-size: 0.76rem;
+  white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
 }
 
+.profileMenuPanel a[data-waiting] { color: var(--color-danger); }
+
 .profileMenuPanel a:hover,
 .profileMenuPanel button:hover,
 .profileMenuPanel a:focus-visible,
-.profileMenuPanel button:focus-visible {
-  background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+.profileMenuPanel button:focus-visible,
+.profileMenuPanel a[aria-current="page"] {
   outline: none;
-}
-
-@media (hover: hover) {
-  .profileMenu:hover .profileMenuPanel {
-    opacity: 1;
-    visibility: visible;
-    translate: 0 0;
-    transition: opacity 160ms ease, translate 160ms ease;
-  }
-}
-
-.profileMenu:focus-within .profileMenuPanel {
-  opacity: 1;
-  visibility: visible;
-  translate: 0 0;
-  transition: opacity 160ms ease, translate 160ms ease;
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
 }
 
 .authActionPlaceholder {
@@ -242,33 +293,3 @@
   }
 
 /* Friend requests and suggested looks waiting for the member (ADR 0030). */
-.inboxBadge {
-  display: inline-grid;
-  place-items: center;
-  min-width: 18px;
-  height: 18px;
-  margin-left: 6px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: var(--color-ink);
-  color: var(--color-inverse);
-  font-size: 0.6rem;
-  letter-spacing: 0;
-}
-
-.menuRequest {
-  display: grid;
-  gap: 6px;
-  padding: 8px 12px;
-  font-size: 0.78rem;
-}
-
-.menuRequest div { display: flex; gap: 6px; }
-
-.profileMenuPanel .menuRequest button {
-  min-height: 32px;
-  padding: 0 10px;
-  background: color-mix(in srgb, var(--color-ink) 7%, transparent);
-}
-
-.profileMenuPanel { min-width: 220px; }

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
-import { ProfileNav, type ProfileSection } from "@/features/profile/components/profile-nav";
+import { ProfileNav } from "@/features/profile/components/profile-nav";
+import type { ProfileSection } from "@/features/profile/sections";
 import styles from "@/features/profile/components/profile-shell.module.css";
 
 interface ProfileShellProps {

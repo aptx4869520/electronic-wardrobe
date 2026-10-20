@@ -7,7 +7,7 @@ Earlier checkpoints and validation evidence: [docs/archive/CURRENT_STATE-until-2
 Public midterm release by 2026-10-26 ([PROJECT.md](PROJECT.md)): classmates browse a demo wardrobe without
 signing in, sign in with Google to build their own wardrobe from photos, compose looks, and see them
 in 3D and on a model. Teacher's feedback: a real try-on result (3D, or at least 2D) and clear friend rules.
-Decisions: `docs/adr/` 0007, 0009–0038. Principle (owner, 2026-10-16): generate per garment, assemble per look.
+Decisions: `docs/adr/` 0007, 0009–0039. Principle (owner, 2026-10-16): generate per garment, assemble per look.
 
 ## 目前狀態
 - Preview works end to end (owner-verified 2026-10-15): branch domain
@@ -58,6 +58,10 @@ Decisions: `docs/adr/` 0007, 0009–0038. Principle (owner, 2026-10-16): generat
 - Assets pipeline: `~/Git/electronic-wardrobe-assets/scripts` (`tryon.py`, `publish_tryon.py`, `build_relief.py`).
 
 ## 注意事項
+- Try-on daily limit is OFF for testing (ADR 0039): set `TRY_ON_POLICY.dailyLimit` to 6 in
+  `src/features/try-on/services/try-on-service.ts` before the production switch.
+- Values exported from a "use client" file are client references on the server; shared constants
+  live in plain modules (the /profile crash of 2026-10-20 came from this).
 - Depth maps have no DB row: `depth.png` lives beside `display.webp` and is signed/removed with it (`depthKeyOf`).
 - Only Depth Anything V2 **Small** may be used (Base/Large are non-commercial licences).
 - Never paste multi-line or secret values into `NEXT_PUBLIC_*`; env changes on Vercel need a redeploy.
@@ -74,7 +78,7 @@ Cloud test on the Preview first (started 2026-10-18), fix what it finds, then re
 3. Friends with two accounts: invite → accept → view closet/looks → suggest a look → unshare → block.
 4. Sign-in: finish linking GitHub (Google sign-in on the same page); switch on Email link in Firebase.
 5. Check Replicate balance; add friend-rule copy if missing.
-6. Production switch (owner approval; add the domain to Firebase authorized domains), then phone/Safari.
+6. Set the try-on limit to 6, then production switch (owner approval; add the domain to Firebase authorized domains), then phone/Safari.
 7. After the midterm: redo the opening film and its 9:16 cut (ADR 0035).
 
 ## 驗證方式

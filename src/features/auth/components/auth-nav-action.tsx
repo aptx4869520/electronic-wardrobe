@@ -1,16 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { useAuthSession } from "@/features/auth/components/auth-session-provider";
 import { logOut } from "@/features/auth/components/logout-button";
-import {
-  acceptFriendRequest,
-  getSocialInbox,
-  removeFriendship,
-  type SocialInbox,
-} from "@/features/friends/actions/friends";
+import { getSocialInbox, type SocialInbox } from "@/features/friends/actions/friends";
 import styles from "@/components/app-shell/app-shell.module.css";
 
 // What is waiting for a signed-in member (ADR 0030): friend requests to answer and looks friends
@@ -18,10 +13,6 @@ import styles from "@/components/app-shell/app-shell.module.css";
 function useSocialInbox(enabled: boolean) {
   const pathname = usePathname();
   const [inbox, setInbox] = useState<SocialInbox | null>(null);
-  const refresh = useCallback(async () => {
-    const next = await getSocialInbox().catch(() => null);
-    setInbox(next);
-  }, []);
   useEffect(() => {
     if (!enabled) return;
     let current = true;
@@ -34,16 +25,33 @@ function useSocialInbox(enabled: boolean) {
       current = false;
     };
   }, [enabled, pathname]);
-  return { inbox: enabled ? inbox : null, refresh };
+  return enabled ? inbox : null;
 }
 
 export function AuthNavAction() {
   const pathname = usePathname();
-  const router = useRouter();
   const { status } = useAuthSession();
   const [loggingOut, setLoggingOut] = useState(false);
-  const [answering, setAnswering] = useState(false);
-  const { inbox, refresh } = useSocialInbox(status === "authenticated");
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const inbox = useSocialInbox(status === "authenticated");
+
+  // A press outside the menu, or Escape, closes it.
+  useEffect(() => {
+    if (!open) return;
+    function onPointer(event: PointerEvent) {
+      if (!menuRef.current?.contains(event.target as Node)) setOpen(false);
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
   if (status === "loading") {
     return <span className={styles.authActionPlaceholder} aria-hidden="true">Profile</span>;
@@ -58,47 +66,39 @@ export function AuthNavAction() {
     );
   }
 
-  const waiting = (inbox?.requests.length ?? 0) + (inbox?.suggestions ?? 0);
+  const requests = inbox?.requests.length ?? 0;
+  const suggestions = inbox?.suggestions ?? 0;
+  const waiting = requests + suggestions;
+  const close = () => setOpen(false);
 
-  async function answer(friendshipId: string, accept: boolean) {
-    setAnswering(true);
-    await (accept ? acceptFriendRequest(friendshipId) : removeFriendship(friendshipId)).catch(() => undefined);
-    await refresh();
-    setAnswering(false);
-    router.refresh();
-  }
-
-  // Pointing at (or tabbing into) Profile opens a short menu; on touch screens Profile is a plain link.
+  // A menu icon opens a light strip under it: Profile, Friends, Log out, and anything waiting.
+  // Requests are answered on the profile's Friends section.
   return (
-    <div className={styles.profileMenu}>
-      <Link
-        className={styles.headerAction}
-        href="/profile"
-        aria-current={pathname === "/profile" ? "page" : undefined}
-        aria-label={waiting > 0 ? `Profile, ${waiting} waiting` : undefined}
-        onClick={(event) => {
-          if (event.detail > 0) event.currentTarget.blur();
-        }}
+    <div className={styles.profileMenu} ref={menuRef} data-open={open}>
+      <button
+        type="button"
+        className={styles.menuButton}
+        aria-expanded={open}
+        aria-controls="account-menu"
+        aria-label={waiting > 0 ? `Account menu, ${waiting} waiting` : "Account menu"}
+        onClick={() => setOpen((value) => !value)}
       >
-        Profile
-        {waiting > 0 ? <span className={styles.inboxBadge} aria-hidden="true">{waiting}</span> : null}
-      </Link>
-      <div className={styles.profileMenuPanel}>
-        {inbox?.requests.map((request) => (
-          <div className={styles.menuRequest} key={request.friendshipId}>
-            <span>{request.name} wants to be friends</span>
-            <div>
-              <button type="button" disabled={answering} onClick={() => answer(request.friendshipId, true)}>Accept</button>
-              <button type="button" disabled={answering} onClick={() => answer(request.friendshipId, false)}>Decline</button>
-            </div>
-          </div>
-        ))}
-        {inbox && inbox.suggestions > 0 ? (
-          <Link href="/profile?section=suggestions">
-            {inbox.suggestions === 1 ? "1 look suggested by a friend" : `${inbox.suggestions} looks suggested by friends`}
+        <span className={styles.menuIcon} aria-hidden="true" />
+        {waiting > 0 ? <span className={styles.inboxDot} aria-hidden="true" /> : null}
+      </button>
+      <nav id="account-menu" className={styles.profileMenuPanel} aria-label="Account" hidden={!open}>
+        {requests > 0 ? (
+          <Link href="/profile?section=friends" onClick={close} data-waiting>
+            {requests === 1 ? "1 request" : `${requests} requests`}
           </Link>
         ) : null}
-        <Link href="/profile?section=friends">Friends</Link>
+        {suggestions > 0 ? (
+          <Link href="/profile?section=suggestions" onClick={close} data-waiting>
+            {suggestions === 1 ? "1 suggestion" : `${suggestions} suggestions`}
+          </Link>
+        ) : null}
+        <Link href="/profile" onClick={close} aria-current={pathname === "/profile" ? "page" : undefined}>Profile</Link>
+        <Link href="/profile?section=friends" onClick={close}>Friends</Link>
         <button
           type="button"
           disabled={loggingOut}
@@ -113,7 +113,7 @@ export function AuthNavAction() {
         >
           {loggingOut ? "Logging out…" : "Log out"}
         </button>
-      </div>
+      </nav>
     </div>
   );
 }

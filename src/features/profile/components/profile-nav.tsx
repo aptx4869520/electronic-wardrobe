@@ -3,17 +3,7 @@
 import { motion } from "motion/react";
 import Link from "next/link";
 import styles from "@/features/profile/components/profile-shell.module.css";
-
-export type ProfileSection = "overview" | "details" | "friends" | "suggestions" | "privacy" | "account";
-
-export const PROFILE_SECTIONS: readonly { readonly id: ProfileSection; readonly label: string }[] = [
-  { id: "overview", label: "Overview" },
-  { id: "details", label: "Profile" },
-  { id: "friends", label: "Friends" },
-  { id: "suggestions", label: "Suggestions" },
-  { id: "privacy", label: "Privacy" },
-  { id: "account", label: "Account" },
-];
+import { PROFILE_SECTIONS, type ProfileSection } from "@/features/profile/sections";
 
 // The profile's side menu (ADR 0031). The current section sits on a pill that slides to the next.
 export function ProfileNav({ current, counts }: {

@@ -22,9 +22,9 @@ import type { ReplicatePredictions } from "@/lib/server/media/replicate-predicti
 // the browser keeps asking until the picture is ready. Finished pictures are kept and reused.
 
 export const TRY_ON_POLICY = {
-  // New pictures per member per rolling day (owner, 2026-10-16). Reused pictures and failed
-  // attempts do not count.
-  dailyLimit: 3,
+  // New pictures per member per rolling day; null is no limit. Reused pictures and failed attempts
+  // do not count. Off while the owner tests (2026-10-20); set to 6 once testing is done.
+  dailyLimit: null as number | null,
   readUrlSeconds: 60 * 60,
   // A look that has not moved on for this long is given up (a model or the network kept failing).
   stalledAfterMs: 10 * 60 * 1000,
@@ -63,8 +63,9 @@ export type TryOnView =
   | { readonly status: "processing"; readonly id: string; readonly step: number; readonly steps: number }
   | { readonly status: "ready"; readonly id: string; readonly imageUrl: string }
   | { readonly status: "failed"; readonly id: string }
-  // Never asked for (or only failed so far): `remaining` new try-ons are left today.
-  | { readonly status: "not-started"; readonly remaining: number }
+  // Never asked for (or only failed so far): `remaining` of `limit` new try-ons are left today
+  // (both null when there is no limit).
+  | { readonly status: "not-started"; readonly remaining: number | null; readonly limit: number | null }
   | { readonly status: "quota-exceeded" }
   | { readonly status: "nothing-to-wear" };
 
@@ -76,6 +77,8 @@ export interface TryOnServiceDependencies {
   readonly store: MediaObjectStore;
   readonly predictions: ReplicatePredictions;
   readonly now?: () => Date;
+  // New pictures allowed per rolling day; TRY_ON_POLICY.dailyLimit unless given (null: no limit).
+  readonly dailyLimit?: number | null;
 }
 
 const LOOK_PART = /^[a-z]+:(garment_[0-9a-f-]{36})@/;
@@ -83,6 +86,7 @@ const LOOK_PART = /^[a-z]+:(garment_[0-9a-f-]{36})@/;
 export function createTryOnService(dependencies: TryOnServiceDependencies) {
   const { workspaceId, tryOns, garments, media, store, predictions } = dependencies;
   const now = dependencies.now ?? (() => new Date());
+  const dailyLimit = dependencies.dailyLimit === undefined ? TRY_ON_POLICY.dailyLimit : dependencies.dailyLimit;
   const prefix = (id: string) => `workspaces/${workspaceId}/try-on/${id}`;
 
   async function planFor(garmentIds: readonly string[]): Promise<TryOnPlan | null> {
@@ -158,8 +162,9 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
       if (!plan) return { status: "nothing-to-wear" };
       const record = await tryOns.findByKey(plan.key);
       if (record && record.status !== "failed") return view(record, plan);
+      if (dailyLimit === null) return { status: "not-started", remaining: null, limit: null };
       const since = new Date(now().getTime() - 24 * 60 * 60 * 1000);
-      return { status: "not-started", remaining: Math.max(0, TRY_ON_POLICY.dailyLimit - await tryOns.countSince(since)) };
+      return { status: "not-started", remaining: Math.max(0, dailyLimit - await tryOns.countSince(since)), limit: dailyLimit };
     },
 
     // Shows a kept picture, or starts dressing the look if the daily limit allows.
@@ -167,7 +172,7 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
       const plan = await planFor(garmentIds);
       if (!plan) return { status: "nothing-to-wear" };
       const since = new Date(now().getTime() - 24 * 60 * 60 * 1000);
-      const claim = await tryOns.claim(plan.key, TRY_ON_POLICY.dailyLimit, since);
+      const claim = await tryOns.claim(plan.key, dailyLimit ?? Number.POSITIVE_INFINITY, since);
       if (claim.kind === "quota-exceeded") return { status: "quota-exceeded" };
       if (claim.kind === "existing") return view(claim.record, plan);
       try {

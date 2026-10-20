@@ -77,6 +77,8 @@ describeFlow("member try-on (local database and Storage)", () => {
     media: createPostgresCurrentMemberGarmentMediaRepository(runTransaction, member),
     store,
     predictions: fake.predictions,
+    // The limit is off in the app while it is tested; these tests check that one still holds.
+    dailyLimit: 3,
   });
 
   // A garment with a cutout front image, uploaded through the real image flow.
@@ -137,7 +139,7 @@ describeFlow("member try-on (local database and Storage)", () => {
 
   it("dresses bottoms, then the top, layers the coat, puts shoes on, cuts out, and keeps only the finished picture", async () => {
     // Looking (Model) starts nothing and shows the day's allowance.
-    expect(await service().peek([ids.coat, ids.boots, ids.shirt, ids.jeans])).toEqual({ status: "not-started", remaining: 3 });
+    expect(await service().peek([ids.coat, ids.boots, ids.shirt, ids.jeans])).toEqual({ status: "not-started", remaining: 3, limit: 3 });
     expect(fake.started).toHaveLength(0);
     const start = await service().start([ids.coat, ids.boots, ids.shirt, ids.jeans]);
     expect(start).toMatchObject({ status: "processing", step: 0, steps: 5 });

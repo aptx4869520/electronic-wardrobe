@@ -11,7 +11,7 @@ const POLL_MS = 3000;
 const EXPECTED_MS = 60_000;
 
 const MESSAGES: Partial<Record<TryOnActionResult["status"], string>> = {
-  "quota-exceeded": "You have used today's 3 new try-ons. Looks you already tried still open.",
+  "quota-exceeded": "You have used today's new try-ons. Looks you already tried still open.",
   "nothing-to-wear": "Pick clothing or shoes with a photo to try on. Bags are not worn in the picture.",
   "sign-in-required": "Sign in to try on your own clothes.",
   unavailable: "Try-on is unavailable right now.",
@@ -92,11 +92,13 @@ export function TryOnView({ garmentIds, onRequest = false }: {
     return (
       <div className={styles.status} aria-live="polite">
         <p>
-          {result.remaining > 0
-            ? `This look has not been tried on yet. It takes about a minute (${result.remaining} of 3 new try-ons left today).`
-            : "You have used today's 3 new try-ons. Come back tomorrow to dress this look."}
+          {result.remaining === null
+            ? "This look has not been tried on yet. It takes about a minute."
+            : result.remaining > 0
+              ? `This look has not been tried on yet. It takes about a minute (${result.remaining} of ${result.limit} new try-ons left today).`
+              : `You have used today's ${result.limit} new try-ons. Come back tomorrow to dress this look.`}
         </p>
-        {result.remaining > 0 ? (
+        {result.remaining === null || result.remaining > 0 ? (
           <button
             type="button"
             onClick={() => {
