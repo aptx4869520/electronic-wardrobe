@@ -31,17 +31,17 @@ export async function advanceTouchUp(token: unknown): Promise<TouchUpResult> {
   return isToken(token) ? touchUp.advance(token) : { status: "not-found" };
 }
 
-export async function keepTouchUp(token: unknown): Promise<{ readonly ok: boolean }> {
+export async function keepTouchUp(token: unknown): Promise<{ readonly ok: boolean; readonly imageUrl?: string | null }> {
   const touchUp = await service();
   if (!touchUp || !isToken(token)) return { ok: false };
   try {
     const kept = await touchUp.keep(token);
-    if (kept) {
-      revalidatePath("/closet");
-      revalidatePath("/outfits");
-    }
-    return { ok: kept };
-  } catch {
+    if (!kept) return { ok: false };
+    revalidatePath("/closet");
+    revalidatePath("/outfits");
+    return { ok: true, imageUrl: kept.imageUrl };
+  } catch (error) {
+    console.warn("Touch-up could not be kept:", (error as Error)?.name, (error as Error)?.message);
     return { ok: false };
   }
 }

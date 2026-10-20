@@ -42,7 +42,10 @@ async function setup(workspaceId = "ws_a") {
     check: vi.fn(async (): Promise<PredictionState> => ({ status: "succeeded", output: "https://out" })),
     download: vi.fn(async () => cutoutPng()),
   };
-  const adoptImage = vi.fn(async () => undefined);
+  const adoptImage = vi.fn(async () => {
+    objects.set("workspaces/ws_a/kept.webp", new Uint8Array([1]));
+    return { displayKey: "workspaces/ws_a/kept.webp" };
+  });
   const service = createGarmentTouchUpService({
     workspaceId,
     garments: { getById: async (id: string) => (id === GARMENT ? { id, category: "bottoms" } : null) } as never,
@@ -80,7 +83,7 @@ describe("AI touch-up (ADR 0040)", () => {
     const candidates = [...objects.keys()].filter((key) => key.includes("/touch-up/"));
     expect(candidates).toHaveLength(1);
 
-    expect(await service.keep((ready as { token: string }).token)).toBe(true);
+    expect(await service.keep((ready as { token: string }).token)).toEqual({ imageUrl: "https://signed/workspaces/ws_a/kept.webp" });
     expect(adoptImage).toHaveBeenCalledWith(expect.objectContaining({ garmentId: GARMENT, role: "front" }));
     expect([...objects.keys()].some((key) => key.includes("/touch-up/"))).toBe(false);
   });
@@ -92,7 +95,7 @@ describe("AI touch-up (ADR 0040)", () => {
 
     const other = await setup("ws_b");
     expect(await other.service.advance(started.token)).toEqual({ status: "not-found" });
-    expect(await other.service.keep(started.token)).toBe(false);
+    expect(await other.service.keep(started.token)).toBeNull();
   });
 
   it("reports a piece without a photo on that side", async () => {

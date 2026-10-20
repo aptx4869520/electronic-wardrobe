@@ -217,15 +217,19 @@ export function createGarmentTouchUpService(dependencies: TouchUpDependencies) {
       }
     },
 
-    // Makes the touched-up image this side's image. Returns false when there is nothing to keep.
-    async keep(token: string): Promise<boolean> {
+    // Makes the touched-up image this side's image and returns a URL to show it at once (the page's
+    // own refresh follows). Null when there is nothing to keep.
+    async keep(token: string): Promise<{ readonly imageUrl: string | null } | null> {
       const job = open(token);
-      if (!job || job.step !== "ready" || !job.candidateKey) return false;
+      if (!job || job.step !== "ready" || !job.candidateKey) return null;
       const bytes = await store.read(job.candidateKey);
       const image = await processCutout(bytes, undefined, { trimHook: false });
-      await images.adoptImage({ garmentId: job.garmentId, role: job.role, image, processorVersion: TOUCH_UP_PROCESSOR_VERSION });
+      const { displayKey } = await images.adoptImage({
+        garmentId: job.garmentId, role: job.role, image, processorVersion: TOUCH_UP_PROCESSOR_VERSION,
+      });
       await store.remove([job.candidateKey]).catch(() => undefined);
-      return true;
+      const urls = await store.createSignedReadUrls([displayKey], READ_URL_SECONDS);
+      return { imageUrl: urls.get(displayKey) ?? null };
     },
 
     async discard(token: string): Promise<void> {

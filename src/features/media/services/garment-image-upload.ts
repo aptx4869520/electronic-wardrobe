@@ -315,6 +315,7 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
           // Left in `deleting` for a later cleanup pass.
         }
       }
+      return { displayKey };
     },
 
     // Signed read URLs for the ready images of these garments (one batch per page).

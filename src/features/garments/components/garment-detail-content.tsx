@@ -152,10 +152,14 @@ function DeleteGarmentControl({ garmentId }: { readonly garmentId: string }) {
 export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetailContentProps) {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [show3d, setShow3d] = useState(false);
-  const images = getGarmentImages(garment);
-  const activeImage = images[activeImageIndex] ?? images[0];
-  const role = activeImage.label === "Back" ? "back" : "front";
+  const listed = getGarmentImages(garment);
+  const role = (listed[activeImageIndex] ?? listed[0]).label === "Back" ? "back" : "front";
   const touchUp = useTouchUp(garment.id, role);
+  // A photo just kept from a touch-up shows at once, before the page's refresh brings it too.
+  const images = listed.map((image) => (
+    touchUp.kept && image.label.toLowerCase() === touchUp.kept.role ? { ...image, src: touchUp.kept.url } : image
+  ));
+  const activeImage = images[activeImageIndex] ?? images[0];
   // While a touch-up is running or offered, the photo area belongs to it.
   const touchingUp = touchUp.state.kind !== "idle";
   const frontImage = (

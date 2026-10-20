@@ -31,6 +31,8 @@ export type TouchUpState =
 export function useTouchUp(garmentId: string, role: "front" | "back") {
   const router = useRouter();
   const [state, setState] = useState<TouchUpState>({ kind: "idle" });
+  // The photo just kept, shown at once while the page refreshes its own copy.
+  const [kept, setKept] = useState<{ readonly role: "front" | "back"; readonly url: string } | null>(null);
   const run = useRef(0);
   const now = useTicker(state.kind === "working");
   useEffect(() => () => {
@@ -64,9 +66,11 @@ export function useTouchUp(garmentId: string, role: "front" | "back") {
   async function chooseTouchedUp() {
     if (state.kind !== "ready") return;
     setState({ ...state, kind: "saving" });
-    const { ok } = await keepTouchUp(state.token);
+    const { ok, imageUrl } = await keepTouchUp(state.token);
     setState({ kind: "idle", message: ok ? "Touched-up photo in use." : "The touched-up photo could not be saved. Try again." });
-    if (ok) router.refresh();
+    if (!ok) return;
+    if (imageUrl) setKept({ role, url: imageUrl });
+    router.refresh();
   }
 
   function keepOriginal() {
@@ -79,7 +83,7 @@ export function useTouchUp(garmentId: string, role: "front" | "back") {
     ? ((state.step - 1 + estimate(0, 0.95, now - state.since, EXPECTED_MS / state.steps)) / state.steps) * 100
     : 0;
 
-  return { state, begin, chooseTouchedUp, keepOriginal, percent };
+  return { state, begin, chooseTouchedUp, keepOriginal, percent, kept };
 }
 
 type TouchUp = ReturnType<typeof useTouchUp>;
