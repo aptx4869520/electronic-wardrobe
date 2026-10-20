@@ -704,6 +704,9 @@
     left: 16px;
   }
 
+  .touchUpCorner { top: 60px; right: auto; left: 16px; }
+  .touchUpCorner .touchUpTip { right: auto; left: 0; }
+
   .detailThumbnail {
     width: 56px;
   }
@@ -811,6 +814,35 @@
   align-items: center;
   gap: 4px 18px;
   padding: 11px 0;
+}
+
+/* In the panel's header, beside the piece's name. */
+.detailPanelHeader .detailPrivacy {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 0 0;
+}
+
+.detailPanelHeader .detailSwitchTip {
+  top: calc(100% + 8px);
+  right: -6px;
+  bottom: auto;
+  left: auto;
+}
+
+.detailPanelHeader .detailSwitchState {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  font-size: 0.66rem;
+  white-space: nowrap;
+}
+
+.detailPanelHeader .detailPrivacy p {
+  position: absolute;
+  max-width: 200px;
 }
 
 .detailPrivacyLabel {
@@ -967,7 +999,13 @@
   transition: border-color 160ms ease, background-color 160ms ease;
 }
 
-.touchUpButton { position: absolute; top: 50%; right: 0; transform: translateY(-50%); }
+/* Under the 2D / 360° switch, at the stage's right. */
+.touchUpCorner {
+  position: absolute;
+  z-index: 3;
+  top: calc(clamp(30px, 3.2vw, 50px) + 44px);
+  right: 20px;
+}
 .touchUpButton:disabled { opacity: 0.5; cursor: progress; }
 
 .touchUpButton:hover,
@@ -989,7 +1027,7 @@
 /* What it is for, shown while the pointer (or keyboard focus) is on the button. */
 .touchUpTip {
   position: absolute;
-  bottom: calc(100% + 10px);
+  top: calc(100% + 10px);
   right: 0;
   z-index: 4;
   width: 280px;
@@ -1003,7 +1041,7 @@
   white-space: normal;
   opacity: 0;
   pointer-events: none;
-  transform: translateY(4px);
+  transform: translateY(-4px);
   transition: opacity 160ms ease, transform 160ms ease;
 }
 

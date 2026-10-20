@@ -6,7 +6,7 @@ import { deleteGarment, lookNamesForGarment, setGarmentHiddenFromFriends } from 
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import { garmentBackImageUrl } from "@/features/garments/garment-images";
 import { GarmentTurntableLoader } from "@/features/presentation-3d/components/garment-turntable-loader";
-import { TouchUpActions, TouchUpMessage, TouchUpStage, useTouchUp } from "@/features/garments/components/touch-up-control";
+import { TouchUpActions, TouchUpButton, TouchUpMessage, TouchUpStage, useTouchUp } from "@/features/garments/components/touch-up-control";
 import type { Garment } from "@/features/garments/types";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/garments/components/closet.module.css";
@@ -245,7 +245,7 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
                 <GarmentImage src={image.src} alt="" fill sizes="72px" />
               </button>
             )) : null}
-            {canEdit && !show3d ? <TouchUpActions touchUp={touchUp} role={role} /> : null}
+            {canEdit && !show3d ? <TouchUpActions touchUp={touchUp} /> : null}
           </motion.div>
           {canEdit ? <TouchUpMessage touchUp={touchUp} /> : null}
         </div>
@@ -261,6 +261,12 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
             </button>
           ))}
         </div>
+        {/* Photo tools sit together: the view switch, and under it the touch-up. */}
+        {canEdit && !show3d ? (
+          <div className={styles.touchUpCorner}>
+            <TouchUpButton touchUp={touchUp} role={role} />
+          </div>
+        ) : null}
       </div>
 
       <motion.aside
@@ -275,6 +281,7 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
             <p>Personal record</p>
             <h2 id="garment-detail-title">{garment.name}</h2>
           </div>
+          {canEdit ? <FriendPrivacyControl garmentId={garment.id} hidden={garment.hiddenFromFriends ?? false} /> : null}
         </div>
 
         <dl className={styles.detailFields}>
@@ -288,7 +295,6 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
 
         {canEdit ? (
           <>
-            <FriendPrivacyControl garmentId={garment.id} hidden={garment.hiddenFromFriends ?? false} />
             <DeleteGarmentControl garmentId={garment.id} />
           </>
         ) : garment.imageUrl.startsWith("/mock/") ? (

@@ -5,11 +5,17 @@ import styles from "@/components/progress/progress-meter.module.css";
 
 // A quiet "Loading 42%" line with a hairline bar. What is happening right now (`detail`) is shown
 // only while the pointer or keyboard focus is on it, and is always read out to screen readers.
-export function ProgressMeter({ value, detail }: { readonly value: number; readonly detail: string }) {
+// `compact`: narrower and centred, to sit under something it belongs to.
+export function ProgressMeter({ value, detail, compact = false }: {
+  readonly value: number;
+  readonly detail: string;
+  readonly compact?: boolean;
+}) {
   const percent = Math.max(0, Math.min(100, Math.round(value)));
   return (
     <div
       className={styles.meter}
+      data-compact={compact}
       role="progressbar"
       aria-valuemin={0}
       aria-valuemax={100}

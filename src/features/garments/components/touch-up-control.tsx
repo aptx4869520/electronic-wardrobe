@@ -113,14 +113,13 @@ export function TouchUpStage({ touchUp }: { readonly touchUp: TouchUp }) {
   );
 }
 
-// Under the photo: the button at the row's right (with its note on hover); once pressed, the
-// progress and then the choice take the middle of the row, under the piece.
-export function TouchUpActions({ touchUp, role }: { readonly touchUp: TouchUp; readonly role: "front" | "back" }) {
+// Under the piece, once Touch up is pressed: the progress, then the choice.
+export function TouchUpActions({ touchUp }: { readonly touchUp: TouchUp }) {
   const { state, percent } = touchUp;
   if (state.kind === "working") {
     return (
       <div className={styles.touchUpProgress}>
-        <ProgressMeter value={percent} detail={STEP_DETAIL[state.step - 1] ?? "Working"} />
+        <ProgressMeter value={percent} detail={STEP_DETAIL[state.step - 1] ?? "Working"} compact />
       </div>
     );
   }
@@ -134,6 +133,12 @@ export function TouchUpActions({ touchUp, role }: { readonly touchUp: TouchUp; r
       </div>
     );
   }
+  return null;
+}
+
+// With the photo's view switch: the button that starts a touch-up, its note on hover.
+export function TouchUpButton({ touchUp, role }: { readonly touchUp: TouchUp; readonly role: "front" | "back" }) {
+  if (touchUp.state.kind === "working" || touchUp.state.kind === "ready" || touchUp.state.kind === "saving") return null;
   return (
     <button
       type="button"
