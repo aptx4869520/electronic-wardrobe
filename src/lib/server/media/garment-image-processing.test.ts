@@ -146,6 +146,16 @@ describe("garment image processing", () => {
       expect(trimHangerHook(rgba, 200, 300)).toBe(0);
     });
 
+    it("drops a speck tied to the piece only by a faint fringe", () => {
+      const rgba = canvas(200, 300, [[50, 50, 100, 200], [98, 20, 4, 4]]);
+      // A faint (alpha 40) bridge from the speck down to the piece.
+      for (let y = 24; y < 50; y += 1) rgba[(y * 200 + 99) * 4 + 3] = 40;
+      dropSpecks(rgba, 200, 300);
+      expect(opaque(rgba, 200, 99, 21)).toBe(false);
+      expect(opaque(rgba, 200, 99, 24)).toBe(false);
+      expect(opaque(rgba, 200, 99, 100)).toBe(true);
+    });
+
     it("drops a small separate mark but keeps both shoes of a pair", () => {
       const rgba = canvas(300, 200, [[20, 50, 100, 80], [170, 50, 100, 80], [5, 180, 6, 6]]);
       expect(dropSpecks(rgba, 300, 200)).toBe(36);

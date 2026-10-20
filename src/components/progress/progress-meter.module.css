@@ -2,7 +2,9 @@
   position: relative;
   display: grid;
   gap: 8px;
-  width: min(240px, 100%);
+  /* A fixed length, so the bar does not grow or shrink with the text around it. */
+  width: 320px;
+  max-width: 100%;
   outline: none;
   cursor: default;
 }
@@ -37,16 +39,17 @@
 .detail {
   position: absolute;
   top: calc(100% + 10px);
-  left: 0;
+  left: 50%;
   margin: 0;
   color: var(--color-muted);
   font-size: 0.72rem;
   line-height: 1.4;
+  text-align: center;
   white-space: nowrap;
   opacity: 0;
-  transform: translateY(-2px);
+  transform: translate(-50%, -2px);
   transition: opacity 160ms ease, transform 160ms ease;
 }
 
 .meter:hover .detail,
-.meter:focus-visible .detail { opacity: 1; transform: none; }
+.meter:focus-visible .detail { opacity: 1; transform: translate(-50%, 0); }

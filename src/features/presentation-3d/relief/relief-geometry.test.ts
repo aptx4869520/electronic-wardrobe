@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bleedCutout, buildReliefMesh, distanceToOutline, type Plane } from "@/features/presentation-3d/relief/relief-geometry";
+import { bleedCutout, buildReliefMesh, distanceToOutline, keepMainParts, type Plane } from "@/features/presentation-3d/relief/relief-geometry";
 
 // A 60 × 100 cutout: an opaque 40 × 80 block with a 10 px transparent margin.
 function block(): Plane {
@@ -85,5 +85,21 @@ describe("photo relief", () => {
     const out = bleedCutout(rgba, width, height, 0, 3);
     expect(out[0]).toBe(20);
     expect(out[3]).toBe(255);
+  });
+
+  it("clears grid islands far smaller than the piece, keeping two similar parts", () => {
+    const rows = 20;
+    const cols = 20;
+    const mask = new Uint8Array(rows * cols);
+    const fill = (r0: number, c0: number, h: number, w: number) => {
+      for (let r = r0; r < r0 + h; r += 1) for (let c = c0; c < c0 + w; c += 1) mask[r * cols + c] = 1;
+    };
+    fill(5, 2, 10, 6); // one shoe
+    fill(5, 11, 10, 6); // the other
+    fill(1, 9, 1, 1); // a dot above them
+    keepMainParts(mask, rows, cols);
+    expect(mask[1 * cols + 9]).toBe(0);
+    expect(mask[8 * cols + 4]).toBe(1);
+    expect(mask[8 * cols + 13]).toBe(1);
   });
 });

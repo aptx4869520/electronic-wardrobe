@@ -38,3 +38,8 @@ differently on its front and back photos.
 A blazer uploaded after this still showed its hook: the hook's curled top measured about 9 % of
 the piece's width, over the 7 % limit, so nothing was trimmed. The limits are now 12 % width,
 14 % span and the top 15 % of the height (was 25 %), with a test for a curled hook.
+
+A dot still floated above pieces in 360°: a leftover speck was tied to the piece by a faint fringe,
+so it was kept, while the relief sees only solid pixels. Specks are now found among solid pixels
+(their fringe goes with them), and the relief also drops grid islands under 5 % of the piece, which
+cleans pieces uploaded before this without a new upload.

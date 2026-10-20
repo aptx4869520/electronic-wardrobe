@@ -91,12 +91,12 @@ export function TryOnView({ garmentIds, onRequest = false }: {
   if (result?.status === "not-started") {
     return (
       <div className={styles.status} aria-live="polite">
-        <p>
+        <p className={styles.oneLine}>
           {result.remaining === null
-            ? "This look has not been tried on yet. It takes about a minute."
+            ? "Not tried on yet · about a minute"
             : result.remaining > 0
-              ? `This look has not been tried on yet. It takes about a minute (${result.remaining} of ${result.limit} new try-ons left today).`
-              : `You have used today's ${result.limit} new try-ons. Come back tomorrow to dress this look.`}
+              ? `Not tried on yet · about a minute · ${result.remaining} of ${result.limit} left today`
+              : `Today's ${result.limit} try-ons are used · back tomorrow`}
         </p>
         {result.remaining === null || result.remaining > 0 ? (
           <button

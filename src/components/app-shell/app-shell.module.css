@@ -107,7 +107,7 @@
   transition: background-color 160ms ease;
 }
 
-.menuButton:hover,
+/* Tinted only while open (or reached by keyboard); closing with a click clears it at once. */
 .menuButton:focus-visible,
 .profileMenu[data-open="true"] .menuButton {
   outline: none;

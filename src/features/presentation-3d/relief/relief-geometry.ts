@@ -58,6 +58,39 @@ interface Box {
   readonly y1: number;
 }
 
+// Clears islands of the grid mask much smaller than the largest part: a hook tip or a mark that
+// survived the cutout would otherwise float above the piece as a dot. A pair of shoes keeps both.
+const MIN_PART_SHARE = 0.05;
+export function keepMainParts(mask: Uint8Array, rows: number, cols: number): void {
+  const label = new Int32Array(mask.length);
+  const sizes = [0];
+  const stack: number[] = [];
+  for (let start = 0; start < mask.length; start += 1) {
+    if (!mask[start] || label[start]) continue;
+    const id = sizes.length;
+    let size = 0;
+    label[start] = id;
+    stack.push(start);
+    while (stack.length > 0) {
+      const i = stack.pop() as number;
+      size += 1;
+      const r = Math.floor(i / cols);
+      const c = i - r * cols;
+      for (const j of [c > 0 ? i - 1 : -1, c < cols - 1 ? i + 1 : -1, r > 0 ? i - cols : -1, r < rows - 1 ? i + cols : -1]) {
+        if (j >= 0 && mask[j] && !label[j]) {
+          label[j] = id;
+          stack.push(j);
+        }
+      }
+    }
+    sizes.push(size);
+  }
+  const largest = Math.max(...sizes);
+  for (let i = 0; i < mask.length; i += 1) {
+    if (mask[i] && sizes[label[i]] < largest * MIN_PART_SHARE) mask[i] = 0;
+  }
+}
+
 function opaqueBox(alpha: Plane): Box | null {
   let x0 = alpha.width;
   let y0 = alpha.height;
@@ -251,6 +284,8 @@ export function buildReliefMesh(
       mask[i] = inner && sample(front.alpha, gx[i], gy[i]) > 127.5 ? 1 : 0;
     }
   }
+
+  keepMainParts(mask, rows, cols);
 
   const height = gridRows; // garment height in cells: shape values are shares of it
   const dist = distanceToOutline(mask, rows, cols);

@@ -179,13 +179,16 @@ export function trimHangerHook(rgba: Uint8Array, width: number, height: number):
   return end - first;
 }
 
-// Keeps the piece's main blobs and clears small separate ones.
+// Keeps the piece's main blobs and clears small separate ones. Blobs are found among solid pixels
+// (half opaque or more): a faint fringe must not tie a speck to the piece, since the 3D relief
+// sees only solid pixels and would show the speck on its own. A cleared blob's fringe goes too.
+const SOLID_FROM = 128;
 export function dropSpecks(rgba: Uint8Array, width: number, height: number): number {
   const labels = new Int32Array(width * height);
   const sizes: number[] = [0];
   const stack: number[] = [];
   for (let start = 0; start < width * height; start += 1) {
-    if (labels[start] !== 0 || rgba[start * 4 + 3] === 0) continue;
+    if (labels[start] !== 0 || rgba[start * 4 + 3] < SOLID_FROM) continue;
     const label = sizes.length;
     let size = 0;
     labels[start] = label;
@@ -202,7 +205,7 @@ export function dropSpecks(rgba: Uint8Array, width: number, height: number): num
           const nx = x + dx;
           if (nx < 0 || nx >= width) continue;
           const next = ny * width + nx;
-          if (labels[next] === 0 && rgba[next * 4 + 3] > 0) {
+          if (labels[next] === 0 && rgba[next * 4 + 3] >= SOLID_FROM) {
             labels[next] = label;
             stack.push(next);
           }
@@ -212,12 +215,28 @@ export function dropSpecks(rgba: Uint8Array, width: number, height: number): num
     sizes.push(size);
   }
   const largest = Math.max(0, ...sizes);
+  const dropped = new Uint8Array(width * height);
   let cleared = 0;
   for (let index = 0; index < width * height; index += 1) {
     const label = labels[index];
     if (label !== 0 && sizes[label] < largest * MIN_PART_RATIO) {
       rgba[index * 4 + 3] = 0;
+      dropped[index] = 1;
       cleared += 1;
+    }
+  }
+  // Faint pixels touching a cleared blob are its fringe.
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const index = y * width + x;
+      const alpha = rgba[index * 4 + 3];
+      if (alpha === 0 || alpha >= SOLID_FROM) continue;
+      const touches = (x > 0 && dropped[index - 1]) || (x < width - 1 && dropped[index + 1])
+        || (y > 0 && dropped[index - width]) || (y < height - 1 && dropped[index + width]);
+      if (touches) {
+        rgba[index * 4 + 3] = 0;
+        cleared += 1;
+      }
     }
   }
   return cleared;

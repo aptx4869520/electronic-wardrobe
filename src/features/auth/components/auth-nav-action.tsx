@@ -81,7 +81,11 @@ export function AuthNavAction() {
         aria-expanded={open}
         aria-controls="account-menu"
         aria-label={waiting > 0 ? `Account menu, ${waiting} waiting` : "Account menu"}
-        onClick={() => setOpen((value) => !value)}
+        onClick={(event) => {
+          setOpen((value) => !value);
+          // A pointer press should not leave the button focused (the keyboard keeps focus).
+          if (event.detail > 0) event.currentTarget.blur();
+        }}
       >
         <span className={styles.menuIcon} aria-hidden="true" />
         {waiting > 0 ? <span className={styles.inboxDot} aria-hidden="true" /> : null}
