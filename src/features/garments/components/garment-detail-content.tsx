@@ -186,6 +186,7 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
         <div className={styles.detailVisualColumn}>
           <motion.div
             className={styles.detailHeroAsset}
+            data-comparing={touchUp.state.kind === "ready" || touchUp.state.kind === "saving"}
             layoutId={`garment-asset-${garment.id}`}
             transition={{ type: "spring", stiffness: 190, damping: 26, mass: 0.9 }}
           >

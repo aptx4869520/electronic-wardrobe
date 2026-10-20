@@ -414,6 +414,8 @@
 }
 
 .detailVisualColumn {
+  /* The photo's width, shared by the row of thumbnails and touch-up controls under it. */
+  --hero-width: min(52vh, 42vw, 520px);
   position: absolute;
   inset: 0;
   display: grid;
@@ -424,7 +426,7 @@
 
 .detailHeroAsset {
   position: relative;
-  width: min(52vh, 42vw, 520px);
+  width: var(--hero-width);
   aspect-ratio: 1;
 }
 
@@ -446,8 +448,15 @@
   position: relative;
   z-index: 2;
   display: flex;
+  justify-content: center;
+  align-items: center;
   gap: 8px;
+  width: var(--hero-width);
+  min-height: 66px;
 }
+
+/* While the two versions are compared, the photo under them (and its shadow) is hidden. */
+.detailHeroAsset[data-comparing="true"] .detailImage { visibility: hidden; }
 
 .detailThumbnail {
   position: relative;
@@ -618,9 +627,7 @@
     grid-template-columns: minmax(0, 1fr) minmax(270px, 34vw);
   }
 
-  .detailHeroAsset {
-    width: min(48vh, 44vw, 440px);
-  }
+  .detailVisualColumn { --hero-width: min(48vh, 44vw, 440px); }
 }
 
 @media (max-width: 700px) {
@@ -684,9 +691,7 @@
     height: 62vh;
   }
 
-  .detailHeroAsset {
-    width: min(72vw, 44vh, 360px);
-  }
+  .detailVisualColumn { --hero-width: min(72vw, 44vh, 360px); }
 
   .detailThumbnails {
     align-self: center;
@@ -902,17 +907,10 @@
 
 /* AI touch-up (ADR 0040): with the photo, not in the record panel. */
 .touchUpProgress {
-  position: absolute;
-  bottom: 6%;
-  left: 50%;
-  z-index: 3;
-  width: 240px;
-  padding: 12px 14px 34px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--color-canvas) 78%, transparent);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  width: min(280px, 100%);
+  padding-bottom: 26px;
 }
 
 .touchUpCompare {
@@ -926,9 +924,7 @@
 }
 
 .touchUpCompare figure {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: 8px;
+  position: relative;
   margin: 0;
 }
 
@@ -942,6 +938,10 @@
 }
 
 .touchUpCompare figcaption {
+  position: absolute;
+  right: 0;
+  bottom: 14px;
+  left: 0;
   color: var(--color-muted);
   font: 500 0.6rem/1 var(--font-geist-mono), monospace;
   letter-spacing: 0.08em;
@@ -967,7 +967,7 @@
   transition: border-color 160ms ease, background-color 160ms ease;
 }
 
-.touchUpButton { align-self: center; margin-left: 6px; }
+.touchUpButton { position: absolute; top: 50%; right: 0; transform: translateY(-50%); }
 .touchUpButton:disabled { opacity: 0.5; cursor: progress; }
 
 .touchUpButton:hover,
@@ -990,7 +990,7 @@
 .touchUpTip {
   position: absolute;
   bottom: calc(100% + 10px);
-  left: 50%;
+  right: 0;
   z-index: 4;
   width: 280px;
   padding: 10px 12px;
@@ -1003,12 +1003,12 @@
   white-space: normal;
   opacity: 0;
   pointer-events: none;
-  transform: translate(-50%, 4px);
+  transform: translateY(4px);
   transition: opacity 160ms ease, transform 160ms ease;
 }
 
 .touchUpButton:hover .touchUpTip,
-.touchUpButton:focus-visible .touchUpTip { opacity: 1; transform: translate(-50%, 0); }
+.touchUpButton:focus-visible .touchUpTip { opacity: 1; transform: none; }
 
 .touchUpMessage {
   position: absolute;
@@ -1023,6 +1023,7 @@
 
 .detailActions {
   display: grid;
+  justify-items: center;
   gap: 10px;
   margin-top: auto;
   padding-top: 28px;
@@ -1030,7 +1031,7 @@
 
 
 .detailActions button {
-  justify-self: start;
+  justify-self: center;
   min-height: 40px;
   padding: 0 16px;
   border: 1px solid rgb(244 242 237 / 28%);
@@ -1044,10 +1045,12 @@
 .detailActionRow {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 10px;
 }
 
 .detailActions .detailWarning {
+  text-align: center;
   color: rgb(244 242 237 / 82%);
   line-height: 1.5;
 }

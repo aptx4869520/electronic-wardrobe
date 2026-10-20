@@ -35,6 +35,13 @@ export function useTouchUp(garmentId: string, role: "front" | "back") {
   const [kept, setKept] = useState<{ readonly role: "front" | "back"; readonly url: string } | null>(null);
   const run = useRef(0);
   const now = useTicker(state.kind === "working");
+  // A note after a touch-up shows for a moment, then goes.
+  const message = state.kind === "idle" ? state.message : undefined;
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setState({ kind: "idle" }), 2600);
+    return () => clearTimeout(timer);
+  }, [message]);
   useEffect(() => () => {
     run.current += 1;
   }, []);
@@ -88,16 +95,9 @@ export function useTouchUp(garmentId: string, role: "front" | "back") {
 
 type TouchUp = ReturnType<typeof useTouchUp>;
 
-// Over the photo: the progress while working, the two versions side by side when ready.
+// Over the photo: the two versions side by side once the touch-up is ready.
 export function TouchUpStage({ touchUp }: { readonly touchUp: TouchUp }) {
-  const { state, percent } = touchUp;
-  if (state.kind === "working") {
-    return (
-      <div className={styles.touchUpProgress}>
-        <ProgressMeter value={percent} detail={STEP_DETAIL[state.step - 1] ?? "Working"} />
-      </div>
-    );
-  }
+  const { state } = touchUp;
   if (state.kind !== "ready" && state.kind !== "saving") return null;
   return (
     <div className={styles.touchUpCompare}>
@@ -113,9 +113,17 @@ export function TouchUpStage({ touchUp }: { readonly touchUp: TouchUp }) {
   );
 }
 
-// Under the photo: the button (with its note on hover), or the choice once a version is ready.
+// Under the photo: the button at the row's right (with its note on hover); once pressed, the
+// progress and then the choice take the middle of the row, under the piece.
 export function TouchUpActions({ touchUp, role }: { readonly touchUp: TouchUp; readonly role: "front" | "back" }) {
-  const { state } = touchUp;
+  const { state, percent } = touchUp;
+  if (state.kind === "working") {
+    return (
+      <div className={styles.touchUpProgress}>
+        <ProgressMeter value={percent} detail={STEP_DETAIL[state.step - 1] ?? "Working"} />
+      </div>
+    );
+  }
   if (state.kind === "ready" || state.kind === "saving") {
     return (
       <div className={styles.touchUpChoice}>
@@ -130,7 +138,6 @@ export function TouchUpActions({ touchUp, role }: { readonly touchUp: TouchUp; r
     <button
       type="button"
       className={styles.touchUpButton}
-      disabled={state.kind === "working"}
       onClick={touchUp.begin}
       aria-describedby="touch-up-tip"
     >
