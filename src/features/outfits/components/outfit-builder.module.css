@@ -135,9 +135,11 @@
 }
 
 /* One row: the picked pieces on the left, Save and Clear on the right. */
+/* Bottom-aligned, so Save and Clear sit level with the Saved looks menu beside them whether or not
+   thumbnails make the bar taller. */
 .selectionBar {
   display: flex;
-  align-items: center;
+  align-items: end;
   justify-content: space-between;
   gap: 16px;
 }

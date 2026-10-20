@@ -129,9 +129,13 @@
   gap: 8px;
 }
 
-/* Delete is offered quietly, without a frame; confirming turns it red. */
-.actions .quiet { border-color: transparent; color: var(--color-muted); }
-.actions .quiet:hover { color: var(--color-ink); }
+/* Delete is a button like the others but in a muted voice; confirming turns it red. */
+.actions .quiet { color: var(--color-muted); }
+.actions .quiet:hover, .actions .quiet:focus-visible {
+  outline: none;
+  border-color: color-mix(in srgb, var(--color-danger) 45%, transparent);
+  color: var(--color-danger);
+}
 .actions .danger { border-color: transparent; background: var(--color-danger); color: #fff; }
 
 .looks {
