@@ -704,7 +704,7 @@
     left: 16px;
   }
 
-  .touchUpCorner { top: 60px; right: auto; left: 16px; }
+  .touchUpCorner { top: 60px; right: auto; left: 16px; justify-items: start; }
   .touchUpCorner .touchUpTip { right: auto; left: 0; }
 
   .detailThumbnail {
@@ -999,12 +999,15 @@
   transition: border-color 160ms ease, background-color 160ms ease;
 }
 
-/* Under the 2D / 360° switch, at the stage's right. */
+/* Under the 2D / 360° switch, at the stage's right: Touch up, then View in AR. */
 .touchUpCorner {
   position: absolute;
   z-index: 3;
   top: calc(clamp(30px, 3.2vw, 50px) + 44px);
   right: 20px;
+  display: grid;
+  justify-items: end;
+  gap: 8px;
 }
 .touchUpButton:disabled { opacity: 0.5; cursor: progress; }
 

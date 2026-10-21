@@ -7,7 +7,7 @@ Earlier checkpoints and validation evidence: [docs/archive/CURRENT_STATE-until-2
 Public midterm release by 2026-10-26 ([PROJECT.md](PROJECT.md)): classmates browse a demo wardrobe without
 signing in, sign in with Google to build their own wardrobe from photos, compose looks, and see them
 in 3D and on a model. Teacher's feedback: a real try-on result (3D, or at least 2D) and clear friend rules.
-Decisions: `docs/adr/` 0007, 0009–0041. Principle (owner, 2026-10-16): generate per garment, assemble per look.
+Decisions: `docs/adr/` 0007, 0009–0042. Principle (owner, 2026-10-16): generate per garment, assemble per look.
 
 ## 目前狀態
 - Preview works end to end (owner-verified 2026-10-15): branch domain
@@ -37,7 +37,7 @@ Decisions: `docs/adr/` 0007, 0009–0041. Principle (owner, 2026-10-16): generat
 - Relief sizes are per category (a long coat shows as long as a blazer); no back photo → mirrored front.
 - Garments uploaded before 2026-10-16 have no depth map (rounded relief only) until the photo is replaced.
 - Hanger mask model cold-starts (30–83 s); hooks are now also trimmed without it (ADR 0036). Pieces added before 2026-10-19 keep the hook until re-photographed.
-- Not yet tested on a physical phone or Safari; HEIC uploads untested on iPhone.
+- Not yet tested on a physical phone or Safari; HEIC uploads untested on iPhone; View in AR (ADR 0042) untested on a phone.
 - Opening film (ADR 0035): owner finds the generated result not good enough; deferred until after the
   midterm. Phones show it whole (16:9 with bands).
 - Not yet checked: whether the friend rules are explained in the UI, first-run guidance for an empty
