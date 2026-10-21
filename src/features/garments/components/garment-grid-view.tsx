@@ -56,6 +56,7 @@ export function GarmentGridView({ garments, archive, onOpen }: GarmentGridViewPr
                         sizes="(max-width: 700px) 48vw, (max-width: 1100px) 31vw, 23vw"
                       />
                     </motion.div>
+                    {garment.isSample ? <span className={styles.sampleBadge}>Sample</span> : null}
                   </div>
                 </button>
               </motion.li>

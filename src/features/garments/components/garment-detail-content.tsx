@@ -280,7 +280,7 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
       >
         <div className={styles.detailPanelHeader}>
           <div>
-            <p>Personal record</p>
+            <p>{garment.isSample ? "Sample piece" : "Personal record"}</p>
             <h2 id="garment-detail-title">{garment.name}</h2>
           </div>
           {canEdit ? <FriendPrivacyControl garmentId={garment.id} hidden={garment.hiddenFromFriends ?? false} /> : null}

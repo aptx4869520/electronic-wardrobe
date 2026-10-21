@@ -1,13 +1,13 @@
 # Current State
 
-Updated: 2026-10-18 · Branch: `feature/midterm-integration` (pushed; Vercel Preview builds from it)
+Updated: 2026-10-22 · Branch: `feature/midterm-integration` (pushed; Vercel Preview builds from it)
 Earlier checkpoints and validation evidence: [docs/archive/CURRENT_STATE-until-2026-10-15.md](docs/archive/CURRENT_STATE-until-2026-10-15.md).
 
 ## 目標
 Public midterm release by 2026-10-26 ([PROJECT.md](PROJECT.md)): classmates browse a demo wardrobe without
 signing in, sign in with Google to build their own wardrobe from photos, compose looks, and see them
 in 3D and on a model. Teacher's feedback: a real try-on result (3D, or at least 2D) and clear friend rules.
-Decisions: `docs/adr/` 0007, 0009–0043. Principle (owner, 2026-10-16): generate per garment, assemble per look.
+Decisions: `docs/adr/` 0007, 0009–0044. Principle (owner, 2026-10-16): generate per garment, assemble per look.
 
 ## 目前狀態
 - Preview works end to end (owner-verified 2026-10-15): branch domain
@@ -32,6 +32,10 @@ Decisions: `docs/adr/` 0007, 0009–0043. Principle (owner, 2026-10-16): generat
   Migration `20261022090000_outfit_days` applied to the cloud 2026-10-22 (RLS on, 0 API grants). Cloud
   history repaired the same day: 20261017090000 and 20261017120000 had been run in the SQL editor and
   are now recorded as applied, so `supabase db push --linked` works again.
+- Sample pieces (ADR 0044): a new account gets 4 neutral pieces + "Sample look" at first sign-in
+  (`welcomeNewAccount` in `POST /api/auth/session`), labelled "Sample", hidden from friends. Verified
+  locally (DB + Storage tests). Migration `20261022120000_garment_samples` is local only: apply it
+  to the cloud (owner approval) BEFORE pushing this code, or every garment query fails on the Preview.
 - Production (`electronic-wardrobe-01.vercel.app`) still serves old `feature/closet-grid`.
 
 ## 已知問題
@@ -44,8 +48,7 @@ Decisions: `docs/adr/` 0007, 0009–0043. Principle (owner, 2026-10-16): generat
 - Not yet tested on a physical phone or Safari; HEIC uploads untested on iPhone; View in AR (ADR 0042) untested on a phone.
 - Opening film (ADR 0035): owner finds the generated result not good enough; deferred until after the
   midterm. Phones show it whole (16:9 with bands).
-- Not yet checked: whether the friend rules are explained in the UI, first-run guidance for an empty
-  wardrobe, link preview (OG image), Replicate balance for demo day (throttles under US$5).
+- Not yet checked: whether the friend rules are explained in the UI, link preview (OG image), Replicate balance for demo day (throttles under US$5).
 
 ## 試過但放棄的做法與原因
 - Reshaping 3D garments onto a mannequin (tore meshes, ADR 0015); 360° orbit of worn outfits (ADR 0018).
@@ -75,6 +78,9 @@ Decisions: `docs/adr/` 0007, 0009–0043. Principle (owner, 2026-10-16): generat
 
 ## 下一步
 Cloud test on the Preview first (started 2026-10-18), fix what it finds, then release. Each step:
+0. Sample pieces: `npx supabase db push --linked --dry-run` (expect only 20261022120000) → `--yes` →
+   push the branch → sign in with a NEW account → closet shows 4 "Sample" pieces and Model a
+   "Sample look". Empty → Vercel logs "Sample pieces skipped".
 1. Try-on: sign in → Compose → top + bottoms (+ shoes) → Save look → "See it on the model" →
    "Dress the mannequin" → picture in about a minute; reopening the look shows the kept picture. Fails → Vercel logs "Try-on failed" / "request failed".
 2. Upload one garment (owner did 2026-10-19: hook, offset, form fixed in ADR 0036; re-test) → cutout, then Compose 360° relief with folds. Flat → logs "Depth map skipped";

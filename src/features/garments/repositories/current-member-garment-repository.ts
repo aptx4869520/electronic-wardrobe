@@ -19,6 +19,8 @@ export interface CurrentMemberGarment {
   readonly primaryMediaId: string | null;
   // Kept out of what friends see (ADR 0030).
   readonly hiddenFromFriends: boolean;
+  // Added with a new account (ADR 0044); otherwise an ordinary piece.
+  readonly isSample: boolean;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -51,7 +53,8 @@ export interface CurrentMemberGarmentRepository {
   listPage(options?: CurrentMemberGarmentPageOptions): Promise<CurrentMemberGarmentPage>;
   // Returns null both for missing garments and for garments in another member's workspace.
   getById(id: string): Promise<CurrentMemberGarment | null>;
-  create(input: CreateCurrentMemberGarmentInput): Promise<CurrentMemberGarment>;
+  // A sample piece (ADR 0044) starts hidden from friends.
+  create(input: CreateCurrentMemberGarmentInput, options?: { readonly sample?: boolean }): Promise<CurrentMemberGarment>;
   updateMetadata(id: string, input: UpdateCurrentMemberGarmentMetadataInput): Promise<CurrentMemberGarment>;
   // Refuses (RepositoryConflictError) while saved looks use the piece, unless `fromLooks`: then it
   // leaves those looks in the same transaction, and a look left with no pieces is deleted.

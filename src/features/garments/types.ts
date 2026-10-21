@@ -21,6 +21,8 @@ export interface Garment {
   readonly backDepthImageUrl?: string;
   // Members' own garments only: kept out of what friends see (ADR 0030).
   readonly hiddenFromFriends?: boolean;
+  // Added with a new account (ADR 0044), labelled "Sample" in the closet.
+  readonly isSample?: boolean;
   readonly createdAt: string;
   readonly updatedAt: string;
 }

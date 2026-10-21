@@ -114,10 +114,19 @@ describeDatabase("PostgreSQL CurrentMemberGarmentRepository", () => {
       season: null,
       notes: null,
       primaryMediaId: null,
+      hiddenFromFriends: false,
+      isSample: false,
     });
     expect(new Date(created.createdAt).toISOString()).toBe(created.createdAt);
     expect(created.updatedAt).toBe(created.createdAt);
     expect(await repoA.getById(created.id)).toEqual(created);
+  });
+
+  it("creates a sample piece hidden from friends", async () => {
+    const sample = await repoA.create({ name: "Sample Coat", category: "outerwear" }, { sample: true });
+
+    expect(sample).toMatchObject({ isSample: true, hiddenFromFriends: true });
+    expect(await repoA.getById(sample.id)).toEqual(sample);
   });
 
   it("rejects invalid input without writing anything", async () => {

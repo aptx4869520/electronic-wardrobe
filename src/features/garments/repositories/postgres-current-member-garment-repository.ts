@@ -47,6 +47,7 @@ interface GarmentRow {
   readonly notes: string | null;
   readonly primary_media_id: string | null;
   readonly hidden_from_friends: boolean;
+  readonly is_sample: boolean;
   readonly created_at: Date;
   readonly updated_at: Date;
   // Microsecond-precision UTC text of created_at; JS Dates keep only milliseconds, so the
@@ -58,7 +59,7 @@ interface GarmentRow {
 // garment's front image whose upload has finished; a pending or failed image is not a cover.
 const SELECT_GARMENTS = `
   select g.id, g.name, g.brand, g.category, g.color, g.material, g.season, g.notes,
-         g.hidden_from_friends, g.created_at, g.updated_at,
+         g.hidden_from_friends, g.is_sample, g.created_at, g.updated_at,
          ${exactCreatedAtSql("g")} as created_at_exact,
          (select ga.asset_id
             from public.garment_assets ga
@@ -84,6 +85,7 @@ function toGarment(row: GarmentRow): CurrentMemberGarment {
     notes: row.notes,
     primaryMediaId: row.primary_media_id,
     hiddenFromFriends: row.hidden_from_friends,
+    isSample: row.is_sample,
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
   };
@@ -145,14 +147,16 @@ export function createPostgresCurrentMemberGarmentRepository(
       });
     },
 
-    async create(input: CreateCurrentMemberGarmentInput): Promise<CurrentMemberGarment> {
+    async create(input: CreateCurrentMemberGarmentInput, options = {}): Promise<CurrentMemberGarment> {
+      const sample = options.sample === true;
       const id = `garment_${randomUUID()}`;
       try {
         return await runTransaction(async (transaction) => {
           await transaction.query(
             `insert into public.garments
-               (id, workspace_id, name, brand, category, color, material, season, notes)
-             values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+               (id, workspace_id, name, brand, category, color, material, season, notes,
+                is_sample, hidden_from_friends)
+             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)`,
             [
               id,
               workspaceId,
@@ -163,6 +167,7 @@ export function createPostgresCurrentMemberGarmentRepository(
               input.material ?? null,
               input.season ?? null,
               input.notes ?? null,
+              sample,
             ],
           );
           const row = await selectOne(transaction, workspaceId, id);

@@ -3,6 +3,7 @@ import { Pool } from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   bootstrapPersonalWorkspace,
+  bootstrapPersonalWorkspaceReporting,
   type VerifiedIdentityProfile,
 } from "@/features/auth/services/bootstrap-personal-workspace";
 import { DatabaseDataIntegrityError } from "@/lib/server/database/errors";
@@ -138,6 +139,17 @@ describeDatabase("bootstrapPersonalWorkspace against local PostgreSQL", () => {
 
     expect(new Set(contexts.map((context) => context.appUserId))).toHaveLength(1);
     expect(new Set(contexts.map((context) => context.workspaceId))).toHaveLength(1);
+  });
+
+  it("reports the account as created exactly once, even when sign-ins race", async () => {
+    const profile = identity("reporting");
+    const results = await Promise.all(
+      Array.from({ length: 6 }, () => bootstrapPersonalWorkspaceReporting(runTransaction, profile)),
+    );
+
+    expect(results.filter((result) => result.created)).toHaveLength(1);
+    expect(new Set(results.map((result) => result.context.workspaceId))).toHaveLength(1);
+    expect((await bootstrapPersonalWorkspaceReporting(runTransaction, profile)).created).toBe(false);
   });
 
   it("keeps two verified Firebase subjects in separate personal workspaces", async () => {

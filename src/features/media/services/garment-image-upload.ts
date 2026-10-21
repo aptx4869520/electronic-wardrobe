@@ -280,9 +280,16 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
       };
     },
 
-    // Makes an image processed on the server (an AI touch-up, ADR 0040) the garment's image for
-    // this side, through the same records as an upload, depth map included.
-    async adoptImage(input: { garmentId: string; role: GarmentImageRole; image: ProcessedImage; processorVersion: string }) {
+    // Makes an image processed on the server (an AI touch-up, ADR 0040, or a sample piece, ADR
+    // 0044) the garment's image for this side, through the same records as an upload, depth map
+    // included. A depth map given with the image is stored as it is instead of being estimated.
+    async adoptImage(input: {
+      garmentId: string;
+      role: GarmentImageRole;
+      image: ProcessedImage;
+      processorVersion: string;
+      depthMap?: Uint8Array;
+    }) {
       const assetId = `asset_${randomUUID()}`;
       const displayKey = `${assetPrefix(context.workspaceId, input.garmentId, input.role, assetId)}/display.webp`;
       await media.beginUpload({
@@ -294,7 +301,9 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
         byteSize: input.image.bytes.byteLength,
       });
       await store.write(displayKey, input.image.bytes, input.image.mimeType);
-      await storeDepthMap(displayKey, input.image.bytes);
+      const depthKey = depthKeyOf(displayKey);
+      if (input.depthMap && depthKey) await store.write(depthKey, input.depthMap, "image/png");
+      else await storeDepthMap(displayKey, input.image.bytes);
       const { replaced } = await media.completeUpload({
         assetId,
         garmentId: input.garmentId,

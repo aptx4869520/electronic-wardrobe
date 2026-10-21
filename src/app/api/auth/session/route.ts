@@ -4,6 +4,7 @@ import { getFirebaseAdminAuth } from "@/features/auth/firebase-admin";
 import { AUTH_SESSION_COOKIE, AUTH_SESSION_MAX_AGE_SECONDS } from "@/features/auth/session-cookie";
 import type { AuthErrorCode, AuthErrorResponse } from "@/features/auth/types";
 import { getVerifiedFirebaseSession } from "@/features/auth/verified-session";
+import { welcomeNewAccount } from "@/features/samples/server/welcome-new-account";
 
 const MAX_ID_TOKEN_LENGTH = 12_000;
 const RECENT_LOGIN_SECONDS = 5 * 60;
@@ -52,6 +53,13 @@ export async function POST(request: NextRequest) {
 
     const sessionCookie = await auth.createSessionCookie(body.idToken, {
       expiresIn: AUTH_SESSION_MAX_AGE_SECONDS * 1000,
+    });
+    // A first sign-in creates the account here, with its sample pieces, before the closet loads.
+    await welcomeNewAccount({
+      provider: "firebase",
+      providerSubject: token.uid,
+      displayName: typeof token.name === "string" ? token.name : null,
+      avatarUrl: typeof token.picture === "string" ? token.picture : null,
     });
     const response = noStoreJson({ status: "success" });
     response.cookies.set(AUTH_SESSION_COOKIE, sessionCookie, {

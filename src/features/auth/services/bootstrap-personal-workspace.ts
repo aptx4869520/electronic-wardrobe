@@ -148,10 +148,19 @@ async function createContext(
   return { appUserId, workspaceId, role: "owner" };
 }
 
-export async function bootstrapPersonalWorkspace(
+export function bootstrapPersonalWorkspace(
   runTransaction: TransactionRunner,
   identity: VerifiedIdentityProfile,
 ): Promise<AuthorizedPersonalWorkspaceContext> {
+  return bootstrapPersonalWorkspaceReporting(runTransaction, identity).then(({ context }) => context);
+}
+
+// The same, also telling whether this call created the account (a new member gets sample pieces,
+// ADR 0044). Exactly one call creates it; a racing call reads the created one and reports false.
+export async function bootstrapPersonalWorkspaceReporting(
+  runTransaction: TransactionRunner,
+  identity: VerifiedIdentityProfile,
+): Promise<{ readonly context: AuthorizedPersonalWorkspaceContext; readonly created: boolean }> {
   const providerSubjectLength = Array.from(identity.providerSubject).length;
   if (!identity.providerSubject.trim() || providerSubjectLength > MAX_PROVIDER_SUBJECT_CHARACTERS) {
     throw new DatabaseDataIntegrityError("Verified identity subject is invalid");
@@ -161,7 +170,8 @@ export async function bootstrapPersonalWorkspace(
     try {
       return await runTransaction(async (transaction) => {
         const existing = await readExistingContext(transaction, identity);
-        return existing ?? createContext(transaction, identity);
+        if (existing) return { context: existing, created: false };
+        return { context: await createContext(transaction, identity), created: true };
       });
     } catch (error) {
       if (attempt === 0 && isIdentityRace(error)) continue;
