@@ -10,7 +10,7 @@ import type { Garment } from "@/features/garments/types";
 import { demoTryOnUrl } from "@/features/model-studio/model-garments";
 import { deleteLook } from "@/features/outfits/actions/save-look";
 import { ViewInAr } from "@/features/presentation-3d/ar/view-in-ar";
-import { FIGURE_HEIGHT, FIGURE_SHAPE, type ReliefSource } from "@/features/presentation-3d/relief/relief-source";
+import { FIGURE_HEIGHT } from "@/features/presentation-3d/relief/relief-source";
 import { lookArPictures } from "@/features/try-on/actions/try-on";
 import type { Outfit } from "@/features/outfits/types";
 import { TryOnView } from "@/features/try-on/components/try-on-view";
@@ -110,7 +110,7 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
                 {mode !== "friend" ? <Link href={`/outfits?look=${encodeURIComponent(look.id)}`}>Open in Compose</Link> : null}
                 <button type="button" onClick={copyLink}>{copied ? "Link copied" : "Copy link"}</button>
                 {mode !== "friend" ? (
-                  <ViewInAr key={look.id} title={look.name} load={() => lookModel(look, mode)} className={styles.arButton} />
+                  <ViewInAr key={look.id} title={look.name} load={() => lookModel(look, mode)} className={styles.arButton} turning={false} />
                 ) : null}
               </div>
             </div>
@@ -255,28 +255,23 @@ function RemoveLook({ look, onDeleted }: { readonly look: Outfit; readonly onDel
   );
 }
 
-// The dressed mannequin as a life-size relief for AR (ADR 0042): from the look's front and back
-// try-on pictures with their depth maps (members), or the demo's prepared picture.
+// The dressed look as a life-size cut-out standee for AR (ADR 0042 addendum): the front try-on
+// picture on one face and the back on the other (members), or the demo's prepared picture.
 async function lookModel(look: Outfit, mode: "demo" | "member"): Promise<string> {
-  const base = { key: `look-${look.id}`, category: "dresses" as const, height: FIGURE_HEIGHT, shape: FIGURE_SHAPE };
-  let source: ReliefSource;
+  let front: string;
+  let back: string | undefined;
   if (mode === "demo") {
-    const front = demoTryOnUrl(look.garmentIds);
-    if (!front) throw new Error("This look has no picture to show.");
-    source = { ...base, front };
+    const picture = demoTryOnUrl(look.garmentIds);
+    if (!picture) throw new Error("This look has no picture to show.");
+    front = picture;
   } else {
     const pictures = await lookArPictures(look.garmentIds);
     if (pictures.status === "front-first") throw new Error("Dress the mannequin first, then view the look in AR.");
     if (pictures.status !== "ready") throw new Error("AR is unavailable right now.");
-    source = {
-      ...base,
-      front: pictures.front.url,
-      frontDepth: pictures.front.depthUrl,
-      back: pictures.back?.url,
-      backDepth: pictures.back?.depthUrl,
-    };
+    front = pictures.front.url;
+    back = pictures.back?.url;
   }
   // three.js and its exporter load only now.
-  const { reliefGlbUrl } = await import("@/features/presentation-3d/ar/garment-glb");
-  return reliefGlbUrl(source);
+  const { standeeGlbUrl } = await import("@/features/presentation-3d/ar/garment-glb");
+  return standeeGlbUrl({ front, back, height: FIGURE_HEIGHT });
 }

@@ -8,10 +8,11 @@ import styles from "@/features/presentation-3d/ar/view-in-ar.module.css";
 const ArViewer = dynamic(() => import("@/features/presentation-3d/ar/ar-viewer"), { ssr: false });
 
 // "View in AR" (ADR 0042): `load` makes the model when it is opened.
-export function ViewInAr({ title, load, className }: {
+export function ViewInAr({ title, load, className, turning = true }: {
   readonly title: string;
   readonly load: () => Promise<string>;
   readonly className?: string;
+  readonly turning?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -22,7 +23,7 @@ export function ViewInAr({ title, load, className }: {
         </svg>
         View in AR
       </button>
-      {open ? <ArViewer title={title} load={load} onClose={() => setOpen(false)} /> : null}
+      {open ? <ArViewer title={title} load={load} onClose={() => setOpen(false)} turning={turning} /> : null}
     </>
   );
 }

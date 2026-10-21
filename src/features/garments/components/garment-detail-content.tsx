@@ -6,6 +6,9 @@ import { deleteGarment, lookNamesForGarment, setGarmentHiddenFromFriends } from 
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import { garmentBackImageUrl } from "@/features/garments/garment-images";
 import { GarmentTurntableLoader } from "@/features/presentation-3d/components/garment-turntable-loader";
+import { ViewInAr } from "@/features/presentation-3d/ar/view-in-ar";
+import { stagePiecesOf } from "@/features/model-studio/model-garments";
+import { GARMENT_IMAGE_PLACEHOLDER } from "@/features/wardrobe/member-wardrobe";
 import { TouchUpActions, TouchUpButton, TouchUpMessage, TouchUpStage, useTouchUp } from "@/features/garments/components/touch-up-control";
 import type { Garment } from "@/features/garments/types";
 import { MOTION } from "@/lib/config/motion";
@@ -261,12 +264,11 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
             </button>
           ))}
         </div>
-        {/* Photo tools sit together: the view switch, and under it the touch-up. */}
-        {canEdit && !show3d ? (
-          <div className={styles.touchUpCorner}>
-            <TouchUpButton touchUp={touchUp} role={role} />
-          </div>
-        ) : null}
+        {/* Photo tools sit together: the view switch, and under it touch-up and AR. */}
+        <div className={styles.touchUpCorner}>
+          {canEdit && !show3d ? <TouchUpButton touchUp={touchUp} role={role} /> : null}
+          <ViewInAr title={garment.name} load={() => pieceModel(garment)} />
+        </div>
       </div>
 
       <motion.aside
@@ -303,4 +305,14 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
       </motion.aside>
     </>
   );
+}
+
+// One piece for AR (ADR 0042): its relief exported to GLB, or a demo piece's prepared model.
+async function pieceModel(garment: Garment): Promise<string> {
+  const piece = stagePiecesOf([garment], GARMENT_IMAGE_PLACEHOLDER)[0];
+  if (!piece) throw new Error("This piece has no photo to show in 3D.");
+  if (piece.model.kind === "glb") return piece.model.url;
+  // three.js and its exporter load only now.
+  const { reliefGlbUrl } = await import("@/features/presentation-3d/ar/garment-glb");
+  return reliefGlbUrl(piece.model.source);
 }

@@ -38,3 +38,12 @@ dressed mannequin as a life-size relief (1.78 m, a thinner figure shape): a memb
 picture and its back when made, each with a depth map made once and kept beside it
 (`depth.png`); a demo look uses its prepared picture with rounded thickness. Without a back
 picture the figure's back mirrors its front. The pieces' records no longer offer AR.
+
+## Addendum, 2026-10-21: a standee for looks, reliefs for pieces
+
+The dressed figure as a relief looked wrong (a pillow-shaped head, tube arms, a pointed hem):
+thickness that grows with distance from the outline suits a flat piece of cloth, not a body.
+Now a look is a life-size cut-out standee: two thin cards 6 mm apart, the front try-on picture on
+one and the back picture (or the front, mirrored) on the other, cut to the figure's outline with
+an alpha mask and scaled so the figure is 1.78 m tall. It does not turn on its own (it would
+vanish edge-on). No depth maps are made for looks. Pieces keep their relief AR on their record.

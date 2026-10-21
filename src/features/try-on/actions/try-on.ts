@@ -59,8 +59,8 @@ export async function advanceTryOn(id: unknown): Promise<TryOnActionResult> {
 export type LookArResult =
   | {
       readonly status: "ready";
-      readonly front: { readonly url: string; readonly depthUrl?: string };
-      readonly back?: { readonly url: string; readonly depthUrl?: string };
+      readonly front: { readonly url: string };
+      readonly back?: { readonly url: string };
     }
   | { readonly status: "front-first" | "sign-in-required" | "unavailable" };
 

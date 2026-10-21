@@ -6,7 +6,6 @@ import { createPostgresTryOnRepository } from "@/features/try-on/repositories/po
 import { createTryOnService, type TryOnService } from "@/features/try-on/services/try-on-service";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
 import { createReplicatePredictions } from "@/lib/server/media/replicate-predictions";
-import { createReplicateDepthEstimator } from "@/lib/server/media/replicate-depth-estimator";
 import {
   createSupabaseMediaObjectStore,
   readSupabaseStorageConfig,
@@ -24,6 +23,5 @@ export function tryOnServiceFor(context: AuthorizedPersonalWorkspaceContext): Tr
     media: createPostgresCurrentMemberGarmentMediaRepository(runPostgresTransaction, context),
     store: createSupabaseMediaObjectStore(storage),
     predictions: createReplicatePredictions({ token }),
-    depth: createReplicateDepthEstimator({ token }),
   });
 }

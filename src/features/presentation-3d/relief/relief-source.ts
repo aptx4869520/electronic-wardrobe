@@ -16,8 +16,7 @@ export interface ReliefSource {
   readonly shape?: ReliefShape;
 }
 
-// A dressed mannequin as one relief: thinner for its height than any single piece.
-export const FIGURE_SHAPE: ReliefShape = { thickness: 0.07, rounding: 0.05, fold: 0.05 };
+// A dressed mannequin's height in the room (AR on Model, ADR 0042).
 export const FIGURE_HEIGHT = 1.78;
 
 // Real-world height (metres) a garment of each kind is shown at, since a photo carries no scale,

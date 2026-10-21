@@ -28,10 +28,12 @@ function loadModelViewer(): Promise<void> {
 // A model at its real size: turn it here, or on a phone place it in the room (Quick Look on
 // iPhone, WebXR on Android). Scene Viewer is left out: it fetches the model from a public URL,
 // and this one is made in the browser. `load` resolves to the model's URL, or throws a message.
-export default function ArViewer({ title, load, onClose }: {
+// `turning`: spins slowly on its own; off for a flat standee, which would vanish edge-on.
+export default function ArViewer({ title, load, onClose, turning = true }: {
   readonly title: string;
   readonly load: () => Promise<string>;
   readonly onClose: () => void;
+  readonly turning?: boolean;
 }) {
   // The model is made once, when the viewer opens, whatever the page re-renders meanwhile.
   const [makeModel] = useState(() => load);
@@ -98,7 +100,7 @@ export default function ArViewer({ title, load, onClose }: {
           ar-modes="webxr quick-look"
           ar-scale="fixed"
           camera-controls=""
-          auto-rotate=""
+          auto-rotate={turning ? "" : undefined}
           shadow-intensity="0.8"
           exposure="1.05"
         >

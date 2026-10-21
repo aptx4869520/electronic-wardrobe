@@ -27,8 +27,6 @@ import {
 import type { MediaObjectStore } from "@/lib/server/media/media-object-store";
 import { REPLICATE_BACKGROUND_MODEL_VERSION } from "@/lib/server/media/replicate-background-remover";
 import type { ReplicatePredictions } from "@/lib/server/media/replicate-predictions";
-import type { DepthEstimator } from "@/lib/server/media/depth-estimator";
-import { processDepthMap, toDepthInput } from "@/lib/server/media/garment-image-processing";
 
 // Member try-on pictures (ADR 0026). A look is dressed only when the member asks: each request
 // either starts the next AI step or reports progress, so no request waits for a model for long;
@@ -116,8 +114,6 @@ export interface TryOnServiceDependencies {
   readonly store: MediaObjectStore;
   readonly predictions: ReplicatePredictions;
   readonly now?: () => Date;
-  // Depth maps for the dressed figure in AR (ADR 0042). Absent: AR shows rounded thickness only.
-  readonly depth?: DepthEstimator | null;
   // New pictures allowed per rolling day; TRY_ON_POLICY.dailyLimit unless given (null: no limit).
   readonly dailyLimit?: number | null;
 }
@@ -255,27 +251,16 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
       }
     },
 
-    // The look's finished pictures for AR (ADR 0042): the front, the back when made, and a depth map
-    // for each (made once, kept beside the picture). Null until the front exists.
+    // The look's finished pictures for AR (ADR 0042): the front, and the back when made. Null until
+    // the front exists.
     async arPictures(garmentIds: readonly string[]) {
-      const sides: Partial<Record<TryOnSide, { readonly url: string; readonly depthUrl?: string }>> = {};
+      const sides: Partial<Record<TryOnSide, { readonly url: string }>> = {};
       for (const side of ["front", "back"] as const) {
         const plan = await planFor(garmentIds, side);
         const record = plan ? await tryOns.findByKey(plan.key) : null;
         if (!record || record.status !== "ready" || !record.storageKey) continue;
-        const key = record.storageKey;
-        const depthKey = key.replace(/result\.webp$/, "depth.png");
-        if (depthKey !== key && dependencies.depth && !(await store.stat(depthKey))) {
-          try {
-            const map = await dependencies.depth.estimateDepth(await toDepthInput(await store.read(key)));
-            await store.write(depthKey, await processDepthMap(map), "image/png");
-          } catch (error) {
-            console.warn("Try-on depth map skipped:", (error as Error)?.name, (error as Error)?.message);
-          }
-        }
-        const urls = await store.createSignedReadUrls([key, depthKey], TRY_ON_POLICY.readUrlSeconds);
-        const url = urls.get(key);
-        if (url) sides[side] = { url, depthUrl: depthKey !== key ? urls.get(depthKey) : undefined };
+        const url = (await store.createSignedReadUrls([record.storageKey], TRY_ON_POLICY.readUrlSeconds)).get(record.storageKey);
+        if (url) sides[side] = { url };
       }
       return sides.front ? { front: sides.front, back: sides.back } : null;
     },
