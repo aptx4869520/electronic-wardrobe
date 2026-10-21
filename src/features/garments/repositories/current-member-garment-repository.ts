@@ -59,6 +59,8 @@ export interface CurrentMemberGarmentRepository {
   // Refuses (RepositoryConflictError) while saved looks use the piece, unless `fromLooks`: then it
   // leaves those looks in the same transaction, and a look left with no pieces is deleted.
   remove(id: string, options?: { readonly fromLooks?: boolean }): Promise<void>;
+  // The member's sample pieces (ADR 0044) by name, oldest first when names repeat.
+  sampleIdsByName(): Promise<ReadonlyMap<string, string>>;
   // Names of the saved looks that use the piece, newest first.
   lookNamesUsing(id: string): Promise<readonly string[]>;
   // Returns false when the garment is not in this workspace.

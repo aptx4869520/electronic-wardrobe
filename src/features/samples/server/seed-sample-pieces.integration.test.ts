@@ -6,7 +6,7 @@ import { createPostgresCurrentMemberGarmentRepository } from "@/features/garment
 import { createPostgresCurrentMemberGarmentMediaRepository } from "@/features/media/repositories/postgres-current-member-garment-media-repository";
 import { createGarmentImageService } from "@/features/media/services/garment-image-upload";
 import { createPostgresCurrentMemberOutfitRepository } from "@/features/outfits/repositories/postgres-current-member-outfit-repository";
-import { SAMPLE_LOOK_NAME, SAMPLE_PIECES } from "@/features/samples/sample-pieces";
+import { DEMO_WARDROBE_SAMPLES, NEW_ACCOUNT_SAMPLES, SAMPLE_PIECES } from "@/features/samples/sample-pieces";
 import { seedSamplePieces } from "@/features/samples/server/seed-sample-pieces";
 import { createSupabaseMediaObjectStore } from "@/lib/server/media/supabase-media-object-store";
 import { createTransactionRunner, type SqlTransaction } from "@/lib/server/database/transaction";
@@ -39,7 +39,7 @@ describeFlow("sample pieces for a new account (local database and Storage)", () 
     await clientPool.end();
   });
 
-  it("adds the sample pieces with readable images and depth maps, hidden from friends, and one look", async () => {
+  it("adds the new-account samples, then only the missing demo pieces, and nothing on a repeat", async () => {
     const member = await bootstrapPersonalWorkspace(runTransaction, {
       provider: "firebase",
       providerSubject: `integration-samples-${randomUUID()}`,
@@ -55,24 +55,32 @@ describeFlow("sample pieces for a new account (local database and Storage)", () 
       remover: null,
     });
 
-    const { garmentIds } = await seedSamplePieces({ garments, images, outfits });
+    const first = await seedSamplePieces({ garments, images, outfits }, NEW_ACCOUNT_SAMPLES);
 
-    expect(garmentIds).toHaveLength(SAMPLE_PIECES.length);
+    expect(first.addedGarmentIds).toHaveLength(4);
+    expect(first.addedLooks).toBe(1);
     const listed = (await garments.listPage()).items;
-    expect(listed).toHaveLength(SAMPLE_PIECES.length);
+    expect(listed).toHaveLength(4);
     for (const garment of listed) expect(garment).toMatchObject({ isSample: true, hiddenFromFriends: true });
 
-    const urls = await images.readImageUrls(garmentIds);
-    for (const [index, id] of garmentIds.entries()) {
-      const set = urls.get(id);
-      expect(set?.front).toBeTruthy();
-      expect(set?.back).toBeTruthy();
-      // Every piece but the trainers ships with depth maps.
-      if (SAMPLE_PIECES[index].asset !== "mesh-trainers") expect(set?.frontDepth).toBeTruthy();
+    const urls = await images.readImageUrls(first.addedGarmentIds);
+    for (const id of first.addedGarmentIds) {
+      expect(urls.get(id)?.front).toBeTruthy();
+      expect(urls.get(id)?.back).toBeTruthy();
     }
+    // The coat ships with depth maps; the trainers do not.
+    expect(urls.get(first.addedGarmentIds[0])?.frontDepth).toBeTruthy();
 
-    const looks = (await outfits.listPage()).items;
-    expect(looks).toHaveLength(1);
-    expect(looks[0]).toMatchObject({ name: SAMPLE_LOOK_NAME, garmentIds });
+    // The whole demo wardrobe on top: only the six missing pieces, and the three demo looks.
+    const demo = await seedSamplePieces({ garments, images, outfits }, DEMO_WARDROBE_SAMPLES);
+    expect(demo.addedGarmentIds).toHaveLength(Object.keys(SAMPLE_PIECES).length - 4);
+    expect(demo.addedLooks).toBe(3);
+    const city = (await outfits.listPage()).items.find((look) => look.name === "City Monochrome");
+    expect(city?.garmentIds.slice(0, 3)).toEqual(first.addedGarmentIds.slice(0, 3));
+
+    // Again: nothing new.
+    expect(await seedSamplePieces({ garments, images, outfits }, DEMO_WARDROBE_SAMPLES)).toEqual({ addedGarmentIds: [], addedLooks: 0 });
+    expect((await garments.listPage()).items).toHaveLength(Object.keys(SAMPLE_PIECES).length);
+    expect((await outfits.listPage()).items).toHaveLength(4);
   });
 });

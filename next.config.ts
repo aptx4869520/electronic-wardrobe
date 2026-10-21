@@ -13,9 +13,11 @@ const nextConfig: NextConfig = {
       : process.env.NODE_ENV === "production"
         ? ".next-build"
         : ".next",
-  // Sample pieces are read from disk when a new account signs in (ADR 0044).
+  // Sample pieces are read from disk when a new account signs in, and by the demo import on
+  // Profile (ADR 0044).
   outputFileTracingIncludes: {
     "/api/auth/session": ["./src/features/samples/assets/**/*"],
+    "/profile": ["./src/features/samples/assets/**/*"],
   },
   cacheComponents: true,
   partialPrefetching: true,

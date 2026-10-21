@@ -4,6 +4,7 @@ import { bootstrapPersonalWorkspaceReporting } from "@/features/auth/services/bo
 import { createPostgresCurrentMemberGarmentRepository } from "@/features/garments/repositories/postgres-current-member-garment-repository";
 import { garmentImageServiceFor } from "@/features/media/server/garment-image-service";
 import { createPostgresCurrentMemberOutfitRepository } from "@/features/outfits/repositories/postgres-current-member-outfit-repository";
+import { NEW_ACCOUNT_SAMPLES } from "@/features/samples/sample-pieces";
 import { seedSamplePieces } from "@/features/samples/server/seed-sample-pieces";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
 
@@ -18,7 +19,7 @@ export async function welcomeNewAccount(identity: VerifiedIdentityProfile): Prom
       garments: createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context),
       images: garmentImageServiceFor(context),
       outfits: createPostgresCurrentMemberOutfitRepository(runPostgresTransaction, context),
-    });
+    }, NEW_ACCOUNT_SAMPLES);
   } catch (error) {
     console.warn("Sample pieces skipped:", (error as Error)?.name, (error as Error)?.message);
   }

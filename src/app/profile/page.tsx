@@ -11,6 +11,8 @@ import { PROFILE_SECTIONS, type ProfileSection } from "@/features/profile/sectio
 import { ProfileOverview } from "@/features/profile/components/profile-page";
 import { ProfileShell } from "@/features/profile/components/profile-shell";
 import { createPostgresProfileRepository } from "@/features/profile/repositories/postgres-profile-repository";
+import { ImportDemoWardrobe } from "@/features/samples/components/import-demo-wardrobe";
+import { isDemoImportEnabled } from "@/features/samples/server/demo-import";
 import { getCurrentWardrobe } from "@/features/wardrobe/current-wardrobe";
 import { WardrobeUnavailable } from "@/features/wardrobe/components/wardrobe-unavailable";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
@@ -108,6 +110,7 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
       <div className={styles.accountActions}>
         <p className={styles.muted}>Signed in with Google{viewer.displayName ? ` as ${viewer.displayName}` : ""}.</p>
         <LogoutButton />
+        {isDemoImportEnabled() ? <ImportDemoWardrobe /> : null}
       </div>
     );
   } else {

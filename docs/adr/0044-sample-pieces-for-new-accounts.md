@@ -34,3 +34,16 @@ but a new account did not.
 - The first sign-in takes a little longer (about 1 s locally, a few seconds against the cloud).
 - The sample images count toward the day's photo allowance (8 of 60).
 - The migration must be applied to the cloud before the code that reads `is_sample` is pushed.
+
+## Addendum (2026-10-22): demo import for testing
+
+Owner: "A 好 防重複檢查". Profile → Account shows "Add all demo pieces" where
+`DEMO_IMPORT_ENABLED=1` (set on Preview only; absent in production, so the button never shows there).
+It adds the 10 demo pieces and the 3 demo looks (City Monochrome, Signal Layer, Evening Column) to
+the signed-in member's account through the same seeding as new accounts.
+
+Duplicates: a piece is skipped when the member already has a **sample** piece of the same name;
+their own pieces are never compared, so members can still name their clothes freely. A look is
+added only when at least one of its pieces was added in that run, and reuses sample pieces already
+there. Pressing it again adds nothing. Demo looks keep no model pictures; dressing one generates it
+(about a minute, paid). The asset folder (about 3.2 MB, 10 pieces) also ships with `/profile`.

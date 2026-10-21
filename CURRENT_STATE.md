@@ -33,9 +33,10 @@ Decisions: `docs/adr/` 0007, 0009–0044. Principle (owner, 2026-10-16): generat
   history repaired the same day: 20261017090000 and 20261017120000 had been run in the SQL editor and
   are now recorded as applied, so `supabase db push --linked` works again.
 - Sample pieces (ADR 0044): a new account gets 4 neutral pieces + "Sample look" at first sign-in
-  (`welcomeNewAccount` in `POST /api/auth/session`), labelled "Sample", hidden from friends. Verified
-  locally (DB + Storage tests). Migration `20261022120000_garment_samples` is local only: apply it
-  to the cloud (owner approval) BEFORE pushing this code, or every garment query fails on the Preview.
+  (`welcomeNewAccount` in `POST /api/auth/session`), labelled "Sample", hidden from friends. Migration
+  `20261022120000_garment_samples` applied to the cloud 2026-10-22. Profile → Account "Add all demo
+  pieces" copies the 10 demo pieces + 3 looks (skips samples already there); shown only where
+  `DEMO_IMPORT_ENABLED=1` (to be set on Vercel Preview by the owner). Verified locally (DB + Storage tests).
 - Production (`electronic-wardrobe-01.vercel.app`) still serves old `feature/closet-grid`.
 
 ## 已知問題
@@ -78,9 +79,10 @@ Decisions: `docs/adr/` 0007, 0009–0044. Principle (owner, 2026-10-16): generat
 
 ## 下一步
 Cloud test on the Preview first (started 2026-10-18), fix what it finds, then release. Each step:
-0. Sample pieces: `npx supabase db push --linked --dry-run` (expect only 20261022120000) → `--yes` →
-   push the branch → sign in with a NEW account → closet shows 4 "Sample" pieces and Model a
-   "Sample look". Empty → Vercel logs "Sample pieces skipped".
+0. Sample pieces: sign in with a NEW account on the Preview → closet shows 4 "Sample" pieces and
+   Model a "Sample look". Empty → Vercel logs "Sample pieces skipped". Demo import: set
+   `DEMO_IMPORT_ENABLED=1` (Preview) → redeploy → Profile → Account → "Add all demo pieces" → 10 pieces,
+   3 looks; pressing again says nothing to add. Fails → logs "Demo import failed".
 1. Try-on: sign in → Compose → top + bottoms (+ shoes) → Save look → "See it on the model" →
    "Dress the mannequin" → picture in about a minute; reopening the look shows the kept picture. Fails → Vercel logs "Try-on failed" / "request failed".
 2. Upload one garment (owner did 2026-10-19: hook, offset, form fixed in ADR 0036; re-test) → cutout, then Compose 360° relief with folds. Flat → logs "Depth map skipped";

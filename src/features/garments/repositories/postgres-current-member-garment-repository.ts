@@ -211,6 +211,19 @@ export function createPostgresCurrentMemberGarmentRepository(
       }
     },
 
+    async sampleIdsByName(): Promise<ReadonlyMap<string, string>> {
+      return runTransaction(async (transaction) => {
+        const result = await transaction.query<{ id: string; name: string }>(
+          `select id, name from public.garments
+            where workspace_id = $1 and is_sample
+            order by created_at desc, id desc`,
+          [workspaceId],
+        );
+        // Later rows overwrite earlier ones, so the oldest piece of a name wins.
+        return new Map(result.rows.map((row) => [row.name, row.id]));
+      });
+    },
+
     async setHiddenFromFriends(id: string, hidden: boolean): Promise<boolean> {
       return runTransaction(async (transaction) => {
         const result = await transaction.query(
