@@ -9,13 +9,11 @@ import { GarmentImage } from "@/features/garments/components/garment-image";
 import type { Garment } from "@/features/garments/types";
 import { demoTryOnUrl } from "@/features/model-studio/model-garments";
 import { deleteLook } from "@/features/outfits/actions/save-look";
-import { ViewInAr } from "@/features/presentation-3d/ar/view-in-ar";
-import { FIGURE_HEIGHT } from "@/features/presentation-3d/relief/relief-source";
-import { lookArPictures } from "@/features/try-on/actions/try-on";
 import type { Outfit } from "@/features/outfits/types";
 import { TryOnView } from "@/features/try-on/components/try-on-view";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/model-studio/components/look-showcase.module.css";
+import { TiltFrame } from "@/features/model-studio/components/tilt-frame";
 
 interface LookShowcaseProps {
   readonly mode: "demo" | "member" | "friend";
@@ -85,6 +83,7 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
             exit={{ opacity: 0 }}
             transition={{ duration: MOTION.duration.state, ease: MOTION.easing.enter }}
           >
+            <TiltFrame>
             {!look ? (
               <div className={styles.empty}>
                 <p>{mode === "friend" ? "No looks shared yet." : "No saved looks yet."}</p>
@@ -97,6 +96,7 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
             ) : (
               <DemoPicture garmentIds={look.garmentIds} />
             )}
+            </TiltFrame>
           </motion.div>
           </AnimatePresence>
 
@@ -109,9 +109,6 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
               <div className={styles.actions}>
                 {mode !== "friend" ? <Link href={`/outfits?look=${encodeURIComponent(look.id)}`}>Open in Compose</Link> : null}
                 <button type="button" onClick={copyLink}>{copied ? "Link copied" : "Copy link"}</button>
-                {mode !== "friend" ? (
-                  <ViewInAr key={look.id} title={look.name} load={() => lookModel(look, mode)} className={styles.arButton} turning={false} />
-                ) : null}
               </div>
             </div>
           ) : null}
@@ -253,25 +250,4 @@ function RemoveLook({ look, onDeleted }: { readonly look: Outfit; readonly onDel
       </div>
     </div>
   );
-}
-
-// The dressed look as a life-size cut-out standee for AR (ADR 0042 addendum): the front try-on
-// picture on one face and the back on the other (members), or the demo's prepared picture.
-async function lookModel(look: Outfit, mode: "demo" | "member"): Promise<string> {
-  let front: string;
-  let back: string | undefined;
-  if (mode === "demo") {
-    const picture = demoTryOnUrl(look.garmentIds);
-    if (!picture) throw new Error("This look has no picture to show.");
-    front = picture;
-  } else {
-    const pictures = await lookArPictures(look.garmentIds);
-    if (pictures.status === "front-first") throw new Error("Dress the mannequin first, then view the look in AR.");
-    if (pictures.status !== "ready") throw new Error("AR is unavailable right now.");
-    front = pictures.front.url;
-    back = pictures.back?.url;
-  }
-  // three.js and its exporter load only now.
-  const { standeeGlbUrl } = await import("@/features/presentation-3d/ar/garment-glb");
-  return standeeGlbUrl({ front, back, height: FIGURE_HEIGHT });
 }

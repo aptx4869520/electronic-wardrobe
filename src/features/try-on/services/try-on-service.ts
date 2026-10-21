@@ -251,20 +251,6 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
       }
     },
 
-    // The look's finished pictures for AR (ADR 0042): the front, and the back when made. Null until
-    // the front exists.
-    async arPictures(garmentIds: readonly string[]) {
-      const sides: Partial<Record<TryOnSide, { readonly url: string }>> = {};
-      for (const side of ["front", "back"] as const) {
-        const plan = await planFor(garmentIds, side);
-        const record = plan ? await tryOns.findByKey(plan.key) : null;
-        if (!record || record.status !== "ready" || !record.storageKey) continue;
-        const url = (await store.createSignedReadUrls([record.storageKey], TRY_ON_POLICY.readUrlSeconds)).get(record.storageKey);
-        if (url) sides[side] = { url };
-      }
-      return sides.front ? { front: sides.front, back: sides.back } : null;
-    },
-
     // Checks the running step; when it is done, keeps its picture and starts the next one.
     async advance(id: string): Promise<TryOnView | null> {
       const record = await tryOns.getById(id);

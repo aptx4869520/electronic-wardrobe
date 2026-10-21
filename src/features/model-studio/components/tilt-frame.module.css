@@ -1,0 +1,26 @@
+.frame {
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  --shadow-x: 0px;
+  --shadow-y: 24px;
+  position: absolute;
+  inset: 0;
+  perspective: 1400px;
+  touch-action: pan-y;
+}
+
+.card {
+  position: absolute;
+  inset: 0;
+  transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+  transform-style: preserve-3d;
+  /* Eases back when let go; follows quickly while the pointer moves. */
+  transition: transform 520ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.frame[data-tilting="true"] .card { transition: transform 90ms linear; }
+
+.card img {
+  filter: drop-shadow(var(--shadow-x) var(--shadow-y) 26px rgb(25 23 20 / 16%));
+  transition: filter 520ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}

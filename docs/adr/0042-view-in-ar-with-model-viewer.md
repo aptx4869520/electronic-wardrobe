@@ -47,3 +47,12 @@ Now a look is a life-size cut-out standee: two thin cards 6 mm apart, the front 
 one and the back picture (or the front, mirrored) on the other, cut to the figure's outline with
 an alpha mask and scaled so the figure is 1.78 m tall. It does not turn on its own (it would
 vanish edge-on). No depth maps are made for looks. Pieces keep their relief AR on their record.
+
+## Addendum, 2026-10-21: no AR for looks; the picture tilts instead
+
+The standee also disappointed, and limiting its turn (say to 35°) only helps the on-screen
+preview: in AR the viewer walks around it and sees a card. With only front and back pictures there
+is no honest way to show a look from the side. So Model has no AR; pieces keep theirs. Model's
+picture instead tilts toward the pointer or finger by up to 15° with a shadow sliding the other way
+(CSS only, `tilt-frame.tsx`), beside the Front / Back switch. The standee builder, the look AR
+action and its service method were removed.

@@ -12,12 +12,8 @@ export interface ReliefSource {
   readonly back?: string;
   readonly frontDepth?: string;
   readonly backDepth?: string;
-  // Overrides the category's relief shape (the dressed figure in AR, ADR 0042).
-  readonly shape?: ReliefShape;
 }
 
-// A dressed mannequin's height in the room (AR on Model, ADR 0042).
-export const FIGURE_HEIGHT = 1.78;
 
 // Real-world height (metres) a garment of each kind is shown at, since a photo carries no scale,
 // and its relief shape (shares of that height). Tops and bottoms match the hand-tuned demo
