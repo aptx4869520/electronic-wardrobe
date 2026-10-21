@@ -280,11 +280,19 @@
     padding-right: max(16px, env(safe-area-inset-right));
     padding-left: max(16px, env(safe-area-inset-left));
   }
+  /* Four pages fit a phone: tighter pills, and on the narrowest screens the row scrolls sideways
+     rather than running into the logo or the menu. */
   .navigation {
     justify-self: center;
-    gap: clamp(10px, 4vw, 22px);
+    min-width: 0;
+    max-width: 100%;
+    gap: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
-  .navigation a, .headerAction { font-size: 0.61rem; letter-spacing: 0.055em; }
+  .navigation::-webkit-scrollbar { display: none; }
+  .navigation a { flex: none; padding-inline: 7px; }
+  .navigation a, .headerAction { font-size: 0.58rem; letter-spacing: 0.03em; }
   .headerControls { display: flex; }
   .closetViewSlot { display: none; }
   .headerAction { gap: 0; }

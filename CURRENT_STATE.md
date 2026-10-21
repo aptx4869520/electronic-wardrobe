@@ -7,7 +7,7 @@ Earlier checkpoints and validation evidence: [docs/archive/CURRENT_STATE-until-2
 Public midterm release by 2026-10-26 ([PROJECT.md](PROJECT.md)): classmates browse a demo wardrobe without
 signing in, sign in with Google to build their own wardrobe from photos, compose looks, and see them
 in 3D and on a model. Teacher's feedback: a real try-on result (3D, or at least 2D) and clear friend rules.
-Decisions: `docs/adr/` 0007, 0009–0042. Principle (owner, 2026-10-16): generate per garment, assemble per look.
+Decisions: `docs/adr/` 0007, 0009–0043. Principle (owner, 2026-10-16): generate per garment, assemble per look.
 
 ## 目前狀態
 - Preview works end to end (owner-verified 2026-10-15): branch domain
@@ -28,6 +28,8 @@ Decisions: `docs/adr/` 0007, 0009–0042. Principle (owner, 2026-10-16): generat
   2026-10-18; email link must be switched on in the Firebase console before it works.
 - Profile `/profile?section=` (ADR 0031): side menu with Overview, Profile (name/@username/bio), Friends,
   Suggestions, Privacy, Account. Layout checked with fake data; not yet signed in on the Preview.
+- Outfit calendar `/calendar` (ADR 0043): one saved look a day, worn or planned; Model's "Wear today".
+  Migration `20261022090000_outfit_days` applied locally; cloud needs the owner's approval before pushing.
 - Production (`electronic-wardrobe-01.vercel.app`) still serves old `feature/closet-grid`.
 
 ## 已知問題

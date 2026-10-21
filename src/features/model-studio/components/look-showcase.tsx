@@ -14,6 +14,8 @@ import { TryOnView } from "@/features/try-on/components/try-on-view";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/model-studio/components/look-showcase.module.css";
 import { TiltFrame } from "@/features/model-studio/components/tilt-frame";
+import { setCalendarDay } from "@/features/calendar/actions/calendar";
+import { localDay } from "@/features/calendar/calendar-day";
 
 interface LookShowcaseProps {
   readonly mode: "demo" | "member" | "friend";
@@ -109,6 +111,7 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
               <div className={styles.actions}>
                 {mode !== "friend" ? <Link href={`/outfits?look=${encodeURIComponent(look.id)}`}>Open in Compose</Link> : null}
                 <button type="button" onClick={copyLink}>{copied ? "Link copied" : "Copy link"}</button>
+                {mode === "member" ? <WearToday key={look.id} lookId={look.id} /> : null}
               </div>
             </div>
           ) : null}
@@ -249,5 +252,23 @@ function RemoveLook({ look, onDeleted }: { readonly look: Outfit; readonly onDel
         <button type="button" onClick={() => setConfirming(false)} disabled={busy}>Keep</button>
       </div>
     </div>
+  );
+}
+
+// Puts the look on today in the outfit calendar (ADR 0043); then links there.
+function WearToday({ lookId }: { readonly lookId: string }) {
+  const [state, setState] = useState<"idle" | "busy" | "done" | "failed">("idle");
+
+  async function wear() {
+    setState("busy");
+    const result = await setCalendarDay({ day: localDay(), lookId });
+    setState(result.ok ? "done" : "failed");
+  }
+
+  if (state === "done") return <Link href="/calendar">On today · Calendar</Link>;
+  return (
+    <button type="button" onClick={wear} disabled={state === "busy"}>
+      {state === "failed" ? "Not added. Try again" : state === "busy" ? "Adding…" : "Wear today"}
+    </button>
   );
 }

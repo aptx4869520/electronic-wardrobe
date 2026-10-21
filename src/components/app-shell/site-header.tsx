@@ -12,6 +12,7 @@ const navigation = [
   { href: "/closet", label: "Closet" },
   { href: "/outfits", label: "Compose" },
   { href: "/model", label: "Model" },
+  { href: "/calendar", label: "Calendar" },
 ] as const;
 
 function subscribeToHash(onStoreChange: () => void) {
@@ -42,6 +43,8 @@ export function SiteHeader() {
       ? "outfits"
       : pathname === "/model"
         ? "model"
+        : pathname === "/calendar"
+        ? "calendar"
         : pathname === "/profile"
         ? "profile"
         : pathname === "/"

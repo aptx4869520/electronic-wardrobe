@@ -1,0 +1,208 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState, useSyncExternalStore } from "react";
+import { clearCalendarDay, setCalendarDay } from "@/features/calendar/actions/calendar";
+import { localDay, shiftMonth, type CalendarDay } from "@/features/calendar/calendar-day";
+import { GarmentImage } from "@/features/garments/components/garment-image";
+import styles from "@/features/calendar/components/outfit-calendar.module.css";
+
+interface CalendarGarment {
+  readonly id: string;
+  readonly name: string;
+  readonly imageUrl: string;
+}
+
+interface CalendarLook {
+  readonly id: string;
+  readonly name: string;
+  readonly garmentIds: readonly string[];
+}
+
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const MONTH_LABEL = new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" });
+const DAY_LABEL = new Intl.DateTimeFormat("en", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+
+const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
+// The member's own today, read in the browser (the server does not know their time zone).
+const subscribeNever = () => () => undefined;
+const useToday = () => useSyncExternalStore(subscribeNever, () => localDay(), () => "");
+
+// The outfit calendar (ADR 0043): a month of days, each with the saved look worn (before today) or
+// planned (today and after). A day shows its look's pieces; an empty day offers the saved looks.
+export function OutfitCalendar({ month, grid, days, member, garments, looks }: {
+  readonly month: string;
+  readonly grid: readonly string[];
+  readonly days: readonly CalendarDay[];
+  readonly member: boolean;
+  readonly garments: readonly CalendarGarment[];
+  readonly looks: readonly CalendarLook[];
+}) {
+  const today = useToday();
+  const [entries, setEntries] = useState(() => new Map(days.map((entry) => [entry.day, entry])));
+  const [picked, setPicked] = useState<string | null>(null);
+  const [choosing, setChoosing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const byId = useMemo(() => new Map(garments.map((garment) => [garment.id, garment])), [garments]);
+  const lookIds = useMemo(() => new Set(looks.map((look) => look.id)), [looks]);
+
+  // Today when it is in this month, else the month's first day.
+  const selected = picked ?? (grid.includes(today) && today.startsWith(month) ? today : `${month}-01`);
+  const entry = entries.get(selected) ?? null;
+  const planned = today !== "" && selected >= today;
+
+  function select(day: string) {
+    setPicked(day);
+    setChoosing(false);
+    setMessage("");
+  }
+
+  async function putLook(lookId: string) {
+    setBusy(true);
+    setMessage("");
+    const result = await setCalendarDay({ day: selected, lookId });
+    setBusy(false);
+    if (!result.ok) {
+      setMessage(result.message);
+      return;
+    }
+    const saved = result.day;
+    if (saved) setEntries((current) => new Map(current).set(saved.day, saved));
+    setChoosing(false);
+  }
+
+  async function clear() {
+    setBusy(true);
+    setMessage("");
+    const result = await clearCalendarDay({ day: selected });
+    setBusy(false);
+    if (!result.ok) {
+      setMessage(result.message);
+      return;
+    }
+    setEntries((current) => {
+      const next = new Map(current);
+      next.delete(selected);
+      return next;
+    });
+  }
+
+  return (
+    <div className={styles.page}>
+      <section className={styles.month} aria-labelledby="calendar-title">
+        <header className={styles.monthHeader}>
+          <h1 id="calendar-title">{MONTH_LABEL.format(asDate(`${month}-01`))}</h1>
+          <nav className={styles.monthNav} aria-label="Months">
+            <Link href={`/calendar?month=${shiftMonth(month, -1)}`} aria-label="Previous month">‹</Link>
+            <Link href="/calendar" className={styles.todayLink}>Today</Link>
+            <Link href={`/calendar?month=${shiftMonth(month, 1)}`} aria-label="Next month">›</Link>
+          </nav>
+        </header>
+
+        <div className={styles.grid} role="grid" aria-labelledby="calendar-title">
+          {WEEKDAYS.map((weekday) => (
+            <span key={weekday} className={styles.weekday} role="columnheader">{weekday}</span>
+          ))}
+          {grid.map((day) => {
+            const onDay = entries.get(day);
+            const pieces = (onDay?.garmentIds ?? []).flatMap((id) => byId.get(id) ?? []).slice(0, 3);
+            return (
+              <button
+                key={day}
+                type="button"
+                role="gridcell"
+                className={styles.day}
+                data-outside={!day.startsWith(month)}
+                data-today={day === today}
+                data-selected={day === selected}
+                data-planned={Boolean(onDay) && today !== "" && day >= today}
+                aria-label={`${DAY_LABEL.format(asDate(day))}${onDay ? `, ${onDay.lookName}` : ""}`}
+                onClick={() => select(day)}
+              >
+                <span className={styles.dayNumber}>{Number(day.slice(8))}</span>
+                {pieces.length > 0 ? (
+                  <span className={styles.dayPieces} aria-hidden="true">
+                    {pieces.map((garment) => (
+                      <span className={styles.dayPiece} key={garment.id}>
+                        <GarmentImage src={garment.imageUrl} alt="" fill sizes="36px" />
+                      </span>
+                    ))}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <aside className={styles.panel} aria-live="polite">
+        <p className={styles.panelDate}>
+          {DAY_LABEL.format(asDate(selected))}
+          {entry ? <span>{planned ? "Planned" : "Worn"}</span> : null}
+        </p>
+
+        {!member ? (
+          <p className={styles.note}>
+            Sign in to keep your own calendar: what you wore each day, and what you plan to wear.{" "}
+            <Link href="/login?next=/calendar">Sign in</Link>
+          </p>
+        ) : entry && !choosing ? (
+          <>
+            <h2>{entry.lookName}</h2>
+            <ul className={styles.pieceList}>
+              {entry.garmentIds.map((id) => {
+                const garment = byId.get(id);
+                return (
+                  <li key={id} data-gone={!garment}>
+                    {garment ? (
+                      <span className={styles.pieceThumb}><GarmentImage src={garment.imageUrl} alt="" fill sizes="40px" /></span>
+                    ) : <span className={styles.pieceThumb} />}
+                    {garment?.name ?? "A deleted piece"}
+                  </li>
+                );
+              })}
+            </ul>
+            {entry.note ? <p className={styles.note}>{entry.note}</p> : null}
+            <div className={styles.actions}>
+              <button type="button" onClick={() => setChoosing(true)} disabled={busy}>Change look</button>
+              {entry.outfitId && lookIds.has(entry.outfitId) ? (
+                <Link href={`/outfits?look=${encodeURIComponent(entry.outfitId)}`}>Open in Compose</Link>
+              ) : null}
+              <button type="button" className={styles.quiet} onClick={clear} disabled={busy}>Remove</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <h2>{entry ? "Choose another look" : planned ? "Plan a look" : "What did you wear?"}</h2>
+            {looks.length === 0 ? (
+              <p className={styles.note}>
+                Save a look on <Link href="/outfits">Compose</Link> first, then put it on a day here.
+              </p>
+            ) : (
+              <ul className={styles.lookList}>
+                {looks.map((look) => (
+                  <li key={look.id}>
+                    <button type="button" onClick={() => putLook(look.id)} disabled={busy}>
+                      <span className={styles.lookPieces} aria-hidden="true">
+                        {look.garmentIds.slice(0, 4).flatMap((id) => {
+                          const garment = byId.get(id);
+                          return garment ? [
+                            <span className={styles.pieceThumb} key={id}><GarmentImage src={garment.imageUrl} alt="" fill sizes="40px" /></span>,
+                          ] : [];
+                        })}
+                      </span>
+                      <span>{look.name}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {entry ? <button type="button" className={styles.quiet} onClick={() => setChoosing(false)}>Cancel</button> : null}
+          </>
+        )}
+        {message ? <p className={styles.message} role="alert">{message}</p> : null}
+      </aside>
+    </div>
+  );
+}
