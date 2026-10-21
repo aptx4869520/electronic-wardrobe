@@ -79,9 +79,11 @@ export const turnPrompt = () =>
   + "around: show the very same mannequin wearing the very same outfit seen from directly behind, posed like the "
   + "bare mannequin from behind in the second image, at the same size and position in the frame. Every garment "
   + "stays exactly as long as in the first image: the coat's hem at the same height on the legs, the trousers "
-  + "ending at the same height above the shoes, the sleeves ending at the same point. Each garment's back is "
-  + "closed and plain where it is not shown, like a real garment seen from behind. Do not add labels, logos or "
-  + "text. Same light grey background, lighting and camera. Photorealistic e-commerce photo.";
+  + "ending at the same height above the feet, the sleeves ending at the same point. Each garment's back is "
+  + "closed and plain where it is not shown, like a real garment seen from behind. The feet stay exactly as in "
+  + "the first image (bare, or in the same shoes), standing flat on the floor with both heels down, never on "
+  + "tiptoe. There is no stand, rod, pole, base plate or any other object under or around the mannequin. Do not "
+  + "add labels, logos or text. Same light grey background, lighting and camera. Photorealistic e-commerce photo.";
 
 export type TryOnView =
   | { readonly status: "processing"; readonly id: string; readonly step: number; readonly steps: number }

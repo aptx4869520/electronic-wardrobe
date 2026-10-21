@@ -49,3 +49,12 @@ height, nano-banana-pro within about 0.5 %. So the back is now two steps: nano-b
 front around, then the background is cut away. The pieces' back photos no longer shape the back
 picture (the model infers the back from the front); lengths agreeing mattered more. Back pictures
 made before are not reused (`back3|` keys).
+
+## Addendum, 2026-10-21 (feet): flat-footed, nothing underneath
+
+A back picture stood on tiptoe with a stand under one foot: the first back mannequin's heels read
+as raised, and nothing forbade a stand. The back mannequin was made again with nano-banana-pro
+(flat feet, heels down, no stand), and the turn prompt now says the feet stay as in the front,
+flat with heels down, and that no stand, rod or base plate may appear. Tested on the demo coat
+look without shoes: flat feet, no stand; the coat's hem about 2.7 % of the picture's height
+shorter than the front (runs vary). `back4|` keys, so earlier back pictures are made again.

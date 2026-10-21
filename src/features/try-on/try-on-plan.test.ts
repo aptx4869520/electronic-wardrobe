@@ -54,7 +54,7 @@ describe("try-on plan", () => {
   it("turns the finished front around for the back view, keyed apart from the front (ADR 0041)", () => {
     const front = planTryOn([garment("jeans", "bottoms"), garment("shirt", "tops")]);
     const back = planTryOn([garment("jeans", "bottoms"), garment("shirt", "tops")], "back");
-    expect(back?.key).toBe(`back3|${front?.key}`);
+    expect(back?.key).toBe(`back4|${front?.key}`);
     expect(back?.steps).toEqual([{ kind: "turn" }, { kind: "cutout" }]);
   });
 });
