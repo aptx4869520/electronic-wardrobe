@@ -22,9 +22,11 @@ const MESSAGES: Partial<Record<TryOnActionResult["status"], string>> = {
 // begins a new one; the view then asks the server to move it on until the picture is ready. Give it
 // a `key` per look so a new look starts from a clean state. With `onRequest`, opening the view only
 // shows what exists; a new picture starts when the member presses the button.
-export function TryOnView({ garmentIds, onRequest = false }: {
+export function TryOnView({ garmentIds, onRequest = false, side = "front" }: {
   readonly garmentIds: readonly string[];
   readonly onRequest?: boolean;
+  // The back view is its own picture (ADR 0041).
+  readonly side?: "front" | "back";
 }) {
   // The latest answer and when its step began, so the bar can move while the server works.
   // `dressing` is true once a new picture is being made; only then is there progress to show.
@@ -44,7 +46,7 @@ export function TryOnView({ garmentIds, onRequest = false }: {
     const current = ++run.current;
     let step = -1;
     let since = Date.now();
-    let next = await (peek ? peekTryOn : startTryOn)(key.split(","));
+    let next = await (peek ? peekTryOn : startTryOn)(key.split(","), side);
     while (current === run.current) {
       if (next.status === "processing" && next.step !== step) {
         step = next.step;
@@ -56,7 +58,7 @@ export function TryOnView({ garmentIds, onRequest = false }: {
       if (current !== run.current) return;
       next = await advanceTryOn(next.id);
     }
-  }, [key]);
+  }, [key, side]);
 
   useEffect(() => {
     void begin(onRequest);
@@ -71,7 +73,7 @@ export function TryOnView({ garmentIds, onRequest = false }: {
       <figure className={styles.picture}>
         <Image
           src={result.imageUrl}
-          alt="The display mannequin wearing this look"
+          alt={side === "back" ? "The display mannequin wearing this look, seen from behind" : "The display mannequin wearing this look"}
           width={768}
           height={1024}
           sizes="(max-width: 760px) 84vw, 50vw"
@@ -93,7 +95,7 @@ export function TryOnView({ garmentIds, onRequest = false }: {
       <div className={styles.status} aria-live="polite">
         <p className={styles.oneLine}>
           {result.remaining === null
-            ? "Not tried on yet · about a minute"
+            ? side === "back" ? "Back not tried on yet · about a minute" : "Not tried on yet · about a minute"
             : result.remaining > 0
               ? `Not tried on yet · about a minute · ${result.remaining} of ${result.limit} left today`
               : `Today's ${result.limit} try-ons are used · back tomorrow`}

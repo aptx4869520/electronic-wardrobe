@@ -2,17 +2,26 @@ import type {
   CurrentMemberGarment,
   CurrentMemberGarmentRepository,
 } from "@/features/garments/repositories/current-member-garment-repository";
+import type { GarmentCategory } from "@/features/garments/types";
 import type { CurrentMemberGarmentMediaRepository } from "@/features/media/repositories/current-member-garment-media-repository";
 import type { TryOnRecord, TryOnRepository } from "@/features/try-on/repositories/postgres-try-on-repository";
 import {
   finishedPicture,
   garmentInput,
   lowerBodyMaskPng,
+  mannequinBackJpeg,
   mannequinJpeg,
   stepPicture,
   toDataUri,
 } from "@/features/try-on/server/try-on-images";
-import { planTryOn, TRY_ON_CATEGORIES, type TryOnPlan, type TryOnStep } from "@/features/try-on/try-on-plan";
+import {
+  BACK_KEY_PREFIX,
+  planTryOn,
+  TRY_ON_CATEGORIES,
+  type TryOnPlan,
+  type TryOnSide,
+  type TryOnStep,
+} from "@/features/try-on/try-on-plan";
 import type { MediaObjectStore } from "@/lib/server/media/media-object-store";
 import { REPLICATE_BACKGROUND_MODEL_VERSION } from "@/lib/server/media/replicate-background-remover";
 import type { ReplicatePredictions } from "@/lib/server/media/replicate-predictions";
@@ -59,6 +68,25 @@ export const shoePrompt = (shoes: string) =>
 
 const PROMPTS = { dress: dressPrompt, outerwear: layerPrompt, footwear: shoePrompt } as const;
 
+// The back view (ADR 0041): the mannequin seen from behind, dressed piece by piece.
+const BACK_WEAR: Record<GarmentCategory, string> = {
+  bottoms: "replacing its white leggings, so the back of the waistband, seat, back pockets and hems show",
+  tops: "replacing its white tank top, so the back of the neckline, shoulders and back panel show",
+  dresses: "replacing its white tank top and leggings, at the dress's full length, so its back shows",
+  outerwear: "worn over its current outfit, so the back of the collar, the back panel, any vent and the sleeves show",
+  footwear: "on its bare feet as a pair, so the heels and backs of the shoes show",
+  accessories: "as it is worn",
+};
+export const backPrompt = (category: GarmentCategory, garment: string, fromFront: boolean) =>
+  `The first image shows a faceless white display mannequin seen from directly behind. Dress it in the ${garment} `
+  + `shown in the second image, ${BACK_WEAR[category]}. `
+  + (fromFront
+    ? "The second image shows the garment's front: dress the mannequin so we see the garment's back, as it would look from behind. "
+    : "The second image shows the garment's back: match it exactly. ")
+  + "Match the garment's exact colour, fabric, cut and length. Keep everything else identical to the first image: "
+  + "the mannequin seen from behind, the back of its head, its pose, the clothing already on it, its feet, the light "
+  + "grey background, lighting, framing and camera. Do not add labels, logos or text. Photorealistic e-commerce photo.";
+
 export type TryOnView =
   | { readonly status: "processing"; readonly id: string; readonly step: number; readonly steps: number }
   | { readonly status: "ready"; readonly id: string; readonly imageUrl: string }
@@ -89,17 +117,25 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
   const dailyLimit = dependencies.dailyLimit === undefined ? TRY_ON_POLICY.dailyLimit : dependencies.dailyLimit;
   const prefix = (id: string) => `workspaces/${workspaceId}/try-on/${id}`;
 
-  async function planFor(garmentIds: readonly string[]): Promise<TryOnPlan | null> {
+  async function planFor(garmentIds: readonly string[], side: TryOnSide): Promise<TryOnPlan | null> {
     const found = (await Promise.all([...new Set(garmentIds)].map((id) => garments.getById(id))))
       .filter((garment): garment is CurrentMemberGarment => garment !== null && TRY_ON_CATEGORIES.has(garment.category));
     const images = await media.listGarmentImages(found.map((garment) => garment.id));
     return planTryOn(found.flatMap((garment) => {
-      const imageKey = images.get(garment.id)?.front?.storageKey;
+      const set = images.get(garment.id);
+      const back = side === "back" ? set?.back?.storageKey : undefined;
+      const imageKey = back ?? set?.front?.storageKey;
       return imageKey
-        ? [{ id: garment.id, category: garment.category, name: garment.name, color: garment.color, material: garment.material, imageKey }]
+        ? [{
+            id: garment.id, category: garment.category, name: garment.name, color: garment.color,
+            material: garment.material, imageKey, frontForBack: side === "back" && !back,
+          }]
         : [];
-    }));
+    }), side);
   }
+
+  const baseFor = (side: TryOnSide) => (side === "back" ? mannequinBackJpeg() : mannequinJpeg());
+  const sideOf = (lookKey: string): TryOnSide => (lookKey.startsWith(BACK_KEY_PREFIX) ? "back" : "front");
 
   async function startStep(step: TryOnStep, current: Uint8Array): Promise<string> {
     if (step.kind === "cutout") {
@@ -109,6 +145,17 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
       });
     }
     const garment = toDataUri(await garmentInput(await store.read(step.imageKey)));
+    if (step.kind === "back") {
+      return predictions.start({
+        model: LAYER_MODEL,
+        input: {
+          prompt: backPrompt(step.category, step.description, step.frontForBack),
+          image_input: [toDataUri(current), garment],
+          aspect_ratio: "match_input_image",
+          output_format: "jpg",
+        },
+      });
+    }
     if (step.kind === "layer") {
       return predictions.start({
         model: LAYER_MODEL,
@@ -157,8 +204,8 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
 
   return {
     // What exists for this look, without starting anything (Model shows saved looks this way).
-    async peek(garmentIds: readonly string[]): Promise<TryOnView> {
-      const plan = await planFor(garmentIds);
+    async peek(garmentIds: readonly string[], side: TryOnSide = "front"): Promise<TryOnView> {
+      const plan = await planFor(garmentIds, side);
       if (!plan) return { status: "nothing-to-wear" };
       const record = await tryOns.findByKey(plan.key);
       if (record && record.status !== "failed") return view(record, plan);
@@ -168,15 +215,15 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
     },
 
     // Shows a kept picture, or starts dressing the look if the daily limit allows.
-    async start(garmentIds: readonly string[]): Promise<TryOnView> {
-      const plan = await planFor(garmentIds);
+    async start(garmentIds: readonly string[], side: TryOnSide = "front"): Promise<TryOnView> {
+      const plan = await planFor(garmentIds, side);
       if (!plan) return { status: "nothing-to-wear" };
       const since = new Date(now().getTime() - 24 * 60 * 60 * 1000);
       const claim = await tryOns.claim(plan.key, dailyLimit ?? Number.POSITIVE_INFINITY, since);
       if (claim.kind === "quota-exceeded") return { status: "quota-exceeded" };
       if (claim.kind === "existing") return view(claim.record, plan);
       try {
-        const predictionId = await startStep(plan.steps[0], mannequinJpeg());
+        const predictionId = await startStep(plan.steps[0], baseFor(side));
         await tryOns.advance(claim.record.id, null, { step: 0, predictionId, storageKey: null });
         return { status: "processing", id: claim.record.id, step: 0, steps: plan.steps.length };
       } catch (error) {
@@ -188,8 +235,10 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
     async advance(id: string): Promise<TryOnView | null> {
       const record = await tryOns.getById(id);
       if (!record) return null;
-      const ids = record.lookKey.split("+").map((part) => LOOK_PART.exec(part)?.[1]).filter((value): value is string => Boolean(value));
-      const plan = record.status === "processing" ? await planFor(ids) : null;
+      const side = sideOf(record.lookKey);
+      const ids = record.lookKey.slice(side === "back" ? BACK_KEY_PREFIX.length : 0)
+        .split("+").map((part) => LOOK_PART.exec(part)?.[1]).filter((value): value is string => Boolean(value));
+      const plan = record.status === "processing" ? await planFor(ids, side) : null;
       if (record.status !== "processing") return view(record, plan);
       try {
         // A photo replaced since the request means this look can no longer be finished as asked.
@@ -202,7 +251,7 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
           return view(record, plan);
         };
         if (!record.predictionId) {
-          const current = record.storageKey ? await store.read(record.storageKey) : mannequinJpeg();
+          const current = record.storageKey ? await store.read(record.storageKey) : baseFor(side);
           let predictionId: string;
           try {
             predictionId = await startStep(step, current);

@@ -26,6 +26,7 @@
 }
 
 .stage {
+  position: relative;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   min-width: 0;
@@ -299,3 +300,37 @@
   background: var(--color-danger);
   color: #fff;
 }
+
+/* Front / Back for a member's look (ADR 0041), placed like Compose's view switch. */
+.sideSwitch {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 5;
+  display: flex;
+  gap: 6px;
+}
+
+.sideSwitch button {
+  position: relative;
+  min-width: 44px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 560;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 180ms ease;
+}
+
+.sideSwitch button[aria-pressed="true"] { background: transparent; color: var(--color-inverse); box-shadow: none; }
+.sideSwitch button:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px var(--color-ink); }
+.sideActive { position: absolute; inset: 0; border-radius: 999px; background: var(--color-ink); }
+.sideLabel { position: relative; }

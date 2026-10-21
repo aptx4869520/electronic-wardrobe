@@ -5,6 +5,7 @@ import {
   MANNEQUIN_NECK_ROW,
   MANNEQUIN_SIZE,
 } from "@/features/try-on/server/mannequin-image";
+import { MANNEQUIN_BACK_JPEG_BASE64 } from "@/features/try-on/server/mannequin-back-image";
 
 // Image handling around the try-on models, matching the offline pipeline (tryon.py) so member
 // pictures look like the demo ones.
@@ -13,6 +14,7 @@ const HEAD_FEATHER = 16;
 const MAX_INPUT_PIXELS = 40_000_000;
 
 export const mannequinJpeg = (): Uint8Array => Buffer.from(MANNEQUIN_JPEG_BASE64, "base64");
+export const mannequinBackJpeg = (): Uint8Array => Buffer.from(MANNEQUIN_BACK_JPEG_BASE64, "base64");
 export const lowerBodyMaskPng = (): Uint8Array => Buffer.from(LOWER_BODY_MASK_PNG_BASE64, "base64");
 
 export const toDataUri = (bytes: Uint8Array, mimeType = "image/jpeg") =>

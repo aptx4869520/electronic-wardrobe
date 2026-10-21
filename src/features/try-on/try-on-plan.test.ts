@@ -50,4 +50,17 @@ describe("try-on plan", () => {
     expect(describeGarment({ name: "Wide jeans", color: "Indigo", material: " denim " })).toBe("Indigo denim Wide jeans");
     expect(describeGarment({ name: "Shirt", color: null, material: null })).toBe("Shirt");
   });
+
+  it("dresses the back view piece by piece with the image model, keyed apart from the front (ADR 0041)", () => {
+    const front = planTryOn([garment("jeans", "bottoms"), garment("shirt", "tops")]);
+    const back = planTryOn([
+      garment("jeans", "bottoms", { imageKey: "k/jeans/back.webp" }),
+      garment("shirt", "tops", { frontForBack: true }),
+    ], "back");
+    expect(back?.key.startsWith("back|")).toBe(true);
+    expect(back?.key).not.toBe(front?.key);
+    expect(back?.steps.map((step) => step.kind)).toEqual(["back", "back", "cutout"]);
+    expect(back?.steps[0]).toMatchObject({ kind: "back", category: "bottoms", imageKey: "k/jeans/back.webp", frontForBack: false });
+    expect(back?.steps[1]).toMatchObject({ category: "tops", frontForBack: true });
+  });
 });

@@ -2,6 +2,8 @@ import type { GarmentCategory } from "@/features/garments/types";
 
 // How a member's look is dressed on the barefoot mannequin (ADR 0022, 0024, 0026): in dressing
 // order, one AI step per garment, shoes last, then the backdrop is cut away. Accessories are not worn.
+// The back view (ADR 0041) dresses the mannequin seen from behind, every piece by the image model
+// (IDM-VTON only knows people facing it), from each piece's back photo where there is one.
 
 export interface TryOnGarment {
   readonly id: string;
@@ -9,9 +11,16 @@ export interface TryOnGarment {
   readonly name: string;
   readonly color: string | null;
   readonly material: string | null;
-  // Storage key of the garment's current front image; part of the cache key.
+  // Storage key of the image the garment is dressed from (its front, or for the back view its
+  // back photo when it has one); part of the cache key.
   readonly imageKey: string;
+  // Back view only: true when the piece has no back photo and its front stands in.
+  readonly frontForBack?: boolean;
 }
+
+export type TryOnSide = "front" | "back";
+// Back-view looks are kept under their own key, so a look can have both pictures.
+export const BACK_KEY_PREFIX = "back|";
 
 export type TryOnStep =
   | {
@@ -30,6 +39,15 @@ export type TryOnStep =
       readonly garmentId: string;
       readonly imageKey: string;
       readonly description: string;
+    }
+  | {
+      // Back view: the image model dresses the mannequin seen from behind.
+      readonly kind: "back";
+      readonly category: GarmentCategory;
+      readonly garmentId: string;
+      readonly imageKey: string;
+      readonly description: string;
+      readonly frontForBack: boolean;
     }
   | { readonly kind: "cutout" };
 
@@ -61,7 +79,7 @@ export function describeGarment(garment: Pick<TryOnGarment, "name" | "color" | "
 
 // The key names each worn garment and the exact image it is dressed from, so the same look is
 // reused and a replaced photo makes a new picture. Null when nothing here can be worn.
-export function planTryOn(garments: readonly TryOnGarment[]): TryOnPlan | null {
+export function planTryOn(garments: readonly TryOnGarment[], side: TryOnSide = "front"): TryOnPlan | null {
   const worn = ORDER.flatMap((category) => garments.filter((garment) => garment.category === category).slice(0, 1));
   // A dress replaces the bottoms (Compose already keeps them apart; this keeps the plan sound).
   const dressed = worn.some((garment) => garment.category === "dresses")
@@ -69,7 +87,17 @@ export function planTryOn(garments: readonly TryOnGarment[]): TryOnPlan | null {
     : worn;
   if (dressed.length === 0) return null;
 
-  const steps: TryOnStep[] = dressed.map((garment) => {
+  const steps: TryOnStep[] = dressed.map((garment): TryOnStep => {
+    if (side === "back") {
+      return {
+        kind: "back",
+        category: garment.category,
+        garmentId: garment.id,
+        imageKey: garment.imageKey,
+        description: describeGarment(garment),
+        frontForBack: garment.frontForBack ?? false,
+      };
+    }
     const region = REGION[garment.category];
     return region
       ? { kind: "dress", garmentId: garment.id, imageKey: garment.imageKey, region, description: describeGarment(garment) }
@@ -82,8 +110,6 @@ export function planTryOn(garments: readonly TryOnGarment[]): TryOnPlan | null {
         };
   });
   steps.push({ kind: "cutout" });
-  return {
-    key: dressed.map((garment) => `${garment.category}:${garment.id}@${garment.imageKey}`).join("+"),
-    steps,
-  };
+  const key = dressed.map((garment) => `${garment.category}:${garment.id}@${garment.imageKey}`).join("+");
+  return { key: side === "back" ? `${BACK_KEY_PREFIX}${key}` : key, steps };
 }

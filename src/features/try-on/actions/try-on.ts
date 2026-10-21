@@ -37,15 +37,18 @@ function isGarmentIds(value: unknown): value is string[] {
     && value.every((id) => typeof id === "string" && GARMENT_ID.test(id));
 }
 
-export async function startTryOn(garmentIds: unknown): Promise<TryOnActionResult> {
+// The back view (ADR 0041) is its own picture; anything but "back" means the front.
+const sideOf = (side: unknown) => (side === "back" ? "back" : "front");
+
+export async function startTryOn(garmentIds: unknown, side?: unknown): Promise<TryOnActionResult> {
   if (!isGarmentIds(garmentIds)) return { status: "nothing-to-wear" };
-  return asMember((service) => service.start(garmentIds));
+  return asMember((service) => service.start(garmentIds, sideOf(side)));
 }
 
 // Reports what exists for a look without starting (or paying for) anything.
-export async function peekTryOn(garmentIds: unknown): Promise<TryOnActionResult> {
+export async function peekTryOn(garmentIds: unknown, side?: unknown): Promise<TryOnActionResult> {
   if (!isGarmentIds(garmentIds)) return { status: "nothing-to-wear" };
-  return asMember((service) => service.peek(garmentIds));
+  return asMember((service) => service.peek(garmentIds, sideOf(side)));
 }
 
 export async function advanceTryOn(id: unknown): Promise<TryOnActionResult> {

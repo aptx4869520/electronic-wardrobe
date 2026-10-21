@@ -104,10 +104,21 @@ describeFlow("member try-on (local database and Storage)", () => {
     return garment.id;
   }
 
-  async function runToEnd(start: Awaited<ReturnType<ReturnType<typeof service>["start"]>>) {
+  // The same member's service with no daily limit.
+  const unlimited = () => createTryOnService({
+    workspaceId: member.workspaceId,
+    tryOns: createPostgresTryOnRepository(runTransaction, member.workspaceId),
+    garments: createPostgresCurrentMemberGarmentRepository(runTransaction, member),
+    media: createPostgresCurrentMemberGarmentMediaRepository(runTransaction, member),
+    store,
+    predictions: fake.predictions,
+    dailyLimit: null,
+  });
+
+  async function runToEnd(start: Awaited<ReturnType<ReturnType<typeof service>["start"]>>, using = service) {
     let view = start;
     for (let guard = 0; view.status === "processing" && guard < 10; guard += 1) {
-      view = (await service().advance(view.id)) ?? view;
+      view = (await using().advance(view.id)) ?? view;
     }
     return view;
   }
@@ -186,4 +197,19 @@ describeFlow("member try-on (local database and Storage)", () => {
     expect(await service().advance(`tryon_${randomUUID()}`)).toBeNull();
     expect(await service().start([`garment_${randomUUID()}`])).toEqual({ status: "nothing-to-wear" });
   });
+  it("dresses the back view with the image model only, kept apart from the front (ADR 0041)", async () => {
+    // Run last, without a limit, so it does not use up the allowance the test above counts.
+    const before = fake.started.length;
+    const start = await unlimited().start([ids.shirt, ids.jeans], "back");
+    expect(start).toMatchObject({ status: "processing", step: 0, steps: 3 });
+    const done = await runToEnd(start, unlimited);
+    expect(done.status).toBe("ready");
+    const targets = fake.started.slice(before);
+    expect(targets.map((target) => target.version ?? target.model)).toEqual([LAYER_MODEL, LAYER_MODEL, REPLICATE_BACKGROUND_MODEL_VERSION]);
+    expect(String(targets[0].input.prompt)).toMatch(/seen from directly behind/);
+    // The front of the same look is a separate picture, not this one.
+    expect(await unlimited().peek([ids.shirt, ids.jeans])).not.toMatchObject({ status: "ready" });
+    expect(await unlimited().peek([ids.shirt, ids.jeans], "back")).toMatchObject({ status: "ready" });
+  });
+
 });

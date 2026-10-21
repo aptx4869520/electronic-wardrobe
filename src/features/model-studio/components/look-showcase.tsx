@@ -35,6 +35,8 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
     return looks.some((look) => look.id === asked) ? asked : looks[0]?.id ?? null;
   });
   const [copied, setCopied] = useState(false);
+  // Members' looks can be seen from the back too (ADR 0041): its own picture, made on request.
+  const [side, setSide] = useState<"front" | "back">("front");
   // After a look is deleted the list refreshes without it; the first remaining look shows instead.
   const look = looks.find((candidate) => candidate.id === lookId) ?? looks[0] ?? null;
   const worn = (look?.garmentIds ?? []).flatMap((id) => byId.get(id) ?? []);
@@ -59,9 +61,21 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
       <h1 className={styles.srOnly}>Model</h1>
       <div className={styles.workspace}>
         <section className={styles.stage} aria-label="Look on the mannequin">
+          {look && mode === "member" ? (
+            <div className={styles.sideSwitch} role="group" aria-label="Side">
+              {(["front", "back"] as const).map((value) => (
+                <button key={value} type="button" aria-pressed={side === value} onClick={() => setSide(value)}>
+                  {side === value ? (
+                    <motion.span className={styles.sideActive} layoutId="model-side" transition={{ type: "spring", stiffness: 420, damping: 36 }} />
+                  ) : null}
+                  <span className={styles.sideLabel}>{value === "front" ? "Front" : "Back"}</span>
+                </button>
+              ))}
+            </div>
+          ) : null}
           <AnimatePresence initial={false} mode="wait">
           <motion.div
-            key={look?.id ?? "none"}
+            key={`${look?.id ?? "none"}-${side}`}
             className={styles.picture}
             initial={{ opacity: 0, y: MOTION.distance.xs }}
             animate={{ opacity: 1, y: 0 }}
@@ -74,7 +88,7 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
                 {mode !== "friend" ? <Link href="/outfits">Compose a look</Link> : null}
               </div>
             ) : mode === "member" ? (
-              <TryOnView key={look.id} garmentIds={look.garmentIds} onRequest />
+              <TryOnView key={`${look.id}-${side}`} garmentIds={look.garmentIds} onRequest side={side} />
             ) : mode === "friend" ? (
               <FriendPicture src={pictures[look.id]} pieces={worn} />
             ) : (
