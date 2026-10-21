@@ -65,3 +65,13 @@ export async function finishedPicture(cutout: Uint8Array): Promise<Uint8Array> {
     .webp({ quality: 85, alphaQuality: 90 })
     .toBuffer());
 }
+
+// A finished (transparent) try-on picture on the light grey studio background, as a reference
+// image for the next model run (the back view is matched to the front, ADR 0041).
+export async function referenceJpeg(picture: Uint8Array): Promise<Uint8Array> {
+  return new Uint8Array(await sharp(picture, { limitInputPixels: MAX_INPUT_PIXELS })
+    .resize(WIDTH, HEIGHT, { fit: "fill" })
+    .flatten({ background: "#e6e6e6" })
+    .jpeg({ quality: 88 })
+    .toBuffer());
+}

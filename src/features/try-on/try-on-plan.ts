@@ -19,8 +19,11 @@ export interface TryOnGarment {
 }
 
 export type TryOnSide = "front" | "back";
-// Back-view looks are kept under their own key, so a look can have both pictures.
-export const BACK_KEY_PREFIX = "back|";
+// Back-view looks are kept under their own key, so a look can have both pictures. "back2" since
+// the back is matched to the finished front (2026-10-21); older "back|" pictures are not reused.
+export const BACK_KEY_PREFIX = "back2|";
+export const isBackKey = (key: string) => /^back\d*\|/.test(key);
+export const lookKeyBody = (key: string) => key.replace(/^back\d*\|/, "");
 
 export type TryOnStep =
   | {

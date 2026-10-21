@@ -11,11 +11,13 @@ import {
   lowerBodyMaskPng,
   mannequinBackJpeg,
   mannequinJpeg,
+  referenceJpeg,
   stepPicture,
   toDataUri,
 } from "@/features/try-on/server/try-on-images";
 import {
-  BACK_KEY_PREFIX,
+  isBackKey,
+  lookKeyBody,
   planTryOn,
   TRY_ON_CATEGORIES,
   type TryOnPlan,
@@ -25,6 +27,8 @@ import {
 import type { MediaObjectStore } from "@/lib/server/media/media-object-store";
 import { REPLICATE_BACKGROUND_MODEL_VERSION } from "@/lib/server/media/replicate-background-remover";
 import type { ReplicatePredictions } from "@/lib/server/media/replicate-predictions";
+import type { DepthEstimator } from "@/lib/server/media/depth-estimator";
+import { processDepthMap, toDepthInput } from "@/lib/server/media/garment-image-processing";
 
 // Member try-on pictures (ADR 0026). A look is dressed only when the member asks: each request
 // either starts the next AI step or reports progress, so no request waits for a model for long;
@@ -77,12 +81,17 @@ const BACK_WEAR: Record<GarmentCategory, string> = {
   footwear: "on its bare feet as a pair, so the heels and backs of the shoes show",
   accessories: "as it is worn",
 };
-export const backPrompt = (category: GarmentCategory, garment: string, fromFront: boolean) =>
+export const backPrompt = (category: GarmentCategory, garment: string, fromFront: boolean, withFront = false) =>
   `The first image shows a faceless white display mannequin seen from directly behind. Dress it in the ${garment} `
   + `shown in the second image, ${BACK_WEAR[category]}. `
   + (fromFront
     ? "The second image shows the garment's front: dress the mannequin so we see the garment's back, as it would look from behind. "
     : "The second image shows the garment's back: match it exactly. ")
+  + (withFront
+    ? "The third image shows this same outfit on the same mannequin from the front. Every hem must end at the same "
+      + "height as there: the coat's and jacket's length, the trousers' length and whether their hems are cuffed or "
+      + "straight, and the sleeve length. Only lengths come from the third image; do not copy its front details. "
+    : "")
   + "Match the garment's exact colour, fabric, cut and length. Keep everything else identical to the first image: "
   + "the mannequin seen from behind, the back of its head, its pose, the clothing already on it, its feet, the light "
   + "grey background, lighting, framing and camera. Do not add labels, logos or text. Photorealistic e-commerce photo.";
@@ -95,6 +104,8 @@ export type TryOnView =
   // (both null when there is no limit).
   | { readonly status: "not-started"; readonly remaining: number | null; readonly limit: number | null }
   | { readonly status: "quota-exceeded" }
+  // The back view is dressed to match the finished front (ADR 0041), so the front comes first.
+  | { readonly status: "front-first" }
   | { readonly status: "nothing-to-wear" };
 
 export interface TryOnServiceDependencies {
@@ -105,6 +116,8 @@ export interface TryOnServiceDependencies {
   readonly store: MediaObjectStore;
   readonly predictions: ReplicatePredictions;
   readonly now?: () => Date;
+  // Depth maps for the dressed figure in AR (ADR 0042). Absent: AR shows rounded thickness only.
+  readonly depth?: DepthEstimator | null;
   // New pictures allowed per rolling day; TRY_ON_POLICY.dailyLimit unless given (null: no limit).
   readonly dailyLimit?: number | null;
 }
@@ -135,9 +148,17 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
   }
 
   const baseFor = (side: TryOnSide) => (side === "back" ? mannequinBackJpeg() : mannequinJpeg());
-  const sideOf = (lookKey: string): TryOnSide => (lookKey.startsWith(BACK_KEY_PREFIX) ? "back" : "front");
+  const sideOf = (lookKey: string): TryOnSide => (isBackKey(lookKey) ? "back" : "front");
 
-  async function startStep(step: TryOnStep, current: Uint8Array): Promise<string> {
+  // The finished front picture of these pieces, which the back view is matched to.
+  async function frontPicture(garmentIds: readonly string[]): Promise<Uint8Array | null> {
+    const plan = await planFor(garmentIds, "front");
+    const record = plan ? await tryOns.findByKey(plan.key) : null;
+    if (!record || record.status !== "ready" || !record.storageKey) return null;
+    return referenceJpeg(await store.read(record.storageKey));
+  }
+
+  async function startStep(step: TryOnStep, current: Uint8Array, front?: Uint8Array | null): Promise<string> {
     if (step.kind === "cutout") {
       return predictions.start({
         version: REPLICATE_BACKGROUND_MODEL_VERSION,
@@ -149,8 +170,8 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
       return predictions.start({
         model: LAYER_MODEL,
         input: {
-          prompt: backPrompt(step.category, step.description, step.frontForBack),
-          image_input: [toDataUri(current), garment],
+          prompt: backPrompt(step.category, step.description, step.frontForBack, Boolean(front)),
+          image_input: front ? [toDataUri(current), garment, toDataUri(front)] : [toDataUri(current), garment],
           aspect_ratio: "match_input_image",
           output_format: "jpg",
         },
@@ -209,6 +230,7 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
       if (!plan) return { status: "nothing-to-wear" };
       const record = await tryOns.findByKey(plan.key);
       if (record && record.status !== "failed") return view(record, plan);
+      if (side === "back" && !(await frontPicture(garmentIds))) return { status: "front-first" };
       if (dailyLimit === null) return { status: "not-started", remaining: null, limit: null };
       const since = new Date(now().getTime() - 24 * 60 * 60 * 1000);
       return { status: "not-started", remaining: Math.max(0, dailyLimit - await tryOns.countSince(since)), limit: dailyLimit };
@@ -218,12 +240,14 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
     async start(garmentIds: readonly string[], side: TryOnSide = "front"): Promise<TryOnView> {
       const plan = await planFor(garmentIds, side);
       if (!plan) return { status: "nothing-to-wear" };
+      const front = side === "back" ? await frontPicture(garmentIds) : null;
+      if (side === "back" && !front && !(await tryOns.findByKey(plan.key))) return { status: "front-first" };
       const since = new Date(now().getTime() - 24 * 60 * 60 * 1000);
       const claim = await tryOns.claim(plan.key, dailyLimit ?? Number.POSITIVE_INFINITY, since);
       if (claim.kind === "quota-exceeded") return { status: "quota-exceeded" };
       if (claim.kind === "existing") return view(claim.record, plan);
       try {
-        const predictionId = await startStep(plan.steps[0], baseFor(side));
+        const predictionId = await startStep(plan.steps[0], baseFor(side), front);
         await tryOns.advance(claim.record.id, null, { step: 0, predictionId, storageKey: null });
         return { status: "processing", id: claim.record.id, step: 0, steps: plan.steps.length };
       } catch (error) {
@@ -231,12 +255,37 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
       }
     },
 
+    // The look's finished pictures for AR (ADR 0042): the front, the back when made, and a depth map
+    // for each (made once, kept beside the picture). Null until the front exists.
+    async arPictures(garmentIds: readonly string[]) {
+      const sides: Partial<Record<TryOnSide, { readonly url: string; readonly depthUrl?: string }>> = {};
+      for (const side of ["front", "back"] as const) {
+        const plan = await planFor(garmentIds, side);
+        const record = plan ? await tryOns.findByKey(plan.key) : null;
+        if (!record || record.status !== "ready" || !record.storageKey) continue;
+        const key = record.storageKey;
+        const depthKey = key.replace(/result\.webp$/, "depth.png");
+        if (depthKey !== key && dependencies.depth && !(await store.stat(depthKey))) {
+          try {
+            const map = await dependencies.depth.estimateDepth(await toDepthInput(await store.read(key)));
+            await store.write(depthKey, await processDepthMap(map), "image/png");
+          } catch (error) {
+            console.warn("Try-on depth map skipped:", (error as Error)?.name, (error as Error)?.message);
+          }
+        }
+        const urls = await store.createSignedReadUrls([key, depthKey], TRY_ON_POLICY.readUrlSeconds);
+        const url = urls.get(key);
+        if (url) sides[side] = { url, depthUrl: depthKey !== key ? urls.get(depthKey) : undefined };
+      }
+      return sides.front ? { front: sides.front, back: sides.back } : null;
+    },
+
     // Checks the running step; when it is done, keeps its picture and starts the next one.
     async advance(id: string): Promise<TryOnView | null> {
       const record = await tryOns.getById(id);
       if (!record) return null;
       const side = sideOf(record.lookKey);
-      const ids = record.lookKey.slice(side === "back" ? BACK_KEY_PREFIX.length : 0)
+      const ids = lookKeyBody(record.lookKey)
         .split("+").map((part) => LOOK_PART.exec(part)?.[1]).filter((value): value is string => Boolean(value));
       const plan = record.status === "processing" ? await planFor(ids, side) : null;
       if (record.status !== "processing") return view(record, plan);
@@ -254,7 +303,7 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
           const current = record.storageKey ? await store.read(record.storageKey) : baseFor(side);
           let predictionId: string;
           try {
-            predictionId = await startStep(step, current);
+            predictionId = await startStep(step, current, side === "back" ? await frontPicture(ids) : null);
           } catch (error) {
             return transient(error);
           }
@@ -286,7 +335,8 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
         await store.write(key, picture, "image/jpeg");
         const nextStep = record.step + 1;
         // If the next step cannot start now, the picture is kept and the next poll starts it.
-        const predictionId = await startStep(plan.steps[nextStep], picture).catch(() => null);
+        const front = side === "back" ? await frontPicture(ids).catch(() => null) : null;
+        const predictionId = await startStep(plan.steps[nextStep], picture, front).catch(() => null);
         const moved = await tryOns.advance(id, record.predictionId, { step: nextStep, predictionId, storageKey: key });
         if (moved && record.storageKey && record.storageKey !== key) {
           await store.remove([record.storageKey]).catch(() => undefined);

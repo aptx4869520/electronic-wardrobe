@@ -2,10 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { Garment } from "@/features/garments/types";
-import { stagePiecesOf } from "@/features/model-studio/model-garments";
-import { reliefGlbUrl } from "@/features/presentation-3d/ar/garment-glb";
-import { GARMENT_IMAGE_PLACEHOLDER } from "@/features/wardrobe/member-wardrobe";
 import styles from "@/features/presentation-3d/ar/view-in-ar.module.css";
 
 // Vendored (Apache-2.0, ADR 0042): loading it from npm would pin three.js to 0.183, while the app
@@ -29,37 +25,38 @@ function loadModelViewer(): Promise<void> {
   return loading;
 }
 
-export type ArGarment = Pick<Garment, "id" | "name" | "category" | "imageUrl" | "backImageUrl" | "depthImageUrl" | "backDepthImageUrl">;
-
-// The piece at its real size: turn it here, or on a phone place it in the room (Quick Look on
+// A model at its real size: turn it here, or on a phone place it in the room (Quick Look on
 // iPhone, WebXR on Android). Scene Viewer is left out: it fetches the model from a public URL,
-// and this one is made in the browser.
-export default function ArViewer({ garment, onClose }: { readonly garment: ArGarment; readonly onClose: () => void }) {
+// and this one is made in the browser. `load` resolves to the model's URL, or throws a message.
+export default function ArViewer({ title, load, onClose }: {
+  readonly title: string;
+  readonly load: () => Promise<string>;
+  readonly onClose: () => void;
+}) {
+  // The model is made once, when the viewer opens, whatever the page re-renders meanwhile.
+  const [makeModel] = useState(() => load);
   const [src, setSrc] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const [canPlace, setCanPlace] = useState<boolean | null>(null);
   const viewer = useRef<HTMLElement>(null);
 
   useEffect(() => {
     let current = true;
     let blobUrl: string | null = null;
-    const piece = stagePiecesOf([garment], GARMENT_IMAGE_PLACEHOLDER)[0];
-    Promise.all([
-      loadModelViewer(),
-      !piece ? Promise.reject(new Error("No photo")) : piece.model.kind === "glb" ? piece.model.url : reliefGlbUrl(piece.model.source),
-    ])
+    Promise.all([loadModelViewer(), makeModel()])
       .then(([, url]) => {
         if (url.startsWith("blob:")) blobUrl = url;
         if (current) setSrc(url);
+        else if (blobUrl) URL.revokeObjectURL(blobUrl);
       })
-      .catch(() => {
-        if (current) setFailed(true);
+      .catch((error: unknown) => {
+        if (current) setFailed(error instanceof Error && error.message ? error.message : "This could not be shown in 3D.");
       });
     return () => {
       current = false;
       if (blobUrl) URL.revokeObjectURL(blobUrl);
     };
-  }, [garment]);
+  }, [makeModel]);
 
   // Whether this device can place it in a room is known once the model has loaded.
   useEffect(() => {
@@ -82,9 +79,9 @@ export default function ArViewer({ garment, onClose }: { readonly garment: ArGar
   // which nothing outside it can cover), or of the page.
   const host = document.querySelector("dialog[open]") ?? document.body;
   return createPortal(
-    <div className={styles.overlay} role="dialog" aria-modal="true" aria-label={`${garment.name} in 3D`}>
+    <div className={styles.overlay} role="dialog" aria-modal="true" aria-label={`${title} in 3D`}>
       <div className={styles.bar}>
-        <p>{garment.name}</p>
+        <p>{title}</p>
         <button type="button" className={styles.close} onClick={onClose} aria-label="Close">
           <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
             <path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -96,7 +93,7 @@ export default function ArViewer({ garment, onClose }: { readonly garment: ArGar
           ref={viewer}
           className={styles.viewer}
           src={src}
-          alt={`${garment.name}, at its real size`}
+          alt={`${title}, at its real size`}
           ar=""
           ar-modes="webxr quick-look"
           ar-scale="fixed"
@@ -108,10 +105,10 @@ export default function ArViewer({ garment, onClose }: { readonly garment: ArGar
           <button slot="ar-button" type="button" className={styles.place}>View in your space</button>
         </model-viewer>
       ) : (
-        <p className={styles.status}>{failed ? "This piece could not be shown in 3D." : "Preparing the piece…"}</p>
+        <p className={styles.status}>{failed ?? "Preparing the model…"}</p>
       )}
       {canPlace === false ? (
-        <p className={styles.note}>Drag to turn it. Open this page on a phone to place it in your room at its real size.</p>
+        <p className={styles.note}>Drag to turn it. Open this page on a phone to place it in your room at life size.</p>
       ) : null}
     </div>,
     host,

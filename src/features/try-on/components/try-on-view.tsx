@@ -16,6 +16,7 @@ const MESSAGES: Partial<Record<TryOnActionResult["status"], string>> = {
   "sign-in-required": "Sign in to try on your own clothes.",
   unavailable: "Try-on is unavailable right now.",
   failed: "This try-on did not work.",
+  "front-first": "Dress the front first · the back is matched to it",
 };
 
 // The member's look worn by the display mannequin (ADR 0026). Starting it reuses a kept picture or

@@ -334,3 +334,10 @@
 .sideSwitch button:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px var(--color-ink); }
 .sideActive { position: absolute; inset: 0; border-radius: 999px; background: var(--color-ink); }
 .sideLabel { position: relative; }
+
+/* View in AR sits with the look's actions, shaped like them. */
+.actions .arButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

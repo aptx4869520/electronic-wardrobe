@@ -57,7 +57,7 @@ describe("try-on plan", () => {
       garment("jeans", "bottoms", { imageKey: "k/jeans/back.webp" }),
       garment("shirt", "tops", { frontForBack: true }),
     ], "back");
-    expect(back?.key.startsWith("back|")).toBe(true);
+    expect(back?.key.startsWith("back2|")).toBe(true);
     expect(back?.key).not.toBe(front?.key);
     expect(back?.steps.map((step) => step.kind)).toEqual(["back", "back", "cutout"]);
     expect(back?.steps[0]).toMatchObject({ kind: "back", category: "bottoms", imageKey: "k/jeans/back.webp", frontForBack: false });

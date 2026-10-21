@@ -28,3 +28,12 @@ A 3D mannequin turned to 45° or the side would need views of the clothes nobody
 
 - A look's back costs one more try-on, counted like any other.
 - Demo and friends' looks stay front only (their pictures are made ahead or by the owner).
+
+## Addendum, 2026-10-21: the back is matched to the front
+
+The first back pictures disagreed with the front (a coat shorter, trousers cuffed on one side and
+straight on the other): two independent model runs each judged lengths their own way. Now the
+back is dressed only once the front is finished ("Dress the front first" otherwise), and every
+back step gets the finished front as a third image, with an instruction that every hem (coat,
+trousers and their cuffs, sleeves) ends where it does there. Back pictures made before this are
+not reused (`back2|` keys), so they are made again the new way.

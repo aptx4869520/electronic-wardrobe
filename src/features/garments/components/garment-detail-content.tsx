@@ -6,7 +6,6 @@ import { deleteGarment, lookNamesForGarment, setGarmentHiddenFromFriends } from 
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import { garmentBackImageUrl } from "@/features/garments/garment-images";
 import { GarmentTurntableLoader } from "@/features/presentation-3d/components/garment-turntable-loader";
-import { ViewInAr } from "@/features/presentation-3d/ar/view-in-ar";
 import { TouchUpActions, TouchUpButton, TouchUpMessage, TouchUpStage, useTouchUp } from "@/features/garments/components/touch-up-control";
 import type { Garment } from "@/features/garments/types";
 import { MOTION } from "@/lib/config/motion";
@@ -262,11 +261,12 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
             </button>
           ))}
         </div>
-        {/* Photo tools sit together: the view switch, and under it touch-up and AR. */}
-        <div className={styles.touchUpCorner}>
-          {canEdit && !show3d ? <TouchUpButton touchUp={touchUp} role={role} /> : null}
-          <ViewInAr garment={garment} />
-        </div>
+        {/* Photo tools sit together: the view switch, and under it the touch-up. */}
+        {canEdit && !show3d ? (
+          <div className={styles.touchUpCorner}>
+            <TouchUpButton touchUp={touchUp} role={role} />
+          </div>
+        ) : null}
       </div>
 
       <motion.aside

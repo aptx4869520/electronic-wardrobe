@@ -199,6 +199,10 @@ describeFlow("member try-on (local database and Storage)", () => {
   });
   it("dresses the back view with the image model only, kept apart from the front (ADR 0041)", async () => {
     // Run last, without a limit, so it does not use up the allowance the test above counts.
+    // The back waits for the front, then is matched to it.
+    expect(await unlimited().peek([ids.shirt, ids.jeans], "back")).toEqual({ status: "front-first" });
+    expect(await unlimited().start([ids.shirt, ids.jeans], "back")).toEqual({ status: "front-first" });
+    expect((await runToEnd(await unlimited().start([ids.shirt, ids.jeans]), unlimited)).status).toBe("ready");
     const before = fake.started.length;
     const start = await unlimited().start([ids.shirt, ids.jeans], "back");
     expect(start).toMatchObject({ status: "processing", step: 0, steps: 3 });
@@ -207,9 +211,14 @@ describeFlow("member try-on (local database and Storage)", () => {
     const targets = fake.started.slice(before);
     expect(targets.map((target) => target.version ?? target.model)).toEqual([LAYER_MODEL, LAYER_MODEL, REPLICATE_BACKGROUND_MODEL_VERSION]);
     expect(String(targets[0].input.prompt)).toMatch(/seen from directly behind/);
-    // The front of the same look is a separate picture, not this one.
-    expect(await unlimited().peek([ids.shirt, ids.jeans])).not.toMatchObject({ status: "ready" });
-    expect(await unlimited().peek([ids.shirt, ids.jeans], "back")).toMatchObject({ status: "ready" });
+    expect(String(targets[0].input.prompt)).toMatch(/Every hem must end at the same height/);
+    expect(targets[0].input.image_input).toHaveLength(3);
+    expect(targets[1].input.image_input).toHaveLength(3);
+    // Front and back are kept as two pictures.
+    const frontView = await unlimited().peek([ids.shirt, ids.jeans]);
+    const backView = await unlimited().peek([ids.shirt, ids.jeans], "back");
+    expect(backView).toMatchObject({ status: "ready" });
+    expect((backView as { id: string }).id).not.toBe((frontView as { id: string }).id);
   });
 
 });

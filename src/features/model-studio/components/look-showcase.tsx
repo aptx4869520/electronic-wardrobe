@@ -9,6 +9,9 @@ import { GarmentImage } from "@/features/garments/components/garment-image";
 import type { Garment } from "@/features/garments/types";
 import { demoTryOnUrl } from "@/features/model-studio/model-garments";
 import { deleteLook } from "@/features/outfits/actions/save-look";
+import { ViewInAr } from "@/features/presentation-3d/ar/view-in-ar";
+import { FIGURE_HEIGHT, FIGURE_SHAPE, type ReliefSource } from "@/features/presentation-3d/relief/relief-source";
+import { lookArPictures } from "@/features/try-on/actions/try-on";
 import type { Outfit } from "@/features/outfits/types";
 import { TryOnView } from "@/features/try-on/components/try-on-view";
 import { MOTION } from "@/lib/config/motion";
@@ -106,6 +109,9 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
               <div className={styles.actions}>
                 {mode !== "friend" ? <Link href={`/outfits?look=${encodeURIComponent(look.id)}`}>Open in Compose</Link> : null}
                 <button type="button" onClick={copyLink}>{copied ? "Link copied" : "Copy link"}</button>
+                {mode !== "friend" ? (
+                  <ViewInAr key={look.id} title={look.name} load={() => lookModel(look, mode)} className={styles.arButton} />
+                ) : null}
               </div>
             </div>
           ) : null}
@@ -247,4 +253,30 @@ function RemoveLook({ look, onDeleted }: { readonly look: Outfit; readonly onDel
       </div>
     </div>
   );
+}
+
+// The dressed mannequin as a life-size relief for AR (ADR 0042): from the look's front and back
+// try-on pictures with their depth maps (members), or the demo's prepared picture.
+async function lookModel(look: Outfit, mode: "demo" | "member"): Promise<string> {
+  const base = { key: `look-${look.id}`, category: "dresses" as const, height: FIGURE_HEIGHT, shape: FIGURE_SHAPE };
+  let source: ReliefSource;
+  if (mode === "demo") {
+    const front = demoTryOnUrl(look.garmentIds);
+    if (!front) throw new Error("This look has no picture to show.");
+    source = { ...base, front };
+  } else {
+    const pictures = await lookArPictures(look.garmentIds);
+    if (pictures.status === "front-first") throw new Error("Dress the mannequin first, then view the look in AR.");
+    if (pictures.status !== "ready") throw new Error("AR is unavailable right now.");
+    source = {
+      ...base,
+      front: pictures.front.url,
+      frontDepth: pictures.front.depthUrl,
+      back: pictures.back?.url,
+      backDepth: pictures.back?.depthUrl,
+    };
+  }
+  // three.js and its exporter load only now.
+  const { reliefGlbUrl } = await import("@/features/presentation-3d/ar/garment-glb");
+  return reliefGlbUrl(source);
 }

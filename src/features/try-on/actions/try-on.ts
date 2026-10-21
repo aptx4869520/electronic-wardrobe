@@ -55,3 +55,27 @@ export async function advanceTryOn(id: unknown): Promise<TryOnActionResult> {
   if (typeof id !== "string" || !TRY_ON_ID.test(id)) return { status: "unavailable" };
   return asMember((service) => service.advance(id));
 }
+
+export type LookArResult =
+  | {
+      readonly status: "ready";
+      readonly front: { readonly url: string; readonly depthUrl?: string };
+      readonly back?: { readonly url: string; readonly depthUrl?: string };
+    }
+  | { readonly status: "front-first" | "sign-in-required" | "unavailable" };
+
+// The dressed figure's pictures for "View in AR" on Model (ADR 0042).
+export async function lookArPictures(garmentIds: unknown): Promise<LookArResult> {
+  if (!isGarmentIds(garmentIds)) return { status: "unavailable" };
+  const session = await getPersonalWorkspaceSession();
+  if (session.kind !== "authenticated") return { status: "sign-in-required" };
+  const service = tryOnServiceFor(session.context);
+  if (!service) return { status: "unavailable" };
+  try {
+    const pictures = await service.arPictures(garmentIds);
+    return pictures ? { status: "ready", ...pictures } : { status: "front-first" };
+  } catch (error) {
+    console.warn("Look AR failed:", (error as Error)?.name, (error as Error)?.message);
+    return { status: "unavailable" };
+  }
+}
