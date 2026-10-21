@@ -29,7 +29,9 @@ Decisions: `docs/adr/` 0007, 0009–0043. Principle (owner, 2026-10-16): generat
 - Profile `/profile?section=` (ADR 0031): side menu with Overview, Profile (name/@username/bio), Friends,
   Suggestions, Privacy, Account. Layout checked with fake data; not yet signed in on the Preview.
 - Outfit calendar `/calendar` (ADR 0043): one saved look a day, worn or planned; Model's "Wear today".
-  Migration `20261022090000_outfit_days` applied locally; cloud needs the owner's approval before pushing.
+  Migration `20261022090000_outfit_days` applied to the cloud 2026-10-22 (RLS on, 0 API grants). Cloud
+  history repaired the same day: 20261017090000 and 20261017120000 had been run in the SQL editor and
+  are now recorded as applied, so `supabase db push --linked` works again.
 - Production (`electronic-wardrobe-01.vercel.app`) still serves old `feature/closet-grid`.
 
 ## 已知問題
