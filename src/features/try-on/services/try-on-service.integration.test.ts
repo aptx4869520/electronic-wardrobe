@@ -10,7 +10,7 @@ import { createPostgresCurrentMemberGarmentRepository } from "@/features/garment
 import { createPostgresCurrentMemberGarmentMediaRepository } from "@/features/media/repositories/postgres-current-member-garment-media-repository";
 import { createGarmentImageService } from "@/features/media/services/garment-image-upload";
 import { createPostgresTryOnRepository } from "@/features/try-on/repositories/postgres-try-on-repository";
-import { createTryOnService, IDM_VTON_VERSION, LAYER_MODEL } from "@/features/try-on/services/try-on-service";
+import { createTryOnService, IDM_VTON_VERSION, LAYER_MODEL, TURN_MODEL } from "@/features/try-on/services/try-on-service";
 import { REPLICATE_BACKGROUND_MODEL_VERSION } from "@/lib/server/media/replicate-background-remover";
 import type { PredictionTarget, ReplicatePredictions } from "@/lib/server/media/replicate-predictions";
 import { createSupabaseMediaObjectStore } from "@/lib/server/media/supabase-media-object-store";
@@ -197,23 +197,22 @@ describeFlow("member try-on (local database and Storage)", () => {
     expect(await service().advance(`tryon_${randomUUID()}`)).toBeNull();
     expect(await service().start([`garment_${randomUUID()}`])).toEqual({ status: "nothing-to-wear" });
   });
-  it("dresses the back view with the image model only, kept apart from the front (ADR 0041)", async () => {
+  it("turns the finished front around for the back, kept apart from the front (ADR 0041)", async () => {
     // Run last, without a limit, so it does not use up the allowance the test above counts.
-    // The back waits for the front, then is matched to it.
+    // The back waits for the front, then turns it around.
     expect(await unlimited().peek([ids.shirt, ids.jeans], "back")).toEqual({ status: "front-first" });
     expect(await unlimited().start([ids.shirt, ids.jeans], "back")).toEqual({ status: "front-first" });
     expect((await runToEnd(await unlimited().start([ids.shirt, ids.jeans]), unlimited)).status).toBe("ready");
     const before = fake.started.length;
     const start = await unlimited().start([ids.shirt, ids.jeans], "back");
-    expect(start).toMatchObject({ status: "processing", step: 0, steps: 3 });
+    expect(start).toMatchObject({ status: "processing", step: 0, steps: 2 });
     const done = await runToEnd(start, unlimited);
     expect(done.status).toBe("ready");
     const targets = fake.started.slice(before);
-    expect(targets.map((target) => target.version ?? target.model)).toEqual([LAYER_MODEL, LAYER_MODEL, REPLICATE_BACKGROUND_MODEL_VERSION]);
-    expect(String(targets[0].input.prompt)).toMatch(/seen from directly behind/);
-    expect(String(targets[0].input.prompt)).toMatch(/Every hem must end at the same height/);
-    expect(targets[0].input.image_input).toHaveLength(3);
-    expect(targets[1].input.image_input).toHaveLength(3);
+    expect(targets.map((target) => target.version ?? target.model)).toEqual([TURN_MODEL, REPLICATE_BACKGROUND_MODEL_VERSION]);
+    expect(String(targets[0].input.prompt)).toMatch(/Turn it around/);
+    // The finished front and the bare mannequin from behind, nothing else.
+    expect(targets[0].input.image_input).toHaveLength(2);
     // Front and back are kept as two pictures.
     const frontView = await unlimited().peek([ids.shirt, ids.jeans]);
     const backView = await unlimited().peek([ids.shirt, ids.jeans], "back");

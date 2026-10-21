@@ -2,7 +2,6 @@ import type {
   CurrentMemberGarment,
   CurrentMemberGarmentRepository,
 } from "@/features/garments/repositories/current-member-garment-repository";
-import type { GarmentCategory } from "@/features/garments/types";
 import type { CurrentMemberGarmentMediaRepository } from "@/features/media/repositories/current-member-garment-media-repository";
 import type { TryOnRecord, TryOnRepository } from "@/features/try-on/repositories/postgres-try-on-repository";
 import {
@@ -70,29 +69,19 @@ export const shoePrompt = (shoes: string) =>
 
 const PROMPTS = { dress: dressPrompt, outerwear: layerPrompt, footwear: shoePrompt } as const;
 
-// The back view (ADR 0041): the mannequin seen from behind, dressed piece by piece.
-const BACK_WEAR: Record<GarmentCategory, string> = {
-  bottoms: "replacing its white leggings, so the back of the waistband, seat, back pockets and hems show",
-  tops: "replacing its white tank top, so the back of the neckline, shoulders and back panel show",
-  dresses: "replacing its white tank top and leggings, at the dress's full length, so its back shows",
-  outerwear: "worn over its current outfit, so the back of the collar, the back panel, any vent and the sleeves show",
-  footwear: "on its bare feet as a pair, so the heels and backs of the shoes show",
-  accessories: "as it is worn",
-};
-export const backPrompt = (category: GarmentCategory, garment: string, fromFront: boolean, withFront = false) =>
-  `The first image shows a faceless white display mannequin seen from directly behind. Dress it in the ${garment} `
-  + `shown in the second image, ${BACK_WEAR[category]}. `
-  + (fromFront
-    ? "The second image shows the garment's front: dress the mannequin so we see the garment's back, as it would look from behind. "
-    : "The second image shows the garment's back: match it exactly. ")
-  + (withFront
-    ? "The third image shows this same outfit on the same mannequin from the front. Every hem must end at the same "
-      + "height as there: the coat's and jacket's length, the trousers' length and whether their hems are cuffed or "
-      + "straight, and the sleeve length. Only lengths come from the third image; do not copy its front details. "
-    : "")
-  + "Match the garment's exact colour, fabric, cut and length. Keep everything else identical to the first image: "
-  + "the mannequin seen from behind, the back of its head, its pose, the clothing already on it, its feet, the light "
-  + "grey background, lighting, framing and camera. Do not add labels, logos or text. Photorealistic e-commerce photo.";
+// The back view (ADR 0041) turns the finished front around in one step. Tested 2026-10-21 on the
+// demo coat look: with only the front picture and the bare back mannequin as inputs, the coat's
+// and trousers' hems stayed within about 1 % of the front; adding the pieces' back photos
+// confused the model (a collage, a coat open at the back). nano-banana-pro held lengths best.
+export const TURN_MODEL = "google/nano-banana-pro";
+export const turnPrompt = () =>
+  "The first image shows a faceless white display mannequin wearing an outfit, seen from the front. Turn it "
+  + "around: show the very same mannequin wearing the very same outfit seen from directly behind, posed like the "
+  + "bare mannequin from behind in the second image, at the same size and position in the frame. Every garment "
+  + "stays exactly as long as in the first image: the coat's hem at the same height on the legs, the trousers "
+  + "ending at the same height above the shoes, the sleeves ending at the same point. Each garment's back is "
+  + "closed and plain where it is not shown, like a real garment seen from behind. Do not add labels, logos or "
+  + "text. Same light grey background, lighting and camera. Photorealistic e-commerce photo.";
 
 export type TryOnView =
   | { readonly status: "processing"; readonly id: string; readonly step: number; readonly steps: number }
@@ -131,14 +120,10 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
       .filter((garment): garment is CurrentMemberGarment => garment !== null && TRY_ON_CATEGORIES.has(garment.category));
     const images = await media.listGarmentImages(found.map((garment) => garment.id));
     return planTryOn(found.flatMap((garment) => {
-      const set = images.get(garment.id);
-      const back = side === "back" ? set?.back?.storageKey : undefined;
-      const imageKey = back ?? set?.front?.storageKey;
+      // The back is turned from the front picture, so both are keyed by the pieces' front images.
+      const imageKey = images.get(garment.id)?.front?.storageKey;
       return imageKey
-        ? [{
-            id: garment.id, category: garment.category, name: garment.name, color: garment.color,
-            material: garment.material, imageKey, frontForBack: side === "back" && !back,
-          }]
+        ? [{ id: garment.id, category: garment.category, name: garment.name, color: garment.color, material: garment.material, imageKey }]
         : [];
     }), side);
   }
@@ -161,18 +146,20 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
         input: { image: toDataUri(current), format: "png" },
       });
     }
-    const garment = toDataUri(await garmentInput(await store.read(step.imageKey)));
-    if (step.kind === "back") {
+    if (step.kind === "turn") {
+      if (!front) throw new Error("The front picture is missing");
       return predictions.start({
-        model: LAYER_MODEL,
+        model: TURN_MODEL,
         input: {
-          prompt: backPrompt(step.category, step.description, step.frontForBack, Boolean(front)),
-          image_input: front ? [toDataUri(current), garment, toDataUri(front)] : [toDataUri(current), garment],
+          prompt: turnPrompt(),
+          image_input: [toDataUri(front), toDataUri(current)],
           aspect_ratio: "match_input_image",
+          resolution: "1K",
           output_format: "jpg",
         },
       });
     }
+    const garment = toDataUri(await garmentInput(await store.read(step.imageKey)));
     if (step.kind === "layer") {
       return predictions.start({
         model: LAYER_MODEL,

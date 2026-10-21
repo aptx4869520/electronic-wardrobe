@@ -2,8 +2,8 @@ import type { GarmentCategory } from "@/features/garments/types";
 
 // How a member's look is dressed on the barefoot mannequin (ADR 0022, 0024, 0026): in dressing
 // order, one AI step per garment, shoes last, then the backdrop is cut away. Accessories are not worn.
-// The back view (ADR 0041) dresses the mannequin seen from behind, every piece by the image model
-// (IDM-VTON only knows people facing it), from each piece's back photo where there is one.
+// The back view (ADR 0041) turns the finished front around in one image-model step, so every hem
+// stays where the front has it; dressing the back piece by piece let lengths drift.
 
 export interface TryOnGarment {
   readonly id: string;
@@ -11,17 +11,14 @@ export interface TryOnGarment {
   readonly name: string;
   readonly color: string | null;
   readonly material: string | null;
-  // Storage key of the image the garment is dressed from (its front, or for the back view its
-  // back photo when it has one); part of the cache key.
+  // Storage key of the garment's current front image; part of the cache key.
   readonly imageKey: string;
-  // Back view only: true when the piece has no back photo and its front stands in.
-  readonly frontForBack?: boolean;
 }
 
 export type TryOnSide = "front" | "back";
-// Back-view looks are kept under their own key, so a look can have both pictures. "back2" since
-// the back is matched to the finished front (2026-10-21); older "back|" pictures are not reused.
-export const BACK_KEY_PREFIX = "back2|";
+// Back-view looks are kept under their own key, so a look can have both pictures. "back3" since the
+// back is turned from the finished front (2026-10-21); older back pictures are not reused.
+export const BACK_KEY_PREFIX = "back3|";
 export const isBackKey = (key: string) => /^back\d*\|/.test(key);
 export const lookKeyBody = (key: string) => key.replace(/^back\d*\|/, "");
 
@@ -43,15 +40,8 @@ export type TryOnStep =
       readonly imageKey: string;
       readonly description: string;
     }
-  | {
-      // Back view: the image model dresses the mannequin seen from behind.
-      readonly kind: "back";
-      readonly category: GarmentCategory;
-      readonly garmentId: string;
-      readonly imageKey: string;
-      readonly description: string;
-      readonly frontForBack: boolean;
-    }
+  // Back view: the finished front, turned around by the image model.
+  | { readonly kind: "turn" }
   | { readonly kind: "cutout" };
 
 export interface TryOnPlan {
@@ -90,17 +80,10 @@ export function planTryOn(garments: readonly TryOnGarment[], side: TryOnSide = "
     : worn;
   if (dressed.length === 0) return null;
 
+  const key = dressed.map((garment) => `${garment.category}:${garment.id}@${garment.imageKey}`).join("+");
+  if (side === "back") return { key: `${BACK_KEY_PREFIX}${key}`, steps: [{ kind: "turn" }, { kind: "cutout" }] };
+
   const steps: TryOnStep[] = dressed.map((garment): TryOnStep => {
-    if (side === "back") {
-      return {
-        kind: "back",
-        category: garment.category,
-        garmentId: garment.id,
-        imageKey: garment.imageKey,
-        description: describeGarment(garment),
-        frontForBack: garment.frontForBack ?? false,
-      };
-    }
     const region = REGION[garment.category];
     return region
       ? { kind: "dress", garmentId: garment.id, imageKey: garment.imageKey, region, description: describeGarment(garment) }
@@ -113,6 +96,5 @@ export function planTryOn(garments: readonly TryOnGarment[], side: TryOnSide = "
         };
   });
   steps.push({ kind: "cutout" });
-  const key = dressed.map((garment) => `${garment.category}:${garment.id}@${garment.imageKey}`).join("+");
-  return { key: side === "back" ? `${BACK_KEY_PREFIX}${key}` : key, steps };
+  return { key, steps };
 }

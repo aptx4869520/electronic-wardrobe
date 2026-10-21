@@ -37,3 +37,15 @@ back is dressed only once the front is finished ("Dress the front first" otherwi
 back step gets the finished front as a third image, with an instruction that every hem (coat,
 trousers and their cuffs, sleeves) ends where it does there. Back pictures made before this are
 not reused (`back2|` keys), so they are made again the new way.
+
+## Addendum, 2026-10-21 (later): the back is turned from the front in one step
+
+Matching each back step to the front still let lengths drift. Tested on the demo coat look (front
+picture with coat, shirt, trousers, boots): dressing the back from the pieces' back photos
+confused the model (google/nano-banana returned a collage; nano-banana-pro opened the coat at the
+back). Given only the finished front and the bare mannequin from behind, and asked to turn the
+dressed mannequin around, both kept the hems close: nano-banana within about 1.5 % of the picture's
+height, nano-banana-pro within about 0.5 %. So the back is now two steps: nano-banana-pro turns the
+front around, then the background is cut away. The pieces' back photos no longer shape the back
+picture (the model infers the back from the front); lengths agreeing mattered more. Back pictures
+made before are not reused (`back3|` keys).

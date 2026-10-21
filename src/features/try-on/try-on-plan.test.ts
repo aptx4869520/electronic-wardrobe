@@ -20,7 +20,7 @@ describe("try-on plan", () => {
       garment("jeans", "bottoms"),
       garment("bag", "accessories"),
     ]);
-    expect(plan?.steps.map((step) => (step.kind === "cutout" ? "cutout" : `${step.kind}:${step.garmentId}`)))
+    expect(plan?.steps.map((step) => ("garmentId" in step ? `${step.kind}:${step.garmentId}` : step.kind)))
       .toEqual(["dress:jeans", "dress:shirt", "layer:coat", "layer:boots", "cutout"]);
     expect(plan?.steps[0]).toMatchObject({ region: "lower_body" });
     expect(plan?.steps[2]).toMatchObject({ wear: "outerwear" });
@@ -51,16 +51,10 @@ describe("try-on plan", () => {
     expect(describeGarment({ name: "Shirt", color: null, material: null })).toBe("Shirt");
   });
 
-  it("dresses the back view piece by piece with the image model, keyed apart from the front (ADR 0041)", () => {
+  it("turns the finished front around for the back view, keyed apart from the front (ADR 0041)", () => {
     const front = planTryOn([garment("jeans", "bottoms"), garment("shirt", "tops")]);
-    const back = planTryOn([
-      garment("jeans", "bottoms", { imageKey: "k/jeans/back.webp" }),
-      garment("shirt", "tops", { frontForBack: true }),
-    ], "back");
-    expect(back?.key.startsWith("back2|")).toBe(true);
-    expect(back?.key).not.toBe(front?.key);
-    expect(back?.steps.map((step) => step.kind)).toEqual(["back", "back", "cutout"]);
-    expect(back?.steps[0]).toMatchObject({ kind: "back", category: "bottoms", imageKey: "k/jeans/back.webp", frontForBack: false });
-    expect(back?.steps[1]).toMatchObject({ category: "tops", frontForBack: true });
+    const back = planTryOn([garment("jeans", "bottoms"), garment("shirt", "tops")], "back");
+    expect(back?.key).toBe(`back3|${front?.key}`);
+    expect(back?.steps).toEqual([{ kind: "turn" }, { kind: "cutout" }]);
   });
 });
