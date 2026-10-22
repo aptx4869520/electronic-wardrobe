@@ -151,7 +151,7 @@ function DeleteGarmentControl({ garmentId }: { readonly garmentId: string }) {
           ) : null}
           <div className={styles.detailActionRow}>
             <button type="button" className={styles.detailDanger} onClick={remove} disabled={busy}>
-              {busy ? "Deleting…" : "Delete permanently"}
+              {busy ? "Deleting…" : "Delete"}
             </button>
             <button type="button" onClick={() => setLooks(null)} disabled={busy}>Keep</button>
           </div>
