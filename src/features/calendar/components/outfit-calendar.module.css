@@ -99,7 +99,11 @@
 /* A plan is drawn in dashes; what was worn is solid. */
 .day[data-planned="true"] { border-style: dashed; border-color: color-mix(in srgb, var(--color-ink) 35%, transparent); }
 .day[data-today="true"][data-planned="true"] { border-color: var(--color-ink); }
-.day[data-selected="true"] {
+/* One solid ring: the chosen day hides its own border (dashed for a plan, dark for today), and
+   the planned/today rules above are matched here so this one, coming later, wins. */
+.day[data-selected="true"],
+.day[data-selected="true"][data-planned="true"],
+.day[data-today="true"][data-planned="true"][data-selected="true"] {
   border-color: transparent;
   background: var(--color-surface);
   box-shadow: inset 0 0 0 1.5px var(--color-ink);

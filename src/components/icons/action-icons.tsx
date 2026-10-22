@@ -20,7 +20,11 @@ export function OpenIcon() {
 
 // Swaps one thing for another.
 export function SwapIcon() {
-  return <svg {...PROPS}><path d="M3 5.5h9.5M10 3l2.5 2.5L10 8M13 10.5H3.5M6 8l-2.5 2.5L6 13" /></svg>;
+  return (
+    <svg {...PROPS} width={14} viewBox="0 0 20 16">
+      <path d="M2 5h16M15 2l3 3-3 3M18 11H2M5 8l-3 3 3 3" />
+    </svg>
+  );
 }
 
 export function CalendarIcon() {
