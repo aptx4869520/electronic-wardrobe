@@ -46,6 +46,7 @@ Decisions: `docs/adr/` 0007, 0009–0046. Principle (owner, 2026-10-16): generat
 - Not yet confirmed on the Preview: background removal after the token rotation, depth maps on a new
   upload, and the relief loading signed Storage images (CORS `*` seen locally).
 - Member try-on: one trouser mask width for all (very wide trousers come out straight/flared).
+- Try-on shoe step shortens floor-length trousers to show the boots (ADR 0026 addendum); "Try on again" redoes a picture.
 - Relief sizes are per category (a long coat shows as long as a blazer); no back photo → mirrored front.
 - Garments uploaded before 2026-10-16 have no depth map (rounded relief only) until the photo is replaced.
 - Hanger mask model cold-starts (30–83 s); hooks are now also trimmed without it (ADR 0036). Pieces added before 2026-10-19 keep the hook until re-photographed.

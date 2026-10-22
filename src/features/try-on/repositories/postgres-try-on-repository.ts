@@ -37,6 +37,9 @@ export interface TryOnRepository {
     readonly status?: "ready";
   }): Promise<boolean>;
   fail(id: string): Promise<void>;
+  // Sets a finished (or failed) picture aside so the look can be made again. The row stays, under a
+  // key nothing looks up, so it still counts toward the day's limit. Returns its picture's key.
+  retire(lookKey: string): Promise<string | null>;
 }
 
 interface Row {
@@ -152,6 +155,19 @@ export function createPostgresTryOnRepository(run: TransactionRunner, workspaceI
           [id, workspaceId, fromPredictionId, next.step, next.predictionId, next.storageKey, next.status ?? "processing"],
         );
         return (result.rowCount ?? 0) > 0;
+      });
+    },
+
+    async retire(lookKey) {
+      return run(async (transaction) => {
+        const result = await transaction.query<{ storage_key: string | null }>(
+          `update public.try_on_looks
+              set look_key = 'retired:' || id || '|' || look_key, updated_at = now()
+            where workspace_id = $1 and look_key = $2 and status <> 'processing'
+        returning storage_key`,
+          [workspaceId, lookKey],
+        );
+        return result.rows[0]?.storage_key ?? null;
       });
     },
 

@@ -51,3 +51,20 @@ now says "the dress shown in the second image (<description>)" and that the imag
 the skirt's widening, the hem and the length. Two runs with the new wording kept the mermaid hem and the
 length. Looks with a dress are kept under a new key prefix (`dress2|`), so their old pictures are made again
 on request; other looks keep theirs. The shoe prompt is unchanged.
+
+## Addendum (2026-10-23): the same idea tried on outerwear and shoes; "Try on again"
+
+Owner asked to apply the photo-led wording to the other kinds. Tested offline on the demo pieces, on the
+base the app builds (IDM-VTON trousers, then shirt):
+
+- **Outerwear: kept as it was.** With the photo-led wording the blazer was not put on at all in two of
+  three runs (the base came back unchanged), and the long coat's length was no better than before.
+- **Shoes: kept as it was.** Boot and trainer shapes were the same with either wording.
+- **Known limit:** the shoe step shortens floor-length trousers to show the boots, with either wording and
+  even when told never to crop or shorten them (two runs). Left for later (for example shoes before
+  trousers, or a stronger model for that step).
+
+Since a picture can still come out wrong, a finished picture has "Try on again" (it asks first). It counts
+as a new try-on: the old row is set aside under a key nothing looks up (`retired:<id>|…`), so it still
+counts toward the day, and its picture is removed. Redoing the front sets its back aside too. Over the
+daily limit nothing is set aside.

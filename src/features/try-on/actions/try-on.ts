@@ -45,6 +45,12 @@ export async function startTryOn(garmentIds: unknown, side?: unknown): Promise<T
   return asMember((service) => service.start(garmentIds, sideOf(side)));
 }
 
+// Makes a finished picture again; counts toward the day's limit.
+export async function redoTryOn(garmentIds: unknown, side?: unknown): Promise<TryOnActionResult> {
+  if (!isGarmentIds(garmentIds)) return { status: "nothing-to-wear" };
+  return asMember((service) => service.redo(garmentIds, sideOf(side)));
+}
+
 // Reports what exists for a look without starting (or paying for) anything.
 export async function peekTryOn(garmentIds: unknown, side?: unknown): Promise<TryOnActionResult> {
   if (!isGarmentIds(garmentIds)) return { status: "nothing-to-wear" };

@@ -220,4 +220,23 @@ describeFlow("member try-on (local database and Storage)", () => {
     expect((backView as { id: string }).id).not.toBe((frontView as { id: string }).id);
   });
 
+  it("makes a finished picture again on request, setting its back aside, within the daily limit", async () => {
+    // Over the limit (the test above used up the day's 3): the picture is kept as it was.
+    const shirt = await service().peek([ids.shirt]);
+    expect(shirt.status).toBe("ready");
+    expect(await service().redo([ids.shirt])).toEqual({ status: "quota-exceeded" });
+    expect(await service().peek([ids.shirt])).toEqual(shirt);
+
+    // Without a limit: the front starts again as a new request, and its back waits for the new front.
+    const oldFront = await unlimited().peek([ids.shirt, ids.jeans]);
+    const before = fake.started.length;
+    const redo = await unlimited().redo([ids.shirt, ids.jeans]);
+    expect(redo).toMatchObject({ status: "processing", step: 0 });
+    expect((redo as { id: string }).id).not.toBe((oldFront as { id: string }).id);
+    expect(fake.started.length).toBe(before + 1);
+    expect(await unlimited().peek([ids.shirt, ids.jeans], "back")).toEqual({ status: "front-first" });
+    expect((await runToEnd(redo, unlimited)).status).toBe("ready");
+    expect(await unlimited().peek([ids.shirt, ids.jeans], "back")).toMatchObject({ status: "not-started" });
+  });
+
 });

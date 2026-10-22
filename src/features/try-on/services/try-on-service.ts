@@ -15,6 +15,7 @@ import {
   toDataUri,
 } from "@/features/try-on/server/try-on-images";
 import {
+  BACK_KEY_PREFIX,
   isBackKey,
   lookKeyBody,
   planTryOn,
@@ -223,6 +224,25 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
       if (dailyLimit === null) return { status: "not-started", remaining: null, limit: null };
       const since = new Date(now().getTime() - 24 * 60 * 60 * 1000);
       return { status: "not-started", remaining: Math.max(0, dailyLimit - await tryOns.countSince(since)), limit: dailyLimit };
+    },
+
+    // Makes a finished picture again (the member found it off): counts as a new try-on. Redoing the
+    // front sets its back aside too, since the back is turned from the front.
+    async redo(garmentIds: readonly string[], side: TryOnSide = "front"): Promise<TryOnView> {
+      const plan = await planFor(garmentIds, side);
+      if (!plan) return { status: "nothing-to-wear" };
+      const record = await tryOns.findByKey(plan.key);
+      if (record?.status === "ready") {
+        // Checked before anything is set aside, so a member over the limit keeps their picture.
+        const since = new Date(now().getTime() - 24 * 60 * 60 * 1000);
+        if (dailyLimit !== null && await tryOns.countSince(since) >= dailyLimit) return { status: "quota-exceeded" };
+        const keys = side === "front" ? [plan.key, `${BACK_KEY_PREFIX}${plan.key}`] : [plan.key];
+        for (const key of keys) {
+          const picture = await tryOns.retire(key);
+          if (picture) await store.remove([picture]).catch(() => undefined);
+        }
+      }
+      return this.start(garmentIds, side);
     },
 
     // Shows a kept picture, or starts dressing the look if the daily limit allows.

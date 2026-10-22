@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { advanceTryOn, peekTryOn, startTryOn, type TryOnActionResult } from "@/features/try-on/actions/try-on";
-import { HangerIcon } from "@/components/icons/action-icons";
+import { advanceTryOn, peekTryOn, redoTryOn, startTryOn, type TryOnActionResult } from "@/features/try-on/actions/try-on";
+import { HangerIcon, ResetIcon } from "@/components/icons/action-icons";
+import reveal from "@/components/reveal-label/reveal-label.module.css";
 import styles from "@/features/try-on/components/try-on-view.module.css";
 import { estimate, ProgressMeter, useTicker } from "@/components/progress/progress-meter";
 
@@ -44,11 +45,14 @@ export function TryOnView({ garmentIds, onRequest = false, side = "front" }: {
   const working = result?.status === "processing" || (result === null && tracked.dressing);
   const now = useTicker(working);
 
-  const begin = useCallback(async (peek: boolean) => {
+  const [confirmingRedo, setConfirmingRedo] = useState(false);
+
+  const begin = useCallback(async (mode: "peek" | "start" | "redo") => {
     const current = ++run.current;
     let step = -1;
     let since = Date.now();
-    let next = await (peek ? peekTryOn : startTryOn)(key.split(","), side);
+    const ask = mode === "peek" ? peekTryOn : mode === "redo" ? redoTryOn : startTryOn;
+    let next = await ask(key.split(","), side);
     while (current === run.current) {
       if (next.status === "processing" && next.step !== step) {
         step = next.step;
@@ -63,7 +67,7 @@ export function TryOnView({ garmentIds, onRequest = false, side = "front" }: {
   }, [key, side]);
 
   useEffect(() => {
-    void begin(onRequest);
+    void begin(onRequest ? "peek" : "start");
     // A newer look (or leaving the view) stops this one's polling; the server keeps its progress.
     return () => {
       run.current += 1;
@@ -71,6 +75,11 @@ export function TryOnView({ garmentIds, onRequest = false, side = "front" }: {
   }, [begin, onRequest]);
 
   if (result?.status === "ready") {
+    const redo = () => {
+      setConfirmingRedo(false);
+      setTracked({ result: null, since: Date.now(), dressing: true });
+      void begin("redo");
+    };
     return (
       <figure className={styles.picture}>
         <Image
@@ -81,6 +90,20 @@ export function TryOnView({ garmentIds, onRequest = false, side = "front" }: {
           sizes="(max-width: 760px) 84vw, 50vw"
           unoptimized
         />
+        {/* A picture that came out wrong can be made again; it costs a new try-on, so it asks first. */}
+        <div className={styles.redo}>
+          {confirmingRedo ? (
+            <>
+              <span>{side === "front" ? "Make a new picture? The back is made again too." : "Make a new picture?"}</span>
+              <button type="button" className={styles.redoYes} onClick={redo}>Try on again</button>
+              <button type="button" onClick={() => setConfirmingRedo(false)}>Keep</button>
+            </>
+          ) : (
+            <button type="button" className={reveal.reveal} onClick={() => setConfirmingRedo(true)}>
+              <span className={reveal.label}>Try on again</span><ResetIcon />
+            </button>
+          )}
+        </div>
       </figure>
     );
   }
@@ -103,7 +126,7 @@ export function TryOnView({ garmentIds, onRequest = false, side = "front" }: {
               className={styles.tryOn}
               onClick={() => {
                 setTracked({ result: null, since: Date.now(), dressing: true });
-                void begin(false);
+                void begin("start");
               }}
             >
               {side === "back" ? "Try on the back" : "Try it on"} <HangerIcon />
@@ -140,7 +163,7 @@ export function TryOnView({ garmentIds, onRequest = false, side = "front" }: {
           type="button"
           onClick={() => {
             setTracked({ result: null, since: Date.now(), dressing: true });
-            void begin(false);
+            void begin("start");
           }}
         >
           Try again
