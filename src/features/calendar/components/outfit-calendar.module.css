@@ -1,11 +1,12 @@
-/* Outfit calendar (ADR 0043): the month on the left, the chosen day on the right. */
+/* Outfit calendar (ADR 0043): the month on the left, the chosen day on the right. Same frame as
+   Compose and Model (width, column split, gap), so the side panel stays put between the tabs. */
 .page {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
-  gap: clamp(24px, 4vw, 56px);
-  max-width: 1280px;
+  grid-template-columns: minmax(0, 1.75fr) minmax(280px, 0.68fr);
+  gap: clamp(28px, 4vw, 68px);
+  max-width: calc(var(--layout-max) + 2 * var(--page-gutter));
   margin: 0 auto;
-  padding: clamp(24px, 4vw, 48px) var(--page-gutter) 64px;
+  padding: clamp(18px, 2.5vw, 32px) var(--page-gutter) 64px;
 }
 
 .monthHeader {
