@@ -1101,37 +1101,33 @@
   cursor: pointer;
 }
 
-.detailActions {
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  margin-top: auto;
-  padding-top: 28px;
-}
-
-/* Save is the heart alone: a round button beside Copy link. */
-.detailShare .detailSave {
+/* The record's actions are round icons (ADR 0042 addendum): save, copy link, delete. */
+.detailShare .detailIcon {
   justify-content: center;
   width: 40px;
   padding: 0;
+  border-radius: 999px;
 }
 
-.detailShare p {
+/* Delete's confirmation takes a line of its own under the icons. */
+.detailConfirm {
+  display: grid;
   flex-basis: 100%;
+  justify-items: center;
+  gap: 10px;
+  padding-top: 6px;
+}
+
+.detailConfirm .detailWarning {
+  max-width: 34ch;
   margin: 0;
-  color: rgb(244 242 237 / 70%);
+  color: rgb(244 242 237 / 82%);
   font-size: 0.74rem;
+  line-height: 1.5;
   text-align: center;
 }
 
-.detailShare + .detailActions {
-  margin-top: 0;
-  padding-top: 10px;
-}
-
-
-.detailActions button {
-  justify-self: center;
+.detailConfirm button {
   min-height: 40px;
   padding: 0 16px;
   border: 1px solid rgb(244 242 237 / 28%);
@@ -1142,27 +1138,22 @@
   cursor: pointer;
 }
 
+.detailConfirm .detailDanger {
+  border-color: #e06a5f;
+  background: #b3261e;
+}
+
+.detailShare p {
+  flex-basis: 100%;
+  margin: 0;
+  color: rgb(244 242 237 / 70%);
+  font-size: 0.74rem;
+  text-align: center;
+}
+
 .detailActionRow {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
-}
-
-.detailActions .detailWarning {
-  text-align: center;
-  color: rgb(244 242 237 / 82%);
-  line-height: 1.5;
-}
-
-.detailActions .detailDanger {
-  border-color: #e06a5f;
-  background: #b3261e;
-}
-
-.detailActions p {
-  min-height: 1em;
-  margin: 0;
-  color: rgb(244 242 237 / 70%);
-  font-size: 0.74rem;
 }

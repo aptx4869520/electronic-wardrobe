@@ -49,6 +49,20 @@ export function HeartIcon({ filled = false }: { readonly filled?: boolean }) {
   );
 }
 
+// Deletes something for good.
+export function TrashIcon() {
+  return (
+    <svg {...PROPS} width={14} height={14}>
+      <path d="M2.5 4.5h11M6 4.5V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M4 4.5l.7 8.6a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9l.7-8.6M6.7 7v4.5M9.3 7v4.5" />
+    </svg>
+  );
+}
+
+// Done (a link copied).
+export function CheckIcon() {
+  return <svg {...PROPS} width={14} height={14}><path d="M3 8.5l3.2 3L13 4.5" /></svg>;
+}
+
 export function CalendarIcon() {
   return <svg {...PROPS}><rect x="2.5" y="3.5" width="11" height="10" rx="2" /><path d="M2.5 7h11M5.5 2v3M10.5 2v3" /></svg>;
 }

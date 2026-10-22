@@ -1,4 +1,4 @@
-import { HeartIcon, LinkIcon } from "@/components/icons/action-icons";
+import { CheckIcon, HeartIcon, LinkIcon, TrashIcon } from "@/components/icons/action-icons";
 import { useSavedPieces } from "@/features/wishlist/components/saved-pieces-context";
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import { AnimatePresence, motion } from "motion/react";
@@ -8,9 +8,6 @@ import { deleteGarment, lookNamesForGarment, setGarmentHiddenFromFriends } from 
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import { garmentBackImageUrl } from "@/features/garments/garment-images";
 import { GarmentTurntableLoader } from "@/features/presentation-3d/components/garment-turntable-loader";
-import { ViewInAr } from "@/features/presentation-3d/ar/view-in-ar";
-import { stagePiecesOf } from "@/features/model-studio/model-garments";
-import { GARMENT_IMAGE_PLACEHOLDER } from "@/features/wardrobe/member-wardrobe";
 import { TouchUpActions, TouchUpButton, TouchUpMessage, TouchUpStage, useTouchUp } from "@/features/garments/components/touch-up-control";
 import type { Garment } from "@/features/garments/types";
 import { MOTION } from "@/lib/config/motion";
@@ -129,10 +126,23 @@ function DeleteGarmentControl({ garmentId }: { readonly garmentId: string }) {
     router.refresh();
   }
 
+  // In the record's icon row: the bin; once pressed, the confirmation opens on a line of its own.
   return (
-    <div className={styles.detailActions}>
+    <>
+      {looks ? null : (
+        <button
+          type="button"
+          className={styles.detailIcon}
+          onClick={ask}
+          disabled={busy}
+          aria-label="Delete piece"
+          title="Delete piece"
+        >
+          <TrashIcon />
+        </button>
+      )}
       {looks ? (
-        <>
+        <div className={styles.detailConfirm}>
           {looks.length > 0 ? (
             <p className={styles.detailWarning}>
               {`It is in ${looks.length === 1 ? "a saved look" : `${looks.length} saved looks`}: ${looks.join(", ")}. `}
@@ -145,18 +155,22 @@ function DeleteGarmentControl({ garmentId }: { readonly garmentId: string }) {
             </button>
             <button type="button" onClick={() => setLooks(null)} disabled={busy}>Keep</button>
           </div>
-        </>
-      ) : (
-        <button type="button" onClick={ask} disabled={busy}>Delete piece</button>
-      )}
-      <p role="status" aria-live="polite">{message}</p>
-    </div>
+        </div>
+      ) : null}
+      {message ? <p role="status" aria-live="polite">{message}</p> : null}
+    </>
   );
 }
 
 // A link to this piece (/piece/<id>): it opens wherever the person who follows it may see the piece,
 // their own closet or a friend's, and nowhere for anyone else.
-function CopyPieceLink({ garmentId, canSave }: { readonly garmentId: string; readonly canSave: boolean }) {
+// The record's actions, one row of round icons (each named on hover and to screen readers): save to
+// the Wishlist (a friend's piece), copy its link, and delete (the member's own, passed as children).
+function PieceActions({ garmentId, canSave, children }: {
+  readonly garmentId: string;
+  readonly canSave: boolean;
+  readonly children?: React.ReactNode;
+}) {
   const [copied, setCopied] = useState(false);
   const saved = useSavedPieces();
   const [saveMessage, setSaveMessage] = useState("");
@@ -182,7 +196,7 @@ function CopyPieceLink({ garmentId, canSave }: { readonly garmentId: string; rea
       {saved && canSave ? (
         <button
           type="button"
-          className={styles.detailSave}
+          className={styles.detailIcon}
           aria-pressed={isSaved}
           aria-label={isSaved ? "Saved to your Wishlist" : "Save to your Wishlist"}
           title={isSaved ? "Remove from your Wishlist" : "Save to your Wishlist (Closet → Wishlist)"}
@@ -191,9 +205,17 @@ function CopyPieceLink({ garmentId, canSave }: { readonly garmentId: string; rea
           <HeartIcon filled={isSaved} />
         </button>
       ) : null}
-      <button type="button" onClick={copy} title="Copy a link to this piece. Friends who can see your closet can open it.">
-        {copied ? "Copied" : "Copy link"} <LinkIcon />
+      <button
+        type="button"
+        className={styles.detailIcon}
+        onClick={copy}
+        aria-label={copied ? "Link copied" : "Copy link"}
+        title={copied ? "Link copied" : "Copy a link to this piece. Friends who can see your closet can open it."}
+      >
+        {copied ? <CheckIcon /> : <LinkIcon />}
       </button>
+      {children}
+      {copied ? <p role="status">Link copied</p> : null}
       {saveMessage ? <p role="status">{saveMessage}</p> : null}
     </div>
   );
@@ -311,10 +333,9 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
             </button>
           ))}
         </div>
-        {/* Photo tools sit together: the view switch, and under it touch-up and AR. */}
+        {/* Photo tools sit together: the view switch, and under it touch-up. */}
         <div className={styles.touchUpCorner}>
           {canEdit && !show3d ? <TouchUpButton touchUp={touchUp} role={role} /> : null}
-          <ViewInAr title={garment.name} load={() => pieceModel(garment)} />
         </div>
       </div>
 
@@ -342,26 +363,14 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
           ))}
         </dl>
 
-        <CopyPieceLink garmentId={garment.id} canSave={!canEdit} />
+        <PieceActions garmentId={garment.id} canSave={!canEdit}>
+          {canEdit ? <DeleteGarmentControl garmentId={garment.id} /> : null}
+        </PieceActions>
 
-        {canEdit ? (
-          <>
-            <DeleteGarmentControl garmentId={garment.id} />
-          </>
-        ) : garment.imageUrl.startsWith("/mock/") ? (
+        {canEdit ? null : garment.imageUrl.startsWith("/mock/") ? (
           <p className={styles.detailPanelNote}>Demo piece. Sign in to build your own wardrobe.</p>
         ) : null}
       </motion.aside>
     </>
   );
-}
-
-// One piece for AR (ADR 0042): its relief exported to GLB, or a demo piece's prepared model.
-async function pieceModel(garment: Garment): Promise<string> {
-  const piece = stagePiecesOf([garment], GARMENT_IMAGE_PLACEHOLDER)[0];
-  if (!piece) throw new Error("This piece has no photo to show in 3D.");
-  if (piece.model.kind === "glb") return piece.model.url;
-  // three.js and its exporter load only now.
-  const { reliefGlbUrl } = await import("@/features/presentation-3d/ar/garment-glb");
-  return reliefGlbUrl(piece.model.source);
 }

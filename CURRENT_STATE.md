@@ -49,7 +49,7 @@ Decisions: `docs/adr/` 0007, 0009–0046. Principle (owner, 2026-10-16): generat
 - Relief sizes are per category (a long coat shows as long as a blazer); no back photo → mirrored front.
 - Garments uploaded before 2026-10-16 have no depth map (rounded relief only) until the photo is replaced.
 - Hanger mask model cold-starts (30–83 s); hooks are now also trimmed without it (ADR 0036). Pieces added before 2026-10-19 keep the hook until re-photographed.
-- Not yet tested on a physical phone or Safari; HEIC uploads untested on iPhone; View in AR (ADR 0042) untested on a phone.
+- Not yet tested on a physical phone or Safari; HEIC uploads untested on iPhone.
 - Opening film (ADR 0035): owner finds the generated result not good enough; deferred until after the
   midterm. Phones show it whole (16:9 with bands).
 - Friend rules are explained in Profile → Guide (first version, ADR 0030 addendum); finish it with the friend features.

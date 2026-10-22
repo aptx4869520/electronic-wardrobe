@@ -56,3 +56,13 @@ is no honest way to show a look from the side. So Model has no AR; pieces keep t
 picture instead tilts toward the pointer or finger by up to 15° with a shadow sliding the other way
 (CSS only, `tilt-frame.tsx`), beside the Front / Back switch. The standee builder, the look AR
 action and its service method were removed.
+
+## Addendum (2026-10-22): AR removed
+
+Owner: "取消單品的AR 因為效果還是不好". "View in AR" is gone from a piece's record, and with it the
+AR module (`src/features/presentation-3d/ar/`) and the vendored model-viewer
+(`public/vendor/model-viewer/`); both remain in git history (and the backup tag
+`backup/2026-10-21-before-back-try-on-and-ar`) should AR be tried again. The record's actions are
+now one row of round icons, each named on hover and to screen readers: save to the Wishlist (a
+friend's piece), copy link, and delete as a bin (a bin, not ×: the panel's own Close sits at its
+top right, and × reads as close). Delete still asks before deleting.
