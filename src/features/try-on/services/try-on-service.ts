@@ -45,6 +45,8 @@ export const TRY_ON_POLICY = {
 export const IDM_VTON_VERSION = "0513734a452173b8173e907e3a59d19a36266e55b48528559432bd21c7d7e985";
 // Dresses, outerwear and shoes are put on by google/nano-banana (ADR 0024, 0026), about US$0.04 each.
 export const LAYER_MODEL = "google/nano-banana";
+// Looks with a dress use the stronger model for every layer step (2026-10-23, see try-on-plan.ts).
+export const STRONG_LAYER_MODEL = "google/nano-banana-pro";
 export const layerPrompt = (garment: string) =>
   `Dress the faceless white display mannequin in the first image in the ${garment} shown in the second `
   + "image, worn OPEN and layered OVER its current outfit, so what it wears underneath stays visible at "
@@ -196,13 +198,14 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
     const garment = toDataUri(await garmentInput(await store.read(step.imageKey)));
     if (step.kind === "layer") {
       return predictions.start({
-        model: LAYER_MODEL,
+        model: step.strong ? STRONG_LAYER_MODEL : LAYER_MODEL,
         input: {
           prompt: step.wear === "bag" || step.wear === "accessory"
             ? itemPrompt(step.item ?? "tote", step.description)
             : PROMPTS[step.wear](step.description),
           image_input: [toDataUri(current), garment],
           aspect_ratio: "match_input_image",
+          ...(step.strong ? { resolution: "1K" } : {}),
           output_format: "jpg",
         },
       });

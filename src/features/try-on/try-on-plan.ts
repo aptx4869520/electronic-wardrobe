@@ -23,10 +23,10 @@ export type TryOnSide = "front" | "back";
 // back is turned from the finished front onto a flat-footed back mannequin (2026-10-21); older back
 // pictures are not reused.
 export const BACK_KEY_PREFIX = "back4|";
-// Looks with a dress, since the dress is drawn from its photo's shape rather than its name
-// (2026-10-23: a "Column Dress" with a mermaid hem came out straight); older dress pictures are not
-// reused.
-export const DRESS_KEY_PREFIX = "dress2|";
+// Looks with a dress: "dress2" drew the dress from its photo's shape rather than its name; "dress3"
+// (2026-10-23) dresses them with the stronger model, which kept the hem where the cheaper one drifted
+// between a mermaid hem and a straight column. Older dress pictures are not reused.
+export const DRESS_KEY_PREFIX = "dress3|";
 export const isBackKey = (key: string) => /^back\d*\|/.test(key);
 // The pieces part of a key, without its version prefixes.
 export const lookKeyBody = (key: string) => key.replace(/^(?:[a-z]+\d*\|)+/, "");
@@ -48,6 +48,9 @@ export type TryOnStep =
       readonly wear: "dress" | "outerwear" | "footwear" | "bag" | "accessory";
       // For a bag or accessory: its kind (a bag without one is carried like a tote).
       readonly item?: string;
+      // In a look with a dress, every step uses the stronger image model: with the cheaper one the dress
+      // came out straight in some runs, and the shoe step reshaped a hem the dress step had right.
+      readonly strong?: boolean;
       readonly garmentId: string;
       readonly imageKey: string;
       readonly description: string;
@@ -108,7 +111,8 @@ export function planTryOn(garments: readonly TryOnGarment[], side: TryOnSide = "
   const pieces = dressed
     .map((garment) => `${garment.category}:${garment.id}@${garment.imageKey}${CARRIED.has(garment.category) && garment.subcategory ? `#${garment.subcategory}` : ""}`)
     .join("+");
-  const key = dressed.some((garment) => garment.category === "dresses") ? `${DRESS_KEY_PREFIX}${pieces}` : pieces;
+  const hasDress = dressed.some((garment) => garment.category === "dresses");
+  const key = hasDress ? `${DRESS_KEY_PREFIX}${pieces}` : pieces;
   if (side === "back") return { key: `${BACK_KEY_PREFIX}${key}`, steps: [{ kind: "turn" }, { kind: "cutout" }] };
 
   const steps: TryOnStep[] = dressed.map((garment): TryOnStep => {
@@ -122,6 +126,7 @@ export function planTryOn(garments: readonly TryOnGarment[], side: TryOnSide = "
           imageKey: garment.imageKey,
           description: describeGarment(garment),
           ...(CARRIED.has(garment.category) ? { item: garment.subcategory ?? "tote" } : {}),
+          ...(hasDress ? { strong: true } : {}),
         };
   });
   steps.push({ kind: "cutout" });

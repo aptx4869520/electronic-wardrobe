@@ -79,3 +79,13 @@ it), with that wording. Only bags: the accessories category has no sub-type yet,
 by its name (bag, tote, clutch, purse, backpack…); hats, scarves and jewellery stay out until each has a
 tested prompt. A bag is never tried on alone. Looks with a bag get a new key, so their pictures are made
 again with the bag on request.
+
+## Addendum (2026-10-23): looks with a dress use nano-banana-pro
+
+Owner: "3.好". The mermaid-hem dress came out straight again on the Preview with the photo-led wording. Run end
+to end offline, nano-banana drifted between a clear and a faint flare from run to run, and its shoe step narrowed
+a hem the dress step had right. nano-banana-pro kept the hem in both runs, and a pro shoe step left the dress as
+it was. Every layer step of a look with a dress (dress, outerwear, shoes, accessory, bag) now uses
+nano-banana-pro at 1K; other looks keep nano-banana. Dress looks moved to key prefix `dress3|`, so their
+pictures are made again on request. Costs more per dress look (owner accepted). Pro also shortens full-length
+trousers over boots, so that limit stays.

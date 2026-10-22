@@ -49,6 +49,7 @@ Decisions: `docs/adr/` 0007, 0009–0047. Principle (owner, 2026-10-16): generat
   upload, and the relief loading signed Storage images (CORS `*` seen locally).
 - Member try-on: one trouser mask width for all (very wide trousers come out straight/flared).
 - Try-on shoe step shortens floor-length trousers to show the boots (ADR 0026 addendum); "Try on again" redoes a picture.
+- Looks with a dress use nano-banana-pro for every step (costlier, ADR 0026 addendum). Next.js 16.4.2 (16.4.0 had a critical advisory).
 - Relief sizes are per category (a long coat shows as long as a blazer); no back photo → mirrored front.
 - Garments uploaded before 2026-10-16 have no depth map (rounded relief only) until the photo is replaced.
 - Hanger mask model cold-starts (30–83 s); hooks are now also trimmed without it (ADR 0036). Pieces added before 2026-10-19 keep the hook until re-photographed.
