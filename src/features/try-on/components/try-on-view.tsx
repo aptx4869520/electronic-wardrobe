@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { advanceTryOn, peekTryOn, startTryOn, type TryOnActionResult } from "@/features/try-on/actions/try-on";
+import { HangerIcon } from "@/components/icons/action-icons";
 import styles from "@/features/try-on/components/try-on-view.module.css";
 import { estimate, ProgressMeter, useTicker } from "@/components/progress/progress-meter";
 
@@ -93,25 +94,29 @@ export function TryOnView({ garmentIds, onRequest = false, side = "front" }: {
 
   if (result?.status === "not-started") {
     return (
+      // The button leads; the wait (and what is left today) sits under it, small, on every device.
       <div className={styles.status} aria-live="polite">
-        <p className={styles.oneLine}>
-          {result.remaining === null
-            ? side === "back" ? "Back not tried on yet · about a minute" : "Not tried on yet · about a minute"
-            : result.remaining > 0
-              ? `Not tried on yet · about a minute · ${result.remaining} of ${result.limit} left today`
-              : `Today's ${result.limit} try-ons are used · back tomorrow`}
-        </p>
         {result.remaining === null || result.remaining > 0 ? (
-          <button
-            type="button"
-            onClick={() => {
-              setTracked({ result: null, since: Date.now(), dressing: true });
-              void begin(false);
-            }}
-          >
-            Dress the mannequin
-          </button>
-        ) : null}
+          <>
+            <button
+              type="button"
+              className={styles.tryOn}
+              onClick={() => {
+                setTracked({ result: null, since: Date.now(), dressing: true });
+                void begin(false);
+              }}
+            >
+              {side === "back" ? "Try on the back" : "Try it on"} <HangerIcon />
+            </button>
+            <p className={`${styles.oneLine} ${styles.hint}`}>
+              {result.remaining === null
+                ? "Takes about a minute"
+                : `Takes about a minute · ${result.remaining} of ${result.limit} left today`}
+            </p>
+          </>
+        ) : (
+          <p className={styles.oneLine}>{`Today's ${result.limit} try-ons are used · back tomorrow`}</p>
+        )}
       </div>
     );
   }

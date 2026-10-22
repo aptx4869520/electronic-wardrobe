@@ -18,7 +18,7 @@ Decisions: `docs/adr/` 0007, 0009–0044. Principle (owner, 2026-10-16): generat
 - Compose `/outfits` 2D / 360° (try-on moved to Model, ADR 0038): in 360° every clothing piece is a photo relief built in the
   browser from cutouts + depth maps (demo pieces at real lengths, ADR 0028; members' via upload, ADR 0025);
   demo shoes and bag keep generated models. Paired top/outer are spaced by width; dragging to the limit flips.
-- Member try-on on Model ("Dress the mannequin" on a saved look, ADR 0026, 0038): step-by-step on the server, kept per look, 3 new a
+- Member try-on on Model ("Try it on" on a saved look, ADR 0026, 0038): step-by-step on the server, kept per look, 3 new a
   day; picked shoes go on the bare feet. Verified locally (fake models; real runs ≈60 s). Cloud migration `20261017090000` applied 2026-10-16 (RLS on, no API grants).
 - Home: hero, full-screen film (a Kyoto-style shop drawn into a monitor, ADR 0034, 0035), then a scroll-driven wardrobe (doors open, rail of 3D reliefs on hangers, ADR 0029).
 - Friends (ADR 0023, 0030): invite link (+ new link), accept/decline, per-friend sharing, header inbox,
@@ -84,7 +84,7 @@ Cloud test on the Preview first (started 2026-10-18), fix what it finds, then re
    `DEMO_IMPORT_ENABLED=1` (Preview) → redeploy → Profile → Account → "Add all demo pieces" → 10 pieces,
    3 looks; pressing again says nothing to add. Fails → logs "Demo import failed".
 1. Try-on: sign in → Compose → top + bottoms (+ shoes) → Save look → "See it on the model" →
-   "Dress the mannequin" → picture in about a minute; reopening the look shows the kept picture. Fails → Vercel logs "Try-on failed" / "request failed".
+   "Try it on" → picture in about a minute; reopening the look shows the kept picture. Fails → Vercel logs "Try-on failed" / "request failed".
 2. Upload one garment (owner did 2026-10-19: hook, offset, form fixed in ADR 0036; re-test) → cutout, then Compose 360° relief with folds. Flat → logs "Depth map skipped";
    missing → browser console CORS errors on Storage URLs.
 3. Friends with two accounts: invite → accept → view closet/looks → suggest a look → unshare → block.

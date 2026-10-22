@@ -27,6 +27,16 @@ export function SwapIcon() {
   );
 }
 
+// Puts clothes on (try-on).
+export function HangerIcon() {
+  // A little larger than the others: at 11 px the hook disappears and it reads as a triangle.
+  return (
+    <svg {...PROPS} width={17} height={14} viewBox="0 0 20 16">
+      <path d="M8.4 4.2a1.6 1.6 0 1 1 2.4 1.4c-.5.3-.8.7-.8 1.2v.7M10 7.5l7.6 5a.8.8 0 0 1-.4 1.5H2.8a.8.8 0 0 1-.4-1.5z" />
+    </svg>
+  );
+}
+
 export function CalendarIcon() {
   return <svg {...PROPS}><rect x="2.5" y="3.5" width="11" height="10" rx="2" /><path d="M2.5 7h11M5.5 2v3M10.5 2v3" /></svg>;
 }

@@ -43,5 +43,19 @@
   cursor: pointer;
 }
 
+/* "Try it on": its icon after the label, like the other action buttons. */
+.status .tryOn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The wait, under the button: smaller and lighter than the label. */
+.status .hint {
+  margin-top: -4px;
+  font-size: 0.74rem;
+  opacity: 0.8;
+}
+
 /* A short status that stays on one line. */
 .status .oneLine { max-width: none; white-space: nowrap; }
