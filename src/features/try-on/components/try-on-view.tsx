@@ -14,7 +14,7 @@ const EXPECTED_MS = 60_000;
 
 const MESSAGES: Partial<Record<TryOnActionResult["status"], string>> = {
   "quota-exceeded": "You have used today's new try-ons. Looks you already tried still open.",
-  "nothing-to-wear": "Pick clothing or shoes with a photo to try on. Bags are not worn in the picture.",
+  "nothing-to-wear": "Pick clothing or shoes with a photo to try on. Of the accessories, only bags are carried in the picture.",
   "sign-in-required": "Sign in to try on your own clothes.",
   unavailable: "Try-on is unavailable right now.",
   failed: "This try-on did not work.",

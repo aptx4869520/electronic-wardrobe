@@ -39,9 +39,10 @@ export type TryOnStep =
     }
   | {
       // An instruction-following image model puts on a dress (IDM-VTON cuts maxi dresses off at the
-      // knee), layers outerwear over the outfit (worn open), or puts shoes on the bare feet.
+      // knee), layers outerwear over the outfit (worn open), puts shoes on the bare feet, or hangs a
+      // bag from the hand (last, so nothing after it moves it).
       readonly kind: "layer";
-      readonly wear: "dress" | "outerwear" | "footwear";
+      readonly wear: "dress" | "outerwear" | "footwear" | "bag";
       readonly garmentId: string;
       readonly imageKey: string;
       readonly description: string;
@@ -55,16 +56,23 @@ export interface TryOnPlan {
   readonly steps: readonly TryOnStep[];
 }
 
-const ORDER: readonly GarmentCategory[] = ["bottoms", "tops", "dresses", "outerwear", "footwear"];
+const ORDER: readonly GarmentCategory[] = ["bottoms", "tops", "dresses", "outerwear", "footwear", "accessories"];
 const REGION: Partial<Record<GarmentCategory, "lower_body" | "upper_body">> = {
   bottoms: "lower_body",
   tops: "upper_body",
 };
-const WEAR: Partial<Record<GarmentCategory, "dress" | "outerwear" | "footwear">> = {
+const WEAR: Partial<Record<GarmentCategory, "dress" | "outerwear" | "footwear" | "bag">> = {
   dresses: "dress",
   outerwear: "outerwear",
   footwear: "footwear",
+  accessories: "bag",
 };
+
+// Of the accessories, only bags are worn in the picture (2026-10-23): the bag prompt was tested; a hat,
+// scarf or jewellery would need its own. The category has no sub-type yet, so the name tells.
+const BAG_WORDS = /\b(bag|tote|clutch|purse|handbag|backpack|satchel|crossbody|shopper|pouch|hobo|bucket)s?\b/i;
+export const isBag = (garment: Pick<TryOnGarment, "category" | "name">) =>
+  garment.category === "accessories" && BAG_WORDS.test(garment.name);
 
 export const TRY_ON_CATEGORIES: ReadonlySet<GarmentCategory> = new Set(ORDER);
 
@@ -79,12 +87,15 @@ export function describeGarment(garment: Pick<TryOnGarment, "name" | "color" | "
 // The key names each worn garment and the exact image it is dressed from, so the same look is
 // reused and a replaced photo makes a new picture. Null when nothing here can be worn.
 export function planTryOn(garments: readonly TryOnGarment[], side: TryOnSide = "front"): TryOnPlan | null {
-  const worn = ORDER.flatMap((category) => garments.filter((garment) => garment.category === category).slice(0, 1));
+  const worn = ORDER.flatMap((category) => garments
+    .filter((garment) => garment.category === category && (category !== "accessories" || isBag(garment)))
+    .slice(0, 1));
   // A dress replaces the bottoms (Compose already keeps them apart; this keeps the plan sound).
   const dressed = worn.some((garment) => garment.category === "dresses")
     ? worn.filter((garment) => garment.category !== "bottoms" && garment.category !== "tops")
     : worn;
-  if (dressed.length === 0) return null;
+  // A bag is carried by a dressed mannequin, not shown on its own.
+  if (dressed.every((garment) => garment.category === "accessories")) return null;
 
   const pieces = dressed.map((garment) => `${garment.category}:${garment.id}@${garment.imageKey}`).join("+");
   const key = dressed.some((garment) => garment.category === "dresses") ? `${DRESS_KEY_PREFIX}${pieces}` : pieces;

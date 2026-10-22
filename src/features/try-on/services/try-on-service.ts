@@ -72,7 +72,18 @@ export const shoePrompt = (shoes: string) =>
   + "else identical to the first image: the mannequin, its pose, its head, all of its clothing, the light "
   + "grey background, lighting, framing and camera. Photorealistic e-commerce photo.";
 
-const PROMPTS = { dress: dressPrompt, outerwear: layerPrompt, footwear: shoePrompt } as const;
+// A bag hangs from the hand beside the leg, last (2026-10-23: held in front or on the shoulder, the
+// model bent the arm across the clothes; this wording kept the arms and showed the clothes in four runs).
+export const bagPrompt = (bag: string) =>
+  `Add the bag shown in the second image (${bag}) to the first image: it hangs by its handles from the `
+  + "mannequin's left hand (on the right side of the picture), beside the leg and slightly away from the "
+  + "body, so the clothes stay fully visible. The arms keep exactly the same pose as in the first image; "
+  + "only the fingers close around the handles. Match the bag's exact shape, colour and material from the "
+  + "second image, at a realistic size for the body. Keep everything else identical to the first image: "
+  + "the mannequin, its pose, its head, all of its clothing and shoes, the light grey background, lighting, "
+  + "framing and camera. Photorealistic e-commerce photo.";
+
+const PROMPTS = { dress: dressPrompt, outerwear: layerPrompt, footwear: shoePrompt, bag: bagPrompt } as const;
 
 // The back view (ADR 0041) turns the finished front around in one step. Tested 2026-10-21 on the
 // demo coat look: with only the front picture and the bare back mannequin as inputs, the coat's

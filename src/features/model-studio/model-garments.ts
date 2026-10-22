@@ -73,7 +73,8 @@ export function garmentModelUrl(garment: ModelGarment): string {
 
 // 2D try-on (ADR 0022, 0024, 0026): a picture of the look worn by a faceless barefoot display
 // mannequin, made offline in dressing order: bottoms and tops with IDM-VTON, then dresses,
-// outerwear and shoes with an instruction-following image model. Bags are not worn in it. Every
+// outerwear and shoes with an instruction-following image model. These demo pictures carry no bag
+// (members' try-ons do, ADR 0026 addendum). Every
 // clothing combination exists; with shoes, only the demo's saved looks do.
 export const TRY_ON_SLOTS: readonly ModelSlot[] = ["bottom", "top", "dress", "outer", "shoes"];
 

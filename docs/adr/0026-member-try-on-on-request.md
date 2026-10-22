@@ -68,3 +68,14 @@ Since a picture can still come out wrong, a finished picture has "Try on again" 
 as a new try-on: the old row is set aside under a key nothing looks up (`retired:<id>|…`), so it still
 counts toward the day, and its picture is removed. Redoing the front sets its back aside too. Over the
 daily limit nothing is set aside.
+
+## Addendum (2026-10-23): bags are carried
+
+Owner asked whether bags and other accessories could be worn. Tested offline with the demo tote on two
+finished looks: held "in the hand" or "on the shoulder", the model often bent the arm across the body and
+hid the clothes; asked to hang the bag from the hand beside the leg with the arms unchanged, all four runs
+kept the pose and showed the clothes. A bag is now the last layer step (after the shoes, so nothing moves
+it), with that wording. Only bags: the accessories category has no sub-type yet, so a piece counts as a bag
+by its name (bag, tote, clutch, purse, backpack…); hats, scarves and jewellery stay out until each has a
+tested prompt. A bag is never tried on alone. Looks with a bag get a new key, so their pictures are made
+again with the bag on request.
