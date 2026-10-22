@@ -804,8 +804,10 @@
   margin-top: 28px;
 }
 
-/* A member's persistent entry point for adding garments. */
+/* A member's persistent entry point for adding garments: a round "+" whose label opens on hover. */
 .addPiece {
+  min-width: 46px;
+  padding: 0 16px;
   position: fixed;
   bottom: 16px;
   left: 50%;

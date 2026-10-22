@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import styles from "@/components/app-shell/app-shell.module.css";
+import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { WardrobeMark } from "@/components/app-shell/wardrobe-mark";
 import { AuthNavAction } from "@/features/auth/components/auth-nav-action";
 
@@ -70,7 +71,8 @@ export function SiteHeader() {
   return (
     <header className={styles.header} data-page={page} data-tone={tone}>
       <Link
-        className={styles.mark}
+        // The site's name stays on the home page; elsewhere the logo alone, named on hover.
+        className={pathname === "/" ? styles.mark : `${styles.mark} ${reveal.reveal}`}
         href="/"
         aria-label="Electronic Wardrobe home"
         onClick={(event) => {
@@ -80,7 +82,9 @@ export function SiteHeader() {
       >
         <WardrobeMark />
         {/* The site's name on the home page; elsewhere the same link reads as the way back. */}
-        <span className={styles.markText}>{pathname === "/" ? "E Wardrobe" : "Home"}</span>
+        <span className={pathname === "/" ? styles.markText : `${styles.markText} ${reveal.label} ${reveal.labelAfter}`}>
+          {pathname === "/" ? "E Wardrobe" : "Home"}
+        </span>
       </Link>
       <nav className={styles.navigation} aria-label="Primary navigation">
         {navigation.map((item) => (

@@ -4,6 +4,7 @@ import type { Garment } from "@/features/garments/types";
 import type { Outfit } from "@/features/outfits/types";
 import { ClosetGrid } from "@/features/garments/components/closet-grid";
 import styles from "@/features/garments/components/closet.module.css";
+import reveal from "@/components/reveal-label/reveal-label.module.css";
 
 interface ClosetPageProps {
   readonly garments: readonly Garment[];
@@ -56,7 +57,12 @@ export function ClosetPage({ garments, mode, ownerName, looks = [] }: ClosetPage
           {ownerName}&rsquo;s wardrobe · <Link href="/friends">Back to friends</Link>
         </p>
       ) : (
-        <Link className={styles.addPiece} href="/closet/new">+ Add piece</Link>
+        <Link className={`${styles.addPiece} ${reveal.reveal}`} href="/closet/new">
+          <span className={reveal.label}>Add piece</span>
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
+        </Link>
       )}
     </div>
   );

@@ -15,6 +15,7 @@ import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/model-studio/components/look-showcase.module.css";
 import { TiltFrame } from "@/features/model-studio/components/tilt-frame";
 import { CalendarIcon, LinkIcon, OpenIcon } from "@/components/icons/action-icons";
+import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { setCalendarDay } from "@/features/calendar/actions/calendar";
 import { localDay } from "@/features/calendar/calendar-day";
 
@@ -110,13 +111,15 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
                 <p>{worn.map((garment) => garment.name).join(" · ")}</p>
               </div>
               <div className={styles.actions}>
-                {/* What you do with the look first; sharing it last. */}
+                {/* What you do with the look first; sharing it last. Icons, named on hover. */}
                 {mode !== "friend" ? (
-                  <Link href={`/outfits?look=${encodeURIComponent(look.id)}`} title="Open this look in Compose">Compose <OpenIcon /></Link>
+                  <Link className={reveal.reveal} href={`/outfits?look=${encodeURIComponent(look.id)}`}>
+                    <span className={reveal.label}>Open in Compose</span><OpenIcon />
+                  </Link>
                 ) : null}
                 {mode === "member" ? <WearToday key={look.id} lookId={look.id} /> : null}
-                <button type="button" onClick={copyLink} title="Copy a link to this look">
-                  {copied ? "Copied" : "Copy link"} <LinkIcon />
+                <button type="button" className={reveal.reveal} onClick={copyLink}>
+                  <span className={reveal.label}>{copied ? "Copied" : "Copy link"}</span><LinkIcon />
                 </button>
               </div>
             </div>
@@ -271,10 +274,16 @@ function WearToday({ lookId }: { readonly lookId: string }) {
     setState(result.ok ? "done" : "failed");
   }
 
-  if (state === "done") return <Link href="/calendar" title="Open the calendar">On today <OpenIcon /></Link>;
+  if (state === "done") {
+    return <Link className={reveal.reveal} href="/calendar"><span className={reveal.label}>On today</span><OpenIcon /></Link>;
+  }
+  // A failure stays spelled out until it is tried again.
   return (
-    <button type="button" onClick={wear} disabled={state === "busy"} title="Put this look on today in your calendar">
-      {state === "failed" ? "Not added. Try again" : state === "busy" ? "Adding…" : "Wear today"} <CalendarIcon />
+    <button type="button" className={state === "failed" ? undefined : reveal.reveal} onClick={wear} disabled={state === "busy"}>
+      <span className={state === "failed" ? undefined : reveal.label}>
+        {state === "failed" ? "Not added. Try again" : state === "busy" ? "Adding…" : "Wear today"}
+      </span>
+      <CalendarIcon />
     </button>
   );
 }
