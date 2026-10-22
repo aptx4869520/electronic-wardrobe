@@ -7,6 +7,7 @@ import { getCurrentFriends } from "@/features/friends/current-friends";
 import type { Garment } from "@/features/garments/types";
 import { HiddenPieces } from "@/features/profile/components/hidden-pieces";
 import { ProfileDetailsForm } from "@/features/profile/components/profile-details-form";
+import { ProfileGuide } from "@/features/profile/components/profile-guide";
 import { PROFILE_SECTIONS, type ProfileSection } from "@/features/profile/sections";
 import { ProfileOverview } from "@/features/profile/components/profile-page";
 import { ProfileShell } from "@/features/profile/components/profile-shell";
@@ -35,6 +36,7 @@ const TITLES: Record<ProfileSection, string> = {
   friends: "Friends",
   suggestions: "Looks friends suggested",
   privacy: "Privacy",
+  guide: "Guide",
   account: "Account",
 };
 
@@ -89,7 +91,7 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
   } else if (section === "friends") {
     content = friendsPanel ? <FriendsPanel {...friendsPanel} show={["invite", "requests", "friends", "outgoing"]} /> : unavailable;
   } else if (section === "suggestions") {
-    content = friendsPanel ? <FriendsPanel {...friendsPanel} show={["suggestions"]} /> : unavailable;
+    content = friendsPanel ? <FriendsPanel {...friendsPanel} show={["suggestions", "sent"]} /> : unavailable;
   } else if (section === "privacy") {
     content = (
       <>
@@ -105,6 +107,8 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
         {friendsPanel ? <FriendsPanel {...friendsPanel} show={["blocked"]} /> : unavailable}
       </>
     );
+  } else if (section === "guide") {
+    content = <ProfileGuide />;
   } else if (section === "account") {
     content = (
       <div className={styles.accountActions}>

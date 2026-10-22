@@ -184,6 +184,12 @@ describeDatabase("PostgreSQL FriendRepository", () => {
     expect(await forAna.respond(waiting.id, false)).toBeNull();
     expect(await forAna.inbox()).toEqual([]);
 
+    // The sender sees what became of it; the recipient's list of sent looks stays their own.
+    expect(await fromBen.sent()).toEqual([
+      expect.objectContaining({ id: waiting.id, toName: "Member ana", name: "Weekend", status: "accepted" }),
+    ]);
+    expect(await forAna.sent()).toEqual([]);
+
     for (let index = 0; index < 10; index += 1) expect(await fromBen.send(look([shirt.id]))).toBe("sent");
     expect(await fromBen.send(look([shirt.id]))).toBe("too-many");
   });

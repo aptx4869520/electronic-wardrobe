@@ -1,6 +1,6 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
@@ -40,6 +40,8 @@ interface ClosetGridProps {
 
 export function ClosetGrid({ garments, looks, canEdit }: ClosetGridProps) {
   const searchParams = useSearchParams();
+  // A friend's closet lives on /friends; opening a piece there must not move the address to /closet.
+  const pathname = usePathname();
   const collectionRef = useRef<HTMLElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const [viewMode, setViewMode] = useState<ClosetViewMode>("circle");
@@ -73,9 +75,9 @@ export function ClosetGrid({ garments, looks, canEdit }: ClosetGridProps) {
     window.history.replaceState(
       null,
       "",
-      buildClosetUrl(currentQuery, { itemId: null }),
+      buildClosetUrl(currentQuery, { itemId: null }, pathname),
     );
-  }, [currentQuery, garmentSelection.kind]);
+  }, [currentQuery, garmentSelection.kind, pathname]);
 
   function openGarment(garment: Garment, trigger: HTMLButtonElement) {
     returnFocusRef.current = trigger;
@@ -84,7 +86,7 @@ export function ClosetGrid({ garments, looks, canEdit }: ClosetGridProps) {
     window.history.pushState(
       null,
       "",
-      buildClosetUrl(currentQuery, { itemId: garment.id }),
+      buildClosetUrl(currentQuery, { itemId: garment.id }, pathname),
     );
   }
 
@@ -92,7 +94,7 @@ export function ClosetGrid({ garments, looks, canEdit }: ClosetGridProps) {
     window.history.replaceState(
       null,
       "",
-      buildClosetUrl(currentQuery, { itemId: null }),
+      buildClosetUrl(currentQuery, { itemId: null }, pathname),
     );
   }
 
@@ -102,7 +104,7 @@ export function ClosetGrid({ garments, looks, canEdit }: ClosetGridProps) {
       "",
       buildClosetUrl(currentQuery, {
         category: filter === "all" ? null : filter,
-      }),
+      }, pathname),
     );
   }
 

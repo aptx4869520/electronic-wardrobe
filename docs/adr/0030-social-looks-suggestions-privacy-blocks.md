@@ -40,3 +40,19 @@ do anything together, sharing was all or nothing, and a leaked invite link could
   stored apart and only become a look when the owner saves one.
 - Suggestions are not notified outside the app; the header count is the only signal.
 - A blocked person is not told; to them it looks as if the member had left.
+
+## Addendum (2026-10-22): sent looks, piece links, guide
+
+Owner: "6. … 可以作", "5. 單品詳情頁加「Copy link」", "7. … 先寫一版".
+
+1. **Sent looks.** Profile → Suggestions also lists "Looks you sent" (the latest 30) with their state:
+   Waiting, Saved, or Not saved ("Not saved" rather than "dismissed", so the answer does not read as
+   a rebuff). Read from the existing `look_suggestions.status`; no schema change.
+2. **Piece links.** A piece's record has "Copy link", which copies `/piece/<id>`. The server sends
+   whoever opens it to their own closet when the piece is theirs, to the owner's closet on
+   `/friends` when the owner shares it with them (friendship, sharing switch, blocks, and the piece
+   not hidden), to the demo closet for a demo piece, to sign-in when signed out, and to "not found"
+   for anyone else, so a link never tells a stranger whose piece it is. The closet now keeps a
+   friend's closet on `/friends` when a piece is opened (it used to move the address to `/closet`).
+3. **Guide.** Profile → Guide answers what each page does and the friend rules, as questions that
+   open. First version; to be completed when the friend features are finished.

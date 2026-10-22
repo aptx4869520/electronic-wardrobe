@@ -25,6 +25,18 @@ export interface LookSuggestion {
   readonly createdAt: Date;
 }
 
+export interface SentSuggestion {
+  readonly id: string;
+  readonly toName: string;
+  readonly name: string;
+  readonly status: "pending" | "accepted" | "dismissed";
+  readonly createdAt: Date;
+  readonly respondedAt: Date | null;
+}
+
+// How many sent looks the profile lists.
+const SENT_LIST_LIMIT = 30;
+
 export interface SuggestionRepository {
   send(input: {
     readonly toUserId: string;
@@ -35,6 +47,8 @@ export interface SuggestionRepository {
   inbox(): Promise<readonly LookSuggestion[]>;
   // Answers a suggestion sent to the viewer; returns it, or null if it is not theirs or not pending.
   respond(id: string, accept: boolean): Promise<LookSuggestion | null>;
+  // Looks the viewer sent, newest first, with what became of them (ADR 0030 addendum).
+  sent(): Promise<readonly SentSuggestion[]>;
   // Things waiting for the viewer: friend requests and suggestions.
   pendingCounts(): Promise<{ readonly requests: number; readonly suggestions: number }>;
 }
@@ -141,6 +155,30 @@ export function createPostgresSuggestionRepository(run: TransactionRunner, viewe
           [id, viewerId, accept ? "accepted" : "dismissed"],
         );
         return result.rows[0] ? toSuggestion(result.rows[0]) : null;
+      });
+    },
+
+    async sent() {
+      return run(async (transaction) => {
+        const result = await transaction.query<{
+          id: string; to_name: string; name: string; status: SentSuggestion["status"]; created_at: Date; responded_at: Date | null;
+        }>(
+          `select s.id, u.display_name as to_name, s.name, s.status, s.created_at, s.responded_at
+             from public.look_suggestions s
+             join public.app_users u on u.id = s.to_user_id
+            where s.from_user_id = $1
+            order by s.created_at desc, s.id desc
+            limit $2`,
+          [viewerId, SENT_LIST_LIMIT],
+        );
+        return result.rows.map((row) => ({
+          id: row.id,
+          toName: row.to_name,
+          name: row.name,
+          status: row.status,
+          createdAt: row.created_at,
+          respondedAt: row.responded_at,
+        }));
       });
     },
 

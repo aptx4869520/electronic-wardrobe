@@ -1077,12 +1077,39 @@
   text-align: center;
 }
 
+/* Copy link sits at the foot of the record, above Delete when there is one. */
+.detailShare {
+  display: flex;
+  justify-content: center;
+  margin-top: auto;
+  padding-top: 28px;
+}
+
+.detailShare button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid rgb(244 242 237 / 28%);
+  border-radius: 12px;
+  background: transparent;
+  color: #f4f2ed;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
 .detailActions {
   display: grid;
   justify-items: center;
   gap: 10px;
   margin-top: auto;
   padding-top: 28px;
+}
+
+.detailShare + .detailActions {
+  margin-top: 0;
+  padding-top: 10px;
 }
 
 

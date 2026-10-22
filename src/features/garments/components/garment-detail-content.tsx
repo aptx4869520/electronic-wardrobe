@@ -1,3 +1,4 @@
+import { LinkIcon } from "@/components/icons/action-icons";
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
@@ -152,6 +153,34 @@ function DeleteGarmentControl({ garmentId }: { readonly garmentId: string }) {
   );
 }
 
+// A link to this piece (/piece/<id>): it opens wherever the person who follows it may see the piece,
+// their own closet or a friend's, and nowhere for anyone else.
+function CopyPieceLink({ garmentId }: { readonly garmentId: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/piece/${encodeURIComponent(garmentId)}`);
+      setCopied(true);
+    } catch {
+      // Clipboard refused (an insecure page or a denied permission): nothing to undo.
+    }
+  }
+
+  return (
+    <div className={styles.detailShare}>
+      <button type="button" onClick={copy} title="Copy a link to this piece. Friends who can see your closet can open it.">
+        {copied ? "Copied" : "Copy link"} <LinkIcon />
+      </button>
+    </div>
+  );
+}
+
 export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetailContentProps) {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [show3d, setShow3d] = useState(false);
@@ -294,6 +323,8 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
             </div>
           ))}
         </dl>
+
+        <CopyPieceLink garmentId={garment.id} />
 
         {canEdit ? (
           <>

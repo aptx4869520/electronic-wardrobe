@@ -6,7 +6,8 @@ interface ClosetUrlChanges {
   readonly itemId?: string | null;
 }
 
-export function buildClosetUrl(currentQuery: string, changes: ClosetUrlChanges) {
+// `pathname` is the page the closet is on: a member's own `/closet`, or `/friends` for a friend's.
+export function buildClosetUrl(currentQuery: string, changes: ClosetUrlChanges, pathname = "/closet") {
   const params = new URLSearchParams(currentQuery);
 
   if (changes.category !== undefined) {
@@ -20,5 +21,5 @@ export function buildClosetUrl(currentQuery: string, changes: ClosetUrlChanges) 
   }
 
   const query = params.toString();
-  return query ? `/closet?${query}` : "/closet";
+  return query ? `${pathname}?${query}` : pathname;
 }

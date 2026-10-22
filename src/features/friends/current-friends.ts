@@ -17,11 +17,13 @@ export async function getCurrentFriends(): Promise<CurrentFriends | null> {
   if (session.kind !== "authenticated") return null;
   try {
     const repository = createPostgresFriendRepository(runPostgresTransaction, session.context.appUserId);
-    const [inviteCode, list, blocked, suggestions] = await Promise.all([
+    const suggestionRepository = createPostgresSuggestionRepository(runPostgresTransaction, session.context.appUserId);
+    const [inviteCode, list, blocked, suggestions, sent] = await Promise.all([
       repository.inviteCode(),
       repository.list(),
       repository.listBlocked(),
-      createPostgresSuggestionRepository(runPostgresTransaction, session.context.appUserId).inbox(),
+      suggestionRepository.inbox(),
+      suggestionRepository.sent(),
     ]);
     return {
       inviteCode,
@@ -39,6 +41,7 @@ export async function getCurrentFriends(): Promise<CurrentFriends | null> {
       })),
       blocked: blocked.map((user) => ({ userId: user.id, name: user.displayName })),
       suggestions,
+      sent: sent.map((look) => ({ id: look.id, toName: look.toName, name: look.name, status: look.status })),
       outgoing: list.outgoing.map((request) => ({ friendshipId: request.friendshipId, name: request.user.displayName })),
     };
   } catch {

@@ -36,17 +36,27 @@ export interface FriendsPanelProps {
     readonly note: string | null;
     readonly pieces: readonly { readonly id: string; readonly name: string; readonly imageUrl: string }[];
   }[];
+  // Looks the member sent to friends, and what became of them (ADR 0030 addendum).
+  readonly sent?: readonly {
+    readonly id: string;
+    readonly toName: string;
+    readonly name: string;
+    readonly status: "pending" | "accepted" | "dismissed";
+  }[];
   // Which parts to show; the profile places them in different sections (ADR 0031).
   readonly show?: readonly FriendsPanelPart[];
 }
 
-export type FriendsPanelPart = "invite" | "requests" | "suggestions" | "friends" | "outgoing" | "blocked";
-const ALL_PARTS: readonly FriendsPanelPart[] = ["invite", "requests", "suggestions", "friends", "outgoing", "blocked"];
+export type FriendsPanelPart = "invite" | "requests" | "suggestions" | "sent" | "friends" | "outgoing" | "blocked";
+const ALL_PARTS: readonly FriendsPanelPart[] = ["invite", "requests", "suggestions", "sent", "friends", "outgoing", "blocked"];
+
+// "Not saved" rather than "dismissed": the sender learns the answer without a rebuff.
+const SENT_STATUS = { pending: "Waiting", accepted: "Saved", dismissed: "Not saved" } as const;
 
 // Friends on the profile (ADR 0023, 0030): invite link, requests to answer, looks friends suggest,
 // each friend with a switch for whether they may see my wardrobe, and blocks. The server
 // re-renders the lists after each action.
-export function FriendsPanel({ inviteCode, friends, incoming, outgoing, blocked, suggestions, show = ALL_PARTS }: FriendsPanelProps) {
+export function FriendsPanel({ inviteCode, friends, incoming, outgoing, blocked, suggestions, sent = [], show = ALL_PARTS }: FriendsPanelProps) {
   const has = (part: FriendsPanelPart) => show.includes(part);
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
@@ -182,6 +192,23 @@ export function FriendsPanel({ inviteCode, friends, incoming, outgoing, blocked,
           </ul>
         </div>
       )}
+
+      {has("sent") && sent.length > 0 ? (
+        <div className={styles.group}>
+          <h3>Looks you sent</h3>
+          <ul>
+            {sent.map((look) => (
+              <li key={look.id} className={styles.sent}>
+                <span className={styles.suggestionCopy}>
+                  <strong>{look.name}</strong>
+                  <small>to {look.toName}</small>
+                </span>
+                <span className={styles.sentStatus} data-status={look.status}>{SENT_STATUS[look.status]}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       {has("friends") ? (
       <div className={styles.group}>

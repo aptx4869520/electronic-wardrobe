@@ -49,7 +49,8 @@ Decisions: `docs/adr/` 0007, 0009–0044. Principle (owner, 2026-10-16): generat
 - Not yet tested on a physical phone or Safari; HEIC uploads untested on iPhone; View in AR (ADR 0042) untested on a phone.
 - Opening film (ADR 0035): owner finds the generated result not good enough; deferred until after the
   midterm. Phones show it whole (16:9 with bands).
-- Not yet checked: whether the friend rules are explained in the UI, link preview (OG image), Replicate balance for demo day (throttles under US$5).
+- Friend rules are explained in Profile → Guide (first version, ADR 0030 addendum); finish it with the friend features.
+- Not yet checked: link preview (OG image), Replicate balance for demo day (throttles under US$5).
 
 ## 試過但放棄的做法與原因
 - Reshaping 3D garments onto a mannequin (tore meshes, ADR 0015); 360° orbit of worn outfits (ADR 0018).
