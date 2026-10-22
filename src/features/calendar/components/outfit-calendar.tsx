@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { clearCalendarDay, setCalendarDay } from "@/features/calendar/actions/calendar";
 import { localDay, shiftMonth, type CalendarDay } from "@/features/calendar/calendar-day";
+import { OpenIcon, SwapIcon } from "@/components/icons/action-icons";
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import styles from "@/features/calendar/components/outfit-calendar.module.css";
 
@@ -184,9 +185,11 @@ export function OutfitCalendar({ month, grid, days, member, garments, looks }: {
             </ul>
             {entry.note ? <p className={styles.note}>{entry.note}</p> : null}
             <div className={styles.actions}>
-              <button type="button" onClick={() => setChoosing(true)} disabled={busy}>Change look</button>
+              <button type="button" onClick={() => setChoosing(true)} disabled={busy} title="Choose another look for this day">
+                Change <SwapIcon />
+              </button>
               {entry.outfitId && lookIds.has(entry.outfitId) ? (
-                <Link href={`/outfits?look=${encodeURIComponent(entry.outfitId)}`} title="Open this look in Compose">Compose ↗</Link>
+                <Link href={`/outfits?look=${encodeURIComponent(entry.outfitId)}`} title="Open this look in Compose">Compose <OpenIcon /></Link>
               ) : null}
             </div>
           </>

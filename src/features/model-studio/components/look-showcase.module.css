@@ -91,6 +91,7 @@
 .actions button {
   display: inline-flex;
   align-items: center;
+  gap: 7px;
   min-height: 40px;
   padding: 0 16px;
   border: 1px solid color-mix(in srgb, var(--color-ink) 22%, transparent);

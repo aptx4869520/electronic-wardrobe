@@ -14,6 +14,7 @@ import { TryOnView } from "@/features/try-on/components/try-on-view";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/model-studio/components/look-showcase.module.css";
 import { TiltFrame } from "@/features/model-studio/components/tilt-frame";
+import { CalendarIcon, LinkIcon, OpenIcon } from "@/components/icons/action-icons";
 import { setCalendarDay } from "@/features/calendar/actions/calendar";
 import { localDay } from "@/features/calendar/calendar-day";
 
@@ -109,9 +110,14 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
                 <p>{worn.map((garment) => garment.name).join(" · ")}</p>
               </div>
               <div className={styles.actions}>
-                {mode !== "friend" ? <Link href={`/outfits?look=${encodeURIComponent(look.id)}`}>Open in Compose</Link> : null}
-                <button type="button" onClick={copyLink}>{copied ? "Link copied" : "Copy link"}</button>
+                {/* What you do with the look first; sharing it last. */}
+                {mode !== "friend" ? (
+                  <Link href={`/outfits?look=${encodeURIComponent(look.id)}`} title="Open this look in Compose">Compose <OpenIcon /></Link>
+                ) : null}
                 {mode === "member" ? <WearToday key={look.id} lookId={look.id} /> : null}
+                <button type="button" onClick={copyLink} title="Copy a link to this look">
+                  {copied ? "Copied" : "Copy link"} <LinkIcon />
+                </button>
               </div>
             </div>
           ) : null}
@@ -265,10 +271,10 @@ function WearToday({ lookId }: { readonly lookId: string }) {
     setState(result.ok ? "done" : "failed");
   }
 
-  if (state === "done") return <Link href="/calendar">On today · Calendar</Link>;
+  if (state === "done") return <Link href="/calendar" title="Open the calendar">On today <OpenIcon /></Link>;
   return (
-    <button type="button" onClick={wear} disabled={state === "busy"}>
-      {state === "failed" ? "Not added. Try again" : state === "busy" ? "Adding…" : "Wear today"}
+    <button type="button" onClick={wear} disabled={state === "busy"} title="Put this look on today in your calendar">
+      {state === "failed" ? "Not added. Try again" : state === "busy" ? "Adding…" : "Wear today"} <CalendarIcon />
     </button>
   );
 }
