@@ -2,9 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
-import { GARMENT_CATEGORIES, GARMENT_SEASONS, isSubcategoryOf } from "@/features/garments/constants";
+import { GARMENT_CATEGORIES, GARMENT_SEASONS, GARMENT_STYLES, isSubcategoryOf, MAX_GARMENT_STYLES, MAX_PURCHASE_PRICE } from "@/features/garments/constants";
 import { createPostgresCurrentMemberGarmentRepository } from "@/features/garments/repositories/postgres-current-member-garment-repository";
-import type { GarmentCategory, GarmentSeason } from "@/features/garments/types";
+import type { GarmentCategory, GarmentSeason, GarmentStyle } from "@/features/garments/types";
 import { garmentImageServiceFor, warmUpGarmentPhotoModels } from "@/features/media/server/garment-image-service";
 import { GarmentImageUploadError } from "@/features/media/services/garment-image-upload";
 import {
@@ -37,6 +37,21 @@ function optionalText(value: unknown): string | null | undefined {
   return value.trim() || null;
 }
 
+// A price in whole New Taiwan dollars, or null for none; undefined when it is not one (ADR 0048).
+function optionalPrice(value: unknown): number | null | undefined {
+  if (value === undefined || value === null || value === "") return null;
+  const price = typeof value === "number" ? value : Number(value);
+  return Number.isInteger(price) && price >= 0 && price <= MAX_PURCHASE_PRICE ? price : undefined;
+}
+
+// Up to three known style tags, without repeats; undefined when the list is not valid.
+function styleList(value: unknown): GarmentStyle[] | undefined {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value) || value.length > MAX_GARMENT_STYLES) return undefined;
+  if (!value.every((style) => (GARMENT_STYLES as readonly unknown[]).includes(style))) return undefined;
+  return [...new Set(value as GarmentStyle[])];
+}
+
 export async function createGarment(input: unknown): Promise<ActionResult<{ readonly garmentId: string }>> {
   const draft = (input ?? {}) as Record<string, unknown>;
   const name = typeof draft.name === "string" ? draft.name.trim() : "";
@@ -44,11 +59,15 @@ export async function createGarment(input: unknown): Promise<ActionResult<{ read
   const color = optionalText(draft.color);
   const season = draft.season === undefined || draft.season === "" ? null : draft.season;
   const subcategory = typeof draft.subcategory === "string" && draft.subcategory !== "" ? draft.subcategory : null;
+  const purchasePrice = optionalPrice(draft.purchasePrice);
+  const styles = styleList(draft.styles);
   if (
     !name
     || name.length > MAX_TEXT
     || !GARMENT_CATEGORIES.includes(draft.category as GarmentCategory)
     || !isSubcategoryOf(draft.category as string, subcategory)
+    || purchasePrice === undefined
+    || styles === undefined
     || brand === undefined
     || color === undefined
     || (season !== null && !GARMENT_SEASONS.includes(season as GarmentSeason))
@@ -63,6 +82,8 @@ export async function createGarment(input: unknown): Promise<ActionResult<{ read
       name,
       category: draft.category as GarmentCategory,
       subcategory,
+      purchasePrice,
+      styles,
       brand,
       color,
       season: season as GarmentSeason | null,
@@ -189,6 +210,32 @@ export async function setGarmentSubcategory(input: unknown): Promise<ActionResul
     return { ok: false, message: UNAVAILABLE };
   }
   revalidatePath("/closet");
+  return { ok: true };
+}
+
+// Changes a piece's price and styles from its record (ADR 0048). Either may be left out.
+export async function setGarmentPriceAndStyles(input: unknown): Promise<ActionResult> {
+  const draft = (input ?? {}) as { garmentId?: unknown; purchasePrice?: unknown; styles?: unknown };
+  if (typeof draft.garmentId !== "string" || !/^garment_[0-9a-f-]{36}$/.test(draft.garmentId)) {
+    return { ok: false, message: "This piece could not be found." };
+  }
+  const purchasePrice = "purchasePrice" in draft ? optionalPrice(draft.purchasePrice) : null;
+  const styles = "styles" in draft ? styleList(draft.styles) : [];
+  if (purchasePrice === undefined) return { ok: false, message: "Enter a price in whole dollars, or leave it empty." };
+  if (styles === undefined) return { ok: false, message: `Choose up to ${MAX_GARMENT_STYLES} styles.` };
+  const context = await memberContext();
+  if (!context) return signInRequired();
+  try {
+    await createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context).updateMetadata(draft.garmentId, {
+      ...("purchasePrice" in draft ? { purchasePrice } : {}),
+      ...("styles" in draft ? { styles } : {}),
+    });
+  } catch (error) {
+    if (error instanceof RepositoryValidationError) return { ok: false, message: "That could not be saved. Check the values." };
+    return { ok: false, message: UNAVAILABLE };
+  }
+  revalidatePath("/closet");
+  revalidatePath("/profile");
   return { ok: true };
 }
 

@@ -1,4 +1,4 @@
-import type { GarmentCategory, GarmentSeason } from "@/features/garments/types";
+import type { GarmentCategory, GarmentSeason, GarmentStyle } from "@/features/garments/types";
 
 // Ported from the Firestore trial (feature/firebase-private-data, f06e124) so its UI and
 // services can move onto PostgreSQL unchanged. A repository instance is bound to one
@@ -16,6 +16,9 @@ export interface CurrentMemberGarment {
   readonly material: string | null;
   readonly season: GarmentSeason | null;
   readonly notes: string | null;
+  // ADR 0048: whole New Taiwan dollars, and up to three style tags.
+  readonly purchasePrice: number | null;
+  readonly styles: readonly GarmentStyle[];
   // The garment's canonical front image asset, or null. Read-only here: choosing a cover
   // belongs to the media repository once the image storage ADR is decided (ADR 0007).
   readonly primaryMediaId: string | null;
@@ -36,6 +39,8 @@ export interface CreateCurrentMemberGarmentInput {
   readonly material?: string | null;
   readonly season?: GarmentSeason | null;
   readonly notes?: string | null;
+  readonly purchasePrice?: number | null;
+  readonly styles?: readonly GarmentStyle[];
 }
 
 export type UpdateCurrentMemberGarmentMetadataInput = Partial<CreateCurrentMemberGarmentInput>;

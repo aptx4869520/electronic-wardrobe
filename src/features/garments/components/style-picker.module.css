@@ -1,0 +1,39 @@
+/* Style tags (ADR 0048): small pills, filled when chosen. */
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.picker button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 22%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 400;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.picker button[aria-pressed="true"] {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-inverse);
+}
+
+.picker button:disabled { opacity: 0.35; cursor: default; }
+
+.picker[data-tone="dark"] button {
+  border-color: rgb(244 242 237 / 28%);
+  color: #f4f2ed;
+}
+
+.picker[data-tone="dark"] button[aria-pressed="true"] {
+  border-color: #f4f2ed;
+  background: #f4f2ed;
+  color: #111;
+}

@@ -47,3 +47,20 @@ export const GARMENT_SEASONS = [
   "winter",
   "all-season",
 ] as const;
+
+// Style tags a member may give a piece, up to three (ADR 0048). Must match the garments check.
+export const GARMENT_STYLES = ["minimal", "avant-garde", "formal", "casual", "street", "vintage", "sporty", "romantic"] as const;
+export const MAX_GARMENT_STYLES = 3;
+export const STYLE_LABELS: Record<(typeof GARMENT_STYLES)[number], string> = {
+  minimal: "Minimal",
+  "avant-garde": "Avant-garde",
+  formal: "Formal",
+  casual: "Casual",
+  street: "Street",
+  vintage: "Vintage",
+  sporty: "Sporty",
+  romantic: "Romantic",
+};
+// Prices are whole New Taiwan dollars for now.
+export const MAX_PURCHASE_PRICE = 10_000_000;
+export const formatPrice = (value: number) => `NT$${value.toLocaleString("en-US")}`;

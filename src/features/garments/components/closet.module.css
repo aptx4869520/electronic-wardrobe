@@ -1172,3 +1172,20 @@
 }
 
 .detailKind option { color: #111; }
+
+/* Price in the record (ADR 0048): an inline field after NT$. */
+.detailPrice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.detailPrice input {
+  width: 9em;
+  padding: 2px 6px;
+  border: 1px solid rgb(244 242 237 / 28%);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}

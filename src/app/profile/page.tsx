@@ -10,8 +10,9 @@ import { HiddenPieces } from "@/features/profile/components/hidden-pieces";
 import { ProfileDetailsForm } from "@/features/profile/components/profile-details-form";
 import { ProfileGuide } from "@/features/profile/components/profile-guide";
 import { PROFILE_SECTIONS, type ProfileSection } from "@/features/profile/sections";
-import { ProfileOverview } from "@/features/profile/components/profile-page";
 import { ProfileShell } from "@/features/profile/components/profile-shell";
+import { createPostgresOutfitCalendarRepository } from "@/features/calendar/repositories/postgres-outfit-calendar-repository";
+import { WardrobeDashboard } from "@/features/insights/components/wardrobe-dashboard";
 import { createPostgresProfileRepository } from "@/features/profile/repositories/postgres-profile-repository";
 import { ImportDemoWardrobe } from "@/features/samples/components/import-demo-wardrobe";
 import { isDemoImportEnabled } from "@/features/samples/server/demo-import";
@@ -47,8 +48,6 @@ const MOVED: Record<string, string> = {
   account: "/profile?section=settings",
 };
 
-// How many saved looks Overview shows; all of them are on Model.
-const RECENT_LOOKS = 3;
 
 // /profile[?section=…]: the signed-in member's page (ADR 0031, 0046): a side menu and one section.
 export default async function ProfileRoute({ searchParams }: ProfileRouteProps) {
@@ -68,9 +67,8 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
   const profile = session.kind === "authenticated"
     ? await createPostgresProfileRepository(runPostgresTransaction, session.context.appUserId).get().catch(() => null)
     : null;
-  const { garments, outfits, viewer } = wardrobe;
+  const { garments, viewer } = wardrobe;
   const friends = await getCurrentFriends();
-  const garmentById = new Map(garments.map((garment) => [garment.id, garment]));
   const displayName = profile?.displayName ?? viewer.displayName ?? "Wardrobe owner";
   const avatarUrl = profile?.avatarUrl ?? viewer.photoUrl;
 
@@ -115,22 +113,32 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
       </>
     );
   } else {
+    // Every day on the calendar; the dashboard counts those up to the member's own today as worn.
+    const wornDays = session.kind === "authenticated"
+      ? await createPostgresOutfitCalendarRepository(runPostgresTransaction, session.context)
+        .listBetween("2000-01-01", "2100-12-31")
+        .then((days) => days.map((entry) => ({ day: entry.day, garmentIds: entry.garmentIds })))
+        .catch(() => [])
+      : [];
     content = (
       <>
         <div className={styles.overviewIntro}>
           {profile?.bio ? <p className={styles.muted}>{profile.bio}</p> : <p className={styles.muted}>No bio yet.</p>}
           <Link href="/profile?edit=1" className={styles.editLink}>Edit profile</Link>
         </div>
-        <ProfileOverview
-          garmentCount={garments.length}
-          friendCount={friends?.friends.length ?? 0}
-          lookCount={outfits.length}
-          outfits={outfits.slice(0, RECENT_LOOKS).map((outfit) => ({
-            outfit,
-            garments: outfit.garmentIds
-              .map((garmentId) => garmentById.get(garmentId))
-              .filter((garment): garment is Garment => Boolean(garment)),
+        <WardrobeDashboard
+          garments={garments.map((garment) => ({
+            id: garment.id,
+            name: garment.name,
+            brand: garment.brand,
+            category: garment.category,
+            color: garment.color,
+            purchasePrice: garment.purchasePrice,
+            styles: garment.styles,
+            imageUrl: garment.imageUrl,
+            createdAt: garment.createdAt,
           }))}
+          days={wornDays}
         />
       </>
     );

@@ -180,19 +180,25 @@ describeDatabase("bootstrapPersonalWorkspace against local PostgreSQL", () => {
   });
 
   it("rolls back every bootstrap record when a later write fails", async () => {
-    const profile = identity("rollback");
+    // Its own name, so records other test files create at the same time are not counted.
+    const displayName = `Rollback ${testPrefix}`;
+    const profile = identity("rollback", displayName);
     const countRecords = () => clientPool.query<{
       app_users: string;
       auth_identities: string;
       workspaces: string;
       memberships: string;
     }>(
-      `select (select count(*)::text from public.app_users) as app_users,
-              (select count(*)::text from public.auth_identities) as auth_identities,
-              (select count(*)::text from public.workspaces) as workspaces,
-              (select count(*)::text from public.workspace_memberships) as memberships`,
+      `select (select count(*)::text from public.app_users where display_name = $2) as app_users,
+              (select count(*)::text from public.auth_identities where provider_subject = $1) as auth_identities,
+              (select count(*)::text from public.workspaces w
+                 join public.app_users u on u.id = w.created_by_app_user_id where u.display_name = $2) as workspaces,
+              (select count(*)::text from public.workspace_memberships m
+                 join public.app_users u on u.id = m.app_user_id where u.display_name = $2) as memberships`,
+      [profile.providerSubject, displayName],
     );
-    const before = (await countRecords()).rows[0];
+    const none = { app_users: "0", auth_identities: "0", workspaces: "0", memberships: "0" };
+    expect((await countRecords()).rows[0]).toEqual(none);
     const failingRunner: TransactionRunner = async <Result>(operation: (
       transaction: SqlTransaction,
     ) => Promise<Result>) => runTransaction((transaction) => {
@@ -210,7 +216,6 @@ describeDatabase("bootstrapPersonalWorkspace against local PostgreSQL", () => {
     await expect(bootstrapPersonalWorkspace(failingRunner, profile))
       .rejects.toThrow("simulated late transaction failure");
 
-    const after = (await countRecords()).rows[0];
-    expect(after).toEqual(before);
+    expect((await countRecords()).rows[0]).toEqual(none);
   });
 }, 30_000);

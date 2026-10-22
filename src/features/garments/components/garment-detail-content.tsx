@@ -4,13 +4,14 @@ import { GarmentImage } from "@/features/garments/components/garment-image";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { deleteGarment, lookNamesForGarment, setGarmentHiddenFromFriends, setGarmentSubcategory } from "@/features/garments/actions/garment-actions";
-import { SUBCATEGORY_LABELS, subcategoriesOf } from "@/features/garments/constants";
+import { deleteGarment, lookNamesForGarment, setGarmentHiddenFromFriends, setGarmentPriceAndStyles, setGarmentSubcategory } from "@/features/garments/actions/garment-actions";
+import { formatPrice, STYLE_LABELS, SUBCATEGORY_LABELS, subcategoriesOf } from "@/features/garments/constants";
+import { StylePicker } from "@/features/garments/components/style-picker";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import { garmentBackImageUrl } from "@/features/garments/garment-images";
 import { GarmentTurntableLoader } from "@/features/presentation-3d/components/garment-turntable-loader";
 import { TouchUpActions, TouchUpButton, TouchUpMessage, TouchUpStage, useTouchUp } from "@/features/garments/components/touch-up-control";
-import type { Garment } from "@/features/garments/types";
+import type { Garment, GarmentStyle } from "@/features/garments/types";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/garments/components/closet.module.css";
 
@@ -195,6 +196,72 @@ function KindControl({ garmentId, kinds, initial }: {
   );
 }
 
+// What the piece cost (ADR 0048), saved when the field is left or Enter is pressed.
+function PriceControl({ garmentId, initial }: { readonly garmentId: string; readonly initial: number | undefined }) {
+  const router = useRouter();
+  const [value, setValue] = useState(initial != null ? String(initial) : "");
+  const [saved, setSaved] = useState(value);
+  const [message, setMessage] = useState("");
+  async function save() {
+    if (value.trim() === saved.trim()) return;
+    setMessage("");
+    const result = await setGarmentPriceAndStyles({ garmentId, purchasePrice: value.trim() });
+    if (!result.ok) {
+      setMessage(result.message);
+      return;
+    }
+    setSaved(value);
+    router.refresh();
+  }
+  return (
+    <>
+      <span className={styles.detailPrice}>
+        NT$
+        <input
+          type="number"
+          inputMode="numeric"
+          min={0}
+          step={1}
+          value={value}
+          placeholder="Not recorded"
+          aria-label="Price in NT$"
+          onChange={(event) => setValue(event.target.value)}
+          onBlur={() => void save()}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") event.currentTarget.blur();
+          }}
+        />
+      </span>
+      {message ? <small role="alert">{message}</small> : null}
+    </>
+  );
+}
+
+// Up to three style tags (ADR 0048), saved on each change.
+function StyleControl({ garmentId, initial }: { readonly garmentId: string; readonly initial: readonly GarmentStyle[] }) {
+  const router = useRouter();
+  const [value, setValue] = useState<readonly GarmentStyle[]>(initial);
+  const [message, setMessage] = useState("");
+  async function change(next: GarmentStyle[]) {
+    const previous = value;
+    setValue(next);
+    setMessage("");
+    const result = await setGarmentPriceAndStyles({ garmentId, styles: next });
+    if (!result.ok) {
+      setValue(previous);
+      setMessage(result.message);
+      return;
+    }
+    router.refresh();
+  }
+  return (
+    <>
+      <StylePicker value={value} onChange={(next) => void change(next)} tone="dark" />
+      {message ? <small role="alert">{message}</small> : null}
+    </>
+  );
+}
+
 // A link to this piece (/piece/<id>): it opens wherever the person who follows it may see the piece,
 // their own closet or a friend's, and nowhere for anyone else.
 // The record's actions, one row of round icons (each named on hover and to screen readers): save to
@@ -289,6 +356,12 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
     ["Season", garment.season ?? "Not recorded"],
     ["Material", garment.material ?? "Not recorded"],
     ["Notes", garment.notes ?? "No notes yet"],
+    ["Price", canEdit
+      ? <PriceControl key={garment.id} garmentId={garment.id} initial={garment.purchasePrice} />
+      : garment.purchasePrice != null ? formatPrice(garment.purchasePrice) : "Not recorded"],
+    ["Style", canEdit
+      ? <StyleControl key={garment.id} garmentId={garment.id} initial={garment.styles ?? []} />
+      : garment.styles?.length ? garment.styles.map((style) => STYLE_LABELS[style]).join(", ") : "Not recorded"],
   ] as const;
 
   return (

@@ -6,7 +6,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createGarment, prepareGarmentPhotoProcessing } from "@/features/garments/actions/garment-actions";
 import { GARMENT_CATEGORIES, GARMENT_SEASONS, SUBCATEGORY_LABELS, subcategoriesOf } from "@/features/garments/constants";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
-import type { GarmentCategory } from "@/features/garments/types";
+import type { GarmentCategory, GarmentStyle } from "@/features/garments/types";
+import { StylePicker } from "@/features/garments/components/style-picker";
 import { uploadGarmentPhoto, type UploadStage } from "@/features/media/client/upload-garment-photo";
 import styles from "@/features/garments/components/garment-create-form.module.css";
 import { estimate, ProgressMeter, useTicker } from "@/components/progress/progress-meter";
@@ -95,6 +96,9 @@ export function GarmentCreateForm() {
   const [brand, setBrand] = useState("");
   const [color, setColor] = useState("");
   const [season, setSeason] = useState("");
+  // ADR 0048: what it cost (whole New Taiwan dollars) and up to three styles, both optional.
+  const [price, setPrice] = useState("");
+  const [pickedStyles, setPickedStyles] = useState<GarmentStyle[]>([]);
   const [photos, setPhotos] = useState<Record<Role, ChosenPhoto | null>>({ front: null, back: null });
   const photosRef = useRef(photos);
   // Kept after a partial failure so a retry uploads only what is missing.
@@ -166,7 +170,9 @@ export function GarmentCreateForm() {
       let id = garmentId;
       if (!id) {
         setStatus("Saving details");
-        const created = await createGarment({ name, category, subcategory, brand, color, season });
+        const created = await createGarment({
+          name, category, subcategory, brand, color, season, purchasePrice: price.trim(), styles: pickedStyles,
+        });
         if (!created.ok) throw new Error(created.message);
         id = created.garmentId;
         setGarmentId(id);
@@ -315,6 +321,23 @@ export function GarmentCreateForm() {
             ))}
           </select>
         </label>
+        <label className={styles.field}>
+          <span>Price <small>(optional · NT$, for cost per wear)</small></span>
+          <input
+            type="number"
+            inputMode="numeric"
+            min={0}
+            step={1}
+            value={price}
+            onChange={(event) => setPrice(event.target.value)}
+            placeholder="18000"
+            disabled={detailsLocked}
+          />
+        </label>
+        <div className={styles.field}>
+          <span>Style <small>(optional · up to 3)</small></span>
+          <StylePicker value={pickedStyles} onChange={setPickedStyles} disabled={detailsLocked} />
+        </div>
       </div>
 
       <div className={styles.actions}>

@@ -65,6 +65,8 @@ export function toGarmentView(
     material: garment.material ?? undefined,
     season: garment.season ?? undefined,
     notes: garment.notes ?? undefined,
+    purchasePrice: garment.purchasePrice ?? undefined,
+    styles: garment.styles,
     imageUrl: images?.front ?? GARMENT_IMAGE_PLACEHOLDER,
     backImageUrl: images?.back,
     depthImageUrl: images?.frontDepth,

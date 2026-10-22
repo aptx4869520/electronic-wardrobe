@@ -139,6 +139,15 @@ describeDatabase("PostgreSQL CurrentMemberGarmentRepository", () => {
     expect(await repoA.create({ name: "Wool scarf", category: "accessories", subcategory: "scarf" })).toMatchObject({ subcategory: "scarf" });
   });
 
+  it("keeps a price in whole NT$ and up to three known styles (ADR 0048)", async () => {
+    const coat = await repoA.create({ name: "Priced coat", category: "outerwear", purchasePrice: 18000, styles: ["minimal", "formal"] });
+    expect(coat).toMatchObject({ purchasePrice: 18000, styles: ["minimal", "formal"] });
+    expect(await repoA.updateMetadata(coat.id, { purchasePrice: null, styles: [] })).toMatchObject({ purchasePrice: null, styles: [] });
+    await expect(repoA.updateMetadata(coat.id, { purchasePrice: -1 })).rejects.toBeInstanceOf(RepositoryValidationError);
+    await expect(repoA.updateMetadata(coat.id, { styles: ["minimal", "formal", "casual", "street"] })).rejects.toBeInstanceOf(RepositoryValidationError);
+    await expect(repoA.updateMetadata(coat.id, { styles: ["gothic" as never] })).rejects.toBeInstanceOf(RepositoryValidationError);
+  });
+
   it("rejects invalid input without writing anything", async () => {
     const before = await workspaceGarmentIds(memberA.workspaceId);
 
