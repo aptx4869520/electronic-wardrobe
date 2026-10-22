@@ -41,7 +41,7 @@ Decisions: `docs/adr/` 0007, 0009–0047. Principle (owner, 2026-10-16): generat
   `20261022150000_saved_pieces` applied to the cloud 2026-10-22 (RLS on, 0 API grants).
 - `/friends` page and Profile = Overview / Settings / Guide (ADR 0046); old `section=` links redirect.
 - Bags category and kinds of bags/accessories, worn by kind in try-on (ADR 0047). Migration
-  `20261023090000_bags_and_subcategories` is LOCAL ONLY: apply to the cloud (owner approval) before pushing.
+  `20261023090000_bags_and_subcategories` applied to the cloud 2026-10-23 (1 bag-named accessory moved).
 - Production (`electronic-wardrobe-01.vercel.app`) still serves old `feature/closet-grid`.
 
 ## 已知問題
