@@ -182,11 +182,13 @@ function CopyPieceLink({ garmentId, canSave }: { readonly garmentId: string; rea
       {saved && canSave ? (
         <button
           type="button"
+          className={styles.detailSave}
           aria-pressed={isSaved}
+          aria-label={isSaved ? "Saved to your Wishlist" : "Save to your Wishlist"}
           title={isSaved ? "Remove from your Wishlist" : "Save to your Wishlist (Closet → Wishlist)"}
           onClick={async () => setSaveMessage((await saved.toggle(garmentId)) ?? "")}
         >
-          {isSaved ? "Saved" : "Save"} <HeartIcon filled={isSaved} />
+          <HeartIcon filled={isSaved} />
         </button>
       ) : null}
       <button type="button" onClick={copy} title="Copy a link to this piece. Friends who can see your closet can open it.">

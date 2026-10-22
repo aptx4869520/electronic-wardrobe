@@ -38,7 +38,7 @@ Decisions: `docs/adr/` 0007, 0009–0046. Principle (owner, 2026-10-16): generat
   pieces" copies the 10 demo pieces + 3 looks (skips samples already there); shown only where
   `DEMO_IMPORT_ENABLED=1` (to be set on Vercel Preview by the owner). Verified locally (DB + Storage tests).
 - Wishlist (ADR 0045): Save on a friend's piece; Closet → Mine | Wishlist. Migration
-  `20261022150000_saved_pieces` is LOCAL ONLY: apply it to the cloud (owner approval) before pushing.
+  `20261022150000_saved_pieces` applied to the cloud 2026-10-22 (RLS on, 0 API grants).
 - `/friends` page and Profile = Overview / Settings / Guide (ADR 0046); old `section=` links redirect.
 - Production (`electronic-wardrobe-01.vercel.app`) still serves old `feature/closet-grid`.
 
