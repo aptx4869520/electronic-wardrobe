@@ -52,11 +52,15 @@ export const layerPrompt = (garment: string) =>
   + "symmetrically from both shoulders. Keep everything else identical to the first image: the mannequin, its "
   + "pose, its head, the clothing underneath, its feet, the light grey background, lighting, framing and "
   + "camera. Photorealistic e-commerce photo.";
-// Dresses: IDM-VTON's dress region ends near the knee, so maxi dresses came out short.
+// Dresses: IDM-VTON's dress region ends near the knee, so maxi dresses came out short. The photo,
+// not the name, decides the shape: a "Column Dress" with a mermaid hem came out as a straight column
+// when the name led (2026-10-23, tested offline twice with the new wording).
 export const dressPrompt = (dress: string) =>
-  `Dress the faceless white display mannequin in the first image in the ${dress} shown in the second `
-  + "image, replacing its white tank top and leggings. Match the dress's exact colour, fabric, drape, "
-  + "neckline and full length from the second image. Keep everything else identical to the first image: "
+  "Dress the faceless white display mannequin in the first image in the dress shown in the second "
+  + `image (${dress}), replacing its white tank top and leggings. The second image decides its shape: copy `
+  + "its exact silhouette, how its skirt widens or narrows toward the hem, its hem shape and its full "
+  + "length, its neckline, colour, fabric and drape. Do not straighten, shorten or restyle it. "
+  + "Keep everything else identical to the first image: "
   + "the mannequin's white matte arms, hands and bare feet, its pose, its head, the light grey background, "
   + "lighting, framing and camera. Photorealistic e-commerce photo.";
 // Shoes go on last, onto the mannequin's bare feet (owner's choice D, 2026-10-16).

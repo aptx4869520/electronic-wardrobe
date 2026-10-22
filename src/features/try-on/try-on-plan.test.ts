@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeGarment, planTryOn, type TryOnGarment } from "@/features/try-on/try-on-plan";
+import { describeGarment, isBackKey, lookKeyBody, planTryOn, type TryOnGarment } from "@/features/try-on/try-on-plan";
 
 const garment = (id: string, category: TryOnGarment["category"], extra: Partial<TryOnGarment> = {}): TryOnGarment => ({
   id,
@@ -38,6 +38,12 @@ describe("try-on plan", () => {
     const dress = planTryOn([garment("dress", "dresses"), garment("jeans", "bottoms")]);
     expect(dress?.steps[0]).toMatchObject({ kind: "layer", garmentId: "dress", wear: "dress" });
     expect(dress?.steps).toHaveLength(2);
+    // Dress looks carry their own version, kept under the back prefix too.
+    expect(dress?.key.startsWith("dress2|dresses:dress@")).toBe(true);
+    const back = planTryOn([garment("dress", "dresses")], "back");
+    expect(back?.key.startsWith("back4|dress2|")).toBe(true);
+    expect(lookKeyBody(back?.key ?? "")).toBe(lookKeyBody(dress?.key ?? ""));
+    expect(isBackKey(dress?.key ?? "")).toBe(false);
   });
 
   it("has nothing to dress without clothing or shoes", () => {

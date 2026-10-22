@@ -41,3 +41,13 @@ Each step takes 10–40 s, longer than a request should wait.
   flared, and skinny ones a little looser. The demo pictures use hand-tuned widths per garment.
 - IDM-VTON is CC BY-NC-SA 4.0: fine for coursework, not for a commercial service.
 - Try-on objects are not removed when a garment is deleted; a cleanup pass can come later.
+
+## Addendum (2026-10-23): a dress follows its photo, not its name
+
+Owner asked whether the gap between a mermaid-hem dress and its straight try-on was acceptable. Reproduced
+offline with the same inputs: the dress step itself drew a straight column (the shoe step did not change it),
+most likely because the prompt named the piece "Column Dress", a style name for a straight dress. The prompt
+now says "the dress shown in the second image (<description>)" and that the image decides the silhouette,
+the skirt's widening, the hem and the length. Two runs with the new wording kept the mermaid hem and the
+length. Looks with a dress are kept under a new key prefix (`dress2|`), so their old pictures are made again
+on request; other looks keep theirs. The shoe prompt is unchanged.

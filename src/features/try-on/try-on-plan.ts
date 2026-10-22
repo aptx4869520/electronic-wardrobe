@@ -20,8 +20,13 @@ export type TryOnSide = "front" | "back";
 // back is turned from the finished front onto a flat-footed back mannequin (2026-10-21); older back
 // pictures are not reused.
 export const BACK_KEY_PREFIX = "back4|";
+// Looks with a dress, since the dress is drawn from its photo's shape rather than its name
+// (2026-10-23: a "Column Dress" with a mermaid hem came out straight); older dress pictures are not
+// reused.
+export const DRESS_KEY_PREFIX = "dress2|";
 export const isBackKey = (key: string) => /^back\d*\|/.test(key);
-export const lookKeyBody = (key: string) => key.replace(/^back\d*\|/, "");
+// The pieces part of a key, without its version prefixes.
+export const lookKeyBody = (key: string) => key.replace(/^(?:[a-z]+\d*\|)+/, "");
 
 export type TryOnStep =
   | {
@@ -81,7 +86,8 @@ export function planTryOn(garments: readonly TryOnGarment[], side: TryOnSide = "
     : worn;
   if (dressed.length === 0) return null;
 
-  const key = dressed.map((garment) => `${garment.category}:${garment.id}@${garment.imageKey}`).join("+");
+  const pieces = dressed.map((garment) => `${garment.category}:${garment.id}@${garment.imageKey}`).join("+");
+  const key = dressed.some((garment) => garment.category === "dresses") ? `${DRESS_KEY_PREFIX}${pieces}` : pieces;
   if (side === "back") return { key: `${BACK_KEY_PREFIX}${key}`, steps: [{ kind: "turn" }, { kind: "cutout" }] };
 
   const steps: TryOnStep[] = dressed.map((garment): TryOnStep => {
