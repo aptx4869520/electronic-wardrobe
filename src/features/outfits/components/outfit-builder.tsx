@@ -22,6 +22,8 @@ import type { OutfitWorkspace } from "@/features/outfits/services/outfit-workspa
 import type { Outfit } from "@/features/outfits/types";
 import { GARMENT_IMAGE_PLACEHOLDER } from "@/features/wardrobe/member-wardrobe";
 import { MOTION } from "@/lib/config/motion";
+import { BookmarkIcon, ResetIcon, SendIcon } from "@/components/icons/action-icons";
+import reveal from "@/components/reveal-label/reveal-label.module.css";
 import styles from "@/features/outfits/components/outfit-builder.module.css";
 
 interface OutfitBuilderProps {
@@ -343,7 +345,7 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
               <div className={styles.selectionActions}>
                 {mode === "member" || mode === "friend" ? (
                   <button
-                    className={styles.saveAction}
+                    className={`${styles.saveAction} ${reveal.reveal}`}
                     type="button"
                     disabled={selectedGarments.length === 0}
                     onClick={() => {
@@ -351,7 +353,8 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
                       setIsSaveDialogOpen(true);
                     }}
                   >
-                    {mode === "friend" && friend ? `Send to ${friend.name}` : "Save look"}
+                    <span className={reveal.label}>{mode === "friend" && friend ? `Send to ${friend.name}` : "Save look"}</span>
+                    {mode === "friend" ? <SendIcon /> : <BookmarkIcon />}
                   </button>
                 ) : (
                   <Link className={styles.saveAction} href="/login?next=/outfits">
@@ -360,12 +363,13 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
                 )}
                 <button
                   ref={clearButtonRef}
-                  className={styles.clearAction}
+                  className={`${styles.clearAction} ${reveal.reveal}`}
                   type="button"
                   disabled={selectedGarments.length === 0}
                   onClick={clearLook}
                 >
-                  Clear
+                  <span className={reveal.label}>Clear</span>
+                  <ResetIcon />
                 </button>
               </div>
             </div>
@@ -416,7 +420,11 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
               <button
                 type="button"
                 aria-pressed={activeFilter === filter}
-                onClick={() => setActiveFilter(filter)}
+                onClick={(event) => {
+                  setActiveFilter(filter);
+                  // A pointer press should not leave the button focused (the keyboard keeps focus).
+                  if (event.detail > 0) event.currentTarget.blur();
+                }}
                 ref={(node) => {
                   if (node) filterButtonRefs.current.set(filter, node);
                   else filterButtonRefs.current.delete(filter);

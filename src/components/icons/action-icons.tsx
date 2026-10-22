@@ -49,6 +49,21 @@ export function HeartIcon({ filled = false }: { readonly filled?: boolean }) {
   );
 }
 
+// Keeps something (a look saved).
+export function BookmarkIcon() {
+  return <svg {...PROPS} width={14} height={14}><path d="M4.5 2.5h7a.5.5 0 0 1 .5.5v10.5l-4-2.8-4 2.8V3a.5.5 0 0 1 .5-.5z" /></svg>;
+}
+
+// Sends something to someone.
+export function SendIcon() {
+  return <svg {...PROPS} width={14} height={14}><path d="M13.5 2.5L7 9M13.5 2.5l-4 11-2.5-4.5L2.5 6.5z" /></svg>;
+}
+
+// Starts over (clears what was chosen).
+export function ResetIcon() {
+  return <svg {...PROPS} width={14} height={14}><path d="M3 3.5v3.5h3.5M3.4 7A5 5 0 1 1 4.5 11.5" /></svg>;
+}
+
 // Deletes something for good.
 export function TrashIcon() {
   return (

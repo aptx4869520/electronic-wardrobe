@@ -164,8 +164,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-width: 48px;
   min-height: 48px;
-  padding: 0 20px;
+  padding: 0 17px;
   border-radius: 14px;
   cursor: pointer;
   font-size: 0.78rem;
@@ -174,14 +175,12 @@
 }
 
 .saveAction {
-  min-width: 124px;
   text-decoration: none; /* also rendered as the visitor's sign-in link */
   background: var(--color-ink);
   color: var(--color-inverse);
 }
 
 .clearAction {
-  min-width: 82px;
   border: 1px solid color-mix(in srgb, var(--color-ink) 24%, transparent);
   background: color-mix(in srgb, var(--color-surface) 72%, transparent);
   color: var(--color-muted);
@@ -528,10 +527,13 @@
   box-shadow: none;
 }
 
+/* No ring around the pill (owner, 2026-10-22): keyboard focus tints the button instead. */
 .filters button:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  outline: none;
+  background: color-mix(in srgb, var(--color-ink) 10%, transparent);
 }
+
+.filters button[aria-pressed="true"]:focus-visible { background: transparent; }
 
 .garmentList:focus-visible {
   outline: 0;
