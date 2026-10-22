@@ -15,7 +15,7 @@ const PROPS = {
 
 // Goes to another page.
 export function OpenIcon() {
-  return <svg {...PROPS}><path d="M5 11l6-6M6 5h5v5" /></svg>;
+  return <svg {...PROPS}><path d="M3.5 12.5L12 4M6 4h6v6" /></svg>;
 }
 
 // Swaps one thing for another.
