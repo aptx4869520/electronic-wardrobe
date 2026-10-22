@@ -35,8 +35,11 @@
   transition: transform 300ms ease;
 }
 
-/* The current step, on hover or focus only. */
-.detail {
+/* The current step, on hover or focus only. `.meter .detail` outranks a container's own paragraph
+   rules (a max-width there would centre a narrower box than the text and push it to the right). */
+.meter .detail {
+  width: max-content;
+  max-width: none;
   position: absolute;
   top: calc(100% + 10px);
   left: 50%;

@@ -31,6 +31,6 @@ export default async function InviteRoute({ searchParams }: InviteProps) {
   const inviter = await createPostgresFriendRepository(runPostgresTransaction, session.context.appUserId)
     .findByInviteCode(code);
   if (!inviter) notFound();
-  if (inviter.id === session.context.appUserId) redirect("/profile");
+  if (inviter.id === session.context.appUserId) redirect("/friends");
   return <InviteCard userId={inviter.id} name={inviter.displayName} />;
 }

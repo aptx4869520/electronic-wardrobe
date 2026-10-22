@@ -1,4 +1,5 @@
-import { LinkIcon } from "@/components/icons/action-icons";
+import { HeartIcon, LinkIcon } from "@/components/icons/action-icons";
+import { useSavedPieces } from "@/features/wishlist/components/saved-pieces-context";
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
@@ -155,8 +156,10 @@ function DeleteGarmentControl({ garmentId }: { readonly garmentId: string }) {
 
 // A link to this piece (/piece/<id>): it opens wherever the person who follows it may see the piece,
 // their own closet or a friend's, and nowhere for anyone else.
-function CopyPieceLink({ garmentId }: { readonly garmentId: string }) {
+function CopyPieceLink({ garmentId, canSave }: { readonly garmentId: string; readonly canSave: boolean }) {
   const [copied, setCopied] = useState(false);
+  const saved = useSavedPieces();
+  const [saveMessage, setSaveMessage] = useState("");
   useEffect(() => {
     if (!copied) return;
     const timer = setTimeout(() => setCopied(false), 2000);
@@ -172,11 +175,24 @@ function CopyPieceLink({ garmentId }: { readonly garmentId: string }) {
     }
   }
 
+  const isSaved = saved?.isSaved(garmentId) ?? false;
   return (
     <div className={styles.detailShare}>
+      {/* A friend's piece can go to the member's Wishlist (ADR 0045). */}
+      {saved && canSave ? (
+        <button
+          type="button"
+          aria-pressed={isSaved}
+          title={isSaved ? "Remove from your Wishlist" : "Save to your Wishlist (Closet → Wishlist)"}
+          onClick={async () => setSaveMessage((await saved.toggle(garmentId)) ?? "")}
+        >
+          {isSaved ? "Saved" : "Save"} <HeartIcon filled={isSaved} />
+        </button>
+      ) : null}
       <button type="button" onClick={copy} title="Copy a link to this piece. Friends who can see your closet can open it.">
         {copied ? "Copied" : "Copy link"} <LinkIcon />
       </button>
+      {saveMessage ? <p role="status">{saveMessage}</p> : null}
     </div>
   );
 }
@@ -324,7 +340,7 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
           ))}
         </dl>
 
-        <CopyPieceLink garmentId={garment.id} />
+        <CopyPieceLink garmentId={garment.id} canSave={!canEdit} />
 
         {canEdit ? (
           <>

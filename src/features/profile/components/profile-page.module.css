@@ -174,3 +174,8 @@
   .lookPreview { min-height: 270px; }
   .previewPiece { left: calc((var(--preview-index) - 1) * 13%); width: 62%; }
 }
+
+/* Each count leads to its page (ADR 0046). */
+.stats dt a { color: inherit; text-decoration: none; }
+.stats dt a:hover, .stats dt a:focus-visible { color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
+.looksHeader > a { color: var(--color-ink); font-size: 0.82rem; text-underline-offset: 3px; }

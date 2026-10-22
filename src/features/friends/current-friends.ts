@@ -1,6 +1,7 @@
 import "server-only";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import type { FriendsPanelProps } from "@/features/friends/components/friends-panel";
+import type { Garment } from "@/features/garments/types";
 import { createPostgresFriendRepository } from "@/features/friends/repositories/postgres-friend-repository";
 import {
   createPostgresSuggestionRepository,
@@ -47,4 +48,22 @@ export async function getCurrentFriends(): Promise<CurrentFriends | null> {
   } catch {
     return null;
   }
+}
+
+// The panel's props: suggested looks are made of the member's own pieces, shown with their pictures.
+export function friendsPanelProps(friends: CurrentFriends, garments: readonly Garment[]): FriendsPanelProps {
+  const garmentById = new Map(garments.map((garment) => [garment.id, garment]));
+  return {
+    ...friends,
+    suggestions: friends.suggestions.map((suggestion) => ({
+      id: suggestion.id,
+      fromName: suggestion.fromName,
+      name: suggestion.name,
+      note: suggestion.note,
+      pieces: suggestion.garmentIds.flatMap((id) => {
+        const garment = garmentById.get(id);
+        return garment ? [{ id, name: garment.name, imageUrl: garment.imageUrl }] : [];
+      }),
+    })),
+  };
 }

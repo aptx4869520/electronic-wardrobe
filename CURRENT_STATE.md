@@ -7,7 +7,7 @@ Earlier checkpoints and validation evidence: [docs/archive/CURRENT_STATE-until-2
 Public midterm release by 2026-10-26 ([PROJECT.md](PROJECT.md)): classmates browse a demo wardrobe without
 signing in, sign in with Google to build their own wardrobe from photos, compose looks, and see them
 in 3D and on a model. Teacher's feedback: a real try-on result (3D, or at least 2D) and clear friend rules.
-Decisions: `docs/adr/` 0007, 0009–0044. Principle (owner, 2026-10-16): generate per garment, assemble per look.
+Decisions: `docs/adr/` 0007, 0009–0046. Principle (owner, 2026-10-16): generate per garment, assemble per look.
 
 ## 目前狀態
 - Preview works end to end (owner-verified 2026-10-15): branch domain
@@ -37,6 +37,9 @@ Decisions: `docs/adr/` 0007, 0009–0044. Principle (owner, 2026-10-16): generat
   `20261022120000_garment_samples` applied to the cloud 2026-10-22. Profile → Account "Add all demo
   pieces" copies the 10 demo pieces + 3 looks (skips samples already there); shown only where
   `DEMO_IMPORT_ENABLED=1` (to be set on Vercel Preview by the owner). Verified locally (DB + Storage tests).
+- Wishlist (ADR 0045): Save on a friend's piece; Closet → Mine | Wishlist. Migration
+  `20261022150000_saved_pieces` is LOCAL ONLY: apply it to the cloud (owner approval) before pushing.
+- `/friends` page and Profile = Overview / Settings / Guide (ADR 0046); old `section=` links redirect.
 - Production (`electronic-wardrobe-01.vercel.app`) still serves old `feature/closet-grid`.
 
 ## 已知問題

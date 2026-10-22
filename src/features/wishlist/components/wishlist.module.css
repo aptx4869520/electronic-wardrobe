@@ -1,0 +1,102 @@
+/* Closet → Wishlist (ADR 0045). */
+.sourceSwitch {
+  position: fixed;
+  top: calc(var(--header-height) + 12px);
+  left: var(--page-gutter);
+  z-index: 20;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+  backdrop-filter: blur(14px);
+}
+
+.sourceSwitch a {
+  display: grid;
+  place-items: center;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  color: var(--color-muted);
+  font-size: 0.68rem;
+  text-decoration: none;
+  transition: color 180ms ease, background-color 180ms ease;
+}
+
+.sourceSwitch a[aria-current="page"] {
+  background: rgb(255 255 255 / 70%);
+  box-shadow: 0 4px 14px rgb(25 23 20 / 9%);
+  color: var(--color-ink);
+}
+
+.page {
+  width: min(100%, var(--layout-max));
+  margin-inline: auto;
+  padding: calc(56px + clamp(18px, 2.5vw, 32px)) var(--page-gutter) 96px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(46%, 220px), 1fr));
+  gap: clamp(14px, 2vw, 24px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card { position: relative; min-width: 0; }
+
+.cardLink {
+  display: grid;
+  gap: 4px;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.media {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  margin-bottom: 6px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #ebe9e3;
+}
+
+.media img { object-fit: contain; padding: 8%; }
+
+.name { font-size: 0.86rem; font-weight: 540; }
+.owner { color: var(--color-muted); font-size: 0.74rem; }
+
+.unsave {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 78%);
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  max-width: 420px;
+  margin: 12vh auto 0;
+  text-align: center;
+}
+
+.empty h1 { margin: 0; font-size: var(--type-title); font-weight: 540; }
+.empty p { margin: 0; color: var(--color-muted); font-size: 0.86rem; line-height: 1.5; }
+.empty .eyebrow { font: 500 0.64rem/1 var(--font-geist-mono), monospace; letter-spacing: 0.08em; text-transform: uppercase; }
+.empty a { color: var(--color-ink); font-size: 0.86rem; text-underline-offset: 3px; }
+
+.message { margin: 16px 0 0; color: var(--color-danger); font-size: 0.82rem; }

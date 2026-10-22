@@ -37,7 +37,7 @@ export function InviteCard({ userId, name }: { readonly userId: string; readonly
         >
           Add {name} as a friend
         </button>
-        <Link href="/profile">Go to your profile</Link>
+        <Link href="/friends">Go to your friends</Link>
       </div>
       <p className={styles.message} aria-live="polite">{message}</p>
     </div>

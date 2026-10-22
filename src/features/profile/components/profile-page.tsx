@@ -12,28 +12,29 @@ interface ProfileOutfit {
 
 interface ProfileOverviewProps {
   readonly garmentCount: number;
-  readonly categoryCount: number;
+  readonly friendCount: number;
+  readonly lookCount: number;
+  // The most recent few; all of them are on Model.
   readonly outfits: readonly ProfileOutfit[];
 }
 
-// The profile's Overview section (ADR 0031): counts, shortcuts and the saved looks.
-export function ProfileOverview({ garmentCount, categoryCount, outfits }: ProfileOverviewProps) {
+// The profile's Overview (ADR 0031, 0046): what the wardrobe holds, each count leading to its page,
+// and the latest looks.
+export function ProfileOverview({ garmentCount, friendCount, lookCount, outfits }: ProfileOverviewProps) {
+  const pad = (value: number) => String(value).padStart(2, "0");
   return (
     <div className={styles.page}>
       <dl className={styles.stats}>
-        <div><dt>Pieces</dt><dd>{String(garmentCount).padStart(2, "0")}</dd></div>
-        <div><dt>Categories</dt><dd>{String(categoryCount).padStart(2, "0")}</dd></div>
-        <div><dt>Recorded looks</dt><dd>{String(outfits.length).padStart(2, "0")}</dd></div>
+        <div><dt><Link href="/closet">Pieces</Link></dt><dd>{pad(garmentCount)}</dd></div>
+        <div><dt><Link href="/model">Looks</Link></dt><dd>{pad(lookCount)}</dd></div>
+        <div><dt><Link href="/friends">Friends</Link></dt><dd>{pad(friendCount)}</dd></div>
       </dl>
-      <div className={styles.profileActions}>
-        <Link href="/closet">Open closet <span aria-hidden="true">↘</span></Link>
-        <Link href="/outfits">Compose a look <span aria-hidden="true">↘</span></Link>
-      </div>
 
       <section className={styles.looks} aria-labelledby="recorded-looks-title">
         <header className={styles.looksHeader}>
-          <p>Recorded combinations</p>
-          <h2 id="recorded-looks-title">Looks in the archive.</h2>
+          <p>Latest</p>
+          <h2 id="recorded-looks-title">Recent looks.</h2>
+          {lookCount > outfits.length ? <Link href="/model">All {lookCount} looks on Model</Link> : null}
         </header>
 
         {outfits.length === 0 ? (

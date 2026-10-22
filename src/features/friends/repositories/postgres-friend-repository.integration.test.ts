@@ -12,6 +12,7 @@ import {
 import { createPostgresProfileRepository } from "@/features/profile/repositories/postgres-profile-repository";
 import { createPostgresSuggestionRepository } from "@/features/friends/repositories/postgres-suggestion-repository";
 import { createPostgresCurrentMemberGarmentRepository } from "@/features/garments/repositories/postgres-current-member-garment-repository";
+import { createPostgresSavedPieceRepository } from "@/features/wishlist/repositories/postgres-saved-piece-repository";
 import {
   createTransactionRunner,
   type SqlTransaction,
@@ -192,6 +193,38 @@ describeDatabase("PostgreSQL FriendRepository", () => {
 
     for (let index = 0; index < 10; index += 1) expect(await fromBen.send(look([shirt.id]))).toBe("sent");
     expect(await fromBen.send(look([shirt.id]))).toBe("too-many");
+  });
+
+  it("keeps a friend's piece in the Wishlist only while the friend lets them see it", async () => {
+    const anaGarments = createPostgresCurrentMemberGarmentRepository(runTransaction, ana);
+    const coat = await anaGarments.create({ name: "Coat to save", category: "outerwear" });
+    const hidden = await anaGarments.create({ name: "Hidden piece", category: "tops" });
+    await anaGarments.setHiddenFromFriends(hidden.id, true);
+    const benSaves = createPostgresSavedPieceRepository(runTransaction, ben.appUserId);
+
+    expect(await benSaves.save(coat.id)).toBe(true);
+    expect(await benSaves.save(coat.id)).toBe(true);
+    expect(await benSaves.save(hidden.id)).toBe(false);
+    expect(await createPostgresSavedPieceRepository(runTransaction, cai.appUserId).save(coat.id)).toBe(false);
+    expect(await createPostgresSavedPieceRepository(runTransaction, ana.appUserId).save(coat.id)).toBe(false);
+    expect(await benSaves.savedAmong([coat.id, hidden.id])).toEqual(new Set([coat.id]));
+    expect(await benSaves.list()).toEqual([
+      expect.objectContaining({ garmentId: coat.id, name: "Coat to save", ownerId: ana.appUserId, ownerName: "Member ana", workspaceId: ana.workspaceId }),
+    ]);
+
+    // Hidden or no longer shared: kept, but not shown; shown again when allowed.
+    await anaGarments.setHiddenFromFriends(coat.id, true);
+    expect(await benSaves.list()).toEqual([]);
+    await anaGarments.setHiddenFromFriends(coat.id, false);
+    const friendship = (await asAna.list()).friends.find((friend) => friend.user.id === ben.appUserId);
+    expect(friendship).toBeDefined();
+    await asAna.setSharing(friendship!.friendshipId, false);
+    expect(await benSaves.list()).toEqual([]);
+    await asAna.setSharing(friendship!.friendshipId, true);
+    expect(await benSaves.list()).toHaveLength(1);
+
+    await benSaves.remove(coat.id);
+    expect(await benSaves.list()).toEqual([]);
   });
 
   it("makes a new invite code that replaces the old one", async () => {

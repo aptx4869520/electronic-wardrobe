@@ -37,6 +37,18 @@ export function HangerIcon() {
   );
 }
 
+// Saved to the Wishlist; filled once saved.
+export function HeartIcon({ filled = false }: { readonly filled?: boolean }) {
+  return (
+    <svg {...PROPS} width={13} height={13} style={{ flex: "none", opacity: filled ? 1 : 0.7 }}>
+      <path
+        d="M8 13.5S2.5 10.3 2.5 6.3A2.9 2.9 0 0 1 8 5a2.9 2.9 0 0 1 5.5 1.3c0 4-5.5 7.2-5.5 7.2z"
+        fill={filled ? "currentColor" : "none"}
+      />
+    </svg>
+  );
+}
+
 export function CalendarIcon() {
   return <svg {...PROPS}><rect x="2.5" y="3.5" width="11" height="10" rx="2" /><path d="M2.5 7h11M5.5 2v3M10.5 2v3" /></svg>;
 }

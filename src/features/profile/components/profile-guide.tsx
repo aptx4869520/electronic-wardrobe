@@ -20,11 +20,12 @@ const GUIDE: readonly GuideGroup[] = [
         question: "What is each page for?",
         answer: (
           <ul>
-            <li><Link href="/closet">Closet</Link>: every piece you own. Add one with a photo; the background is removed for you.</li>
+            <li><Link href="/closet">Closet</Link>: every piece you own. Add one with a photo; the background is removed for you. Wishlist, beside it, keeps friends&rsquo; pieces you saved.</li>
             <li><Link href="/outfits">Compose</Link>: put pieces together in 2D or turn them in 360°, then save the look.</li>
             <li><Link href="/model">Model</Link>: your saved looks on a mannequin, front and back. Tilt the picture by dragging.</li>
             <li><Link href="/calendar">Calendar</Link>: what you wore each day, and what you plan to wear.</li>
-            <li>Profile: your name, friends, looks friends suggested, privacy, and this guide.</li>
+            <li><Link href="/friends">Friends</Link>: your friends, requests, and looks you send each other.</li>
+            <li>Profile: your name and bio, settings (privacy, blocks, sign-out), and this guide.</li>
           </ul>
         ),
       },
@@ -49,7 +50,7 @@ const GUIDE: readonly GuideGroup[] = [
         question: "How do I add a friend?",
         answer: (
           <>
-            Copy your invite link from <Link href="/profile?section=friends">Friends</Link> and send it. You become
+            Copy your invite link on <Link href="/friends">Friends</Link> and send it. You become
             friends when they open it and accept. A new link stops the old one from working.
           </>
         ),
@@ -64,7 +65,7 @@ const GUIDE: readonly GuideGroup[] = [
           <>
             Pieces you hide from friends (the switch on a piece), and any look that includes one, since its picture
             would show it. Your calendar is never shared. Hidden pieces are listed under{" "}
-            <Link href="/profile?section=privacy">Privacy</Link>.
+            <Link href="/profile?section=settings">Settings</Link>.
           </>
         ),
       },
@@ -77,7 +78,7 @@ const GUIDE: readonly GuideGroup[] = [
         answer: (
           <>
             A friend can put together a look from the pieces you share and send it to you. You save it to your
-            looks or ignore it, under <Link href="/profile?section=suggestions">Suggestions</Link>. The friend sees
+            looks or ignore it, on <Link href="/friends">Friends</Link>. The friend sees
             whether it is waiting, saved or not saved.
           </>
         ),

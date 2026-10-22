@@ -1,16 +1,21 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { FriendTabs, type FriendView } from "@/features/friends/components/friend-tabs";
+import { FriendsHub } from "@/features/friends/components/friends-hub";
+import { friendsPanelProps, getCurrentFriends } from "@/features/friends/current-friends";
+import { getCurrentWardrobe } from "@/features/wardrobe/current-wardrobe";
 import { getFriendWardrobe } from "@/features/friends/friend-wardrobe";
 import { ClosetPage } from "@/features/garments/components/closet-page";
 import { LookShowcase } from "@/features/model-studio/components/look-showcase";
 import { OutfitBuilder } from "@/features/outfits/components/outfit-builder";
 import { WardrobeUnavailable } from "@/features/wardrobe/components/wardrobe-unavailable";
+import { SavedPiecesProvider } from "@/features/wishlist/components/saved-pieces-context";
+import { savedAmong } from "@/features/wishlist/server/wishlist";
 import styles from "@/features/friends/components/friend-tabs.module.css";
 
 export const metadata: Metadata = {
-  title: "Friend's wardrobe — Electronic Wardrobe",
-  description: "A wardrobe a friend shares with you.",
+  title: "Friends — Electronic Wardrobe",
+  description: "Your friends, the looks you send each other, and the wardrobes they share with you.",
 };
 
 export const instant = false;
@@ -21,6 +26,7 @@ interface FriendClosetProps {
 
 const VIEWS: readonly FriendView[] = ["closet", "looks", "suggest"];
 
+// /friends: friends, requests and suggested looks (ADR 0046).
 // /friends?user=<id>[&view=looks|suggest]: a friend's wardrobe, read-only (ADR 0023), their saved
 // looks, and composing a look to send them (ADR 0030).
 export default async function FriendClosetRoute({ searchParams }: FriendClosetProps) {
@@ -28,7 +34,14 @@ export default async function FriendClosetRoute({ searchParams }: FriendClosetPr
   const userId = Array.isArray(params.user) ? params.user[0] : params.user;
   const asked = Array.isArray(params.view) ? params.view[0] : params.view;
   const view: FriendView = VIEWS.includes(asked as FriendView) ? asked as FriendView : "closet";
-  if (!userId) notFound();
+  if (!userId) {
+    // No friend chosen: the friends page itself.
+    const wardrobe = await getCurrentWardrobe();
+    if (wardrobe.kind === "demo") redirect(`/login?next=${encodeURIComponent("/friends")}&reason=session`);
+    if (wardrobe.kind === "unavailable") return <WardrobeUnavailable reason={wardrobe.reason} />;
+    const friends = await getCurrentFriends();
+    return <FriendsHub panel={friends ? friendsPanelProps(friends, wardrobe.garments) : null} />;
+  }
   const wardrobe = await getFriendWardrobe(userId);
   if (wardrobe.kind === "sign-in-required") {
     const back = `/friends?user=${userId}${view === "closet" ? "" : `&view=${view}`}`;
@@ -68,10 +81,13 @@ export default async function FriendClosetRoute({ searchParams }: FriendClosetPr
       </>
     );
   }
+  const saved = await savedAmong(wardrobe.garments.map((garment) => garment.id));
   return (
     <>
       {tabs}
-      <ClosetPage garments={wardrobe.garments} looks={wardrobe.looks} mode="friend" ownerName={wardrobe.ownerName} />
+      <SavedPiecesProvider initial={saved}>
+        <ClosetPage garments={wardrobe.garments} looks={wardrobe.looks} mode="friend" ownerName={wardrobe.ownerName} />
+      </SavedPiecesProvider>
     </>
   );
 }

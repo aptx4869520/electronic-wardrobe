@@ -223,3 +223,22 @@
 
 .demoImport h2,
 .demoImport p { margin: 0; }
+
+/* Overview: the bio with its edit link (ADR 0046). */
+.overviewIntro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 20px;
+  margin-bottom: 24px;
+}
+
+.overviewIntro p { margin: 0; }
+
+.editLink {
+  flex: none;
+  color: var(--color-ink);
+  font-size: 0.82rem;
+  text-underline-offset: 3px;
+}

@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { LogoutButton } from "@/features/auth/components/logout-button";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
+import Link from "next/link";
 import { FriendsPanel } from "@/features/friends/components/friends-panel";
-import { getCurrentFriends } from "@/features/friends/current-friends";
+import { friendsPanelProps, getCurrentFriends } from "@/features/friends/current-friends";
 import type { Garment } from "@/features/garments/types";
 import { HiddenPieces } from "@/features/profile/components/hidden-pieces";
 import { ProfileDetailsForm } from "@/features/profile/components/profile-details-form";
@@ -21,32 +22,43 @@ import styles from "@/features/profile/components/profile-shell.module.css";
 
 export const metadata: Metadata = {
   title: "Profile — Electronic Wardrobe",
-  description: "Your profile, friends and settings.",
+  description: "Your profile, settings and a guide to the site.",
 };
 
 export const instant = false;
 
 interface ProfileRouteProps {
-  readonly searchParams: Promise<{ readonly section?: string | string[] }>;
+  readonly searchParams: Promise<{ readonly section?: string | string[]; readonly edit?: string | string[] }>;
 }
 
 const TITLES: Record<ProfileSection, string> = {
   overview: "Overview",
-  details: "Profile",
-  friends: "Friends",
-  suggestions: "Looks friends suggested",
-  privacy: "Privacy",
+  settings: "Settings",
   guide: "Guide",
-  account: "Account",
 };
 
-// /profile[?section=…]: the signed-in member's page (ADR 0031), a side menu and one section.
+// Sections that moved (ADR 0046), so old links still land: friends and suggestions on /friends,
+// the profile form in Overview, privacy and account in Settings.
+const MOVED: Record<string, string> = {
+  friends: "/friends",
+  suggestions: "/friends",
+  details: "/profile?edit=1",
+  privacy: "/profile?section=settings",
+  account: "/profile?section=settings",
+};
+
+// How many saved looks Overview shows; all of them are on Model.
+const RECENT_LOOKS = 3;
+
+// /profile[?section=…]: the signed-in member's page (ADR 0031, 0046): a side menu and one section.
 export default async function ProfileRoute({ searchParams }: ProfileRouteProps) {
-  const asked = (await searchParams).section;
-  const requested = Array.isArray(asked) ? asked[0] : asked;
+  const params = await searchParams;
+  const requested = Array.isArray(params.section) ? params.section[0] : params.section;
+  if (requested && MOVED[requested]) redirect(MOVED[requested]);
   const section: ProfileSection = PROFILE_SECTIONS.some((item) => item.id === requested)
     ? requested as ProfileSection
     : "overview";
+  const editing = section === "overview" && (Array.isArray(params.edit) ? params.edit[0] : params.edit) === "1";
 
   const wardrobe = await getCurrentWardrobe();
   if (wardrobe.kind === "demo") redirect(`/login?next=${encodeURIComponent(`/profile${section === "overview" ? "" : `?section=${section}`}`)}&reason=session`);
@@ -62,37 +74,8 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
   const displayName = profile?.displayName ?? viewer.displayName ?? "Wardrobe owner";
   const avatarUrl = profile?.avatarUrl ?? viewer.photoUrl;
 
-  const friendsPanel = friends ? {
-    ...friends,
-    // Suggested looks are made of the member's own pieces; show them with their pictures.
-    suggestions: friends.suggestions.map((suggestion) => ({
-      id: suggestion.id,
-      fromName: suggestion.fromName,
-      name: suggestion.name,
-      note: suggestion.note,
-      pieces: suggestion.garmentIds.flatMap((id) => {
-        const garment = garmentById.get(id);
-        return garment ? [{ id, name: garment.name, imageUrl: garment.imageUrl }] : [];
-      }),
-    })),
-  } : null;
-  const unavailable = <p className={styles.muted}>Friends are unavailable right now. Try again in a moment.</p>;
-
   let content;
-  if (section === "details") {
-    content = (
-      <ProfileDetailsForm
-        displayName={displayName}
-        username={profile?.username ?? null}
-        bio={profile?.bio ?? null}
-        avatarUrl={avatarUrl}
-      />
-    );
-  } else if (section === "friends") {
-    content = friendsPanel ? <FriendsPanel {...friendsPanel} show={["invite", "requests", "friends", "outgoing"]} /> : unavailable;
-  } else if (section === "suggestions") {
-    content = friendsPanel ? <FriendsPanel {...friendsPanel} show={["suggestions", "sent"]} /> : unavailable;
-  } else if (section === "privacy") {
+  if (section === "settings") {
     content = (
       <>
         <h2>Pieces hidden from friends</h2>
@@ -104,27 +87,45 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
           }))}
         />
         <h2>Blocked</h2>
-        {friendsPanel ? <FriendsPanel {...friendsPanel} show={["blocked"]} /> : unavailable}
+        {friends ? (
+          <FriendsPanel {...friendsPanelProps(friends, garments)} show={["blocked"]} />
+        ) : (
+          <p className={styles.muted}>Friends are unavailable right now. Try again in a moment.</p>
+        )}
+        <h2>Account</h2>
+        <div className={styles.accountActions}>
+          <p className={styles.muted}>Signed in{viewer.displayName ? ` as ${viewer.displayName}` : ""}.</p>
+          <LogoutButton />
+          {isDemoImportEnabled() ? <ImportDemoWardrobe /> : null}
+        </div>
       </>
     );
   } else if (section === "guide") {
     content = <ProfileGuide />;
-  } else if (section === "account") {
+  } else if (editing) {
     content = (
-      <div className={styles.accountActions}>
-        <p className={styles.muted}>Signed in with Google{viewer.displayName ? ` as ${viewer.displayName}` : ""}.</p>
-        <LogoutButton />
-        {isDemoImportEnabled() ? <ImportDemoWardrobe /> : null}
-      </div>
+      <>
+        <ProfileDetailsForm
+          displayName={displayName}
+          username={profile?.username ?? null}
+          bio={profile?.bio ?? null}
+          avatarUrl={avatarUrl}
+        />
+        <p className={styles.muted}><Link href="/profile">Back to overview</Link></p>
+      </>
     );
   } else {
     content = (
       <>
-        {profile?.bio ? <p className={styles.muted}>{profile.bio}</p> : null}
+        <div className={styles.overviewIntro}>
+          {profile?.bio ? <p className={styles.muted}>{profile.bio}</p> : <p className={styles.muted}>No bio yet.</p>}
+          <Link href="/profile?edit=1" className={styles.editLink}>Edit profile</Link>
+        </div>
         <ProfileOverview
           garmentCount={garments.length}
-          categoryCount={new Set(garments.map((garment) => garment.category)).size}
-          outfits={outfits.map((outfit) => ({
+          friendCount={friends?.friends.length ?? 0}
+          lookCount={outfits.length}
+          outfits={outfits.slice(0, RECENT_LOOKS).map((outfit) => ({
             outfit,
             garments: outfit.garmentIds
               .map((garmentId) => garmentById.get(garmentId))
@@ -138,14 +139,11 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
   return (
     <ProfileShell
       section={section}
-      title={TITLES[section]}
+      title={editing ? "Edit profile" : TITLES[section]}
       displayName={displayName}
       username={profile?.username ?? null}
       avatarUrl={avatarUrl}
-      counts={{
-        friends: friends?.incoming.length ?? 0,
-        suggestions: friends?.suggestions.length ?? 0,
-      }}
+      counts={{}}
     >
       {content}
     </ProfileShell>

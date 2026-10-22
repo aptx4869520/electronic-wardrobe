@@ -92,17 +92,17 @@ export function AuthNavAction() {
       </button>
       <nav id="account-menu" className={styles.profileMenuPanel} aria-label="Account" hidden={!open}>
         {requests > 0 ? (
-          <Link href="/profile?section=friends" onClick={close} data-waiting>
+          <Link href="/friends" onClick={close} data-waiting>
             {requests === 1 ? "1 request" : `${requests} requests`}
           </Link>
         ) : null}
         {suggestions > 0 ? (
-          <Link href="/profile?section=suggestions" onClick={close} data-waiting>
+          <Link href="/friends" onClick={close} data-waiting>
             {suggestions === 1 ? "1 suggestion" : `${suggestions} suggestions`}
           </Link>
         ) : null}
         <Link href="/profile" onClick={close} aria-current={pathname === "/profile" ? "page" : undefined}>Profile</Link>
-        <Link href="/profile?section=friends" onClick={close}>Friends</Link>
+        <Link href="/friends" onClick={close} aria-current={pathname === "/friends" ? "page" : undefined}>Friends</Link>
         <button
           type="button"
           disabled={loggingOut}

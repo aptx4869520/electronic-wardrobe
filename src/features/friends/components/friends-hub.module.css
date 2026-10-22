@@ -1,0 +1,24 @@
+/* /friends (ADR 0046): one column, the same width as the profile's sections. */
+.hub {
+  width: min(100%, 760px);
+  margin-inline: auto;
+  padding: clamp(24px, 3vw, 40px) var(--page-gutter) 80px;
+}
+
+.header { margin-bottom: 28px; }
+
+.header h1 {
+  margin: 4px 0 8px;
+  font-size: var(--type-heading);
+  font-weight: 560;
+}
+
+.header p,
+.muted {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+.header a { color: var(--color-ink); text-underline-offset: 3px; }

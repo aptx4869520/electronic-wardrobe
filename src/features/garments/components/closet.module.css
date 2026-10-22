@@ -1080,7 +1080,9 @@
 /* Copy link sits at the foot of the record, above Delete when there is one. */
 .detailShare {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
+  gap: 10px;
   margin-top: auto;
   padding-top: 28px;
 }
@@ -1105,6 +1107,14 @@
   gap: 10px;
   margin-top: auto;
   padding-top: 28px;
+}
+
+.detailShare p {
+  flex-basis: 100%;
+  margin: 0;
+  color: rgb(244 242 237 / 70%);
+  font-size: 0.74rem;
+  text-align: center;
 }
 
 .detailShare + .detailActions {

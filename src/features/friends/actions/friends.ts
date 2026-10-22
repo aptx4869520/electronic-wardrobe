@@ -35,6 +35,7 @@ async function asMember<Result extends FriendActionResult>(
   try {
     const result = await act(createPostgresFriendRepository(runPostgresTransaction, session.context.appUserId));
     revalidatePath("/profile");
+    revalidatePath("/friends");
     return result;
   } catch {
     return { ok: false, reason: "failed" };
@@ -83,6 +84,7 @@ export async function regenerateInviteCode(): Promise<{ readonly ok: true; reado
   try {
     const code = await createPostgresFriendRepository(runPostgresTransaction, context.appUserId).regenerateInviteCode();
     revalidatePath("/profile");
+    revalidatePath("/friends");
     return { ok: true, code };
   } catch {
     return { ok: false };
@@ -163,6 +165,7 @@ export async function respondToSuggestion(input: unknown): Promise<SuggestionAct
       }
     }
     revalidatePath("/profile");
+    revalidatePath("/friends");
     revalidatePath("/model");
     revalidatePath("/outfits");
     return { ok: true };
