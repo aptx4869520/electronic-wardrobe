@@ -246,6 +246,7 @@
   background: var(--color-surface);
 }
 
+.lookName { font-size: 0.88rem; font-weight: 540; }
 .lookPieces { display: flex; gap: 4px; }
 
 .actions {

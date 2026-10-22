@@ -204,7 +204,9 @@ export function OutfitCalendar({ month, grid, days, member, garments, looks }: {
               <ul className={styles.lookList}>
                 {looks.map((look) => (
                   <li key={look.id}>
+                    {/* Name first, then the pieces: the same order as Model's saved looks. */}
                     <button type="button" onClick={() => putLook(look.id)} disabled={busy}>
+                      <span className={styles.lookName}>{look.name}</span>
                       <span className={styles.lookPieces} aria-hidden="true">
                         {look.garmentIds.slice(0, 4).flatMap((id) => {
                           const garment = byId.get(id);
@@ -213,7 +215,6 @@ export function OutfitCalendar({ month, grid, days, member, garments, looks }: {
                           ] : [];
                         })}
                       </span>
-                      <span>{look.name}</span>
                     </button>
                   </li>
                 ))}
