@@ -45,10 +45,20 @@
 }
 
 .monthNav .todayLink {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  margin-right: 6px;
+  padding: 0 12px;
+  border-radius: 999px;
+  color: var(--color-ink);
   font: 500 0.64rem/1 var(--font-geist-mono), monospace;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+
+/* Already on this month: nothing to jump back to. */
+.monthNav span.todayLink { color: var(--color-muted); opacity: 0.5; }
 
 .grid {
   display: grid;
@@ -143,6 +153,36 @@
   margin: 0;
   font-size: 1.1rem;
   font-weight: 540;
+}
+
+/* The look's name with its remove button beside it (not at the panel's corner, where × reads as close). */
+.lookTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.removeDay {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
+}
+
+.removeDay:hover,
+.removeDay:focus-visible {
+  outline: none;
+  border-color: color-mix(in srgb, var(--color-ink) 45%, transparent);
+  background: var(--color-surface);
+  color: var(--color-ink);
 }
 
 .pieceList,

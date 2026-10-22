@@ -93,9 +93,14 @@ export function OutfitCalendar({ month, grid, days, member, garments, looks }: {
       <section className={styles.month} aria-labelledby="calendar-title">
         <header className={styles.monthHeader}>
           <h1 id="calendar-title">{MONTH_LABEL.format(asDate(`${month}-01`))}</h1>
+          {/* Today apart from the arrows: stepping and jumping back are different moves. */}
           <nav className={styles.monthNav} aria-label="Months">
+            {today.startsWith(month) ? (
+              <span className={styles.todayLink} aria-disabled="true">Today</span>
+            ) : (
+              <Link href="/calendar" className={styles.todayLink}>Today</Link>
+            )}
             <Link href={`/calendar?month=${shiftMonth(month, -1)}`} aria-label="Previous month">‹</Link>
-            <Link href="/calendar" className={styles.todayLink}>Today</Link>
             <Link href={`/calendar?month=${shiftMonth(month, 1)}`} aria-label="Next month">›</Link>
           </nav>
         </header>
@@ -149,7 +154,21 @@ export function OutfitCalendar({ month, grid, days, member, garments, looks }: {
           </p>
         ) : entry && !choosing ? (
           <>
-            <h2>{entry.lookName}</h2>
+            <div className={styles.lookTitle}>
+              <h2>{entry.lookName}</h2>
+              <button
+                type="button"
+                className={styles.removeDay}
+                onClick={clear}
+                disabled={busy}
+                aria-label="Remove from this day"
+                title="Remove from this day"
+              >
+                <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                  <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                </svg>
+              </button>
+            </div>
             <ul className={styles.pieceList}>
               {entry.garmentIds.map((id) => {
                 const garment = byId.get(id);
@@ -167,9 +186,8 @@ export function OutfitCalendar({ month, grid, days, member, garments, looks }: {
             <div className={styles.actions}>
               <button type="button" onClick={() => setChoosing(true)} disabled={busy}>Change look</button>
               {entry.outfitId && lookIds.has(entry.outfitId) ? (
-                <Link href={`/outfits?look=${encodeURIComponent(entry.outfitId)}`}>Open in Compose</Link>
+                <Link href={`/outfits?look=${encodeURIComponent(entry.outfitId)}`} title="Open this look in Compose">Compose ↗</Link>
               ) : null}
-              <button type="button" className={styles.quiet} onClick={clear} disabled={busy}>Remove</button>
             </div>
           </>
         ) : (
