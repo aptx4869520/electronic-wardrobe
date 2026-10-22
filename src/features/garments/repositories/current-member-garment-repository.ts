@@ -10,6 +10,8 @@ export interface CurrentMemberGarment {
   readonly name: string;
   readonly brand: string | null;
   readonly category: GarmentCategory;
+  // The kind of bag or accessory (ADR 0047).
+  readonly subcategory: string | null;
   readonly color: string | null;
   readonly material: string | null;
   readonly season: GarmentSeason | null;
@@ -29,6 +31,7 @@ export interface CreateCurrentMemberGarmentInput {
   readonly name: string;
   readonly brand?: string | null;
   readonly category: GarmentCategory;
+  readonly subcategory?: string | null;
   readonly color?: string | null;
   readonly material?: string | null;
   readonly season?: GarmentSeason | null;

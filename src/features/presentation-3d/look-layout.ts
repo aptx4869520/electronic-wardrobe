@@ -33,7 +33,8 @@ const CARD_SCALE: Record<GarmentCategory, number> = {
   dresses: 1.3,
   bottoms: 1,
   footwear: 0.55,
-  accessories: 0.6,
+  bags: 0.6,
+  accessories: 0.45,
 };
 
 // Extra space above a tier, in card heights: trouser and dress photos run to the bottom of their

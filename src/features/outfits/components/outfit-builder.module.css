@@ -121,7 +121,8 @@
 .lookPiece[data-category="dresses"] { z-index: 30; top: 3%; left: 28%; width: 44%; height: 78%; }
 /* Shoes sit below the bottoms and dress with a clear gap (bottoms and dress end at 81%). */
 .lookPiece[data-category="footwear"] { z-index: 30; bottom: 1%; left: 39%; width: 28%; height: 14%; }
-.lookPiece[data-category="accessories"] { z-index: 50; top: 31%; right: 2%; width: 29%; height: 40%; }
+.lookPiece[data-category="bags"] { z-index: 50; top: 31%; right: 2%; width: 29%; height: 40%; }
+.lookPiece[data-category="accessories"] { z-index: 60; top: 2%; right: 6%; width: 22%; height: 24%; }
 
 .emptyCanvas {
   position: absolute;

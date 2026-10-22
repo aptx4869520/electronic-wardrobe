@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
-import { GARMENT_CATEGORIES, GARMENT_SEASONS } from "@/features/garments/constants";
+import { GARMENT_CATEGORIES, GARMENT_SEASONS, isSubcategoryOf } from "@/features/garments/constants";
 import { createPostgresCurrentMemberGarmentRepository } from "@/features/garments/repositories/postgres-current-member-garment-repository";
 import type { GarmentCategory, GarmentSeason } from "@/features/garments/types";
 import { garmentImageServiceFor, warmUpGarmentPhotoModels } from "@/features/media/server/garment-image-service";
@@ -43,10 +43,12 @@ export async function createGarment(input: unknown): Promise<ActionResult<{ read
   const brand = optionalText(draft.brand);
   const color = optionalText(draft.color);
   const season = draft.season === undefined || draft.season === "" ? null : draft.season;
+  const subcategory = typeof draft.subcategory === "string" && draft.subcategory !== "" ? draft.subcategory : null;
   if (
     !name
     || name.length > MAX_TEXT
     || !GARMENT_CATEGORIES.includes(draft.category as GarmentCategory)
+    || !isSubcategoryOf(draft.category as string, subcategory)
     || brand === undefined
     || color === undefined
     || (season !== null && !GARMENT_SEASONS.includes(season as GarmentSeason))
@@ -60,6 +62,7 @@ export async function createGarment(input: unknown): Promise<ActionResult<{ read
     const garment = await createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context).create({
       name,
       category: draft.category as GarmentCategory,
+      subcategory,
       brand,
       color,
       season: season as GarmentSeason | null,
@@ -163,6 +166,26 @@ export async function setGarmentHiddenFromFriends(input: unknown): Promise<Actio
       .setHiddenFromFriends(garmentId, hidden);
     if (!changed) return { ok: false, message: "This piece could not be found." };
   } catch {
+    return { ok: false, message: UNAVAILABLE };
+  }
+  revalidatePath("/closet");
+  return { ok: true };
+}
+
+// Sets what kind of bag or accessory a piece is (ADR 0047); empty clears it. The database refuses a
+// kind that does not belong to the piece's category.
+export async function setGarmentSubcategory(input: unknown): Promise<ActionResult> {
+  const { garmentId, subcategory } = (input ?? {}) as { garmentId?: unknown; subcategory?: unknown };
+  if (typeof garmentId !== "string" || !/^garment_[0-9a-f-]{36}$/.test(garmentId) || typeof subcategory !== "string") {
+    return { ok: false, message: "This piece could not be found." };
+  }
+  const context = await memberContext();
+  if (!context) return signInRequired();
+  try {
+    await createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context)
+      .updateMetadata(garmentId, { subcategory: subcategory || null });
+  } catch (error) {
+    if (error instanceof RepositoryValidationError) return { ok: false, message: "That kind does not fit this piece." };
     return { ok: false, message: UNAVAILABLE };
   }
   revalidatePath("/closet");

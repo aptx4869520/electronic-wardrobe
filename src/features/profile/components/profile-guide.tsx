@@ -35,7 +35,7 @@ const GUIDE: readonly GuideGroup[] = [
       },
       {
         question: "How does Try it on work?",
-        answer: "On Model, pick a saved look and press Try it on. The mannequin is dressed piece by piece, which takes about a minute; the picture is kept, so the look opens with it next time. The back is made from the finished front.",
+        answer: "On Model, pick a saved look and press Try it on. The mannequin is dressed piece by piece, which takes about a minute; the picture is kept, so the look opens with it next time. The back is made from the finished front. A bag or accessory is worn the way its kind is (a backpack on the back, a scarf round the neck), so choose its kind when you add it; accessories without a kind, and earrings, rings or watches, are left out. If a picture comes out wrong, Try on again makes a new one.",
       },
       {
         question: "What does Touch up do?",

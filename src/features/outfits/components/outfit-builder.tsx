@@ -48,7 +48,8 @@ const GARMENT_DISPLAY_ORDER: Record<GarmentCategory, number> = {
   outerwear: 20,
   bottoms: 30,
   footwear: 40,
-  accessories: 50,
+  bags: 50,
+  accessories: 60,
 };
 
 function selectGarment(

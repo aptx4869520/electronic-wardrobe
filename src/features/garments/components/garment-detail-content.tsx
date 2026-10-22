@@ -4,7 +4,8 @@ import { GarmentImage } from "@/features/garments/components/garment-image";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { deleteGarment, lookNamesForGarment, setGarmentHiddenFromFriends } from "@/features/garments/actions/garment-actions";
+import { deleteGarment, lookNamesForGarment, setGarmentHiddenFromFriends, setGarmentSubcategory } from "@/features/garments/actions/garment-actions";
+import { SUBCATEGORY_LABELS, subcategoriesOf } from "@/features/garments/constants";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import { garmentBackImageUrl } from "@/features/garments/garment-images";
 import { GarmentTurntableLoader } from "@/features/presentation-3d/components/garment-turntable-loader";
@@ -162,6 +163,38 @@ function DeleteGarmentControl({ garmentId }: { readonly garmentId: string }) {
   );
 }
 
+// The kind of a bag or accessory (ADR 0047), changed in place; the try-on wears it accordingly.
+function KindControl({ garmentId, kinds, initial }: {
+  readonly garmentId: string;
+  readonly kinds: readonly string[];
+  readonly initial: string;
+}) {
+  const router = useRouter();
+  const [value, setValue] = useState(initial);
+  const [message, setMessage] = useState("");
+  async function change(next: string) {
+    const previous = value;
+    setValue(next);
+    setMessage("");
+    const result = await setGarmentSubcategory({ garmentId, subcategory: next });
+    if (!result.ok) {
+      setValue(previous);
+      setMessage(result.message);
+      return;
+    }
+    router.refresh();
+  }
+  return (
+    <>
+      <select className={styles.detailKind} value={value} onChange={(event) => void change(event.target.value)} aria-label="Kind">
+        <option value="">Not recorded</option>
+        {kinds.map((kind) => <option key={kind} value={kind}>{SUBCATEGORY_LABELS[kind]}</option>)}
+      </select>
+      {message ? <small role="alert">{message}</small> : null}
+    </>
+  );
+}
+
 // A link to this piece (/piece/<id>): it opens wherever the person who follows it may see the piece,
 // their own closet or a friend's, and nowhere for anyone else.
 // The record's actions, one row of round icons (each named on hover and to screen readers): save to
@@ -242,9 +275,15 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
       sizes="(max-width: 800px) 82vw, 54vw"
     />
   );
+  const kinds = subcategoriesOf(garment.category);
   const detailRows = [
     ["Name", garment.name],
     ["Category", GARMENT_FILTER_LABELS[garment.category]],
+    ...(kinds.length > 0
+      ? [["Kind", canEdit
+        ? <KindControl key={garment.id} garmentId={garment.id} kinds={kinds} initial={garment.subcategory ?? ""} />
+        : garment.subcategory ? SUBCATEGORY_LABELS[garment.subcategory] : "Not recorded"] as const]
+      : []),
     ["Brand", garment.brand ?? "Not recorded"],
     ["Color", garment.color ?? "Not recorded"],
     ["Season", garment.season ?? "Not recorded"],

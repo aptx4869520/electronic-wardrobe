@@ -20,7 +20,8 @@ export const GARMENT_MASK_PROMPTS: Record<GarmentCategory, string> = {
   bottoms: "skirt, trousers, pants, shorts, garment",
   dresses: "dress, garment",
   footwear: "shoes, boots, sneakers",
-  accessories: "bag, hat, scarf, belt, accessory",
+  bags: "bag, handbag, backpack",
+  accessories: "hat, scarf, belt, glasses, necklace, gloves, accessory",
 };
 export const GARMENT_MASK_NEGATIVE_PROMPT = "hanger, clip, hook, wire";
 

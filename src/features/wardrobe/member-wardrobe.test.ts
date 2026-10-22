@@ -13,6 +13,7 @@ function garment(id: string, overrides: Partial<CurrentMemberGarment> = {}): Cur
     name: `Piece ${id}`,
     brand: null,
     category: "tops",
+    subcategory: null,
     color: null,
     material: null,
     season: null,

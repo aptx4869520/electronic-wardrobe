@@ -30,6 +30,7 @@ const METADATA_COLUMNS = {
   name: "name",
   brand: "brand",
   category: "category",
+  subcategory: "subcategory",
   color: "color",
   material: "material",
   season: "season",
@@ -41,6 +42,7 @@ interface GarmentRow {
   readonly name: string;
   readonly brand: string | null;
   readonly category: GarmentCategory;
+  readonly subcategory: string | null;
   readonly color: string | null;
   readonly material: string | null;
   readonly season: GarmentSeason | null;
@@ -58,7 +60,7 @@ interface GarmentRow {
 // Every read goes through this select, scoped by `g.workspace_id = $1`. The cover is the
 // garment's front image whose upload has finished; a pending or failed image is not a cover.
 const SELECT_GARMENTS = `
-  select g.id, g.name, g.brand, g.category, g.color, g.material, g.season, g.notes,
+  select g.id, g.name, g.brand, g.category, g.subcategory, g.color, g.material, g.season, g.notes,
          g.hidden_from_friends, g.is_sample, g.created_at, g.updated_at,
          ${exactCreatedAtSql("g")} as created_at_exact,
          (select ga.asset_id
@@ -79,6 +81,7 @@ function toGarment(row: GarmentRow): CurrentMemberGarment {
     name: row.name,
     brand: row.brand,
     category: row.category,
+    subcategory: row.subcategory,
     color: row.color,
     material: row.material,
     season: row.season,
@@ -155,8 +158,8 @@ export function createPostgresCurrentMemberGarmentRepository(
           await transaction.query(
             `insert into public.garments
                (id, workspace_id, name, brand, category, color, material, season, notes,
-                is_sample, hidden_from_friends)
-             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)`,
+                is_sample, hidden_from_friends, subcategory)
+             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10, $11)`,
             [
               id,
               workspaceId,
@@ -168,6 +171,7 @@ export function createPostgresCurrentMemberGarmentRepository(
               input.season ?? null,
               input.notes ?? null,
               sample,
+              input.subcategory ?? null,
             ],
           );
           const row = await selectOne(transaction, workspaceId, id);

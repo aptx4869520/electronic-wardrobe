@@ -9,6 +9,8 @@ export interface Garment {
   readonly name: string;
   readonly brand?: string;
   readonly category: GarmentCategory;
+  // The kind of bag or accessory (ADR 0047); other categories have none.
+  readonly subcategory?: string;
   readonly color?: string;
   readonly material?: string;
   readonly season?: GarmentSeason;

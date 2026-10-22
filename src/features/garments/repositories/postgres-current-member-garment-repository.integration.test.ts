@@ -129,6 +129,16 @@ describeDatabase("PostgreSQL CurrentMemberGarmentRepository", () => {
     expect(await repoA.getById(sample.id)).toEqual(sample);
   });
 
+  it("keeps a bag's or accessory's kind, and refuses a kind from another category (ADR 0047)", async () => {
+    const tote = await repoA.create({ name: "Canvas tote", category: "bags", subcategory: "tote" });
+    expect(tote).toMatchObject({ category: "bags", subcategory: "tote" });
+    expect(await repoA.updateMetadata(tote.id, { subcategory: "backpack" })).toMatchObject({ subcategory: "backpack" });
+    expect(await repoA.updateMetadata(tote.id, { subcategory: null })).toMatchObject({ subcategory: null });
+    await expect(repoA.updateMetadata(tote.id, { subcategory: "hat" })).rejects.toBeInstanceOf(RepositoryValidationError);
+    await expect(repoA.create({ name: "Cap", category: "tops", subcategory: "hat" })).rejects.toBeInstanceOf(RepositoryValidationError);
+    expect(await repoA.create({ name: "Wool scarf", category: "accessories", subcategory: "scarf" })).toMatchObject({ subcategory: "scarf" });
+  });
+
   it("rejects invalid input without writing anything", async () => {
     const before = await workspaceGarmentIds(memberA.workspaceId);
 

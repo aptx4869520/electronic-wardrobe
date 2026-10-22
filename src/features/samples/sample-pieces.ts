@@ -13,7 +13,7 @@ export const SAMPLE_PIECES = {
   "column-dress": { name: "Column Dress", brand: "Form No. 8", category: "dresses", color: "Black", material: "Viscose crepe", season: "all-season" },
   "square-toe-boots": { name: "Square-Toe Boots", brand: "Object 17", category: "footwear", color: "Black", material: "Leather", season: "autumn" },
   "mesh-trainers": { name: "Technical Mesh Trainers", brand: "Signal Studio", category: "footwear", color: "Silver", material: "Mesh and rubber", season: "spring" },
-  "structural-tote": { name: "Structural Tote", brand: "Object 17", category: "accessories", color: "Bone", material: "Recycled nylon", season: "all-season" },
+  "structural-tote": { name: "Structural Tote", brand: "Object 17", category: "bags", subcategory: "tote", color: "Bone", material: "Recycled nylon", season: "all-season" },
 } as const satisfies Record<string, CreateCurrentMemberGarmentInput>;
 
 export type SampleAsset = keyof typeof SAMPLE_PIECES;

@@ -1,7 +1,8 @@
 import type { GarmentCategory } from "@/features/garments/types";
 
 // How a member's look is dressed on the barefoot mannequin (ADR 0022, 0024, 0026): in dressing
-// order, one AI step per garment, shoes last, then the backdrop is cut away. Accessories are not worn.
+// order, one AI step per garment, then shoes, an accessory and a bag (each worn as its kind is,
+// ADR 0047), then the backdrop is cut away.
 // The back view (ADR 0041) turns the finished front around in one image-model step, so every hem
 // stays where the front has it; dressing the back piece by piece let lengths drift.
 
@@ -9,6 +10,8 @@ export interface TryOnGarment {
   readonly id: string;
   readonly category: GarmentCategory;
   readonly name: string;
+  // The kind of bag or accessory (ADR 0047), which decides how it is worn.
+  readonly subcategory?: string | null;
   readonly color: string | null;
   readonly material: string | null;
   // Storage key of the garment's current front image; part of the cache key.
@@ -42,7 +45,9 @@ export type TryOnStep =
       // knee), layers outerwear over the outfit (worn open), puts shoes on the bare feet, or hangs a
       // bag from the hand (last, so nothing after it moves it).
       readonly kind: "layer";
-      readonly wear: "dress" | "outerwear" | "footwear" | "bag";
+      readonly wear: "dress" | "outerwear" | "footwear" | "bag" | "accessory";
+      // For a bag or accessory: its kind (a bag without one is carried like a tote).
+      readonly item?: string;
       readonly garmentId: string;
       readonly imageKey: string;
       readonly description: string;
@@ -56,23 +61,25 @@ export interface TryOnPlan {
   readonly steps: readonly TryOnStep[];
 }
 
-const ORDER: readonly GarmentCategory[] = ["bottoms", "tops", "dresses", "outerwear", "footwear", "accessories"];
+const ORDER: readonly GarmentCategory[] = ["bottoms", "tops", "dresses", "outerwear", "footwear", "accessories", "bags"];
 const REGION: Partial<Record<GarmentCategory, "lower_body" | "upper_body">> = {
   bottoms: "lower_body",
   tops: "upper_body",
 };
-const WEAR: Partial<Record<GarmentCategory, "dress" | "outerwear" | "footwear" | "bag">> = {
+const WEAR: Partial<Record<GarmentCategory, "dress" | "outerwear" | "footwear" | "bag" | "accessory">> = {
   dresses: "dress",
   outerwear: "outerwear",
   footwear: "footwear",
-  accessories: "bag",
+  accessories: "accessory",
+  bags: "bag",
 };
 
-// Of the accessories, only bags are worn in the picture (2026-10-23): the bag prompt was tested; a hat,
-// scarf or jewellery would need its own. The category has no sub-type yet, so the name tells.
-const BAG_WORDS = /\b(bag|tote|clutch|purse|handbag|backpack|satchel|crossbody|shopper|pouch|hobo|bucket)s?\b/i;
-export const isBag = (garment: Pick<TryOnGarment, "category" | "name">) =>
-  garment.category === "accessories" && BAG_WORDS.test(garment.name);
+// Accessories worn in the picture (ADR 0047): each kind has a tested way of being worn. One without a
+// kind, or "other" (earrings, rings, watches: too small, or nowhere to wear them), stays out.
+const WORN_ACCESSORIES: ReadonlySet<string> = new Set(["hat", "scarf", "belt", "sunglasses", "necklace", "gloves"]);
+const isWorn = (garment: TryOnGarment) =>
+  garment.category !== "accessories" || WORN_ACCESSORIES.has(garment.subcategory ?? "");
+const CARRIED: ReadonlySet<GarmentCategory> = new Set(["accessories", "bags"]);
 
 export const TRY_ON_CATEGORIES: ReadonlySet<GarmentCategory> = new Set(ORDER);
 
@@ -88,16 +95,19 @@ export function describeGarment(garment: Pick<TryOnGarment, "name" | "color" | "
 // reused and a replaced photo makes a new picture. Null when nothing here can be worn.
 export function planTryOn(garments: readonly TryOnGarment[], side: TryOnSide = "front"): TryOnPlan | null {
   const worn = ORDER.flatMap((category) => garments
-    .filter((garment) => garment.category === category && (category !== "accessories" || isBag(garment)))
+    .filter((garment) => garment.category === category && isWorn(garment))
     .slice(0, 1));
   // A dress replaces the bottoms (Compose already keeps them apart; this keeps the plan sound).
   const dressed = worn.some((garment) => garment.category === "dresses")
     ? worn.filter((garment) => garment.category !== "bottoms" && garment.category !== "tops")
     : worn;
-  // A bag is carried by a dressed mannequin, not shown on its own.
-  if (dressed.every((garment) => garment.category === "accessories")) return null;
+  // A bag or accessory goes on a dressed mannequin, never on its own.
+  if (dressed.every((garment) => CARRIED.has(garment.category))) return null;
 
-  const pieces = dressed.map((garment) => `${garment.category}:${garment.id}@${garment.imageKey}`).join("+");
+  // A bag's or accessory's kind is part of the key: choosing another kind makes a new picture.
+  const pieces = dressed
+    .map((garment) => `${garment.category}:${garment.id}@${garment.imageKey}${CARRIED.has(garment.category) && garment.subcategory ? `#${garment.subcategory}` : ""}`)
+    .join("+");
   const key = dressed.some((garment) => garment.category === "dresses") ? `${DRESS_KEY_PREFIX}${pieces}` : pieces;
   if (side === "back") return { key: `${BACK_KEY_PREFIX}${key}`, steps: [{ kind: "turn" }, { kind: "cutout" }] };
 
@@ -111,6 +121,7 @@ export function planTryOn(garments: readonly TryOnGarment[], side: TryOnSide = "
           garmentId: garment.id,
           imageKey: garment.imageKey,
           description: describeGarment(garment),
+          ...(CARRIED.has(garment.category) ? { item: garment.subcategory ?? "tote" } : {}),
         };
   });
   steps.push({ kind: "cutout" });

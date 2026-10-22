@@ -12,7 +12,7 @@ const garment = (id: string, category: TryOnGarment["category"], extra: Partial<
 });
 
 describe("try-on plan", () => {
-  it("dresses in order, layers outerwear, puts shoes on, cuts out last, and leaves other accessories out", () => {
+  it("dresses in order, layers outerwear, puts shoes on, cuts out last, and leaves out an accessory without a kind", () => {
     const plan = planTryOn([
       garment("coat", "outerwear"),
       garment("boots", "footwear"),
@@ -46,13 +46,24 @@ describe("try-on plan", () => {
     expect(isBackKey(dress?.key ?? "")).toBe(false);
   });
 
-  it("carries a bag last, after the shoes, and never on its own", () => {
-    const plan = planTryOn([garment("tote", "accessories", { name: "Structural Tote" }), garment("dress", "dresses")]);
+  it("wears an accessory by its kind, then carries the bag, last and never on their own (ADR 0047)", () => {
+    const plan = planTryOn([
+      garment("tote", "bags"),
+      garment("dress", "dresses"),
+      garment("scarf", "accessories", { subcategory: "scarf" }),
+      garment("boots", "footwear"),
+    ]);
     expect(plan?.steps.map((step) => ("garmentId" in step ? `${step.kind}:${step.garmentId}` : step.kind)))
-      .toEqual(["layer:dress", "layer:tote", "cutout"]);
-    expect(plan?.steps[1]).toMatchObject({ wear: "bag" });
-    expect(plan?.key).toContain("accessories:tote@");
-    expect(planTryOn([garment("tote", "accessories", { name: "Leather backpack" })])).toBeNull();
+      .toEqual(["layer:dress", "layer:boots", "layer:scarf", "layer:tote", "cutout"]);
+    expect(plan?.steps[2]).toMatchObject({ wear: "accessory", item: "scarf" });
+    // A bag without a kind is carried like a tote.
+    expect(plan?.steps[3]).toMatchObject({ wear: "bag", item: "tote" });
+    // The kind is part of the key, so choosing another one makes a new picture.
+    expect(plan?.key).toContain("accessories:scarf@k/scarf/display.webp#scarf");
+    const backpack = planTryOn([garment("bag", "bags", { subcategory: "backpack" }), garment("dress", "dresses")]);
+    expect(backpack?.key).not.toBe(planTryOn([garment("bag", "bags"), garment("dress", "dresses")])?.key);
+    expect(planTryOn([garment("ring", "accessories", { subcategory: "other" }), garment("dress", "dresses")])?.steps).toHaveLength(2);
+    expect(planTryOn([garment("bag", "bags"), garment("hat", "accessories", { subcategory: "hat" })])).toBeNull();
   });
 
   it("has nothing to dress without clothing or shoes", () => {

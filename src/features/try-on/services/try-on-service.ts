@@ -72,18 +72,34 @@ export const shoePrompt = (shoes: string) =>
   + "else identical to the first image: the mannequin, its pose, its head, all of its clothing, the light "
   + "grey background, lighting, framing and camera. Photorealistic e-commerce photo.";
 
-// A bag hangs from the hand beside the leg, last (2026-10-23: held in front or on the shoulder, the
-// model bent the arm across the clothes; this wording kept the arms and showed the clothes in four runs).
-export const bagPrompt = (bag: string) =>
-  `Add the bag shown in the second image (${bag}) to the first image: it hangs by its handles from the `
-  + "mannequin's left hand (on the right side of the picture), beside the leg and slightly away from the "
-  + "body, so the clothes stay fully visible. The arms keep exactly the same pose as in the first image; "
-  + "only the fingers close around the handles. Match the bag's exact shape, colour and material from the "
-  + "second image, at a realistic size for the body. Keep everything else identical to the first image: "
-  + "the mannequin, its pose, its head, all of its clothing and shoes, the light grey background, lighting, "
-  + "framing and camera. Photorealistic e-commerce photo.";
+// Bags and accessories, last, each worn as its kind is (ADR 0047). Every wording was tested offline
+// (2026-10-23) on a dress look and a coat-and-trousers look; a bag held "in the hand" or "on the
+// shoulder" without a place bent the arm across the clothes, and a backpack went on the chest until
+// told it sits behind the body.
+const SIDE = "the mannequin's left (the right side of the picture)";
+const WORN_AS: Readonly<Record<string, string>> = {
+  tote: `it hangs by its handles from ${SIDE} hand, beside the leg and slightly away from the body, so the clothes stay fully visible`,
+  handbag: `it hangs by its top handle from ${SIDE} hand, beside the leg and slightly away from the body`,
+  shoulder: `its short strap rests over ${SIDE} shoulder and the bag sits under that arm against the side of the body at waist height`,
+  crossbody: "its long strap runs diagonally across the chest from the mannequin's right shoulder to its left hip, and the bag rests on the left hip (the right side of the picture), over the clothes",
+  clutch: `it is held flat in ${SIDE} hand, the hand down at its side, the clutch against the thigh`,
+  backpack: "it is worn the normal way, on the mannequin's back, behind the body: the bag itself is hidden behind the mannequin and does not appear on the chest or stomach; only its two shoulder straps are visible, coming over the tops of both shoulders and running down the front of the chest over the clothes",
+  "belt-bag": "it is worn around the waist over the clothes, the bag at the front centre of the waist",
+  hat: "it sits on the mannequin's head as a person would wear it, level and centred",
+  scarf: "it is wrapped once around the neck over the clothes, both ends hanging down the front",
+  belt: "it is fastened around the waist over the clothes, the buckle at the front centre",
+  sunglasses: "they are worn on the face at eye level, resting where a person's nose and ears would be",
+  necklace: "it is worn around the neck, resting on the collarbone over the clothes",
+  gloves: "they are worn on both hands, each finger inside the glove",
+};
+export const itemPrompt = (item: string, description: string) =>
+  `Add the item shown in the second image (${description}) to the first image: ${WORN_AS[item] ?? WORN_AS.tote}. `
+  + "The arms keep exactly the same pose as in the first image unless the item must sit on the hands. Match the "
+  + "item's exact shape, colour and material from the second image, at a realistic size for the body. Keep "
+  + "everything else identical to the first image: the mannequin, its pose, its head, all of its clothing and "
+  + "shoes, the light grey background, lighting, framing and camera. Photorealistic e-commerce photo.";
 
-const PROMPTS = { dress: dressPrompt, outerwear: layerPrompt, footwear: shoePrompt, bag: bagPrompt } as const;
+const PROMPTS = { dress: dressPrompt, outerwear: layerPrompt, footwear: shoePrompt } as const;
 
 // The back view (ADR 0041) turns the finished front around in one step. Tested 2026-10-21 on the
 // demo coat look: with only the front picture and the bare back mannequin as inputs, the coat's
@@ -141,7 +157,7 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
       // The back is turned from the front picture, so both are keyed by the pieces' front images.
       const imageKey = images.get(garment.id)?.front?.storageKey;
       return imageKey
-        ? [{ id: garment.id, category: garment.category, name: garment.name, color: garment.color, material: garment.material, imageKey }]
+        ? [{ id: garment.id, category: garment.category, subcategory: garment.subcategory, name: garment.name, color: garment.color, material: garment.material, imageKey }]
         : [];
     }), side);
   }
@@ -182,7 +198,9 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
       return predictions.start({
         model: LAYER_MODEL,
         input: {
-          prompt: PROMPTS[step.wear](step.description),
+          prompt: step.wear === "bag" || step.wear === "accessory"
+            ? itemPrompt(step.item ?? "tote", step.description)
+            : PROMPTS[step.wear](step.description),
           image_input: [toDataUri(current), garment],
           aspect_ratio: "match_input_image",
           output_format: "jpg",

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createGarment, prepareGarmentPhotoProcessing } from "@/features/garments/actions/garment-actions";
-import { GARMENT_CATEGORIES, GARMENT_SEASONS } from "@/features/garments/constants";
+import { GARMENT_CATEGORIES, GARMENT_SEASONS, SUBCATEGORY_LABELS, subcategoriesOf } from "@/features/garments/constants";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import type { GarmentCategory } from "@/features/garments/types";
 import { uploadGarmentPhoto, type UploadStage } from "@/features/media/client/upload-garment-photo";
@@ -89,6 +89,9 @@ export function GarmentCreateForm() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [category, setCategory] = useState<GarmentCategory | "">("");
+  // Only bags and accessories have kinds (ADR 0047); the choice clears when the category changes.
+  const [subcategory, setSubcategory] = useState("");
+  const kinds = subcategoriesOf(category);
   const [brand, setBrand] = useState("");
   const [color, setColor] = useState("");
   const [season, setSeason] = useState("");
@@ -163,7 +166,7 @@ export function GarmentCreateForm() {
       let id = garmentId;
       if (!id) {
         setStatus("Saving details");
-        const created = await createGarment({ name, category, brand, color, season });
+        const created = await createGarment({ name, category, subcategory, brand, color, season });
         if (!created.ok) throw new Error(created.message);
         id = created.garmentId;
         setGarmentId(id);
@@ -271,7 +274,10 @@ export function GarmentCreateForm() {
           <span>Category</span>
           <select
             value={category}
-            onChange={(event) => setCategory(event.target.value as GarmentCategory)}
+            onChange={(event) => {
+              setCategory(event.target.value as GarmentCategory);
+              setSubcategory("");
+            }}
             required
             disabled={detailsLocked}
           >
@@ -281,6 +287,17 @@ export function GarmentCreateForm() {
             ))}
           </select>
         </label>
+        {kinds.length > 0 ? (
+          <label className={styles.field}>
+            <span>Kind <small>(optional · how it is worn on the model)</small></span>
+            <select value={subcategory} onChange={(event) => setSubcategory(event.target.value)} disabled={detailsLocked}>
+              <option value="">—</option>
+              {kinds.map((value) => (
+                <option key={value} value={value}>{SUBCATEGORY_LABELS[value]}</option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         <label className={styles.field}>
           <span>Brand <small>(optional)</small></span>
           <input value={brand} onChange={(event) => setBrand(event.target.value)} maxLength={120} disabled={detailsLocked} />

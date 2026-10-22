@@ -226,6 +226,8 @@ export const SLOT_OF_CATEGORY: Readonly<Record<GarmentCategory, ModelSlot>> = {
   dresses: "dress",
   bottoms: "bottom",
   footwear: "shoes",
+  bags: "bag",
+  // Shown beside the legs like a bag on the 3D stage until accessories have a place of their own.
   accessories: "bag",
 };
 

@@ -15,6 +15,7 @@ export const GARMENT_FILTER_LABELS: Record<GarmentFilter, string> = {
   bottoms: "Bottoms",
   dresses: "Dresses",
   footwear: "Footwear",
+  bags: "Bags",
   accessories: "Accessories",
 };
 

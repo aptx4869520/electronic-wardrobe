@@ -28,5 +28,6 @@ export const RELIEF_CATEGORY: Readonly<Record<GarmentCategory, {
   dresses: { height: 1.1, shape: { thickness: 0.06, rounding: 0.08, fold: 0.04 } },
   bottoms: { height: 1.0, shape: { thickness: 0.05, rounding: 0.06, fold: 0.035 } },
   footwear: { height: 0.14, shape: { thickness: 0.3, rounding: 0.3, fold: 0.03 } },
-  accessories: { height: 0.36, shape: { thickness: 0.18, rounding: 0.2, fold: 0.03 }, beside: 0.42 },
+  bags: { height: 0.36, shape: { thickness: 0.18, rounding: 0.2, fold: 0.03 }, beside: 0.42 },
+  accessories: { height: 0.24, shape: { thickness: 0.12, rounding: 0.2, fold: 0.03 }, beside: 0.42 },
 };
