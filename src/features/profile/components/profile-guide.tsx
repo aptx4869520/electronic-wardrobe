@@ -1,15 +1,5 @@
 import Link from "next/link";
-import styles from "@/features/profile/components/profile-guide.module.css";
-
-interface GuideEntry {
-  readonly question: string;
-  readonly answer: React.ReactNode;
-}
-
-interface GuideGroup {
-  readonly title: string;
-  readonly entries: readonly GuideEntry[];
-}
+import { GuideAccordion, type GuideGroup } from "@/features/profile/components/guide-accordion";
 
 // First version (2026-10-22): friends are still being finished; update this when they are.
 const GUIDE: readonly GuideGroup[] = [
@@ -97,19 +87,5 @@ const GUIDE: readonly GuideGroup[] = [
 
 // Profile → Guide: what each page does and the rules for friends, as questions and answers.
 export function ProfileGuide() {
-  return (
-    <div className={styles.guide}>
-      {GUIDE.map((group) => (
-        <section key={group.title} aria-label={group.title}>
-          <h2>{group.title}</h2>
-          {group.entries.map((entry) => (
-            <details key={entry.question}>
-              <summary>{entry.question}</summary>
-              <div className={styles.answer}>{entry.answer}</div>
-            </details>
-          ))}
-        </section>
-      ))}
-    </div>
-  );
+  return <GuideAccordion groups={GUIDE} />;
 }

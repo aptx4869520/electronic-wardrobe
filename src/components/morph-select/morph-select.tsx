@@ -1,0 +1,255 @@
+"use client";
+
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
+import styles from "@/components/morph-select/morph-select.module.css";
+
+export interface MorphSelectOption {
+  readonly value: string;
+  readonly label: string;
+  readonly disabled?: boolean;
+}
+
+interface MorphSelectProps {
+  readonly value: string;
+  readonly options: readonly MorphSelectOption[];
+  readonly onChange: (value: string) => void;
+  // Shown when no option has the value.
+  readonly placeholder?: string;
+  readonly disabled?: boolean;
+  // Needed when no <label> wraps the select.
+  readonly ariaLabel?: string;
+  // Classes for the closed box; each place styles it like its other fields.
+  readonly className?: string;
+  // "dark" on dark panels (a piece's record).
+  readonly tone?: "light" | "dark";
+}
+
+interface Placement {
+  readonly left: number;
+  readonly width: number;
+  readonly height: number;
+  // The panel grows down from the box's top, or up from its bottom when there is no room below.
+  readonly top?: number;
+  readonly bottom?: number;
+}
+
+const EASE = [0.22, 1, 0.36, 1] as const;
+const noSubscribe = () => () => {};
+const PANEL_MAX = 380;
+const MIN_WIDTH = 180;
+
+// A select whose closed box grows into its list (owner, 2026-10-23): the panel opens over the box at
+// its size and position and morphs to the list, then shrinks back into it. It keeps a native select's
+// manners: arrows, Home/End, Enter/Space, Escape, Tab and typing a letter, and listbox semantics.
+export function MorphSelect({ value, options, onChange, placeholder = "Choose", disabled, ariaLabel, className, tone = "light" }: MorphSelectProps) {
+  const id = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const [placement, setPlacement] = useState<Placement | null>(null);
+  const [active, setActive] = useState(-1);
+  const open = placement !== null;
+  // The panel goes into <body>, which exists only in the browser.
+  const inBrowser = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const selected = options.find((option) => option.value === value);
+  const enabledIndexes = options.flatMap((option, index) => (option.disabled ? [] : [index]));
+
+  function show() {
+    const box = trigger.current?.getBoundingClientRect();
+    if (!box || disabled) return;
+    const below = window.innerHeight - box.top;
+    const growUp = below < Math.min(PANEL_MAX, options.length * 40 + box.height + 16) && box.bottom > below;
+    setPlacement({
+      left: Math.max(8, Math.min(box.left, window.innerWidth - Math.max(box.width, MIN_WIDTH) - 8)),
+      width: Math.max(box.width, MIN_WIDTH),
+      height: box.height,
+      ...(growUp ? { bottom: window.innerHeight - box.bottom } : { top: box.top }),
+    });
+    const current = options.findIndex((option) => option.value === value && !option.disabled);
+    setActive(current >= 0 ? current : (enabledIndexes[0] ?? -1));
+  }
+
+  function hide(refocus: boolean) {
+    setPlacement(null);
+    if (refocus) trigger.current?.focus();
+  }
+
+  function choose(index: number) {
+    const option = options[index];
+    if (!option || option.disabled) return;
+    if (option.value !== value) onChange(option.value);
+    hide(true);
+  }
+
+  // Focus moves into the list while it is open, so the keys below reach it.
+  useLayoutEffect(() => {
+    if (open) list.current?.focus({ preventScroll: true });
+  }, [open]);
+
+  // The active option stays in view by scrolling the list only (scrollIntoView would also scroll the
+  // panel, which clips while it grows).
+  useEffect(() => {
+    const box = list.current;
+    const item = box?.querySelector<HTMLElement>(`[data-index="${active}"]`);
+    if (!open || !box || !item) return;
+    if (item.offsetTop < box.scrollTop) box.scrollTop = item.offsetTop;
+    else if (item.offsetTop + item.offsetHeight > box.scrollTop + box.clientHeight) {
+      box.scrollTop = item.offsetTop + item.offsetHeight - box.clientHeight;
+    }
+  }, [open, active]);
+
+  // A press outside, scrolling the page or resizing closes it (the panel is placed for the box where
+  // it was when it opened).
+  useEffect(() => {
+    if (!open) return;
+    function onPointer(event: PointerEvent) {
+      const target = event.target as Node;
+      if (!list.current?.parentElement?.contains(target) && !trigger.current?.contains(target)) hide(false);
+    }
+    function onScroll(event: Event) {
+      if (!list.current?.parentElement?.contains(event.target as Node)) hide(false);
+    }
+    const onResize = () => hide(false);
+    document.addEventListener("pointerdown", onPointer);
+    window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", onResize);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      window.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [open]);
+
+  function step(from: number, direction: 1 | -1) {
+    const position = enabledIndexes.indexOf(from);
+    if (position < 0) return enabledIndexes[direction === 1 ? 0 : enabledIndexes.length - 1] ?? -1;
+    return enabledIndexes[Math.min(Math.max(position + direction, 0), enabledIndexes.length - 1)];
+  }
+
+  function onListKey(event: KeyboardEvent<HTMLUListElement>) {
+    const keys: Record<string, () => void> = {
+      ArrowDown: () => setActive((index) => step(index, 1)),
+      ArrowUp: () => setActive((index) => step(index, -1)),
+      Home: () => setActive(enabledIndexes[0] ?? -1),
+      End: () => setActive(enabledIndexes[enabledIndexes.length - 1] ?? -1),
+      Enter: () => choose(active),
+      " ": () => choose(active),
+      Escape: () => hide(true),
+    };
+    if (event.key === "Tab") {
+      hide(true);
+      return;
+    }
+    const action = keys[event.key];
+    if (action) {
+      event.preventDefault();
+      action();
+      return;
+    }
+    // A letter goes to the next option that starts with it.
+    if (event.key.length === 1 && /\S/.test(event.key)) {
+      const letter = event.key.toLowerCase();
+      const order = [...enabledIndexes.filter((index) => index > active), ...enabledIndexes.filter((index) => index <= active)];
+      const match = order.find((index) => options[index].label.toLowerCase().startsWith(letter));
+      if (match !== undefined) setActive(match);
+    }
+  }
+
+  const listId = `${id}-list`;
+  return (
+    <>
+      <button
+        ref={trigger}
+        type="button"
+        className={`${styles.trigger} ${className ?? ""}`}
+        data-placeholder={selected ? undefined : true}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        aria-label={ariaLabel}
+        disabled={disabled}
+        onClick={() => (open ? hide(false) : show())}
+        onKeyDown={(event) => {
+          if (["ArrowDown", "ArrowUp"].includes(event.key)) {
+            event.preventDefault();
+            show();
+          }
+        }}
+      >
+        <span className={styles.value}>{selected?.label ?? placeholder}</span>
+        <Chevron />
+      </button>
+      {!inBrowser ? null : createPortal(
+        <AnimatePresence>
+          {placement ? (
+            <motion.div
+              key="panel"
+              className={styles.panel}
+              data-tone={tone}
+              data-up={placement.bottom !== undefined || undefined}
+              style={{ left: placement.left, width: placement.width, top: placement.top, bottom: placement.bottom }}
+              initial={{ height: placement.height, opacity: 0.6, borderRadius: 12 }}
+              animate={{ height: "auto", opacity: 1, borderRadius: 16 }}
+              exit={{ height: placement.height, opacity: 0, borderRadius: 12 }}
+              transition={{ duration: 0.28, ease: EASE }}
+            >
+              <div className={styles.head} style={{ height: placement.height }} aria-hidden="true">
+                <span className={styles.value}>{selected?.label ?? placeholder}</span>
+                <Chevron />
+              </div>
+              <ul
+                ref={list}
+                id={listId}
+                role="listbox"
+                tabIndex={-1}
+                aria-label={ariaLabel}
+                aria-activedescendant={active >= 0 ? `${id}-option-${active}` : undefined}
+                className={styles.list}
+                onKeyDown={onListKey}
+              >
+                {options.map((option, index) => (
+                  <motion.li
+                    key={option.value}
+                    id={`${id}-option-${index}`}
+                    data-index={index}
+                    role="option"
+                    aria-selected={option.value === value}
+                    aria-disabled={option.disabled || undefined}
+                    data-active={index === active || undefined}
+                    className={styles.option}
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.22, delay: 0.04 + Math.min(index, 8) * 0.018, ease: EASE }}
+                    onPointerMove={() => !option.disabled && setActive(index)}
+                    onClick={() => choose(index)}
+                  >
+                    <span>{option.label}</span>
+                    {option.value === value ? <Check /> : null}
+                  </motion.li>
+                ))}
+              </ul>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>,
+        document.body,
+      )}
+    </>
+  );
+}
+
+function Chevron() {
+  return (
+    <svg className={styles.chevron} viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+      <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function Check() {
+  return (
+    <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+      <path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}

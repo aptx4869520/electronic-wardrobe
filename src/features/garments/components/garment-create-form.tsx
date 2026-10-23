@@ -10,6 +10,7 @@ import type { GarmentCategory, GarmentStyle } from "@/features/garments/types";
 import { StylePicker } from "@/features/garments/components/style-picker";
 import { uploadGarmentPhoto, type UploadStage } from "@/features/media/client/upload-garment-photo";
 import styles from "@/features/garments/components/garment-create-form.module.css";
+import { MorphSelect } from "@/components/morph-select/morph-select";
 import { estimate, ProgressMeter, useTicker } from "@/components/progress/progress-meter";
 
 type Role = "front" | "back";
@@ -161,6 +162,11 @@ export function GarmentCreateForm() {
       setError("Add a front photo.");
       return;
     }
+    // The category list is not a native select, so the browser does not check it.
+    if (!category) {
+      setError("Choose a category.");
+      return;
+    }
     setBusy(true);
     setError("");
     setStartedAt(Date.now());
@@ -278,30 +284,27 @@ export function GarmentCreateForm() {
         </label>
         <label className={styles.field}>
           <span>Category</span>
-          <select
+          <MorphSelect
+            className={styles.select}
             value={category}
-            onChange={(event) => {
-              setCategory(event.target.value as GarmentCategory);
+            options={GARMENT_CATEGORIES.map((value) => ({ value, label: GARMENT_FILTER_LABELS[value] }))}
+            onChange={(value) => {
+              setCategory(value as GarmentCategory);
               setSubcategory("");
             }}
-            required
             disabled={detailsLocked}
-          >
-            <option value="" disabled>Choose</option>
-            {GARMENT_CATEGORIES.map((value) => (
-              <option key={value} value={value}>{GARMENT_FILTER_LABELS[value]}</option>
-            ))}
-          </select>
+          />
         </label>
         {kinds.length > 0 ? (
           <label className={styles.field}>
             <span>Kind <small>(optional · how it is worn on the model)</small></span>
-            <select value={subcategory} onChange={(event) => setSubcategory(event.target.value)} disabled={detailsLocked}>
-              <option value="">—</option>
-              {kinds.map((value) => (
-                <option key={value} value={value}>{SUBCATEGORY_LABELS[value]}</option>
-              ))}
-            </select>
+            <MorphSelect
+              className={styles.select}
+              value={subcategory}
+              options={[{ value: "", label: "—" }, ...kinds.map((value) => ({ value, label: SUBCATEGORY_LABELS[value] }))]}
+              onChange={setSubcategory}
+              disabled={detailsLocked}
+            />
           </label>
         ) : null}
         <label className={styles.field}>
@@ -314,12 +317,13 @@ export function GarmentCreateForm() {
         </label>
         <label className={styles.field}>
           <span>Season <small>(optional)</small></span>
-          <select value={season} onChange={(event) => setSeason(event.target.value)} disabled={detailsLocked}>
-            <option value="">—</option>
-            {GARMENT_SEASONS.map((value) => (
-              <option key={value} value={value}>{SEASON_LABELS[value]}</option>
-            ))}
-          </select>
+          <MorphSelect
+            className={styles.select}
+            value={season}
+            options={[{ value: "", label: "—" }, ...GARMENT_SEASONS.map((value) => ({ value, label: SEASON_LABELS[value] }))]}
+            onChange={setSeason}
+            disabled={detailsLocked}
+          />
         </label>
         <label className={styles.field}>
           <span>Price <small>(optional · NT$, for cost per wear)</small></span>

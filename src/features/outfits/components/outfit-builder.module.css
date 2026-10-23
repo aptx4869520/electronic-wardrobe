@@ -506,24 +506,22 @@
   color: #fff;
 }
 
-/* The browser's own arrow cannot be moved in from the edge, so the menu draws its own. */
-.savedLooks select {
+/* The saved-looks list's box (MorphSelect); the right padding leaves room for the delete button. */
+.savedLooksSelect {
   width: 100%;
   min-height: 48px;
   padding: 0 76px 0 16px;
-  border: 0;
   border-radius: 12px;
-  appearance: none;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%230b0b0b' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
-      no-repeat right 18px center / 12px,
-    color-mix(in srgb, var(--color-surface) 82%, transparent);
+  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
   color: var(--color-ink);
-  cursor: pointer;
+  font-size: 0.86rem;
+  transition: background 160ms ease;
 }
 
+.savedLooksSelect:focus-visible { background: color-mix(in srgb, var(--color-ink) 8%, var(--color-surface)); }
+
 .searchField input:focus-visible,
-.savedLooks select:focus-visible {
+.savedLooksSelect:focus-visible {
   outline: 0;
   box-shadow: none;
 }
@@ -636,7 +634,7 @@
   .selectedImage { width: 48px; height: 56px; }
   .savedLooks { gap: 0; margin-top: 4px; }
   .savedLooks > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
-  .savedLooks select { min-height: 36px; }
+  .savedLooksSelect { min-height: 36px; }
   .savedLooksConfirm { min-height: 36px; margin-top: 4px; }
 }
 

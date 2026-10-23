@@ -142,7 +142,7 @@
 }
 
 .field input,
-.field select {
+.field .select {
   min-height: 46px;
   padding: 0 12px;
   border: 1px solid color-mix(in srgb, var(--color-ink) 22%, transparent);
@@ -153,18 +153,14 @@
   font-weight: 400;
 }
 
-/* Custom chevron inset from the edge; the browser's own arrow sits too close to the border. */
-.field select {
-  padding-right: 44px;
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%230b0b0b' stroke-width='1.4'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 18px center;
-  background-size: 12px 8px;
+/* The list's box (MorphSelect): the chevron sits inset from the edge. */
+.field .select {
+  width: 100%;
+  padding-right: 18px;
 }
 
 .field input:focus-visible,
-.field select:focus-visible {
+.field .select:focus-visible {
   border-color: var(--color-ink);
   outline: none;
 }

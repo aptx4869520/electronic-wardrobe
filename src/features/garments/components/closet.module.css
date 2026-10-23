@@ -1163,7 +1163,7 @@
 /* The kind of a bag or accessory, chosen in the record (ADR 0047). */
 .detailKind {
   max-width: 100%;
-  padding: 2px 4px;
+  padding: 2px 8px;
   border: 1px solid rgb(244 242 237 / 28%);
   border-radius: 8px;
   background: transparent;
@@ -1171,7 +1171,7 @@
   font: inherit;
 }
 
-.detailKind option { color: #111; }
+.detailKind:focus-visible { border-color: rgb(244 242 237 / 70%); }
 
 /* Price in the record (ADR 0048): an inline field after NT$. */
 .detailPrice {

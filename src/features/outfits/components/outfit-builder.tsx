@@ -23,6 +23,7 @@ import type { Outfit } from "@/features/outfits/types";
 import { GARMENT_IMAGE_PLACEHOLDER } from "@/features/wardrobe/member-wardrobe";
 import { MOTION } from "@/lib/config/motion";
 import { BookmarkIcon, ResetIcon, SendIcon } from "@/components/icons/action-icons";
+import { MorphSelect } from "@/components/morph-select/morph-select";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import styles from "@/features/outfits/components/outfit-builder.module.css";
 
@@ -517,18 +518,14 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
             </div>
           ) : (
             <div className={styles.savedLooks}>
-              <select
-                aria-label="Saved looks"
+              <MorphSelect
+                className={styles.savedLooksSelect}
+                ariaLabel="Saved looks"
                 value={loadedUnchanged ? loadedLook.id : ""}
-                onChange={(event) => loadLook(event.target.value)}
-              >
-                <option value="" disabled={loadedUnchanged}>
-                  {loadedLook && !loadedUnchanged ? `${loadedLook.name} (edited)` : "Saved looks"}
-                </option>
-                {savedLooks.map((look) => (
-                  <option value={look.id} key={look.id}>{look.name}</option>
-                ))}
-              </select>
+                placeholder={loadedLook && !loadedUnchanged ? `${loadedLook.name} (edited)` : "Saved looks"}
+                options={savedLooks.map((look) => ({ value: look.id, label: look.name }))}
+                onChange={loadLook}
+              />
               {loadedLook && mode === "member" ? (
                 <button
                   type="button"

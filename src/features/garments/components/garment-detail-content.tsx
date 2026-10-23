@@ -12,6 +12,7 @@ import { garmentBackImageUrl } from "@/features/garments/garment-images";
 import { GarmentTurntableLoader } from "@/features/presentation-3d/components/garment-turntable-loader";
 import { TouchUpActions, TouchUpButton, TouchUpMessage, TouchUpStage, useTouchUp } from "@/features/garments/components/touch-up-control";
 import type { Garment, GarmentStyle } from "@/features/garments/types";
+import { MorphSelect } from "@/components/morph-select/morph-select";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/garments/components/closet.module.css";
 
@@ -187,10 +188,14 @@ function KindControl({ garmentId, kinds, initial }: {
   }
   return (
     <>
-      <select className={styles.detailKind} value={value} onChange={(event) => void change(event.target.value)} aria-label="Kind">
-        <option value="">Not recorded</option>
-        {kinds.map((kind) => <option key={kind} value={kind}>{SUBCATEGORY_LABELS[kind]}</option>)}
-      </select>
+      <MorphSelect
+        className={styles.detailKind}
+        tone="dark"
+        ariaLabel="Kind"
+        value={value}
+        options={[{ value: "", label: "Not recorded" }, ...kinds.map((kind) => ({ value: kind, label: SUBCATEGORY_LABELS[kind] }))]}
+        onChange={(next) => void change(next)}
+      />
       {message ? <small role="alert">{message}</small> : null}
     </>
   );
