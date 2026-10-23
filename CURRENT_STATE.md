@@ -7,7 +7,7 @@ Earlier checkpoints and validation evidence: [docs/archive/CURRENT_STATE-until-2
 Public midterm release by 2026-10-26 ([PROJECT.md](PROJECT.md)): classmates browse a demo wardrobe without
 signing in, sign in with Google to build their own wardrobe from photos, compose looks, and see them
 in 3D and on a model. Teacher's feedback: a real try-on result (3D, or at least 2D) and clear friend rules.
-Decisions: `docs/adr/` 0007, 0009–0048. Principle (owner, 2026-10-16): generate per garment, assemble per look.
+Decisions: `docs/adr/` 0007, 0009–0049. Principle (owner, 2026-10-16): generate per garment, assemble per look.
 
 ## 目前狀態
 - Preview works end to end (owner-verified 2026-10-15): branch domain
@@ -44,6 +44,7 @@ Decisions: `docs/adr/` 0007, 0009–0048. Principle (owner, 2026-10-16): generat
   `20261023090000_bags_and_subcategories` applied to the cloud 2026-10-23 (1 bag-named accessory moved).
 - Profile → Overview is a wardrobe dashboard (wears from the calendar, prices, styles; ADR 0048). Migration
   `20261023120000_garment_price_and_styles` applied to the cloud 2026-10-23.
+- Members can replace their profile picture (ADR 0049; no migration, served by `/api/avatar/[userId]`).
 - Production (`electronic-wardrobe-01.vercel.app`) still serves old `feature/closet-grid`.
 
 ## 已知問題

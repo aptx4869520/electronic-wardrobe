@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { updateProfile } from "@/features/profile/actions/profile";
+import { AvatarPicker } from "@/features/profile/components/avatar-picker";
 import styles from "@/features/profile/components/profile-shell.module.css";
 
 interface ProfileDetailsFormProps {
@@ -13,8 +13,8 @@ interface ProfileDetailsFormProps {
   readonly avatarUrl: string | null;
 }
 
-// The name friends see, an optional @username and a short bio (ADR 0031). The picture comes from
-// the Google account and is not edited here.
+// The name friends see, an optional @username and a short bio (ADR 0031), under the picture, which
+// starts as the sign-in account's and can be replaced (it saves on its own, without Save).
 export function ProfileDetailsForm({ displayName, username, bio, avatarUrl }: ProfileDetailsFormProps) {
   const router = useRouter();
   const [values, setValues] = useState({ displayName, username: username ?? "", bio: bio ?? "" });
@@ -33,14 +33,7 @@ export function ProfileDetailsForm({ displayName, username, bio, avatarUrl }: Pr
 
   return (
     <form className={styles.form} onSubmit={submit}>
-      <div className={styles.avatarRow}>
-        {avatarUrl ? (
-          <Image src={avatarUrl} alt="" width={64} height={64} className={styles.avatar} unoptimized />
-        ) : (
-          <span className={styles.avatar} aria-hidden="true">{values.displayName.slice(0, 1).toUpperCase()}</span>
-        )}
-        <p>Your picture comes from your Google account.</p>
-      </div>
+      <AvatarPicker avatarUrl={avatarUrl} initial={displayName.slice(0, 1).toUpperCase()} />
 
       <label className={styles.field}>
         <span>Name</span>

@@ -40,11 +40,19 @@
 
 .guide details[open] summary::after { transform: rotate(45deg); }
 
-.guide summary:focus-visible {
-  outline: none;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+/* No underline: keyboard focus tints the row, and a pointer press leaves nothing behind. */
+.guide summary {
+  margin-inline: -12px;
+  padding-inline: 12px;
+  border-radius: 12px;
+  transition: background 160ms ease;
 }
+
+.guide summary:hover { background: color-mix(in srgb, var(--color-ink) 4%, transparent); }
+
+.guide summary:focus { outline: none; }
+
+.guide summary:focus-visible { background: color-mix(in srgb, var(--color-ink) 7%, transparent); }
 
 .answer {
   padding: 0 0 18px;

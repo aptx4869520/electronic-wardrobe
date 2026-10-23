@@ -45,9 +45,10 @@
    aligned with the page edge. */
 .mark { justify-self: start; gap: 10px; padding-inline: 8px; margin-left: -8px; border-radius: 999px; }
 
-/* On phones the logo alone stands for the site; the wordmark would crowd the menu. */
+/* On phones the logo alone stands for the site; the wordmark would crowd the menu. Two classes, so
+   this outranks the reveal label's display (touch screens keep that label showing). */
 @media (max-width: 720px) {
-  .markText { display: none; }
+  .mark .markText { display: none; }
 }
 .navigation { display: flex; align-items: center; gap: 30px; }
 .navigation a, .headerAction { position: relative; }
@@ -198,6 +199,9 @@
 .profileMenuPanel button:focus-visible,
 .profileMenuPanel a[aria-current="page"] {
   outline: none;
+  /* globals.css loads after this file, so its link-focus underline needs undoing here. */
+  text-decoration: none;
+  opacity: 1;
   background: color-mix(in srgb, var(--color-ink) 8%, transparent);
 }
 

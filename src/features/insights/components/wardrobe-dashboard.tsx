@@ -193,36 +193,38 @@ function CategoryRing({ shares }: { readonly shares: readonly Share<GarmentCateg
   const starts = shares.map((_, index) => shares.slice(0, index).reduce((sum, share) => sum + share.share, 0) * circumference);
   return (
     <div className={styles.ring}>
-      <svg viewBox="0 0 100 100" role="img" aria-label={shares.map((share) => `${GARMENT_FILTER_LABELS[share.key]} ${percent(share.share)}`).join(", ")}>
-        {shares.map((share, index) => {
-          const length = Math.max(share.share * circumference - gap, 0.5);
-          return (
-            <circle
-              key={share.key}
-              cx="50"
-              cy="50"
-              r={radius}
-              fill="none"
-              stroke={CATEGORY_COLORS[share.key]}
-              strokeWidth="12"
-              strokeDasharray={`${length} ${circumference - length}`}
-              strokeDashoffset={-starts[index]}
-              transform="rotate(-90 50 50)"
-            >
-              <title>{`${GARMENT_FILTER_LABELS[share.key]}: ${plural(share.count, "piece")} (${percent(share.share)})`}</title>
-            </circle>
-          );
-        })}
-      </svg>
-      <ul className={styles.legend}>
-        {shares.map((share) => (
-          <li key={share.key}>
-            <span className={styles.swatch} style={{ background: CATEGORY_COLORS[share.key] }} aria-hidden="true" />
-            <span>{GARMENT_FILTER_LABELS[share.key]}</span>
-            <span className={styles.barValue}>{percent(share.share)}</span>
-          </li>
-        ))}
-      </ul>
+      <div className={styles.ringBody}>
+        <svg viewBox="0 0 100 100" role="img" aria-label={shares.map((share) => `${GARMENT_FILTER_LABELS[share.key]} ${percent(share.share)}`).join(", ")}>
+          {shares.map((share, index) => {
+            const length = Math.max(share.share * circumference - gap, 0.5);
+            return (
+              <circle
+                key={share.key}
+                cx="50"
+                cy="50"
+                r={radius}
+                fill="none"
+                stroke={CATEGORY_COLORS[share.key]}
+                strokeWidth="12"
+                strokeDasharray={`${length} ${circumference - length}`}
+                strokeDashoffset={-starts[index]}
+                transform="rotate(-90 50 50)"
+              >
+                <title>{`${GARMENT_FILTER_LABELS[share.key]}: ${plural(share.count, "piece")} (${percent(share.share)})`}</title>
+              </circle>
+            );
+          })}
+        </svg>
+        <ul className={styles.legend}>
+          {shares.map((share) => (
+            <li key={share.key}>
+              <span className={styles.swatch} style={{ background: CATEGORY_COLORS[share.key] }} aria-hidden="true" />
+              <span>{GARMENT_FILTER_LABELS[share.key]}</span>
+              <span className={styles.barValue}>{percent(share.share)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

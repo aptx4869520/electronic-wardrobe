@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { LogoutButton } from "@/features/auth/components/logout-button";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import Link from "next/link";
+import { BackIcon, PencilIcon } from "@/components/icons/action-icons";
+import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { FriendsPanel } from "@/features/friends/components/friends-panel";
 import { friendsPanelProps, getCurrentFriends } from "@/features/friends/current-friends";
 import type { Garment } from "@/features/garments/types";
@@ -109,7 +111,10 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
           bio={profile?.bio ?? null}
           avatarUrl={avatarUrl}
         />
-        <p className={styles.muted}><Link href="/profile">Back to overview</Link></p>
+        <Link href="/profile" className={`${styles.iconAction} ${styles.backAction} ${reveal.reveal}`}>
+          <BackIcon />
+          <span className={`${reveal.label} ${reveal.labelAfter}`}>Back to overview</span>
+        </Link>
       </>
     );
   } else {
@@ -124,7 +129,10 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
       <>
         <div className={styles.overviewIntro}>
           {profile?.bio ? <p className={styles.muted}>{profile.bio}</p> : <p className={styles.muted}>No bio yet.</p>}
-          <Link href="/profile?edit=1" className={styles.editLink}>Edit profile</Link>
+          <Link href="/profile?edit=1" className={`${styles.iconAction} ${reveal.reveal}`}>
+            <span className={reveal.label}>Edit profile</span>
+            <PencilIcon />
+          </Link>
         </div>
         <WardrobeDashboard
           garments={garments.map((garment) => ({

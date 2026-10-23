@@ -166,12 +166,21 @@
 .bars li:hover .barFill,
 .bars li:focus-visible .barFill { background: color-mix(in srgb, var(--color-ink) 75%, var(--color-canvas)); }
 
-/* The categories' ring and its legend. */
-.ring { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 16px; }
-.ring svg { width: 112px; height: 112px; }
-.legend { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 0.8rem; }
-.legend li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
-.legend .swatch { border: 0; border-radius: 3px; }
+/* The categories' ring and its legend: side by side when the card is wide enough; otherwise the
+   legend goes under the ring as a wrapping row, so no name is cut short. */
+.ring { container-type: inline-size; }
+.ringBody { display: grid; justify-items: center; gap: 16px; }
+.ringBody svg { width: 116px; height: 116px; }
+.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin: 0; padding: 0; list-style: none; font-size: 0.78rem; }
+.legend li { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.legend .swatch { width: 9px; height: 9px; border: 0; border-radius: 3px; }
+
+@container (min-width: 320px) {
+  .ringBody { grid-template-columns: 116px minmax(0, 1fr); justify-items: stretch; align-items: center; gap: 24px; }
+  .legend { display: grid; gap: 7px; }
+  .legend li { display: grid; grid-template-columns: 9px minmax(0, 1fr) 3.4ch; gap: 8px; }
+  .legend li > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; }
+}
 
 @media (max-width: 760px) {
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }

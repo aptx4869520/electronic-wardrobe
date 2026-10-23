@@ -85,3 +85,13 @@ export function CalendarIcon() {
 export function LinkIcon() {
   return <svg {...PROPS}><path d="M6.5 9.5l3-3M7 4.5l1-1a2.8 2.8 0 0 1 4 4l-1 1M9 11.5l-1 1a2.8 2.8 0 0 1-4-4l1-1" /></svg>;
 }
+
+// Changes something (the profile).
+export function PencilIcon() {
+  return <svg {...PROPS} width={14} height={14}><path d="M10.5 2.8l2.7 2.7-7.6 7.6-3.3.6.6-3.3zM9 4.3l2.7 2.7" /></svg>;
+}
+
+// Goes back to the page before.
+export function BackIcon() {
+  return <svg {...PROPS} width={14} height={14}><path d="M13 8H3M7 4L3 8l4 4" /></svg>;
+}

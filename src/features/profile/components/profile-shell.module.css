@@ -104,10 +104,6 @@
 
 .form { display: grid; gap: 22px; max-width: 520px; }
 
-.avatarRow { display: flex; align-items: center; gap: 14px; }
-.avatarRow .avatar { width: 64px; height: 64px; font-size: 1.4rem; }
-.avatarRow p { margin: 0; color: var(--color-muted); font-size: 0.82rem; }
-
 .field { display: grid; gap: 6px; }
 .field > span { font-size: 0.8rem; font-weight: 560; }
 .field small { color: var(--color-muted); font-size: 0.74rem; }
@@ -228,7 +224,7 @@
 .overviewIntro {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 8px 20px;
   margin-bottom: 24px;
@@ -236,9 +232,30 @@
 
 .overviewIntro p { margin: 0; }
 
-.editLink {
+/* A round icon whose label opens on hover (Edit profile, Back to overview). */
+.iconAction {
+  display: inline-flex;
   flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 999px;
   color: var(--color-ink);
-  font-size: 0.82rem;
-  text-underline-offset: 3px;
+  font-size: 0.8rem;
+  text-decoration: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 18%, transparent);
+  transition: background 180ms ease;
 }
+
+.iconAction:hover,
+.iconAction:focus-visible {
+  outline: none;
+  text-decoration: none;
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+}
+
+.iconAction svg { opacity: 0.85 !important; }
+
+.backAction { justify-self: start; margin-top: 8px; }
