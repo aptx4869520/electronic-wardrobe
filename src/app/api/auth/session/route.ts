@@ -1,10 +1,10 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { AuthError } from "@/features/auth/auth-error";
-import { APP_CHECK_HEADER, appCheckMode, passesAppCheck } from "@/features/auth/app-check-gate";
-import { getFirebaseAdminAppCheck, getFirebaseAdminAuth } from "@/features/auth/firebase-admin";
+import { getFirebaseAdminAuth } from "@/features/auth/firebase-admin";
 import { admitSignUp, clientAddress, hashAddress } from "@/features/auth/services/sign-up-limit";
 import { AUTH_SESSION_COOKIE, AUTH_SESSION_MAX_AGE_SECONDS } from "@/features/auth/session-cookie";
 import type { AuthErrorCode, AuthErrorResponse } from "@/features/auth/types";
+import { passesTurnstile, TURNSTILE_HEADER, turnstileMode, verifyTurnstileToken } from "@/features/auth/turnstile-gate";
 import { getVerifiedFirebaseSession } from "@/features/auth/verified-session";
 import { welcomeNewAccount } from "@/features/samples/server/welcome-new-account";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
@@ -67,10 +67,12 @@ export async function POST(request: NextRequest) {
       return errorResponse("AUTH_INVALID_TOKEN", 400);
     }
 
-    const mode = appCheckMode();
-    if (!await passesAppCheck(request.headers.get(APP_CHECK_HEADER), mode, (appCheckToken) => getFirebaseAdminAppCheck().verifyToken(appCheckToken))) {
-      return errorResponse("AUTH_APP_CHECK_FAILED", 401);
-    }
+    const humanCheck = await passesTurnstile(
+      request.headers.get(TURNSTILE_HEADER),
+      turnstileMode(),
+      (turnstileToken) => verifyTurnstileToken(turnstileToken, process.env.TURNSTILE_SECRET_KEY ?? "", clientAddress(request.headers)),
+    );
+    if (!humanCheck) return errorResponse("AUTH_BOT_CHECK_FAILED", 401);
 
     const auth = getFirebaseAdminAuth();
     const token = await auth.verifyIdToken(body.idToken);

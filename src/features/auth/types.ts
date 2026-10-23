@@ -10,7 +10,7 @@ export type AuthErrorCode =
   | "AUTH_RECENT_LOGIN_REQUIRED"
   | "AUTH_UNAVAILABLE"
   | "AUTH_RATE_LIMITED"
-  | "AUTH_APP_CHECK_FAILED";
+  | "AUTH_BOT_CHECK_FAILED";
 
 export interface AuthErrorResponse {
   readonly error: AuthErrorCode;

@@ -46,8 +46,8 @@ Decisions: `docs/adr/` 0007, 0009–0051. Principle (owner, 2026-10-16): generat
   `20261023120000_garment_price_and_styles` applied to the cloud 2026-10-23.
 - Members can replace their profile picture (ADR 0049; no migration, served by `/api/avatar/[userId]`).
 - Selects are `MorphSelect` (no native `<select>` left); Guide focuses one answer at a time (ADR 0050).
-- Sign-up limit per address and App Check at sign-in (ADR 0051). Migration `20261024090000_sign_up_events`
-  applied to the cloud 2026-10-24 (RLS on, 0 API grants). App Check is off until a reCAPTCHA Enterprise key is set.
+- Sign-up limit per address and Cloudflare Turnstile at sign-in (ADR 0051 + addendum). Migration `20261024090000_sign_up_events`
+  applied to the cloud 2026-10-24 (RLS on, 0 API grants). Turnstile is off until its keys and `TURNSTILE_MODE` are set.
 - Production (`electronic-wardrobe-01.vercel.app`) still serves old `feature/closet-grid`.
 
 ## 已知問題

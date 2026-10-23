@@ -37,3 +37,19 @@ by any page on the next visit, so a limit has to act before the session cookie i
 - reCAPTCHA Enterprise assessments beyond the free quota are billed (about two per visitor-hour).
 - Preview deployments have changing addresses; the reCAPTCHA key's domains must cover the ones used.
 - Behind a shared address, the 31st new account in an hour waits; the limit is a constant to raise.
+
+## Addendum (2026-10-24): Cloudflare Turnstile instead of App Check
+
+Accepted by the owner ("好 改用Turnstile 做法1"); replaces decisions 3 and 4 and the reCAPTCHA cost note.
+
+- **Turnstile, checked by our server only.** When `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is set, the login panel
+  loads Turnstile just before the session exchange, renders an execute-on-demand widget that appears only
+  for visitors Cloudflare is unsure about, and sends its single-use token in `x-turnstile-token`. The
+  exchange asks Cloudflare's Siteverify (`TURNSTILE_SECRET_KEY`, the visitor's address, 10 s timeout).
+- `TURNSTILE_MODE` is `off` (default), `monitor` (log only) or `enforce` (401 `AUTH_BOT_CHECK_FAILED`).
+  If Cloudflare cannot be reached the sign-in goes on, logged; the sign-up limit still applies.
+- Why not App Check: Turnstile is free with unlimited verifications, needs no Google reCAPTCHA, and has
+  test keys that always pass on localhost. The cost: Firebase's own Auth endpoints (sending email links)
+  are not covered; Firebase's own quotas guard those, and the costly step, account creation, is.
+- Hostnames: one widget allows ten, each covering its subdomains. Whether `vercel.app` may be added is
+  unconfirmed; otherwise list the stable Preview alias and the production domain.

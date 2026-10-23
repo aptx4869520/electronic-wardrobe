@@ -126,3 +126,7 @@
   background: rgb(156 61 48 / 9%);
   color: #94392d;
 }
+
+/* Turnstile's checkbox, shown only to visitors it is unsure about; empty (no height) otherwise. */
+.turnstile { display: flex; justify-content: center; }
+.turnstile:empty { display: none; }

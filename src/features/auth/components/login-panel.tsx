@@ -18,8 +18,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAuthSession } from "@/features/auth/components/auth-session-provider";
 import { getFirebaseClientConfig } from "@/features/auth/config/client";
-import { APP_CHECK_HEADER } from "@/features/auth/app-check-gate";
-import { getAppCheckToken, getFirebaseClientAuth } from "@/features/auth/firebase-client";
+import { getFirebaseClientAuth } from "@/features/auth/firebase-client";
+import { TURNSTILE_HEADER } from "@/features/auth/turnstile-gate";
+import { getTurnstileToken } from "@/features/auth/turnstile-client";
 import type { AuthErrorResponse } from "@/features/auth/types";
 import styles from "@/features/auth/components/login-panel.module.css";
 
@@ -41,7 +42,7 @@ const errorMessages: Record<string, string> = {
   AUTH_INVALID_TOKEN: "The sign-in could not be verified. Please try again.",
   AUTH_UNAVAILABLE: "Sign-in is temporarily unavailable. Please try again.",
   AUTH_RATE_LIMITED: "Too many new accounts were made from this network. Please try again later.",
-  AUTH_APP_CHECK_FAILED: "This browser could not be verified. Reload the page and try again.",
+  AUTH_BOT_CHECK_FAILED: "We could not confirm you are not a bot. Reload the page and try again.",
 };
 
 function getErrorCode(error: unknown): string {
@@ -126,6 +127,8 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
   // A method refused because the email already signs in another way; it is linked to the account
   // the next time the member signs in with that other way (in this page).
   const pending = useRef<{ readonly credential: AuthCredential; readonly label: string } | null>(null);
+  // Where Turnstile shows its checkbox, for the few visitors it asks (ADR 0051).
+  const turnstileBox = useRef<HTMLDivElement>(null);
   const isConfigured = getFirebaseClientConfig().configured;
 
   useEffect(() => {
@@ -140,11 +143,11 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
       pending.current = null;
     }
     const idToken = await user.getIdToken();
-    const appCheckToken = await getAppCheckToken();
+    const turnstileToken = await getTurnstileToken(turnstileBox.current);
     const response = await fetch("/api/auth/session", {
       method: "POST",
       credentials: "same-origin",
-      headers: { "Content-Type": "application/json", ...(appCheckToken ? { [APP_CHECK_HEADER]: appCheckToken } : {}) },
+      headers: { "Content-Type": "application/json", ...(turnstileToken ? { [TURNSTILE_HEADER]: turnstileToken } : {}) },
       body: JSON.stringify({ idToken }),
     });
     if (!response.ok) {
@@ -301,6 +304,8 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
             </div>
           </form>
         )}
+
+        <div ref={turnstileBox} className={styles.turnstile} />
 
         {!isConfigured ? (
           <p className={styles.notice} role="status">
