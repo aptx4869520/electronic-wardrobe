@@ -4,7 +4,7 @@ import { GuideAccordion, type GuideGroup } from "@/features/profile/components/g
 // First version (2026-10-22): friends are still being finished; update this when they are.
 const GUIDE: readonly GuideGroup[] = [
   {
-    title: "The pages",
+    title: "Getting around",
     entries: [
       {
         question: "What is each page for?",
@@ -34,7 +34,7 @@ const GUIDE: readonly GuideGroup[] = [
     ],
   },
   {
-    title: "Friends",
+    title: "Friends & privacy",
     entries: [
       {
         question: "How do I add a friend?",
@@ -54,8 +54,8 @@ const GUIDE: readonly GuideGroup[] = [
         answer: (
           <>
             Pieces you hide from friends (the switch on a piece), and any look that includes one, since its picture
-            would show it. Your calendar is never shared. Hidden pieces are listed under{" "}
-            <Link href="/profile?section=settings">Settings</Link>.
+            would show it. Your calendar is never shared. Hidden pieces are listed in{" "}
+            <Link href="/profile?section=settings&manage=hidden">Settings → Hidden from friends</Link>.
           </>
         ),
       },

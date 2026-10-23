@@ -25,3 +25,12 @@ were thin (Privacy, Account), and Overview repeated Model's list of looks.
    - Guide: unchanged (ADR 0030 addendum).
 3. Old links keep working: `section=friends|suggestions` go to `/friends`, `details` to the edit
    form, `privacy|account` to Settings.
+
+## Addendum (2026-10-24): Settings as rows
+
+Accepted by the owner ("好 照建議做"). Settings lists one row per setting, in groups: Privacy (Hidden from
+friends, Blocked people, each with a count and an arrow to its own page, `?section=settings&manage=hidden|blocked`),
+Account (signed in as, Log out) and, where demo import is on, Testing. Log out stays both in the header menu
+and in Settings. Friends stays in the header menu (the wardrobe is the product; the menu shows a dot when
+something waits). Guide groups are named "Getting around" and "Friends & privacy". Later, each needing a
+schema change: default visibility for new pieces, who can send requests, deleting the account, export.

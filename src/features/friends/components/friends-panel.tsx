@@ -278,7 +278,8 @@ export function FriendsPanel({ inviteCode, friends, incoming, outgoing, blocked,
 
       {has("blocked") && blocked.length > 0 && (
         <div className={styles.group}>
-          <h3>Blocked</h3>
+          {/* Alone on its own page (Settings → Blocked people), the page's title names it. */}
+          {show.length > 1 ? <h3>Blocked</h3> : null}
           <ul>
             {blocked.map((user) => (
               <li key={user.userId}>

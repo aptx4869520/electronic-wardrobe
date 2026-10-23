@@ -31,7 +31,11 @@ export const metadata: Metadata = {
 export const instant = false;
 
 interface ProfileRouteProps {
-  readonly searchParams: Promise<{ readonly section?: string | string[]; readonly edit?: string | string[] }>;
+  readonly searchParams: Promise<{
+    readonly section?: string | string[];
+    readonly edit?: string | string[];
+    readonly manage?: string | string[];
+  }>;
 }
 
 const TITLES: Record<ProfileSection, string> = {
@@ -39,6 +43,34 @@ const TITLES: Record<ProfileSection, string> = {
   settings: "Settings",
   guide: "Guide",
 };
+
+const MANAGE_TITLES = { hidden: "Hidden from friends", blocked: "Blocked people" } as const;
+
+const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+
+function SettingsGroup({ title, children }: { readonly title: string; readonly children: React.ReactNode }) {
+  return (
+    <section className={styles.settingsGroup} aria-label={title}>
+      <h2>{title}</h2>
+      <div className={styles.settingsCard}>{children}</div>
+    </section>
+  );
+}
+
+// A setting that opens its own page: its name, what it holds now, and an arrow.
+function SettingsRow({ href, label, value }: { readonly href: string; readonly label: string; readonly value: string }) {
+  return (
+    <Link href={href} className={`${styles.settingsRow} ${styles.settingsLink}`}>
+      <span>{label}</span>
+      <span className={styles.settingsValue}>
+        {value}
+        <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+          <path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </span>
+    </Link>
+  );
+}
 
 // Sections that moved (ADR 0046), so old links still land: friends and suggestions on /friends,
 // the profile form in Overview, privacy and account in Settings.
@@ -60,6 +92,9 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
     ? requested as ProfileSection
     : "overview";
   const editing = section === "overview" && (Array.isArray(params.edit) ? params.edit[0] : params.edit) === "1";
+  // Settings lists one row per setting; a row opens its own page to manage it (2026-10-24).
+  const manageParam = Array.isArray(params.manage) ? params.manage[0] : params.manage;
+  const managing = section === "settings" && (manageParam === "hidden" || manageParam === "blocked") ? manageParam : null;
 
   const wardrobe = await getCurrentWardrobe();
   if (wardrobe.kind === "demo") redirect(`/login?next=${encodeURIComponent(`/profile${section === "overview" ? "" : `?section=${section}`}`)}&reason=session`);
@@ -75,30 +110,66 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
   const avatarUrl = profile?.avatarUrl ?? viewer.photoUrl;
 
   let content;
-  if (section === "settings") {
+  const hiddenPieces = garments.filter((garment: Garment) => garment.hiddenFromFriends);
+  const backToSettings = (
+    <Link href="/profile?section=settings" className={`${styles.iconAction} ${styles.backAction} ${reveal.reveal}`}>
+      <BackIcon />
+      <span className={`${reveal.label} ${reveal.labelAfter}`}>Back to settings</span>
+    </Link>
+  );
+  if (managing === "hidden") {
     content = (
       <>
-        <h2>Pieces hidden from friends</h2>
-        <HiddenPieces
-          pieces={garments.filter((garment: Garment) => garment.hiddenFromFriends).map((garment) => ({
-            id: garment.id,
-            name: garment.name,
-            imageUrl: garment.imageUrl,
-          }))}
-        />
-        <h2>Blocked</h2>
+        <p className={styles.muted}>Friends see every piece except these. To hide another, open it in your Closet.</p>
+        <HiddenPieces pieces={hiddenPieces.map((garment) => ({ id: garment.id, name: garment.name, imageUrl: garment.imageUrl }))} />
+        {backToSettings}
+      </>
+    );
+  } else if (managing === "blocked") {
+    content = (
+      <>
         {friends ? (
           <FriendsPanel {...friendsPanelProps(friends, garments)} show={["blocked"]} />
         ) : (
           <p className={styles.muted}>Friends are unavailable right now. Try again in a moment.</p>
         )}
-        <h2>Account</h2>
-        <div className={styles.accountActions}>
-          <p className={styles.muted}>Signed in{viewer.displayName ? ` as ${viewer.displayName}` : ""}.</p>
-          <LogoutButton />
-          {isDemoImportEnabled() ? <ImportDemoWardrobe /> : null}
-        </div>
+        {backToSettings}
       </>
+    );
+  } else if (section === "settings") {
+    const blockedCount = friends?.blocked.length;
+    content = (
+      <div className={styles.settings}>
+        <SettingsGroup title="Privacy">
+          <SettingsRow
+            href="/profile?section=settings&manage=hidden"
+            label="Hidden from friends"
+            value={plural(hiddenPieces.length, "piece")}
+          />
+          <SettingsRow
+            href="/profile?section=settings&manage=blocked"
+            label="Blocked people"
+            value={blockedCount === undefined ? "Unavailable" : plural(blockedCount, "person", "people")}
+          />
+        </SettingsGroup>
+        <SettingsGroup title="Account">
+          <div className={styles.settingsRow}>
+            <span>Signed in as</span>
+            <span className={styles.settingsValue}>{displayName}</span>
+          </div>
+          <div className={`${styles.settingsRow} ${styles.accountActions}`}>
+            <span>Sign out of this browser</span>
+            <LogoutButton />
+          </div>
+        </SettingsGroup>
+        {isDemoImportEnabled() ? (
+          <SettingsGroup title="Testing">
+            <div className={`${styles.settingsBlock} ${styles.accountActions}`}>
+              <ImportDemoWardrobe />
+            </div>
+          </SettingsGroup>
+        ) : null}
+      </div>
     );
   } else if (section === "guide") {
     content = <ProfileGuide />;
@@ -155,7 +226,7 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
   return (
     <ProfileShell
       section={section}
-      title={editing ? "Edit profile" : TITLES[section]}
+      title={editing ? "Edit profile" : managing ? MANAGE_TITLES[managing] : TITLES[section]}
       displayName={displayName}
       username={profile?.username ?? null}
       avatarUrl={avatarUrl}

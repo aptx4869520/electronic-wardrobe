@@ -259,3 +259,65 @@
 .iconAction svg { opacity: 0.85 !important; }
 
 .backAction { justify-self: start; margin-top: 8px; }
+
+/* Settings (2026-10-24): groups of rows in one frame; a row with an arrow opens its own page. */
+.settings { display: grid; gap: 28px; max-width: 620px; }
+
+.settingsGroup h2 {
+  margin: 0 0 10px;
+  color: var(--color-muted);
+  font: 500 0.64rem/1 var(--font-geist-mono), monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.settingsCard {
+  display: grid;
+  overflow: hidden;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--color-surface) 85%, transparent);
+}
+
+.settingsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 18px;
+  font-size: 0.88rem;
+}
+
+.settingsRow + .settingsRow { box-shadow: inset 0 1px 0 var(--color-line); }
+
+.settingsLink {
+  color: var(--color-ink);
+  text-decoration: none;
+  transition: background 160ms ease;
+}
+
+.settingsLink:hover,
+.settingsLink:focus-visible {
+  outline: none;
+  text-decoration: none;
+  background: color-mix(in srgb, var(--color-ink) 5%, transparent);
+}
+
+.settingsValue {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
+
+.settingsBlock { padding: 16px 18px; }
+
+/* Sign out is a quiet outlined button in its row, not the filled one. */
+.settingsRow.accountActions button {
+  min-height: 36px;
+  padding: 0 16px;
+  background: transparent;
+  color: var(--color-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 22%, transparent);
+}
