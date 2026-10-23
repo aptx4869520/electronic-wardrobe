@@ -1,10 +1,13 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { AuthError } from "@/features/auth/auth-error";
-import { getFirebaseAdminAuth } from "@/features/auth/firebase-admin";
+import { APP_CHECK_HEADER, appCheckMode, passesAppCheck } from "@/features/auth/app-check-gate";
+import { getFirebaseAdminAppCheck, getFirebaseAdminAuth } from "@/features/auth/firebase-admin";
+import { admitSignUp, clientAddress, hashAddress } from "@/features/auth/services/sign-up-limit";
 import { AUTH_SESSION_COOKIE, AUTH_SESSION_MAX_AGE_SECONDS } from "@/features/auth/session-cookie";
 import type { AuthErrorCode, AuthErrorResponse } from "@/features/auth/types";
 import { getVerifiedFirebaseSession } from "@/features/auth/verified-session";
 import { welcomeNewAccount } from "@/features/samples/server/welcome-new-account";
+import { runPostgresTransaction } from "@/lib/server/database/postgres";
 
 const MAX_ID_TOKEN_LENGTH = 12_000;
 const RECENT_LOGIN_SECONDS = 5 * 60;
@@ -17,6 +20,25 @@ function noStoreJson(body: unknown, init?: ResponseInit) {
 
 function errorResponse(error: AuthErrorCode, status: number) {
   return noStoreJson({ error } satisfies AuthErrorResponse, { status });
+}
+
+// Whether this sign-in may create an account (ADR 0051). A database failure lets it through: the
+// account could not be created then anyway, and members must not be locked out by the limit.
+async function signUpAllowed(request: NextRequest, providerSubject: string): Promise<boolean> {
+  const address = clientAddress(request.headers);
+  const secret = process.env.SIGN_UP_HASH_SECRET ?? process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
+  try {
+    const admission = await admitSignUp(runPostgresTransaction, {
+      provider: "firebase",
+      providerSubject,
+      addressHash: address ? hashAddress(address, secret) : null,
+    });
+    if (admission === "limited") console.warn("Sign-up limit reached for an address");
+    return admission !== "limited";
+  } catch (error) {
+    console.warn("Sign-up limit skipped:", (error as Error)?.name, (error as Error)?.message);
+    return true;
+  }
 }
 
 function isSameOrigin(request: NextRequest) {
@@ -45,11 +67,18 @@ export async function POST(request: NextRequest) {
       return errorResponse("AUTH_INVALID_TOKEN", 400);
     }
 
+    const mode = appCheckMode();
+    if (!await passesAppCheck(request.headers.get(APP_CHECK_HEADER), mode, (appCheckToken) => getFirebaseAdminAppCheck().verifyToken(appCheckToken))) {
+      return errorResponse("AUTH_APP_CHECK_FAILED", 401);
+    }
+
     const auth = getFirebaseAdminAuth();
     const token = await auth.verifyIdToken(body.idToken);
     if (!token.auth_time || Date.now() / 1000 - token.auth_time > RECENT_LOGIN_SECONDS) {
       return errorResponse("AUTH_RECENT_LOGIN_REQUIRED", 401);
     }
+    // Before the session cookie: any page would otherwise create the account on the next visit.
+    if (!await signUpAllowed(request, token.uid)) return errorResponse("AUTH_RATE_LIMITED", 429);
 
     const sessionCookie = await auth.createSessionCookie(body.idToken, {
       expiresIn: AUTH_SESSION_MAX_AGE_SECONDS * 1000,

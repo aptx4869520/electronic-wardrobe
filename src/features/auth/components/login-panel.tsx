@@ -18,7 +18,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAuthSession } from "@/features/auth/components/auth-session-provider";
 import { getFirebaseClientConfig } from "@/features/auth/config/client";
-import { getFirebaseClientAuth } from "@/features/auth/firebase-client";
+import { APP_CHECK_HEADER } from "@/features/auth/app-check-gate";
+import { getAppCheckToken, getFirebaseClientAuth } from "@/features/auth/firebase-client";
 import type { AuthErrorResponse } from "@/features/auth/types";
 import styles from "@/features/auth/components/login-panel.module.css";
 
@@ -39,6 +40,8 @@ const errorMessages: Record<string, string> = {
   AUTH_RECENT_LOGIN_REQUIRED: "Please try signing in again.",
   AUTH_INVALID_TOKEN: "The sign-in could not be verified. Please try again.",
   AUTH_UNAVAILABLE: "Sign-in is temporarily unavailable. Please try again.",
+  AUTH_RATE_LIMITED: "Too many new accounts were made from this network. Please try again later.",
+  AUTH_APP_CHECK_FAILED: "This browser could not be verified. Reload the page and try again.",
 };
 
 function getErrorCode(error: unknown): string {
@@ -137,10 +140,11 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
       pending.current = null;
     }
     const idToken = await user.getIdToken();
+    const appCheckToken = await getAppCheckToken();
     const response = await fetch("/api/auth/session", {
       method: "POST",
       credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(appCheckToken ? { [APP_CHECK_HEADER]: appCheckToken } : {}) },
       body: JSON.stringify({ idToken }),
     });
     if (!response.ok) {
