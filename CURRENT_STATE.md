@@ -43,7 +43,7 @@ Decisions: `docs/adr/` 0007, 0009–0048. Principle (owner, 2026-10-16): generat
 - Bags category and kinds of bags/accessories, worn by kind in try-on (ADR 0047). Migration
   `20261023090000_bags_and_subcategories` applied to the cloud 2026-10-23 (1 bag-named accessory moved).
 - Profile → Overview is a wardrobe dashboard (wears from the calendar, prices, styles; ADR 0048). Migration
-  `20261023120000_garment_price_and_styles` is LOCAL ONLY: apply to the cloud (owner approval) before pushing.
+  `20261023120000_garment_price_and_styles` applied to the cloud 2026-10-23.
 - Production (`electronic-wardrobe-01.vercel.app`) still serves old `feature/closet-grid`.
 
 ## 已知問題
