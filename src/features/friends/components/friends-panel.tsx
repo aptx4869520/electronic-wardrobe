@@ -2,7 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useTransition, type ReactNode } from "react";
+import { useCallback, useState, useTransition, type ReactNode } from "react";
+import { Toast, type ToastMessage } from "@/components/toast/toast";
+import { CheckIcon, MoreIcon } from "@/components/icons/action-icons";
+import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import {
   acceptFriendRequest,
@@ -105,14 +108,19 @@ export function FriendsPanel({
   const has = (part: FriendsPanelPart) => show.includes(part);
   const hub = mode === "hub";
   const [pending, startTransition] = useTransition();
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState<ToastMessage | null>(null);
+  const clearMessage = useCallback(() => setMessage(null), []);
   const [search, setSearch] = useState("");
   const [managing, setManaging] = useState<string | null>(null);
 
   function act(action: () => Promise<FriendActionResult | SuggestionActionResult>, done: string) {
     startTransition(async () => {
       const result = await action();
-      setMessage(result.ok ? done : "message" in result ? result.message : "That did not work. Refresh the page and try again.");
+      setMessage({
+        text: result.ok ? done : "message" in result ? result.message : "That did not work. Refresh the page and try again.",
+        tone: result.ok ? "done" : "error",
+        id: Date.now(),
+      });
     });
   }
 
@@ -300,11 +308,13 @@ export function FriendsPanel({
                       ) : null}
                       <button
                         type="button"
-                        className={styles.quiet}
+                        className={`${styles.manageToggle} ${reveal.reveal}`}
                         aria-expanded={open}
+                        aria-label={open ? `Done managing ${friend.name}` : `Manage ${friend.name}`}
                         onClick={() => setManaging(open ? null : friend.friendshipId)}
                       >
-                        {open ? "Done" : "Manage"}
+                        <span className={reveal.label}>{open ? "Done" : "Manage"}</span>
+                        {open ? <CheckIcon /> : <MoreIcon />}
                       </button>
                     </span>
                     {open ? (
@@ -350,7 +360,7 @@ export function FriendsPanel({
         </section>
       ) : null}
 
-      <p className={styles.message} aria-live="polite">{message}</p>
+      <Toast message={message} onDone={clearMessage} />
 
       {saved}
 

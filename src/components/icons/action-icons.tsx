@@ -128,3 +128,14 @@ export function AddFriendIcon() {
 export function ForwardIcon() {
   return <svg {...PROPS} width={14} height={14}><path d="M3 8h10M9 4l4 4-4 4" /></svg>;
 }
+
+// Opens the rarer controls of a row (a friend's sharing, Remove, Block).
+export function MoreIcon() {
+  return (
+    <svg {...PROPS} width={14} height={14}>
+      <circle cx="3.5" cy="8" r="0.6" fill="currentColor" />
+      <circle cx="8" cy="8" r="0.6" fill="currentColor" />
+      <circle cx="12.5" cy="8" r="0.6" fill="currentColor" />
+    </svg>
+  );
+}

@@ -192,6 +192,31 @@
 
 .friendLinks a:hover { background: color-mix(in srgb, var(--color-ink) 12%, transparent); }
 
+/* Manage (owner, 2026-10-24): a round "…" whose label opens on hover; filled while the row is open. */
+.panel button.manageToggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 16%, transparent);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.panel button.manageToggle:hover { background: color-mix(in srgb, var(--color-ink) 6%, transparent); }
+
+.panel button.manageToggle[aria-expanded="true"] {
+  background: var(--color-ink);
+  box-shadow: none;
+  color: var(--color-inverse);
+}
+
+.panel button.manageToggle svg { opacity: 1 !important; }
+
 .manage {
   display: flex;
   flex: 1 0 100%;
