@@ -50,12 +50,22 @@
 
 .emailForm { display: grid; gap: 12px; }
 
-/* The "or" between the providers and the email link: centred words, no rule. */
-.emailLabel {
-  margin-top: 10px;
+/* The "or" between the providers and the email forms: centred, with a fine rule either side. */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 2px;
   color: var(--color-muted);
-  font-size: 0.78rem;
-  text-align: center;
+  font-size: 0.74rem;
+}
+
+.divider::before,
+.divider::after {
+  flex: 1;
+  height: 1px;
+  background: var(--color-line);
+  content: "";
 }
 
 .emailRow { position: relative; display: flex; gap: 8px; }
@@ -127,6 +137,102 @@
   color: #94392d;
 }
 
-/* Turnstile's checkbox, shown only to visitors it is unsure about; empty (no height) otherwise. */
-.turnstile { display: flex; justify-content: center; }
-.turnstile:empty { display: none; }
+/* Email and password (2026-10-24): labelled fields, the same height and fill as the email row. */
+.passwordForm { display: grid; gap: 8px; }
+
+.fieldLabel { font-size: 0.8rem; font-weight: 560; }
+.passwordForm .fieldLabel:first-child { margin-top: 2px; }
+
+.passwordHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.hint { color: var(--color-muted); font-size: 0.74rem; }
+
+.textField {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.textField:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+.passwordRow { position: relative; }
+.passwordRow .textField { padding-right: 48px; }
+
+.reveal {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  translate: 0 -50%;
+}
+
+.reveal:hover,
+.reveal:focus-visible { opacity: 1; color: var(--color-ink); background: color-mix(in srgb, var(--color-ink) 6%, transparent); }
+
+/* Small text actions: Forgot password, switching between signing in and making an account. */
+.textButton {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.78rem;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-ink) 30%, transparent);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.textButton:hover { text-decoration-color: currentColor; }
+.textButton:disabled { opacity: 0.4; cursor: default; }
+.emailForm > .textButton { justify-self: center; }
+
+.primary {
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--color-ink);
+  color: var(--color-inverse);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 560;
+  cursor: pointer;
+  transition: opacity 160ms ease;
+}
+
+.primary:disabled { opacity: 0.35; cursor: default; }
+.primary:focus-visible { opacity: 0.82; outline: 2px solid var(--color-focus); outline-offset: 3px; }
+
+.switch {
+  margin: 4px 0 0;
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+/* Turnstile's box (ADR 0051), shown on the page like Cloudflare's own sign-in; it fills the
+   column, and its height is kept from the start so nothing jumps when it loads. */
+.humanLabel { margin: 10px 0 0; color: var(--color-muted); font-size: 0.78rem; }
+.turnstile { display: grid; min-height: 65px; }
+.turnstile iframe { width: 100% !important; }

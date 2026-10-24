@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
-import { GARMENT_CATEGORIES, GARMENT_SEASONS, GARMENT_STYLES, isSubcategoryOf, MAX_GARMENT_STYLES, MAX_PURCHASE_PRICE } from "@/features/garments/constants";
+import { GARMENT_CATEGORIES, GARMENT_SEASONS, isSubcategoryOf, MAX_GARMENT_STYLES, MAX_PURCHASE_PRICE, normalizeStyle } from "@/features/garments/constants";
 import { createPostgresCurrentMemberGarmentRepository } from "@/features/garments/repositories/postgres-current-member-garment-repository";
 import type { GarmentCategory, GarmentSeason, GarmentStyle } from "@/features/garments/types";
 import { garmentImageServiceFor, warmUpGarmentPhotoModels } from "@/features/media/server/garment-image-service";
@@ -44,12 +44,13 @@ function optionalPrice(value: unknown): number | null | undefined {
   return Number.isInteger(price) && price >= 0 && price <= MAX_PURCHASE_PRICE ? price : undefined;
 }
 
-// Up to three known style tags, without repeats; undefined when the list is not valid.
+// One style (a known key or the member's own word), normalized; undefined when it is not valid.
 function styleList(value: unknown): GarmentStyle[] | undefined {
   if (value === undefined || value === null) return [];
   if (!Array.isArray(value) || value.length > MAX_GARMENT_STYLES) return undefined;
-  if (!value.every((style) => (GARMENT_STYLES as readonly unknown[]).includes(style))) return undefined;
-  return [...new Set(value as GarmentStyle[])];
+  const styles = value.map((style) => (typeof style === "string" ? normalizeStyle(style) : null));
+  if (styles.some((style) => style === null)) return undefined;
+  return [...new Set(styles as string[])];
 }
 
 export async function createGarment(input: unknown): Promise<ActionResult<{ readonly garmentId: string }>> {
@@ -222,7 +223,7 @@ export async function setGarmentPriceAndStyles(input: unknown): Promise<ActionRe
   const purchasePrice = "purchasePrice" in draft ? optionalPrice(draft.purchasePrice) : null;
   const styles = "styles" in draft ? styleList(draft.styles) : [];
   if (purchasePrice === undefined) return { ok: false, message: "Enter a price in whole dollars, or leave it empty." };
-  if (styles === undefined) return { ok: false, message: `Choose up to ${MAX_GARMENT_STYLES} styles.` };
+  if (styles === undefined) return { ok: false, message: "Choose one style, or write your own in up to 30 characters." };
   const context = await memberContext();
   if (!context) return signInRequired();
   try {

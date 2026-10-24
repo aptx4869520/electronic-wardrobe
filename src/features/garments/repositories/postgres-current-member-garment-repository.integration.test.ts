@@ -139,13 +139,16 @@ describeDatabase("PostgreSQL CurrentMemberGarmentRepository", () => {
     expect(await repoA.create({ name: "Wool scarf", category: "accessories", subcategory: "scarf" })).toMatchObject({ subcategory: "scarf" });
   });
 
-  it("keeps a price in whole NT$ and up to three known styles (ADR 0048)", async () => {
+  it("keeps a price in whole NT$ and up to three styles, listed or the member's own (ADR 0048)", async () => {
     const coat = await repoA.create({ name: "Priced coat", category: "outerwear", purchasePrice: 18000, styles: ["minimal", "formal"] });
     expect(coat).toMatchObject({ purchasePrice: 18000, styles: ["minimal", "formal"] });
     expect(await repoA.updateMetadata(coat.id, { purchasePrice: null, styles: [] })).toMatchObject({ purchasePrice: null, styles: [] });
     await expect(repoA.updateMetadata(coat.id, { purchasePrice: -1 })).rejects.toBeInstanceOf(RepositoryValidationError);
     await expect(repoA.updateMetadata(coat.id, { styles: ["minimal", "formal", "casual", "street"] })).rejects.toBeInstanceOf(RepositoryValidationError);
-    await expect(repoA.updateMetadata(coat.id, { styles: ["gothic" as never] })).rejects.toBeInstanceOf(RepositoryValidationError);
+    // The member's own words are kept (ADR 0048 addendum), but only trimmed and up to 30 characters.
+    expect(await repoA.updateMetadata(coat.id, { styles: ["Gothic"] })).toMatchObject({ styles: ["Gothic"] });
+    await expect(repoA.updateMetadata(coat.id, { styles: [" gothic"] })).rejects.toBeInstanceOf(RepositoryValidationError);
+    await expect(repoA.updateMetadata(coat.id, { styles: ["x".repeat(31)] })).rejects.toBeInstanceOf(RepositoryValidationError);
   });
 
   it("rejects invalid input without writing anything", async () => {

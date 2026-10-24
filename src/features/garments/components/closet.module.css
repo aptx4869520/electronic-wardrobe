@@ -1174,18 +1174,38 @@
 .detailKind:focus-visible { border-color: rgb(244 242 237 / 70%); }
 
 /* Price in the record (ADR 0048): an inline field after NT$. */
-.detailPrice {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.detailPrice input {
-  width: 9em;
+/* Price in the record (ADR 0048; 2026-10-24): the amount as plain text, a small field when pressed,
+   wide enough for seven digits. */
+.detailPriceShow {
   padding: 2px 6px;
-  border: 1px solid rgb(244 242 237 / 28%);
+  margin-left: -6px;
+  border: 0;
   border-radius: 8px;
   background: transparent;
   color: inherit;
   font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background 140ms ease;
 }
+
+.detailPriceShow[data-empty] { color: rgb(244 242 237 / 55%); }
+.detailPriceShow:hover,
+.detailPriceShow:focus-visible { outline: none; opacity: 1; background: rgb(244 242 237 / 10%); }
+
+.detailPriceEdit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transform-origin: 0 50%;
+}
+
+.detailPriceField {
+  width: calc(8ch + 40px);
+  height: 30px;
+  padding-left: 8px;
+  border: 1px solid rgb(244 242 237 / 45%);
+  border-radius: 8px;
+}
+
+.detailPriceField:focus-within { border-color: rgb(244 242 237 / 80%); }

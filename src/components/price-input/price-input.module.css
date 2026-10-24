@@ -1,0 +1,57 @@
+/* The price field: the number, then two small stacked arrows inside its right edge. Each place
+   gives the frame (border, height, width) through className. */
+.price {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding-right: 6px;
+}
+
+.price input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.steps {
+  display: grid;
+  flex: none;
+  gap: 2px;
+}
+
+.steps button {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 15px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, transform 120ms ease;
+}
+
+.steps button:hover {
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+  color: var(--color-ink);
+}
+
+.steps button:active { transform: scale(0.88); }
+.steps button:disabled { opacity: 0.4; cursor: default; }
+
+.price[data-tone="dark"] .steps button { color: rgb(244 242 237 / 60%); }
+
+.price[data-tone="dark"] .steps button:hover {
+  background: rgb(244 242 237 / 12%);
+  color: #f4f2ed;
+}

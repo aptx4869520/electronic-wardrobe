@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
 import { localDay } from "@/features/calendar/calendar-day";
-import { formatPrice, GARMENT_CATEGORIES, STYLE_LABELS } from "@/features/garments/constants";
+import { formatPrice, GARMENT_CATEGORIES, styleLabel } from "@/features/garments/constants";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import type { GarmentCategory } from "@/features/garments/types";
@@ -46,7 +46,7 @@ export function WardrobeDashboard({ garments, days }: { readonly garments: reado
       {stats.summary.length > 0 ? (
         <p className={styles.summary}>
           Your wardrobe is mostly{" "}
-          <strong>{stats.summary.map((word) => STYLE_LABELS[word as keyof typeof STYLE_LABELS] ?? word).join(" / ")}</strong>
+          <strong>{stats.summary.map((word) => styleLabel(word)).join(" / ")}</strong>
         </p>
       ) : null}
 
@@ -106,7 +106,7 @@ export function WardrobeDashboard({ garments, days }: { readonly garments: reado
         </Card>
         <Card title="Style" note={stats.styledItems > 0 ? `Of ${plural(stats.styledItems, "styled piece")}` : undefined}>
           {stats.styles.length > 0 ? (
-            <Bars shares={stats.styles} label={(key) => STYLE_LABELS[key]} unit="piece" />
+            <Bars shares={stats.styles} label={(key) => styleLabel(key)} unit="piece" />
           ) : (
             <p className={styles.empty}>Give pieces a style in their record (up to three) to see your style here.</p>
           )}

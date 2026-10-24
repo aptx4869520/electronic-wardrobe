@@ -1,0 +1,26 @@
+/* One style, from the list or written (2026-10-24): the field for your own opens under the box. */
+.styleSelect { display: grid; justify-items: start; gap: 8px; min-width: 0; }
+
+.own {
+  width: 100%;
+  min-width: 14em;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 22%, transparent);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 400;
+}
+
+.own:focus-visible { border-color: var(--color-ink); outline: none; }
+
+.own[data-tone="dark"] {
+  border-color: rgb(244 242 237 / 28%);
+  background: transparent;
+  color: #f4f2ed;
+}
+
+.own[data-tone="dark"]:focus-visible { border-color: rgb(244 242 237 / 70%); }

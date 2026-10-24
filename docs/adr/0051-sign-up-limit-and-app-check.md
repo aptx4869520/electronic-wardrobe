@@ -53,3 +53,13 @@ Accepted by the owner ("好 改用Turnstile 做法1"); replaces decisions 3 and 
   are not covered; Firebase's own quotas guard those, and the costly step, account creation, is.
 - Hostnames: one widget allows ten, each covering its subdomains. Whether `vercel.app` may be added is
   unconfirmed; otherwise list the stable Preview alias and the production domain.
+
+## Addendum (2026-10-24): Turnstile on the page, and email and password
+
+Owner's request, after Cloudflare's own sign-in page. The Turnstile box now shows on the sign-in page
+("Let us know you are human") from the moment it opens, usually ticking itself; its token is renewed
+before it lapses and replaced after each use, and it sits outside the forms so switching between them
+keeps it. Email and password joins Google, GitHub and the email link (now the third choice): sign in,
+create an account (at least 8 characters; a confirmation email is sent but not waited for) and
+Forgot password (the same answer whether or not the address has an account). The Email/Password
+provider must be switched on in Firebase.

@@ -1,0 +1,96 @@
+/* A page on its way: the bar shows at once; the outline fades in after 150 ms and breathes. */
+.loading {
+  position: relative;
+  width: min(100%, var(--layout-max));
+  min-height: calc(100svh - var(--header-height));
+  margin-inline: auto;
+  padding: clamp(24px, 3vw, 40px) var(--page-gutter) 64px;
+}
+
+.bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  width: 100%;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bar::after {
+  position: absolute;
+  inset: 0;
+  background: var(--color-ink);
+  content: "";
+  transform-origin: 0 50%;
+  animation: page-loading-bar 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes page-loading-bar {
+  0% { transform: translateX(-100%) scaleX(0.4); }
+  60% { transform: translateX(20%) scaleX(0.6); }
+  100% { transform: translateX(100%) scaleX(0.3); }
+}
+
+.label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.outline {
+  display: grid;
+  gap: 28px;
+  opacity: 0;
+  animation: page-loading-in 300ms ease 150ms forwards;
+}
+
+@keyframes page-loading-in {
+  to { opacity: 1; }
+}
+
+.title,
+.tile,
+.side,
+.main {
+  display: block;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  animation: page-loading-breathe 1.6s ease-in-out infinite;
+}
+
+@keyframes page-loading-breathe {
+  50% { background: color-mix(in srgb, var(--color-ink) 10%, transparent); }
+}
+
+.title { width: min(240px, 50%); height: 28px; border-radius: 10px; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 14px;
+}
+
+.tile { aspect-ratio: 4 / 5; }
+
+.outline[data-layout="calendar"] .grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.outline[data-layout="calendar"] .tile { aspect-ratio: 1; border-radius: 12px; }
+
+.panel {
+  display: grid;
+  grid-template-columns: minmax(200px, 240px) minmax(0, 1fr);
+  gap: clamp(28px, 4vw, 64px);
+}
+
+.side { height: 220px; }
+.main { height: 420px; }
+
+@media (max-width: 760px) {
+  .panel { grid-template-columns: 1fr; }
+  .side { height: 90px; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

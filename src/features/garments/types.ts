@@ -2,7 +2,9 @@ import type { GARMENT_CATEGORIES, GARMENT_SEASONS, GARMENT_STYLES } from "@/feat
 
 export type GarmentCategory = (typeof GARMENT_CATEGORIES)[number];
 export type GarmentSeason = (typeof GARMENT_SEASONS)[number];
-export type GarmentStyle = (typeof GARMENT_STYLES)[number];
+// A known style's key, or the member's own word (ADR 0048 addendum).
+export type KnownGarmentStyle = (typeof GARMENT_STYLES)[number];
+export type GarmentStyle = KnownGarmentStyle | (string & {});
 
 export interface Garment {
   readonly id: string;

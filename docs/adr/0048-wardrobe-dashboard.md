@@ -30,3 +30,13 @@ styles chosen by the member (not AI), New Taiwan dollars only, bars for proporti
 
 - Wears are only as good as the calendar: a member who does not log days sees no rankings.
 - One currency; another would need a currency column.
+
+## Addendum (2026-10-24): one style, from the list or the member's own
+
+Owner's request. A piece takes one style: a listed one (stored by key) or the member's own words
+(1–30 characters, trimmed; words naming a listed style become it). Migration
+`20261024120000_garment_custom_style.sql` replaces the fixed-list check with `garment_styles_valid`
+(at most three, each 1–30 characters and trimmed), so pieces saved with up to three keep them; new
+saves write one. The dashboard counts own words without case. The price fields lose the browser's
+spinner for two small arrows (NT$100 a step, NT$1,000 with Shift) and the wheel while focused; in a
+piece's record the price reads as text and opens a small field when pressed.

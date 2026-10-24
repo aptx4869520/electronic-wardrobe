@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createGarment, prepareGarmentPhotoProcessing } from "@/features/garments/actions/garment-actions";
-import { GARMENT_CATEGORIES, GARMENT_SEASONS, SUBCATEGORY_LABELS, subcategoriesOf } from "@/features/garments/constants";
+import { GARMENT_CATEGORIES, GARMENT_SEASONS, MAX_PURCHASE_PRICE, SUBCATEGORY_LABELS, subcategoriesOf } from "@/features/garments/constants";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
-import type { GarmentCategory, GarmentStyle } from "@/features/garments/types";
-import { StylePicker } from "@/features/garments/components/style-picker";
+import type { GarmentCategory } from "@/features/garments/types";
+import { StyleSelect } from "@/features/garments/components/style-select";
+import { PriceInput } from "@/components/price-input/price-input";
 import { uploadGarmentPhoto, type UploadStage } from "@/features/media/client/upload-garment-photo";
 import styles from "@/features/garments/components/garment-create-form.module.css";
 import { MorphSelect } from "@/components/morph-select/morph-select";
@@ -99,7 +100,7 @@ export function GarmentCreateForm() {
   const [season, setSeason] = useState("");
   // ADR 0048: what it cost (whole New Taiwan dollars) and up to three styles, both optional.
   const [price, setPrice] = useState("");
-  const [pickedStyles, setPickedStyles] = useState<GarmentStyle[]>([]);
+  const [pickedStyle, setPickedStyle] = useState<string | null>(null);
   const [photos, setPhotos] = useState<Record<Role, ChosenPhoto | null>>({ front: null, back: null });
   const photosRef = useRef(photos);
   // Kept after a partial failure so a retry uploads only what is missing.
@@ -177,7 +178,7 @@ export function GarmentCreateForm() {
       if (!id) {
         setStatus("Saving details");
         const created = await createGarment({
-          name, category, subcategory, brand, color, season, purchasePrice: price.trim(), styles: pickedStyles,
+          name, category, subcategory, brand, color, season, purchasePrice: price.trim(), styles: pickedStyle ? [pickedStyle] : [],
         });
         if (!created.ok) throw new Error(created.message);
         id = created.garmentId;
@@ -327,21 +328,19 @@ export function GarmentCreateForm() {
         </label>
         <label className={styles.field}>
           <span>Price <small>(optional · NT$, for cost per wear)</small></span>
-          <input
-            type="number"
-            inputMode="numeric"
-            min={0}
-            step={1}
+          <PriceInput
+            className={styles.priceField}
             value={price}
-            onChange={(event) => setPrice(event.target.value)}
+            onChange={setPrice}
+            max={MAX_PURCHASE_PRICE}
             placeholder="18000"
             disabled={detailsLocked}
           />
         </label>
-        <div className={styles.field}>
-          <span>Style <small>(optional · up to 3)</small></span>
-          <StylePicker value={pickedStyles} onChange={setPickedStyles} disabled={detailsLocked} />
-        </div>
+        <label className={styles.field}>
+          <span>Style <small>(optional · one, or your own)</small></span>
+          <StyleSelect className={styles.select} value={pickedStyle} onChange={setPickedStyle} disabled={detailsLocked} />
+        </label>
       </div>
 
       <div className={styles.actions}>

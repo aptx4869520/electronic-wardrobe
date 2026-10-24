@@ -67,4 +67,16 @@ describe("colorFamily", () => {
     expect(colorFamily(undefined)).toBe("other");
     expect(colorFamily("Teal-ish mystery")).toBe("blue");
   });
+
+  it("counts a member's own style without case, shown as first written", () => {
+    const own = wardrobeStats([
+      piece("a", { styles: ["Y2K"] }),
+      piece("b", { styles: ["y2k"] }),
+      piece("c", { styles: ["minimal"] }),
+    ], [], "2026-10-23");
+    expect(own.styles).toEqual([
+      { key: "Y2K", count: 2, share: 2 / 3 },
+      { key: "minimal", count: 1, share: 1 / 3 },
+    ]);
+  });
 });

@@ -48,9 +48,11 @@ export const GARMENT_SEASONS = [
   "all-season",
 ] as const;
 
-// Style tags a member may give a piece, up to three (ADR 0048). Must match the garments check.
+// A piece's style (ADR 0048 and its addendum): one of these, stored by key, or the member's own word
+// (1–30 characters). Older pieces may carry up to three; new saves write one.
 export const GARMENT_STYLES = ["minimal", "avant-garde", "formal", "casual", "street", "vintage", "sporty", "romantic"] as const;
-export const MAX_GARMENT_STYLES = 3;
+export const MAX_GARMENT_STYLES = 1;
+export const MAX_STYLE_LENGTH = 30;
 export const STYLE_LABELS: Record<(typeof GARMENT_STYLES)[number], string> = {
   minimal: "Minimal",
   "avant-garde": "Avant-garde",
@@ -61,6 +63,22 @@ export const STYLE_LABELS: Record<(typeof GARMENT_STYLES)[number], string> = {
   sporty: "Sporty",
   romantic: "Romantic",
 };
+const isKnownStyle = (value: string): value is (typeof GARMENT_STYLES)[number] =>
+  (GARMENT_STYLES as readonly string[]).includes(value);
+
+// How a style reads: the list's label, or the member's own word as they wrote it.
+export const styleLabel = (style: string) => (isKnownStyle(style) ? STYLE_LABELS[style] : style);
+
+// What is stored for what the member typed or picked: a known style's key when it names one (in any
+// case, by key or label), otherwise the trimmed words; null when empty or too long.
+export function normalizeStyle(input: string): string | null {
+  const text = input.trim().replace(/\s+/g, " ");
+  if (!text || text.length > MAX_STYLE_LENGTH) return null;
+  const lower = text.toLowerCase();
+  const known = GARMENT_STYLES.find((style) => style === lower || STYLE_LABELS[style].toLowerCase() === lower);
+  return known ?? text;
+}
+
 // Prices are whole New Taiwan dollars for now.
 export const MAX_PURCHASE_PRICE = 10_000_000;
 export const formatPrice = (value: number) => `NT$${value.toLocaleString("en-US")}`;

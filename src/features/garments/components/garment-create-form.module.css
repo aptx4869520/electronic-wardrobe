@@ -142,7 +142,8 @@
 }
 
 .field input,
-.field .select {
+.field .select,
+.field .priceField {
   min-height: 46px;
   padding: 0 12px;
   border: 1px solid color-mix(in srgb, var(--color-ink) 22%, transparent);
@@ -160,7 +161,8 @@
 }
 
 .field input:focus-visible,
-.field .select:focus-visible {
+.field .select:focus-visible,
+.field .priceField:focus-within {
   border-color: var(--color-ink);
   outline: none;
 }
@@ -224,3 +226,7 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* The price field's frame holds a bare input; the frame shows focus instead (2026-10-24). */
+.field .priceField { padding-right: 8px; }
+.field .priceField input { min-height: 0; padding: 0; border: 0; background: transparent; }

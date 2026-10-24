@@ -1,3 +1,4 @@
+import { GARMENT_STYLES } from "@/features/garments/constants";
 import type { Garment, GarmentCategory, GarmentStyle } from "@/features/garments/types";
 
 // The wardrobe dashboard's numbers (ADR 0048), worked out from the pieces and the calendar's days.
@@ -152,8 +153,15 @@ export function wardrobeStats(garments: readonly StatsGarment[], days: readonly 
       }]
     : brandShares;
 
+  // Known styles count by key; the member's own words, like brands, without case.
   const styled = garments.filter((garment) => (garment.styles?.length ?? 0) > 0);
-  const styles = shares(count(styled.flatMap((garment) => garment.styles ?? [])), styled.length);
+  const styleNames = new Map<string, string>();
+  const styleKeys = styled.flatMap((garment) => (garment.styles ?? []).map((style) => {
+    const key = (GARMENT_STYLES as readonly string[]).includes(style) ? style : style.toLowerCase();
+    if (!styleNames.has(key)) styleNames.set(key, style);
+    return key;
+  }));
+  const styles = shares(count(styleKeys), styled.length).map((share) => ({ ...share, key: styleNames.get(share.key) ?? share.key }));
 
   const monochromeShare = colors.filter((share) => MONOCHROME.has(share.key)).reduce((sum, share) => sum + share.share, 0);
   const summary = [

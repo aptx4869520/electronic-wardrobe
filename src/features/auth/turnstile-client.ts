@@ -1,8 +1,8 @@
 // Cloudflare Turnstile in the browser (ADR 0051, addendum). Loaded only when a site key is set, and
-// only when a sign-in is about to be exchanged, so visitors who never sign in never load it.
+// only on the sign-in page.
 interface TurnstileApi {
   render(container: HTMLElement, options: Record<string, unknown>): string;
-  execute(container: HTMLElement): void;
+  reset(widgetId: string): void;
   remove(widgetId: string): void;
 }
 
@@ -37,41 +37,84 @@ function loadTurnstile(): Promise<TurnstileApi> {
 
 export const turnstileSiteKey = () => process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || null;
 
-// One fresh token (they are single-use and last five minutes), or null when Turnstile is not set up
-// or could not run; the server decides whether a missing token matters. Most visitors see nothing;
-// those Cloudflare is unsure about see a checkbox in `container`.
-export async function getTurnstileToken(container: HTMLElement | null): Promise<string | null> {
+export interface TurnstileWidget {
+  // The current token, waiting for one if the visitor has not passed yet (null when Turnstile could
+  // not run). Each token works once, so the widget is reset after handing one out.
+  take(): Promise<string | null>;
+  remove(): void;
+}
+
+// The widget shown on the sign-in page (owner, 2026-10-24), like Cloudflare's own: it checks the
+// visitor as soon as the page opens, usually ticks itself, asks for a click only when unsure, and
+// renews its token before the five minutes run out. Null when Turnstile is not set up or could not load.
+// `signal` stops a mount that is no longer wanted before it draws (a page left, or React's
+// development double run), so two widgets never share the box.
+export async function mountTurnstile(container: HTMLElement, signal: AbortSignal): Promise<TurnstileWidget | null> {
   const siteKey = turnstileSiteKey();
-  if (!siteKey || !container) return null;
+  if (!siteKey) return null;
   let api: TurnstileApi;
   try {
     api = await loadTurnstile();
   } catch {
     return null;
   }
-  return new Promise((resolve) => {
-    let widgetId: string | null = null;
-    const finish = (token: string | null) => {
-      window.clearTimeout(timer);
-      if (widgetId) api.remove(widgetId);
-      widgetId = null;
-      resolve(token);
-    };
-    const timer = window.setTimeout(() => finish(null), SOLVE_TIMEOUT_MS);
-    try {
-      widgetId = api.render(container, {
-        sitekey: siteKey,
-        action: "sign-in",
-        execution: "execute",
-        appearance: "interaction-only",
-        theme: "light",
-        callback: (token: string) => finish(token),
-        "error-callback": () => finish(null),
-        "expired-callback": () => finish(null),
+  if (signal.aborted) return null;
+  let token: string | null = null;
+  let failed = false;
+  let waiters: ((value: string | null) => void)[] = [];
+  const settle = (value: string | null) => {
+    const ready = waiters;
+    waiters = [];
+    for (const resolve of ready) resolve(value);
+  };
+  let widgetId: string;
+  try {
+    widgetId = api.render(container, {
+      sitekey: siteKey,
+      action: "sign-in",
+      appearance: "always",
+      theme: "light",
+      size: "flexible",
+      "refresh-expired": "auto",
+      callback: (value: string) => {
+        token = value;
+        failed = false;
+        settle(value);
+      },
+      "error-callback": () => {
+        failed = true;
+        settle(null);
+      },
+      "expired-callback": () => {
+        token = null;
+      },
+    });
+  } catch {
+    return null;
+  }
+  return {
+    take() {
+      if (token) {
+        const value = token;
+        token = null;
+        api.reset(widgetId);
+        return Promise.resolve(value);
+      }
+      if (failed) return Promise.resolve(null);
+      return new Promise((resolve) => {
+        const timer = window.setTimeout(() => resolve(null), SOLVE_TIMEOUT_MS);
+        waiters.push((value) => {
+          window.clearTimeout(timer);
+          if (value) {
+            token = null;
+            api.reset(widgetId);
+          }
+          resolve(value);
+        });
       });
-      api.execute(container);
-    } catch {
-      finish(null);
-    }
-  });
+    },
+    remove() {
+      api.remove(widgetId);
+    },
+  };
 }

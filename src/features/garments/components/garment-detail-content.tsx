@@ -5,8 +5,9 @@ import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { deleteGarment, lookNamesForGarment, setGarmentHiddenFromFriends, setGarmentPriceAndStyles, setGarmentSubcategory } from "@/features/garments/actions/garment-actions";
-import { formatPrice, STYLE_LABELS, SUBCATEGORY_LABELS, subcategoriesOf } from "@/features/garments/constants";
-import { StylePicker } from "@/features/garments/components/style-picker";
+import { formatPrice, MAX_PURCHASE_PRICE, styleLabel, SUBCATEGORY_LABELS, subcategoriesOf } from "@/features/garments/constants";
+import { StyleSelect } from "@/features/garments/components/style-select";
+import { PriceInput } from "@/components/price-input/price-input";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import { garmentBackImageUrl } from "@/features/garments/garment-images";
 import { GarmentTurntableLoader } from "@/features/presentation-3d/components/garment-turntable-loader";
@@ -201,57 +202,105 @@ function KindControl({ garmentId, kinds, initial }: {
   );
 }
 
-// What the piece cost (ADR 0048), saved when the field is left or Enter is pressed.
+// What the piece cost (ADR 0048). It reads as the amount (or "Add price"); pressing it pops a small
+// field up in its place (owner, 2026-10-24), saved on Enter or on leaving it, dropped with Escape.
 function PriceControl({ garmentId, initial }: { readonly garmentId: string; readonly initial: number | undefined }) {
   const router = useRouter();
-  const [value, setValue] = useState(initial != null ? String(initial) : "");
-  const [saved, setSaved] = useState(value);
+  const [saved, setSaved] = useState(initial != null ? String(initial) : "");
+  const [draft, setDraft] = useState(saved);
+  const [editing, setEditing] = useState(false);
   const [message, setMessage] = useState("");
-  async function save() {
-    if (value.trim() === saved.trim()) return;
+  const field = useRef<HTMLInputElement>(null);
+  // Enter closes the field, and the blur that follows must not save a second time.
+  const open = useRef(false);
+
+  useEffect(() => {
+    if (editing) field.current?.select();
+  }, [editing]);
+
+  function start() {
+    open.current = true;
+    setEditing(true);
+  }
+
+  async function finish(keep: boolean) {
+    if (!open.current) return;
+    open.current = false;
+    setEditing(false);
+    if (!keep || draft === saved) {
+      setDraft(saved);
+      return;
+    }
     setMessage("");
-    const result = await setGarmentPriceAndStyles({ garmentId, purchasePrice: value.trim() });
+    const result = await setGarmentPriceAndStyles({ garmentId, purchasePrice: draft });
     if (!result.ok) {
+      setDraft(saved);
       setMessage(result.message);
       return;
     }
-    setSaved(value);
+    setSaved(draft);
     router.refresh();
   }
+
   return (
     <>
-      <span className={styles.detailPrice}>
-        NT$
-        <input
-          type="number"
-          inputMode="numeric"
-          min={0}
-          step={1}
-          value={value}
-          placeholder="Not recorded"
-          aria-label="Price in NT$"
-          onChange={(event) => setValue(event.target.value)}
-          onBlur={() => void save()}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") event.currentTarget.blur();
-          }}
-        />
-      </span>
+      <AnimatePresence initial={false} mode="popLayout">
+        {editing ? (
+          <motion.span
+            key="edit"
+            className={styles.detailPriceEdit}
+            initial={{ opacity: 0, scale: 0.9, y: -4 }}
+            animate={{ opacity: 1, scale: 1, y: 0, transition: { type: "spring", stiffness: 520, damping: 19, mass: 0.7 } }}
+            exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.1 } }}
+          >
+            NT$
+            <PriceInput
+              ref={field}
+              tone="dark"
+              className={styles.detailPriceField}
+              value={draft}
+              onChange={setDraft}
+              max={MAX_PURCHASE_PRICE}
+              aria-label="Price in NT$"
+              onBlur={() => void finish(true)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") void finish(true);
+                if (event.key === "Escape") void finish(false);
+              }}
+            />
+          </motion.span>
+        ) : (
+          <motion.button
+            key="show"
+            type="button"
+            className={styles.detailPriceShow}
+            data-empty={saved === "" || undefined}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.08 } }}
+            onClick={start}
+            aria-label={saved === "" ? "Add price" : `Price ${formatPrice(Number(saved))}, change`}
+          >
+            {saved === "" ? "Add price" : formatPrice(Number(saved))}
+          </motion.button>
+        )}
+      </AnimatePresence>
       {message ? <small role="alert">{message}</small> : null}
     </>
   );
 }
 
-// Up to three style tags (ADR 0048), saved on each change.
+// The piece's style (ADR 0048 and its addendum): one from the list or the member's own, saved on
+// each change. A piece saved earlier with several shows its first until changed.
 function StyleControl({ garmentId, initial }: { readonly garmentId: string; readonly initial: readonly GarmentStyle[] }) {
   const router = useRouter();
-  const [value, setValue] = useState<readonly GarmentStyle[]>(initial);
+  const [value, setValue] = useState<string | null>(initial[0] ?? null);
   const [message, setMessage] = useState("");
-  async function change(next: GarmentStyle[]) {
+  async function change(next: string | null) {
     const previous = value;
     setValue(next);
     setMessage("");
-    const result = await setGarmentPriceAndStyles({ garmentId, styles: next });
+    const result = await setGarmentPriceAndStyles({ garmentId, styles: next ? [next] : [] });
     if (!result.ok) {
       setValue(previous);
       setMessage(result.message);
@@ -261,7 +310,7 @@ function StyleControl({ garmentId, initial }: { readonly garmentId: string; read
   }
   return (
     <>
-      <StylePicker value={value} onChange={(next) => void change(next)} tone="dark" />
+      <StyleSelect className={styles.detailKind} tone="dark" ariaLabel="Style" value={value} onChange={(next) => void change(next)} />
       {message ? <small role="alert">{message}</small> : null}
     </>
   );
@@ -366,7 +415,7 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
       : garment.purchasePrice != null ? formatPrice(garment.purchasePrice) : "Not recorded"],
     ["Style", canEdit
       ? <StyleControl key={garment.id} garmentId={garment.id} initial={garment.styles ?? []} />
-      : garment.styles?.length ? garment.styles.map((style) => STYLE_LABELS[style]).join(", ") : "Not recorded"],
+      : garment.styles?.length ? garment.styles.map((style) => styleLabel(style)).join(", ") : "Not recorded"],
   ] as const;
 
   return (
