@@ -22,6 +22,10 @@ export type FriendWardrobe =
       readonly kind: "shared";
       readonly ownerId: string;
       readonly ownerName: string;
+      readonly ownerAvatarUrl: string | null;
+      readonly ownerBio: string | null;
+      // Whether the member shares their own wardrobe back.
+      readonly iShare: boolean;
       readonly garments: readonly Garment[];
       readonly looks: readonly Outfit[];
       // Try-on pictures already made for those looks, by look ID.
@@ -56,7 +60,17 @@ export async function getFriendWardrobe(userId: string): Promise<FriendWardrobe>
     // Pieces the friend keeps to themselves are left out, and so is any look that includes one.
     const { garments, looks } = visibleToFriends(wardrobe.garments, wardrobe.outfits);
     const pictures = await keptTryOnPictures(friendContext, looks, garments).catch(() => ({}));
-    return { kind: "shared", ownerId: shared.owner.id, ownerName: shared.owner.displayName, garments, looks, pictures };
+    return {
+      kind: "shared",
+      ownerId: shared.owner.id,
+      ownerName: shared.owner.displayName,
+      ownerAvatarUrl: shared.owner.avatarUrl,
+      ownerBio: shared.owner.bio,
+      iShare: shared.iShare,
+      garments,
+      looks,
+      pictures,
+    };
   } catch {
     return { kind: "unavailable" };
   }

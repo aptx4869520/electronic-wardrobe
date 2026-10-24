@@ -60,7 +60,16 @@ export default async function FriendClosetRoute({ searchParams }: FriendClosetPr
   if (wardrobe.kind === "not-found") notFound();
   if (wardrobe.kind === "unavailable") return <WardrobeUnavailable reason="unavailable" />;
 
-  const tabs = <FriendTabs userId={userId} name={wardrobe.ownerName} current={view} />;
+  const friend = {
+    userId,
+    name: wardrobe.ownerName,
+    avatarUrl: wardrobe.ownerAvatarUrl,
+    bio: wardrobe.ownerBio,
+    iShare: wardrobe.iShare,
+    pieces: wardrobe.garments.length,
+    looks: wardrobe.looks.length,
+  };
+  const tabs = <FriendTabs friend={friend} current={view} />;
   if (view === "looks") {
     return (
       <>

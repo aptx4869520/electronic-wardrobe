@@ -52,11 +52,7 @@ export function ClosetPage({ garments, mode, ownerName, looks = [] }: ClosetPage
         <p className={styles.demoNotice}>
           Demo wardrobe · <Link href="/login?next=/closet">Sign in to build yours</Link>
         </p>
-      ) : mode === "friend" ? (
-        <p className={styles.demoNotice}>
-          {ownerName}&rsquo;s wardrobe · <Link href="/friends">Back to friends</Link>
-        </p>
-      ) : (
+      ) : mode === "friend" ? null : (
         <Link className={`${styles.addPiece} ${reveal.reveal}`} href="/closet/new">
           <span className={reveal.label}>Add piece</span>
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">

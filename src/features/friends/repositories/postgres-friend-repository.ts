@@ -74,7 +74,12 @@ export interface FriendRepository {
   setSharing(friendshipId: string, shares: boolean): Promise<boolean>;
   list(): Promise<FriendList>;
   // The personal workspace of `userId` if they are my friend and share their wardrobe with me.
-  sharedWorkspaceOf(userId: string): Promise<{ readonly workspaceId: string; readonly owner: FriendProfile } | null>;
+  // Also their bio and whether I share mine back, for the page that shows their wardrobe.
+  sharedWorkspaceOf(userId: string): Promise<{
+    readonly workspaceId: string;
+    readonly owner: FriendProfile & { readonly bio: string | null };
+    readonly iShare: boolean;
+  } | null>;
   // Ends any friendship or request with `userId` and stops either asking the other again.
   block(userId: string): Promise<boolean>;
   unblock(userId: string): Promise<boolean>;
@@ -349,8 +354,11 @@ export function createPostgresFriendRepository(run: TransactionRunner, viewerId:
           id: string;
           display_name: string;
           avatar_url: string | null;
+          bio: string | null;
+          i_share: boolean;
         }>(
-          `select w.id as workspace_id, owner.id, owner.display_name, owner.avatar_url
+          `select w.id as workspace_id, owner.id, owner.display_name, owner.avatar_url, owner.bio,
+                  case when f.requester_id = $1 then f.requester_shares else f.addressee_shares end as i_share
              from public.friendships as f
              join public.app_users as owner on owner.id = $2
              join public.workspaces as w on w.created_by_app_user_id = owner.id and w.kind = 'personal'
@@ -364,7 +372,11 @@ export function createPostgresFriendRepository(run: TransactionRunner, viewerId:
         );
         const row = result.rows[0];
         return row
-          ? { workspaceId: row.workspace_id, owner: { id: row.id, displayName: row.display_name, avatarUrl: row.avatar_url } }
+          ? {
+            workspaceId: row.workspace_id,
+            owner: { id: row.id, displayName: row.display_name, avatarUrl: row.avatar_url, bio: row.bio },
+            iShare: row.i_share,
+          }
           : null;
       });
     },

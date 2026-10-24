@@ -68,3 +68,13 @@ are pages of their own, not pop-up lists (searchable, linkable, the back button 
 Block) and `/friends?list=inbox` (what waits and what was sent). The Wishlist filters by friend. Friends
 are still loaded whole and searched in the browser; past a few hundred, page them on the server.
 Supersedes the friend cards and the written-out invite link of the hub addendum above.
+
+## Addendum (2026-10-24): a friend's wardrobe says whose it is
+
+Chosen by the owner (option A of three: "好 做A"). A friend's Closet, Looks and Suggest keep using the
+member's own components, framed for a visitor: a bar under the site header on every view (a "Visiting"
+tag, their picture and name, the three views, and a way back to My closet) that stays in place while
+scrolling, and on Closet a card with their picture, bio, piece and look counts, whether sharing goes
+both ways, and Suggest a look. The floating "X's wardrobe · Back to friends" line is gone. A separate
+design for friends' pages (option C) was not taken, as the pieces and looks work the same either way;
+opening on a friend's chosen looks first (option B) is left for after the midterm.
