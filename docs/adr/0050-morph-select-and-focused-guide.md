@@ -26,3 +26,10 @@ frosted, focused Guide.
 - Phones lose the system wheel picker for these fields; every list has at most a few dozen options, so a
   scrolling panel is enough.
 - The add-piece form checks for a category itself (a custom list is not checked by the browser).
+
+## Addendum (2026-10-24): the list pops out under the box
+
+Owner's request, after reference clips. The panel no longer opens over the box: it springs open just
+under it (or above it when there is no room), from that edge, with a slight overshoot (a spring of
+about 0.5 damping ratio), and the options follow one after another. The chosen option keeps its tint
+and check; the box's chevron turns while open.

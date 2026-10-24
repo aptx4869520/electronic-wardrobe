@@ -39,7 +39,7 @@
 
 .trigger[aria-expanded="true"] .chevron { transform: rotate(180deg); }
 
-/* The open list: a frosted card that grew out of the box. */
+/* The open list: a frosted card that pops out under (or over) the box. */
 .panel {
   --panel-fill: color-mix(in srgb, var(--color-surface) 84%, transparent);
   --panel-ink: var(--color-ink);
@@ -52,6 +52,7 @@
   flex-direction: column;
   max-height: min(380px, calc(100svh - 16px));
   overflow: hidden;
+  border-radius: 16px;
   background: var(--panel-fill);
   -webkit-backdrop-filter: blur(18px) saturate(1.2);
   backdrop-filter: blur(18px) saturate(1.2);
@@ -69,21 +70,6 @@
   --panel-hover: rgb(244 242 237 / 10%);
 }
 
-/* Growing up from the box: its row stays at the bottom, where the box is. */
-.panel[data-up] { flex-direction: column-reverse; }
-
-.head {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 0 14px;
-  color: var(--panel-muted);
-}
-
-.head .chevron { transform: rotate(180deg); }
-
 .list {
   /* Options measure their offset from the list, which the active-option scrolling relies on. */
   position: relative;
@@ -91,14 +77,13 @@
   gap: 2px;
   min-height: 0;
   margin: 0;
-  padding: 0 6px 6px;
+  padding: 6px;
   overflow-y: auto;
   overscroll-behavior: contain;
   list-style: none;
   outline: none;
 }
 
-.panel[data-up] .list { padding: 6px 6px 0; }
 
 .option {
   display: flex;

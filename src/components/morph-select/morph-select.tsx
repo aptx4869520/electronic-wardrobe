@@ -29,8 +29,7 @@ interface MorphSelectProps {
 interface Placement {
   readonly left: number;
   readonly width: number;
-  readonly height: number;
-  // The panel grows down from the box's top, or up from its bottom when there is no room below.
+  // The panel opens just under the box, or just above it when there is no room below.
   readonly top?: number;
   readonly bottom?: number;
 }
@@ -39,10 +38,14 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 const noSubscribe = () => () => {};
 const PANEL_MAX = 380;
 const MIN_WIDTH = 180;
+const GAP = 6;
+// A spring that overshoots a little, so the list pops out of the box and settles (owner, 2026-10-24).
+const POP = { type: "spring", stiffness: 520, damping: 19, mass: 0.7 } as const;
 
-// A select whose closed box grows into its list (owner, 2026-10-23): the panel opens over the box at
-// its size and position and morphs to the list, then shrinks back into it. It keeps a native select's
-// manners: arrows, Home/End, Enter/Space, Escape, Tab and typing a letter, and listbox semantics.
+// A select whose list pops out of its box (owner, 2026-10-23, 2026-10-24): the panel springs open
+// from the box's edge with a slight overshoot, the options follow one after another, and the chosen
+// one carries a check. It keeps a native select's manners: arrows, Home/End, Enter/Space, Escape, Tab
+// and typing a letter, and listbox semantics.
 export function MorphSelect({ value, options, onChange, placeholder = "Choose", disabled, ariaLabel, className, tone = "light" }: MorphSelectProps) {
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -58,13 +61,13 @@ export function MorphSelect({ value, options, onChange, placeholder = "Choose", 
   function show() {
     const box = trigger.current?.getBoundingClientRect();
     if (!box || disabled) return;
-    const below = window.innerHeight - box.top;
-    const growUp = below < Math.min(PANEL_MAX, options.length * 40 + box.height + 16) && box.bottom > below;
+    const below = window.innerHeight - box.bottom - GAP;
+    const above = box.top - GAP;
+    const growUp = below < Math.min(PANEL_MAX, options.length * 40 + 16) && above > below;
     setPlacement({
       left: Math.max(8, Math.min(box.left, window.innerWidth - Math.max(box.width, MIN_WIDTH) - 8)),
       width: Math.max(box.width, MIN_WIDTH),
-      height: box.height,
-      ...(growUp ? { bottom: window.innerHeight - box.bottom } : { top: box.top }),
+      ...(growUp ? { bottom: window.innerHeight - box.top + GAP } : { top: box.bottom + GAP }),
     });
     const current = options.findIndex((option) => option.value === value && !option.disabled);
     setActive(current >= 0 ? current : (enabledIndexes[0] ?? -1));
@@ -188,16 +191,17 @@ export function MorphSelect({ value, options, onChange, placeholder = "Choose", 
               className={styles.panel}
               data-tone={tone}
               data-up={placement.bottom !== undefined || undefined}
-              style={{ left: placement.left, width: placement.width, top: placement.top, bottom: placement.bottom }}
-              initial={{ height: placement.height, opacity: 0.6, borderRadius: 12 }}
-              animate={{ height: "auto", opacity: 1, borderRadius: 16 }}
-              exit={{ height: placement.height, opacity: 0, borderRadius: 12 }}
-              transition={{ duration: 0.28, ease: EASE }}
+              style={{
+                left: placement.left,
+                width: placement.width,
+                top: placement.top,
+                bottom: placement.bottom,
+                transformOrigin: placement.bottom !== undefined ? "50% 100%" : "50% 0%",
+              }}
+              initial={{ opacity: 0, scaleX: 0.94, scaleY: 0.7, y: placement.bottom !== undefined ? 8 : -8 }}
+              animate={{ opacity: 1, scaleX: 1, scaleY: 1, y: 0, transition: { ...POP, opacity: { duration: 0.12 } } }}
+              exit={{ opacity: 0, scaleX: 0.97, scaleY: 0.92, y: placement.bottom !== undefined ? 4 : -4, transition: { duration: 0.14, ease: EASE } }}
             >
-              <div className={styles.head} style={{ height: placement.height }} aria-hidden="true">
-                <span className={styles.value}>{selected?.label ?? placeholder}</span>
-                <Chevron />
-              </div>
               <ul
                 ref={list}
                 id={listId}
@@ -218,9 +222,9 @@ export function MorphSelect({ value, options, onChange, placeholder = "Choose", 
                     aria-disabled={option.disabled || undefined}
                     data-active={index === active || undefined}
                     className={styles.option}
-                    initial={{ opacity: 0, y: -4 }}
+                    initial={{ opacity: 0, y: placement.bottom !== undefined ? 6 : -6 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.22, delay: 0.04 + Math.min(index, 8) * 0.018, ease: EASE }}
+                    transition={{ ...POP, delay: 0.03 + Math.min(index, 8) * 0.025 }}
                     onPointerMove={() => !option.disabled && setActive(index)}
                     onClick={() => choose(index)}
                   >
