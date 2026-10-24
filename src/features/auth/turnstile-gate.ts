@@ -58,7 +58,11 @@ export async function passesTurnstile(
     }
     if (verdict === "rejected") problem = `rejected (${codes.join(", ") || "no code"})`;
   }
-  if (!problem) return true;
+  if (!problem) {
+    // While monitoring, passes are logged too, so the logs show Turnstile working before enforcing.
+    if (mode === "monitor") console.info("Turnstile passed at sign-in");
+    return true;
+  }
   console.warn(`Turnstile ${problem} at sign-in${mode === "enforce" ? "; turned away" : ""}`);
   return mode !== "enforce";
 }

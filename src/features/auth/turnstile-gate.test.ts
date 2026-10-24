@@ -45,6 +45,13 @@ describe("passesTurnstile", () => {
     expect(verify).not.toHaveBeenCalled();
   });
 
+  it("logs a pass while monitoring, so the logs show it working", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    expect(await passesTurnstile("tok", "monitor", passed)).toBe(true);
+    expect(info).toHaveBeenCalledWith("Turnstile passed at sign-in");
+    info.mockRestore();
+  });
+
   it("only logs a missing or rejected token when monitoring", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(await passesTurnstile(null, "monitor", passed)).toBe(true);
