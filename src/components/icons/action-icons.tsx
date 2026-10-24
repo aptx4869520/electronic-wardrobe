@@ -113,21 +113,3 @@ export function QrIcon() {
   );
 }
 
-// Copies something (a link) to the clipboard: two sheets, one over the other.
-export function CopyIcon() {
-  return (
-    <svg {...PROPS} width={14} height={14}>
-      <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
-      <path d="M10.5 3.5V3a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v6.5a1 1 0 0 0 1 1h.5" />
-    </svg>
-  );
-}
-
-// Makes a new one (a fresh invite link): a blank sheet with a plus.
-export function NewSheetIcon() {
-  return (
-    <svg {...PROPS} width={14} height={14}>
-      <path d="M9.5 2H4.5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V5zM9.5 2v3h3M8 7.5v4M6 9.5h4" />
-    </svg>
-  );
-}

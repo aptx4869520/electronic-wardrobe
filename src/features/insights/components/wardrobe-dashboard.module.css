@@ -59,17 +59,9 @@
   line-height: 1.3;
 }
 
-.notice {
-  margin: 0;
-  padding: 14px 18px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--color-ink) 5%, transparent);
-  color: var(--color-muted);
-  font-size: 0.84rem;
-  line-height: 1.55;
-}
-
-.notice a { color: var(--color-ink); text-underline-offset: 3px; }
+/* Where wears come from, inside the wear tile until the first wear is logged. */
+.tileLink { color: var(--color-ink); text-decoration: none; }
+.tileLink:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .cards {
   display: grid;

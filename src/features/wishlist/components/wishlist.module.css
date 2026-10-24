@@ -100,3 +100,25 @@
 .empty a { color: var(--color-ink); font-size: 0.86rem; text-underline-offset: 3px; }
 
 .message { margin: 16px 0 0; color: var(--color-danger); font-size: 0.82rem; }
+
+/* Saved from one friend at a time (2026-10-24): a row of names that wraps. */
+.owners { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+
+.owners button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 13px;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 14%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.owners button span { color: var(--color-muted); font: 500 0.66rem/1 var(--font-geist-mono), monospace; }
+.owners button[aria-pressed="true"] { border-color: transparent; background: color-mix(in srgb, var(--color-ink) 9%, transparent); }

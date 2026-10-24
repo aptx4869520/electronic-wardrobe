@@ -1,6 +1,5 @@
-/* Adding friends (owner, 2026-10-24): the link written out in a light box with a copy button, the
-   QR code and a new link as outlined icons beside it. Nothing here is filled black. */
-/* One column no wider than the page, so a long link is cut short instead of widening it. */
+/* Adding friends (owner, 2026-10-24): the friend code large on a light tile, copy link and QR code as
+   outlined icons beside it. Nothing here is filled black. */
 .invite { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 
 .invite h2 {
@@ -10,15 +9,33 @@
   font-weight: 560;
 }
 
-.note { margin: 0; color: var(--color-muted); font-size: 0.82rem; }
+.codeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--color-surface) 85%, transparent);
+}
 
-.linkRow { display: flex; gap: 8px; }
+.codeBlock { display: grid; gap: 6px; }
+.codeLabel { color: var(--color-muted); font-size: 0.74rem; }
+
+.code {
+  font: 560 1.5rem/1 var(--font-geist-mono), monospace;
+  letter-spacing: 0.12em;
+  user-select: all;
+}
+
+.actions { display: flex; gap: 8px; }
 
 .invite button {
-  min-height: 42px;
+  min-height: 40px;
   border: 1px solid color-mix(in srgb, var(--color-ink) 16%, transparent);
   border-radius: 12px;
-  background: color-mix(in srgb, var(--color-surface) 86%, transparent);
+  background: transparent;
   color: var(--color-ink);
   font: inherit;
   font-size: 0.8rem;
@@ -29,55 +46,13 @@
 .invite button:hover { border-color: color-mix(in srgb, var(--color-ink) 34%, transparent); }
 .invite button:disabled { opacity: 0.5; cursor: default; }
 
-.link {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  padding: 0 6px 0 14px;
-  text-align: start;
-}
-
-.linkText {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--color-muted);
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 0.74rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  user-select: text;
-}
-
-.copy {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
-  transition: background-color 160ms ease, color 160ms ease;
-}
-
-.link:hover .copy { background: color-mix(in srgb, var(--color-ink) 11%, transparent); }
-.copy[data-copied] { color: var(--color-success); }
-
 .action {
   display: inline-flex;
-  flex: none;
   align-items: center;
   justify-content: center;
-  min-width: 42px;
-  padding: 0 13px;
+  min-width: 40px;
+  padding: 0 12px;
 }
 
-.message { min-height: 1.3em; margin: 0; color: var(--color-muted); font-size: 0.8rem; }
-
-/* Phones show the buttons' names (no hover), so the link takes a row of its own. */
-@media (max-width: 560px) {
-  .linkRow { flex-wrap: wrap; }
-  .link { flex-basis: 100%; }
-}
+.note { margin: 0; color: var(--color-muted); font-size: 0.8rem; line-height: 1.5; }
+.message { min-height: 1.3em; margin: 0; color: var(--color-muted); font-size: 0.8rem; overflow-wrap: anywhere; }

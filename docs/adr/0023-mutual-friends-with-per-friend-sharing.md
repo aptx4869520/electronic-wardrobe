@@ -32,3 +32,14 @@ planned collaborative styling (phase 4) needs trust, so a one-way follow does no
   global private/public setting; these are final-term work with collaborative styling.
 - The migration must be applied to the cloud database before the profile shows friends; until
   then the profile hides the panel and the new pages report the wardrobe as unavailable.
+
+## Addendum (2026-10-24): short friend codes
+
+Accepted by the owner ("兩個都照建議做"). Each account has one friend code of eight characters from
+2-9 and A-Z without I and O (about a trillion codes), shown as K7QM-2XPA and typed in any case, with or
+without the dash. The invite link and QR code carry the same code (`/invite?code=K7QM2XPA`). The code
+stays with the account; resetting it moved from the Friends page to Settings → Privacy → Friend code,
+for when it has spread further than wanted. A fixed code that leaks only lets people send a request,
+which still needs accepting, and blocks still apply. @username was not used: it is optional, can change
+and is easy to guess. Migration `20261024150000_short_friend_codes` clears the old long codes (links
+shared before then stop working) and checks the new format; codes are made when first asked for.

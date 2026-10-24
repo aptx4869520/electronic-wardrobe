@@ -57,16 +57,15 @@ export function WardrobeDashboard({ garments, days }: { readonly garments: reado
           value={stats.pricedItems > 0 ? formatPrice(stats.totalValue) : "—"}
           note={stats.pricedItems < stats.totalItems ? `${stats.pricedItems} of ${stats.totalItems} priced` : undefined}
         />
-        <Tile label="Worn this month" value={String(stats.wornThisMonth)} note="pieces" />
-        <Tile label="Unused > 6 months" value={String(stats.unusedSixMonths)} note="pieces" />
+        {/* Before any wear is logged, the wear tiles say where wears come from instead of a banner
+            across the page (owner, 2026-10-24). */}
+        <Tile
+          label="Worn this month"
+          value={wearsLogged ? String(stats.wornThisMonth) : "—"}
+          note={wearsLogged ? "pieces" : <Link href="/calendar" className={styles.tileLink}>Log wears on the calendar →</Link>}
+        />
+        <Tile label="Unused > 6 months" value={wearsLogged ? String(stats.unusedSixMonths) : "—"} note={wearsLogged ? "pieces" : "Once wears are logged"} />
       </dl>
-
-      {!wearsLogged ? (
-        <p className={styles.notice}>
-          Wears come from your <Link href="/calendar">calendar</Link>: put a look on each day you wear it (or press Wear
-          today on Model), and the most and least worn pieces and the cost per wear appear here.
-        </p>
-      ) : null}
 
       <div className={styles.cards}>
         {wearsLogged ? (
@@ -108,7 +107,7 @@ export function WardrobeDashboard({ garments, days }: { readonly garments: reado
           {stats.styles.length > 0 ? (
             <Bars shares={stats.styles} label={(key) => styleLabel(key)} unit="piece" />
           ) : (
-            <p className={styles.empty}>Give pieces a style in their record (up to three) to see your style here.</p>
+            <p className={styles.empty}>Give pieces a style in their record to see your style here.</p>
           )}
         </Card>
       </div>
@@ -116,7 +115,7 @@ export function WardrobeDashboard({ garments, days }: { readonly garments: reado
   );
 }
 
-function Tile({ label, value, note }: { readonly label: string; readonly value: string; readonly note?: string }) {
+function Tile({ label, value, note }: { readonly label: string; readonly value: string; readonly note?: React.ReactNode }) {
   return (
     <div className={styles.tile}>
       <dt>{label}</dt>

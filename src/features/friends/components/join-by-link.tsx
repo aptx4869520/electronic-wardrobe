@@ -5,8 +5,8 @@ import { useState, type FormEvent } from "react";
 import { inviteCodeFrom } from "@/features/friends/invite-code";
 import styles from "@/features/friends/components/friends-panel.module.css";
 
-// Somewhere to paste a friend's invite (owner, 2026-10-24): it opens the invite to accept, as
-// following the link would.
+// Somewhere to type a friend's code or paste their link (owner, 2026-10-24): it opens the invite
+// to accept, as following the link would.
 export function JoinByLink() {
   const router = useRouter();
   const [text, setText] = useState("");
@@ -16,7 +16,7 @@ export function JoinByLink() {
     event.preventDefault();
     const code = inviteCodeFrom(text);
     if (!code) {
-      setMessage("That does not look like an invite link. Paste the whole link your friend sent.");
+      setMessage("That does not look like a friend code. Codes have eight letters and numbers, like K7QM-2XPA.");
       return;
     }
     setMessage("");
@@ -25,13 +25,13 @@ export function JoinByLink() {
 
   return (
     <form className={styles.join} onSubmit={open}>
-      <label htmlFor="friend-invite">Have a friend&rsquo;s invite?</label>
+      <label htmlFor="friend-invite">Have a friend&rsquo;s code?</label>
       <div className={styles.joinRow}>
         <input
           id="friend-invite"
           value={text}
           onChange={(event) => setText(event.target.value)}
-          placeholder="Paste their invite link"
+          placeholder="Their code or link"
           autoComplete="off"
           spellCheck={false}
         />

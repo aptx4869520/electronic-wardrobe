@@ -89,28 +89,25 @@
 
 .message:empty { display: none; }
 
-/* Each friend as a card: picture and name, their wardrobe, then the switch and the rarer actions. */
-.group .friendCards {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-  gap: 10px;
-}
-
-.group .friendCard {
-  display: grid;
-  align-content: start;
+/* Section titles with a count, and "See all" on the right when there is more. */
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 12px;
-  padding: 14px;
-  border-radius: 16px;
+  margin-bottom: 10px;
 }
 
-.friendHead { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.sectionHead h2 { margin: 0; }
+.more { color: var(--color-ink); font-size: 0.78rem; text-decoration: none; }
+.more:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.rowActions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 
 .avatar {
   display: grid;
   flex: none;
   place-items: center;
-  width: 40px;
-  height: 40px;
   border-radius: 50%;
   background: color-mix(in srgb, var(--color-ink) 9%, transparent);
   font-size: 0.9rem;
@@ -118,22 +115,75 @@
   object-fit: cover;
 }
 
-.friendLinks { display: flex; flex-wrap: wrap; gap: 6px; }
+/* The hub: friends as a row of faces (at most eight), the rest one link away. */
+.group .chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 6px;
+}
+
+.group .chips li { display: block; min-height: 0; padding: 0; background: none; }
+
+.chip {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  padding: 12px 4px 10px;
+  border-radius: 14px;
+  color: var(--color-ink);
+  text-decoration: none;
+  transition: background-color 160ms ease;
+}
+
+.chip:hover { background: color-mix(in srgb, var(--color-surface) 85%, transparent); }
+
+.chipName {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.74rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The full list: a search, then one compact row a friend; Manage opens the rarer controls. */
+.search {
+  width: 100%;
+  min-height: 40px;
+  margin-bottom: 10px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 12%, transparent);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--color-surface) 90%, transparent);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.84rem;
+}
+
+.search:focus-visible {
+  border-color: var(--color-ink);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ink) 8%, transparent);
+}
+
+.friendHead { display: flex; flex: 1 1 200px; align-items: center; gap: 12px; min-width: 0; }
+
+.friendLinks { display: flex; flex-wrap: wrap; gap: 4px; }
 
 .friendLinks a {
-  padding: 6px 11px;
+  padding: 6px 10px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--color-ink) 6%, transparent);
   color: var(--color-ink);
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   text-decoration: none;
   transition: background-color 160ms ease;
 }
 
 .friendLinks a:hover { background: color-mix(in srgb, var(--color-ink) 12%, transparent); }
 
-.friendFoot {
+.manage {
   display: flex;
+  flex: 1 0 100%;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
@@ -141,8 +191,6 @@
   padding-top: 10px;
   border-top: 1px solid color-mix(in srgb, var(--color-ink) 8%, transparent);
 }
-
-.friendManage { display: flex; }
 
 .share {
   display: flex;

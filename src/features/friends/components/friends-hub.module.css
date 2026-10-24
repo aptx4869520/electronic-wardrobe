@@ -86,3 +86,21 @@
 @media (max-width: 620px) {
   .savedGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* A whole list's page: back to Friends beside its title. */
+.listHeader { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+.listHeader h1 { margin: 0; font-size: var(--type-heading); font-weight: 560; }
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0 11px;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 16%, transparent);
+  border-radius: 999px;
+  color: var(--color-ink);
+  font-size: 0.78rem;
+  text-decoration: none;
+}

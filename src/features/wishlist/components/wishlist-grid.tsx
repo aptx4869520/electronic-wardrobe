@@ -14,7 +14,16 @@ export function WishlistGrid({ pieces }: { readonly pieces: readonly WishlistPie
   const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
   const [message, setMessage] = useState("");
   const [, startTransition] = useTransition();
-  const shown = pieces.filter((piece) => !removed.has(piece.id));
+  // Whose pieces to show (owner, 2026-10-24): with many saved, the list narrows to one friend.
+  const [owner, setOwner] = useState<string | null>(null);
+  const kept = pieces.filter((piece) => !removed.has(piece.id));
+  const owners = [...new Map(kept.map((piece) => [piece.ownerId, piece.ownerName])).entries()].map(([id, name]) => ({
+    id,
+    name,
+    count: kept.filter((piece) => piece.ownerId === id).length,
+  }));
+  const ownerShown = owner && owners.some((entry) => entry.id === owner) ? owner : null;
+  const shown = ownerShown ? kept.filter((piece) => piece.ownerId === ownerShown) : kept;
 
   function unsave(piece: WishlistPiece) {
     setRemoved((current) => new Set(current).add(piece.id));
@@ -31,7 +40,7 @@ export function WishlistGrid({ pieces }: { readonly pieces: readonly WishlistPie
     });
   }
 
-  if (shown.length === 0) {
+  if (kept.length === 0) {
     return (
       <div className={styles.empty}>
         <p className={styles.eyebrow}>Wishlist</p>
@@ -44,6 +53,18 @@ export function WishlistGrid({ pieces }: { readonly pieces: readonly WishlistPie
 
   return (
     <>
+      {owners.length > 1 ? (
+        <div className={styles.owners} role="group" aria-label="Saved from">
+          <button type="button" aria-pressed={!ownerShown} onClick={() => setOwner(null)}>
+            All <span>{kept.length}</span>
+          </button>
+          {owners.map((entry) => (
+            <button key={entry.id} type="button" aria-pressed={ownerShown === entry.id} onClick={() => setOwner(entry.id)}>
+              {entry.name} <span>{entry.count}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
       <ul className={styles.grid}>
         {shown.map((piece) => (
           <li key={piece.id} className={styles.card}>

@@ -100,6 +100,18 @@ describeDatabase("PostgreSQL FriendRepository", () => {
     expect(await asBen.findByInviteCode(code)).toMatchObject({ id: ana.appUserId, displayName: "Member ana" });
     expect(await asBen.findByInviteCode("not a code")).toBeNull();
     expect(await asBen.findByInviteCode("A".repeat(24))).toBeNull();
+    // Typed the way people type it: lower case, with the dash it is shown with.
+    expect(code).toMatch(/^[2-9A-HJ-NP-Z]{8}$/);
+    expect(await asBen.findByInviteCode(`${code.slice(0, 4)}-${code.slice(4)}`.toLowerCase())).toMatchObject({ id: ana.appUserId });
+  });
+
+  it("replaces a long code left by an older deployment with a short one", async () => {
+    const long = "Ab3_xY9-kLm2Qr7zAb3x";
+    await (pool as Pool).query("update public.app_users set invite_code = $2 where id = $1", [ana.appUserId, long]);
+    const code = await asAna.inviteCode();
+    expect(code).toMatch(/^[2-9A-HJ-NP-Z]{8}$/);
+    expect(await asBen.findByInviteCode(long)).toBeNull();
+    expect(await asBen.findByInviteCode(code)).toMatchObject({ id: ana.appUserId });
   });
 
   it("makes friends only when the person invited accepts", async () => {

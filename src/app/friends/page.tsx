@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { FriendTabs, type FriendView } from "@/features/friends/components/friend-tabs";
-import { FriendsHub } from "@/features/friends/components/friends-hub";
+import { FriendsHub, FriendsList } from "@/features/friends/components/friends-hub";
 import { friendsPanelProps, getCurrentFriends } from "@/features/friends/current-friends";
 import { getCurrentWardrobe } from "@/features/wardrobe/current-wardrobe";
 import { getFriendWardrobe } from "@/features/friends/friend-wardrobe";
@@ -21,12 +21,17 @@ export const metadata: Metadata = {
 export const instant = false;
 
 interface FriendClosetProps {
-  readonly searchParams: Promise<{ readonly user?: string | string[]; readonly view?: string | string[] }>;
+  readonly searchParams: Promise<{
+    readonly user?: string | string[];
+    readonly view?: string | string[];
+    readonly list?: string | string[];
+  }>;
 }
 
 const VIEWS: readonly FriendView[] = ["closet", "looks", "suggest"];
 
-// /friends: friends, requests and suggested looks (ADR 0046).
+// /friends: friends, requests and suggested looks (ADR 0046), a few of each.
+// /friends?list=friends|inbox: the whole list of friends, or of what waits and what was sent.
 // /friends?user=<id>[&view=looks|suggest]: a friend's wardrobe, read-only (ADR 0023), their saved
 // looks, and composing a look to send them (ADR 0030).
 export default async function FriendClosetRoute({ searchParams }: FriendClosetProps) {
@@ -39,6 +44,11 @@ export default async function FriendClosetRoute({ searchParams }: FriendClosetPr
     const wardrobe = await getCurrentWardrobe();
     if (wardrobe.kind === "demo") redirect(`/login?next=${encodeURIComponent("/friends")}&reason=session`);
     if (wardrobe.kind === "unavailable") return <WardrobeUnavailable reason={wardrobe.reason} />;
+    const list = Array.isArray(params.list) ? params.list[0] : params.list;
+    if (list === "friends" || list === "inbox") {
+      const friends = await getCurrentFriends();
+      return <FriendsList list={list} panel={friends ? friendsPanelProps(friends, wardrobe.garments) : null} />;
+    }
     const [friends, wishlist] = await Promise.all([getCurrentFriends(), getWishlist()]);
     return <FriendsHub panel={friends ? friendsPanelProps(friends, wardrobe.garments) : null} wishlist={wishlist ?? []} />;
   }

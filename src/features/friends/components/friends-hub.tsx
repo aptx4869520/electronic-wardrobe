@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { BackIcon } from "@/components/icons/action-icons";
+import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { FriendsPanel, type FriendsPanelProps } from "@/features/friends/components/friends-panel";
 import { InviteLink } from "@/features/friends/components/invite-link";
 import { GarmentImage } from "@/features/garments/components/garment-image";
@@ -25,9 +27,34 @@ export function FriendsHub({ panel, wishlist }: {
       </header>
       {panel ? (
         <>
-          <FriendsPanel {...panel} show={["waiting", "friends", "sent"]} saved={<SavedFromFriends pieces={wishlist} />} />
+          <FriendsPanel {...panel} mode="hub" show={["waiting", "friends", "sent"]} saved={<SavedFromFriends pieces={wishlist} />} />
           <InviteLink inviteCode={panel.inviteCode} />
         </>
+      ) : (
+        <p className={styles.muted}>Friends are unavailable right now. Try again in a moment.</p>
+      )}
+    </div>
+  );
+}
+
+const LISTS = {
+  friends: { title: "Your friends", parts: ["friends"] },
+  inbox: { title: "Requests and looks", parts: ["waiting", "sent"] },
+} as const;
+
+// /friends?list=…: one whole list on its own page, with the way back to Friends.
+export function FriendsList({ list, panel }: { readonly list: keyof typeof LISTS; readonly panel: FriendsPanelProps | null }) {
+  return (
+    <div className={styles.hub}>
+      <header className={styles.listHeader}>
+        <Link href="/friends" className={`${styles.back} ${reveal.reveal}`} aria-label="Back to Friends">
+          <BackIcon />
+          <span className={`${reveal.label} ${reveal.labelAfter}`}>Friends</span>
+        </Link>
+        <h1>{LISTS[list].title}</h1>
+      </header>
+      {panel ? (
+        <FriendsPanel {...panel} show={LISTS[list].parts} />
       ) : (
         <p className={styles.muted}>Friends are unavailable right now. Try again in a moment.</p>
       )}

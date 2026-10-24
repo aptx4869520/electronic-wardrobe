@@ -10,6 +10,7 @@ import { BackIcon, PencilIcon } from "@/components/icons/action-icons";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { FriendsPanel } from "@/features/friends/components/friends-panel";
 import { friendsPanelProps, getCurrentFriends } from "@/features/friends/current-friends";
+import { ResetFriendCode } from "@/features/friends/components/reset-friend-code";
 import type { Garment } from "@/features/garments/types";
 import { HiddenPieces } from "@/features/profile/components/hidden-pieces";
 import { ProfileDetailsForm } from "@/features/profile/components/profile-details-form";
@@ -50,7 +51,7 @@ const TITLES: Record<ProfileSection, string> = {
 const SIGN_IN_LABELS: Record<SignInMethod, string> = {
   google: "Google",
   github: "GitHub",
-  password: "Email and password",
+  password: "Password",
   "email-link": "Email link",
   other: "Your sign-in account",
 };
@@ -162,6 +163,12 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
             label="Blocked people"
             value={blockedCount === undefined ? "Unavailable" : plural(blockedCount, "person", "people")}
           />
+          {friends ? (
+            <div className={styles.settingsRow}>
+              <span>Friend code</span>
+              <ResetFriendCode code={friends.inviteCode} />
+            </div>
+          ) : null}
         </SettingsGroup>
         <SettingsGroup title="Account">
           <div className={styles.settingsRow}>
@@ -175,15 +182,13 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
               <Link href="/profile?edit=1" className={styles.settingsInlineLink}>Edit</Link>
             </span>
           </div>
-          {viewer.email ? (
-            <div className={styles.settingsRow}>
-              <span>Email</span>
-              <span className={styles.settingsValue}>{viewer.email}</span>
-            </div>
-          ) : null}
+          {/* One row for who is signed in and how (owner, 2026-10-24): the email, with the way in as a tag. */}
           <div className={styles.settingsRow}>
-            <span>Signs in with</span>
-            <span className={styles.settingsValue}>{SIGN_IN_LABELS[viewer.signInMethod ?? "other"]}</span>
+            <span>Signed in as</span>
+            <span className={styles.settingsValue}>
+              {viewer.email ?? null}
+              <span className={styles.settingsTag}>{SIGN_IN_LABELS[viewer.signInMethod ?? "other"]}</span>
+            </span>
           </div>
           {viewer.signInMethod === "password" && viewer.email ? (
             <div className={styles.settingsRow}>

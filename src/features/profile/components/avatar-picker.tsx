@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type ChangeEvent } from "react";
 import { updateAvatar } from "@/features/profile/actions/profile";
 import styles from "@/features/profile/components/avatar-picker.module.css";
 
@@ -36,10 +36,21 @@ interface AvatarPickerProps {
 export function AvatarPicker({ avatarUrl, initial }: AvatarPickerProps) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
 
+  // The file dialog hands focus back to the button when it closes, which left the + showing
+  // (owner, 2026-10-24); the button lets go of it whether a file was chosen or not.
+  useEffect(() => {
+    const field = input.current;
+    const release = () => button.current?.blur();
+    field?.addEventListener("cancel", release);
+    return () => field?.removeEventListener("cancel", release);
+  }, []);
+
   function choose(event: ChangeEvent<HTMLInputElement>) {
+    button.current?.blur();
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
@@ -61,6 +72,7 @@ export function AvatarPicker({ avatarUrl, initial }: AvatarPickerProps) {
   return (
     <div className={styles.row}>
       <button
+        ref={button}
         type="button"
         className={styles.picker}
         data-pending={pending || undefined}

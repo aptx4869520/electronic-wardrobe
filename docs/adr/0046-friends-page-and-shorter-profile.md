@@ -57,3 +57,14 @@ where the clipboard is refused the link is selected for ⌘C), with QR code and 
 beside it; nothing there is filled black. New link has a blank-sheet icon and asks first. It does not copy
 the new link by itself: making one breaks the link friends already hold, and writing to the clipboard
 unasked is a side effect the member did not choose.
+
+## Addendum (2026-10-24): room for many friends
+
+Owner's request: the page must stay tidy with many friends and many saved pieces. /friends keeps a
+fixed size: Waiting for you shows three (See all), Your friends a row of up to eight faces (All N /
+Manage), Saved from friends six (See all → Closet → Wishlist), You sent three (See all). The whole lists
+are pages of their own, not pop-up lists (searchable, linkable, the back button works):
+`/friends?list=friends` (search, one compact row a friend, Manage opens the sharing switch, Remove and
+Block) and `/friends?list=inbox` (what waits and what was sent). The Wishlist filters by friend. Friends
+are still loaded whole and searched in the browser; past a few hundred, page them on the server.
+Supersedes the friend cards and the written-out invite link of the hub addendum above.

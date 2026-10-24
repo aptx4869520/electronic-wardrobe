@@ -1,0 +1,23 @@
+.value { display: inline-flex; align-items: center; gap: 12px; }
+
+.code {
+  color: var(--color-muted);
+  font: 500 0.8rem/1 var(--font-geist-mono), monospace;
+  letter-spacing: 0.08em;
+}
+
+.reset {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.78rem;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-ink) 30%, transparent);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.reset:hover { text-decoration-color: currentColor; }
+.reset:disabled { opacity: 0.5; cursor: default; }

@@ -271,11 +271,10 @@
   text-transform: uppercase;
 }
 
+/* Each setting its own soft tile with a little air between, no rules (owner, 2026-10-24). */
 .settingsCard {
   display: grid;
-  overflow: hidden;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--color-surface) 85%, transparent);
+  gap: 6px;
 }
 
 .settingsRow {
@@ -283,12 +282,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 56px;
-  padding: 8px 18px;
+  min-height: 62px;
+  padding: 10px 20px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--color-surface) 85%, transparent);
   font-size: 0.88rem;
 }
-
-.settingsRow + .settingsRow { box-shadow: inset 0 1px 0 var(--color-line); }
 
 .settingsLink {
   color: var(--color-ink);
@@ -311,7 +310,21 @@
   font-size: 0.82rem;
 }
 
-.settingsBlock { padding: 16px 18px; }
+.settingsBlock {
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--color-surface) 85%, transparent);
+}
+
+.settingsTag {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+  color: var(--color-ink);
+  font: 500 0.6rem/1 var(--font-geist-mono), monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
 
 
 .settingsInlineLink { color: var(--color-ink); font-size: 0.78rem; text-underline-offset: 3px; }

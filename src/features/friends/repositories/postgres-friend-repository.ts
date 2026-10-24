@@ -1,4 +1,5 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
+import { INVITE_CODE_PATTERN, newInviteCode, normalizeInviteCode } from "@/features/friends/invite-code";
 import { isDatabaseError } from "@/lib/server/database/page-cursor";
 import type { SqlTransaction, TransactionRunner } from "@/lib/server/database/transaction";
 
@@ -62,7 +63,6 @@ export interface FriendRepository {
   listBlocked(): Promise<readonly FriendProfile[]>;
 }
 
-const INVITE_CODE_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
 const USER_ID_MAX_LENGTH = 128;
 
 interface FriendshipRow {
@@ -108,6 +108,21 @@ async function relationshipWith(transaction: SqlTransaction, viewerId: string, u
   return result.rows[0] ?? null;
 }
 
+// Gives the member a fresh friend code. Eight characters from 32 make about a trillion codes, so a
+// clash is all but impossible; one that does happen is skipped rather than failing the transaction.
+async function assignInviteCode(transaction: SqlTransaction, viewerId: string): Promise<string> {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const code = newInviteCode();
+    const result = await transaction.query(
+      `update public.app_users set invite_code = $2
+        where id = $1 and not exists (select 1 from public.app_users where invite_code = $2)`,
+      [viewerId, code],
+    );
+    if (result.rowCount === 1) return code;
+  }
+  throw new Error("No free friend code");
+}
+
 export function createPostgresFriendRepository(run: TransactionRunner, viewerId: string): FriendRepository {
   return {
     async inviteCode() {
@@ -117,23 +132,19 @@ export function createPostgresFriendRepository(run: TransactionRunner, viewerId:
           [viewerId],
         );
         const current = existing.rows[0]?.invite_code;
-        if (current) return current;
-        const code = randomBytes(18).toString("base64url");
-        await transaction.query("update public.app_users set invite_code = $2 where id = $1", [viewerId, code]);
-        return code;
+        // A long code from before short codes (made by an older deployment) is replaced.
+        if (current && INVITE_CODE_PATTERN.test(current)) return current;
+        return assignInviteCode(transaction, viewerId);
       });
     },
 
     async regenerateInviteCode() {
-      return run(async (transaction) => {
-        const code = randomBytes(18).toString("base64url");
-        await transaction.query("update public.app_users set invite_code = $2 where id = $1", [viewerId, code]);
-        return code;
-      });
+      return run((transaction) => assignInviteCode(transaction, viewerId));
     },
 
-    async findByInviteCode(code) {
-      if (!INVITE_CODE_PATTERN.test(code)) return null;
+    async findByInviteCode(typed) {
+      const code = normalizeInviteCode(typed);
+      if (!code) return null;
       return run(async (transaction) => {
         const result = await transaction.query<{ id: string; display_name: string; avatar_url: string | null }>(
           "select id, display_name, avatar_url from public.app_users where invite_code = $1",

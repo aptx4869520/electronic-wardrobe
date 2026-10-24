@@ -46,6 +46,9 @@ export interface FriendsPanelProps {
   }[];
   // Which parts to show; Settings shows only the blocked list (ADR 0046).
   readonly show?: readonly FriendsPanelPart[];
+  // "hub": a few of each with a way to the whole list, so /friends keeps its size however many
+  // friends there are; "full": the whole lists, on their own pages (owner, 2026-10-24).
+  readonly mode?: "hub" | "full";
   // Friends' pieces the member saved, placed after the friends (built on the server).
   readonly saved?: ReactNode;
 }
@@ -53,17 +56,56 @@ export interface FriendsPanelProps {
 export type FriendsPanelPart = "waiting" | "friends" | "sent" | "blocked";
 const ALL_PARTS: readonly FriendsPanelPart[] = ["waiting", "friends", "sent", "blocked"];
 
+// How much of each list the hub shows before "See all".
+const HUB_WAITING = 3;
+const HUB_FRIENDS = 8;
+const HUB_SENT = 3;
+export const FRIENDS_LIST_HREF = "/friends?list=friends";
+export const INBOX_LIST_HREF = "/friends?list=inbox";
+
 // "Not saved" rather than "dismissed": the sender learns the answer without a rebuff.
 const SENT_STATUS = { pending: "Waiting", accepted: "Saved", dismissed: "Not saved" } as const;
 
-// Friends (ADR 0023, 0030; laid out as a hub on 2026-10-24, ADR 0046 addendum): what waits for an
-// answer first, then each friend as a card with their wardrobe and a switch for whether they may see
-// mine, saved pieces, what I sent, and blocks. The server re-renders the lists after each action.
-export function FriendsPanel({ friends, incoming, outgoing, blocked, suggestions, sent = [], show = ALL_PARTS, saved }: FriendsPanelProps) {
+const friendHref = (userId: string, view?: "looks" | "suggest") =>
+  `/friends?user=${encodeURIComponent(userId)}${view ? `&view=${view}` : ""}`;
+
+type Friend = FriendsPanelProps["friends"][number];
+
+function Avatar({ friend, size }: { readonly friend: Pick<Friend, "name" | "avatarUrl">; readonly size: number }) {
+  return friend.avatarUrl ? (
+    <Image src={friend.avatarUrl} alt="" width={size} height={size} className={styles.avatar} style={{ width: size, height: size }} unoptimized />
+  ) : (
+    <span className={styles.avatar} style={{ width: size, height: size }} aria-hidden="true">{friend.name.slice(0, 1).toUpperCase()}</span>
+  );
+}
+
+function SectionHead({ id, title, count, more }: {
+  readonly id: string;
+  readonly title: string;
+  readonly count?: number;
+  readonly more?: { readonly href: string; readonly label: string } | null;
+}) {
+  return (
+    <div className={styles.sectionHead}>
+      <h2 id={id}>
+        {title} {count ? <span className={styles.count}>{count}</span> : null}
+      </h2>
+      {more ? <Link href={more.href} className={styles.more}>{more.label}</Link> : null}
+    </div>
+  );
+}
+
+// Friends (ADR 0023, 0030; laid out for many friends on 2026-10-24, ADR 0046 addendum): what waits
+// for an answer, friends, saved pieces, what I sent, and blocks. The server re-renders after each action.
+export function FriendsPanel({
+  friends, incoming, outgoing, blocked, suggestions, sent = [], show = ALL_PARTS, mode = "full", saved,
+}: FriendsPanelProps) {
   const has = (part: FriendsPanelPart) => show.includes(part);
+  const hub = mode === "hub";
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
-  const waiting = incoming.length + suggestions.length;
+  const [search, setSearch] = useState("");
+  const [managing, setManaging] = useState<string | null>(null);
 
   function act(action: () => Promise<FriendActionResult | SuggestionActionResult>, done: string) {
     startTransition(async () => {
@@ -77,141 +119,137 @@ export function FriendsPanel({ friends, incoming, outgoing, blocked, suggestions
     act(() => blockUser(userId), `${name} is blocked.`);
   }
 
-  const friendHref = (userId: string, view?: "looks" | "suggest") =>
-    `/friends?user=${encodeURIComponent(userId)}${view ? `&view=${view}` : ""}`;
+  // Requests and suggested looks in one list, requests first.
+  const waitingRows: ReactNode[] = [
+    ...incoming.map((request) => (
+      <li key={`r-${request.friendshipId}`}>
+        <span className={styles.itemCopy}>
+          <strong>{request.name}</strong>
+          <small>wants to be friends</small>
+        </span>
+        <span className={styles.rowActions}>
+          <button
+            type="button"
+            className={styles.primary}
+            disabled={pending}
+            onClick={() => act(() => acceptFriendRequest(request.friendshipId), `You and ${request.name} are now friends.`)}
+          >
+            Accept
+          </button>
+          <button type="button" disabled={pending} onClick={() => act(() => removeFriendship(request.friendshipId), "Request declined.")}>
+            Decline
+          </button>
+          <button type="button" className={styles.quiet} disabled={pending} onClick={() => block(request.userId, request.name)}>
+            Block
+          </button>
+        </span>
+      </li>
+    )),
+    ...suggestions.map((suggestion) => (
+      <li key={`s-${suggestion.id}`}>
+        <span className={styles.itemCopy}>
+          <strong>{suggestion.name}</strong>
+          <small>
+            a look from {suggestion.fromName}
+            {suggestion.note ? ` · “${suggestion.note}”` : ""}
+          </small>
+        </span>
+        <span className={styles.suggestionPieces}>
+          {suggestion.pieces.map((piece) => (
+            <span className={styles.suggestionPiece} key={piece.id} title={piece.name}>
+              <GarmentImage src={piece.imageUrl} alt={piece.name} fill sizes="44px" />
+            </span>
+          ))}
+        </span>
+        <span className={styles.rowActions}>
+          <button
+            type="button"
+            className={styles.primary}
+            disabled={pending || suggestion.pieces.length === 0}
+            onClick={() => act(() => respondToSuggestion({ id: suggestion.id, accept: true }), `Saved “${suggestion.name}” to your looks.`)}
+          >
+            Save to my looks
+          </button>
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => act(() => respondToSuggestion({ id: suggestion.id, accept: false }), "Suggestion dismissed.")}
+          >
+            Dismiss
+          </button>
+        </span>
+      </li>
+    )),
+  ];
+
+  const sentRows: ReactNode[] = [
+    ...outgoing.map((request) => (
+      <li key={`o-${request.friendshipId}`} className={styles.sent}>
+        <span className={styles.itemCopy}>
+          <strong>{request.name}</strong>
+          <small>friend request</small>
+        </span>
+        <span className={styles.sentStatus} data-status="pending">Waiting</span>
+        <button
+          type="button"
+          className={styles.quiet}
+          disabled={pending}
+          onClick={() => act(() => removeFriendship(request.friendshipId), "Request cancelled.")}
+        >
+          Cancel
+        </button>
+      </li>
+    )),
+    ...sent.map((look) => (
+      <li key={`l-${look.id}`} className={styles.sent}>
+        <span className={styles.itemCopy}>
+          <strong>{look.name}</strong>
+          <small>a look for {look.toName}</small>
+        </span>
+        <span className={styles.sentStatus} data-status={look.status}>{SENT_STATUS[look.status]}</span>
+      </li>
+    )),
+  ];
+
+  const query = search.trim().toLowerCase();
+  const shownFriends = query ? friends.filter((friend) => friend.name.toLowerCase().includes(query)) : friends;
 
   return (
     <div className={styles.panel}>
-      {has("waiting") && waiting > 0 ? (
+      {has("waiting") && (waitingRows.length > 0 || !hub) ? (
         <section className={styles.group} aria-labelledby="friends-waiting">
-          <h2 id="friends-waiting">Waiting for you <span className={styles.count}>{waiting}</span></h2>
-          <ul>
-            {incoming.map((request) => (
-              <li key={request.friendshipId}>
-                <span className={styles.itemCopy}>
-                  <strong>{request.name}</strong>
-                  <small>wants to be friends</small>
-                </span>
-                <button
-                  type="button"
-                  className={styles.primary}
-                  disabled={pending}
-                  onClick={() => act(() => acceptFriendRequest(request.friendshipId), `You and ${request.name} are now friends.`)}
-                >
-                  Accept
-                </button>
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => act(() => removeFriendship(request.friendshipId), "Request declined.")}
-                >
-                  Decline
-                </button>
-                <button type="button" className={styles.quiet} disabled={pending} onClick={() => block(request.userId, request.name)}>
-                  Block
-                </button>
-              </li>
-            ))}
-            {suggestions.map((suggestion) => (
-              <li key={suggestion.id}>
-                <span className={styles.itemCopy}>
-                  <strong>{suggestion.name}</strong>
-                  <small>
-                    a look from {suggestion.fromName}
-                    {suggestion.note ? ` · “${suggestion.note}”` : ""}
-                  </small>
-                </span>
-                <span className={styles.suggestionPieces}>
-                  {suggestion.pieces.map((piece) => (
-                    <span className={styles.suggestionPiece} key={piece.id} title={piece.name}>
-                      <GarmentImage src={piece.imageUrl} alt={piece.name} fill sizes="44px" />
-                    </span>
-                  ))}
-                </span>
-                <button
-                  type="button"
-                  className={styles.primary}
-                  disabled={pending || suggestion.pieces.length === 0}
-                  onClick={() => act(
-                    () => respondToSuggestion({ id: suggestion.id, accept: true }),
-                    `Saved “${suggestion.name}” to your looks.`,
-                  )}
-                >
-                  Save to my looks
-                </button>
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => act(() => respondToSuggestion({ id: suggestion.id, accept: false }), "Suggestion dismissed.")}
-                >
-                  Dismiss
-                </button>
-              </li>
-            ))}
-          </ul>
+          <SectionHead
+            id="friends-waiting"
+            title="Waiting for you"
+            count={waitingRows.length}
+            more={hub && waitingRows.length > HUB_WAITING ? { href: INBOX_LIST_HREF, label: `See all ${waitingRows.length}` } : null}
+          />
+          {waitingRows.length === 0 ? (
+            <p className={styles.empty}>Nothing waits for an answer.</p>
+          ) : (
+            <ul>{hub ? waitingRows.slice(0, HUB_WAITING) : waitingRows}</ul>
+          )}
         </section>
       ) : null}
 
-      {has("friends") ? (
+      {has("friends") && hub ? (
         <section className={styles.group} aria-labelledby="friends-list">
-          <h2 id="friends-list">Your friends {friends.length > 0 ? <span className={styles.count}>{friends.length}</span> : null}</h2>
+          <SectionHead
+            id="friends-list"
+            title="Your friends"
+            count={friends.length}
+            more={friends.length > 0 ? { href: FRIENDS_LIST_HREF, label: friends.length > HUB_FRIENDS ? `All ${friends.length}` : "Manage" } : null}
+          />
           {friends.length === 0 ? (
-            <p className={styles.empty}>No friends yet. Send your invite link below to someone.</p>
+            <p className={styles.empty}>No friends yet. Share your friend code below.</p>
           ) : (
-            <ul className={styles.friendCards}>
-              {friends.map((friend) => (
-                <li key={friend.friendshipId} className={styles.friendCard}>
-                  <span className={styles.friendHead}>
-                    {friend.avatarUrl ? (
-                      <Image src={friend.avatarUrl} alt="" width={40} height={40} className={styles.avatar} unoptimized />
-                    ) : (
-                      <span className={styles.avatar} aria-hidden="true">{friend.name.slice(0, 1).toUpperCase()}</span>
-                    )}
-                    <span className={styles.itemCopy}>
-                      <strong>{friend.name}</strong>
-                      <small>{friend.theyShare ? "Shares their wardrobe with you" : "Not sharing their wardrobe"}</small>
-                    </span>
-                  </span>
-                  {friend.theyShare ? (
-                    <span className={styles.friendLinks}>
-                      <Link href={friendHref(friend.userId)}>Closet</Link>
-                      <Link href={friendHref(friend.userId, "looks")}>Looks</Link>
-                      <Link href={friendHref(friend.userId, "suggest")}>Suggest a look</Link>
-                    </span>
-                  ) : null}
-                  <span className={styles.friendFoot}>
-                    <label className={styles.share}>
-                      <input
-                        type="checkbox"
-                        checked={friend.iShare}
-                        disabled={pending}
-                        onChange={(event) => {
-                          const shares = event.target.checked;
-                          act(
-                            () => setFriendSharing(friend.friendshipId, shares),
-                            shares ? `${friend.name} can see your wardrobe.` : `${friend.name} can no longer see your wardrobe.`,
-                          );
-                        }}
-                      />
-                      Can see my wardrobe
-                    </label>
-                    <span className={styles.friendManage}>
-                      <button
-                        type="button"
-                        className={styles.quiet}
-                        disabled={pending}
-                        onClick={() => {
-                          if (!window.confirm(`Remove ${friend.name} as a friend?`)) return;
-                          act(() => removeFriendship(friend.friendshipId), `${friend.name} is no longer a friend.`);
-                        }}
-                      >
-                        Remove
-                      </button>
-                      <button type="button" className={styles.quiet} disabled={pending} onClick={() => block(friend.userId, friend.name)}>
-                        Block
-                      </button>
-                    </span>
-                  </span>
+            <ul className={styles.chips}>
+              {friends.slice(0, HUB_FRIENDS).map((friend) => (
+                <li key={friend.friendshipId}>
+                  <Link href={friend.theyShare ? friendHref(friend.userId) : FRIENDS_LIST_HREF} className={styles.chip}>
+                    <Avatar friend={friend} size={52} />
+                    <span className={styles.chipName}>{friend.name}</span>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -219,41 +257,114 @@ export function FriendsPanel({ friends, incoming, outgoing, blocked, suggestions
         </section>
       ) : null}
 
-      {has("friends") ? <p className={styles.message} aria-live="polite">{message}</p> : null}
+      {has("friends") && !hub ? (
+        <section className={styles.group} aria-labelledby="friends-list">
+          {/* Alone on its own page (/friends?list=friends), the page's title names it. */}
+          {show.length > 1 ? <SectionHead id="friends-list" title="Your friends" count={friends.length} /> : null}
+          {friends.length > 0 ? (
+            <input
+              type="search"
+              className={styles.search}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={`Search ${friends.length} ${friends.length === 1 ? "friend" : "friends"}`}
+              aria-label="Search friends"
+            />
+          ) : null}
+          {friends.length === 0 ? (
+            <p className={styles.empty}>No friends yet. Share your friend code on the Friends page.</p>
+          ) : shownFriends.length === 0 ? (
+            <p className={styles.empty}>No friend called &ldquo;{search.trim()}&rdquo;.</p>
+          ) : (
+            <ul>
+              {shownFriends.map((friend) => {
+                const open = managing === friend.friendshipId;
+                return (
+                  <li key={friend.friendshipId} className={styles.friendRow}>
+                    <span className={styles.friendHead}>
+                      <Avatar friend={friend} size={36} />
+                      <span className={styles.itemCopy}>
+                        <strong>{friend.name}</strong>
+                        <small>{friend.theyShare ? "Shares their wardrobe" : "Not sharing their wardrobe"}</small>
+                      </span>
+                    </span>
+                    <span className={styles.rowActions}>
+                      {friend.theyShare ? (
+                        <span className={styles.friendLinks}>
+                          <Link href={friendHref(friend.userId)}>Closet</Link>
+                          <Link href={friendHref(friend.userId, "looks")}>Looks</Link>
+                          <Link href={friendHref(friend.userId, "suggest")}>Suggest</Link>
+                        </span>
+                      ) : null}
+                      <button
+                        type="button"
+                        className={styles.quiet}
+                        aria-expanded={open}
+                        onClick={() => setManaging(open ? null : friend.friendshipId)}
+                      >
+                        {open ? "Done" : "Manage"}
+                      </button>
+                    </span>
+                    {open ? (
+                      <span className={styles.manage}>
+                        <label className={styles.share}>
+                          <input
+                            type="checkbox"
+                            checked={friend.iShare}
+                            disabled={pending}
+                            onChange={(event) => {
+                              const shares = event.target.checked;
+                              act(
+                                () => setFriendSharing(friend.friendshipId, shares),
+                                shares ? `${friend.name} can see your wardrobe.` : `${friend.name} can no longer see your wardrobe.`,
+                              );
+                            }}
+                          />
+                          Can see my wardrobe
+                        </label>
+                        <span className={styles.rowActions}>
+                          <button
+                            type="button"
+                            className={styles.quiet}
+                            disabled={pending}
+                            onClick={() => {
+                              if (!window.confirm(`Remove ${friend.name} as a friend?`)) return;
+                              act(() => removeFriendship(friend.friendshipId), `${friend.name} is no longer a friend.`);
+                            }}
+                          >
+                            Remove
+                          </button>
+                          <button type="button" className={styles.quiet} disabled={pending} onClick={() => block(friend.userId, friend.name)}>
+                            Block
+                          </button>
+                        </span>
+                      </span>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      ) : null}
+
+      <p className={styles.message} aria-live="polite">{message}</p>
 
       {saved}
 
-      {has("sent") && (sent.length > 0 || outgoing.length > 0) ? (
+      {has("sent") && (sentRows.length > 0 || !hub) ? (
         <section className={styles.group} aria-labelledby="friends-sent">
-          <h2 id="friends-sent">You sent</h2>
-          <ul>
-            {outgoing.map((request) => (
-              <li key={request.friendshipId} className={styles.sent}>
-                <span className={styles.itemCopy}>
-                  <strong>{request.name}</strong>
-                  <small>friend request</small>
-                </span>
-                <span className={styles.sentStatus} data-status="pending">Waiting</span>
-                <button
-                  type="button"
-                  className={styles.quiet}
-                  disabled={pending}
-                  onClick={() => act(() => removeFriendship(request.friendshipId), "Request cancelled.")}
-                >
-                  Cancel
-                </button>
-              </li>
-            ))}
-            {sent.map((look) => (
-              <li key={look.id} className={styles.sent}>
-                <span className={styles.itemCopy}>
-                  <strong>{look.name}</strong>
-                  <small>a look for {look.toName}</small>
-                </span>
-                <span className={styles.sentStatus} data-status={look.status}>{SENT_STATUS[look.status]}</span>
-              </li>
-            ))}
-          </ul>
+          <SectionHead
+            id="friends-sent"
+            title="You sent"
+            count={hub ? undefined : sentRows.length}
+            more={hub && sentRows.length > HUB_SENT ? { href: INBOX_LIST_HREF, label: `See all ${sentRows.length}` } : null}
+          />
+          {sentRows.length === 0 ? (
+            <p className={styles.empty}>Nothing sent yet.</p>
+          ) : (
+            <ul>{hub ? sentRows.slice(0, HUB_SENT) : sentRows}</ul>
+          )}
         </section>
       ) : null}
 
@@ -275,8 +386,6 @@ export function FriendsPanel({ friends, incoming, outgoing, blocked, suggestions
           </ul>
         </section>
       )}
-
-      {has("friends") ? null : <p className={styles.message} aria-live="polite">{message}</p>}
     </div>
   );
 }
