@@ -313,3 +313,5 @@
 
 .settingsBlock { padding: 16px 18px; }
 
+
+.settingsInlineLink { color: var(--color-ink); font-size: 0.78rem; text-underline-offset: 3px; }

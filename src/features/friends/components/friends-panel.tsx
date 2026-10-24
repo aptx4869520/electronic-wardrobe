@@ -1,7 +1,12 @@
 "use client";
 
+import { AnimatePresence } from "motion/react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { LinkIcon, QrIcon, ResetIcon } from "@/components/icons/action-icons";
+import reveal from "@/components/reveal-label/reveal-label.module.css";
+import { InviteQr } from "@/features/friends/components/invite-qr";
+import { JoinByLink } from "@/features/friends/components/join-by-link";
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import {
   acceptFriendRequest,
@@ -61,6 +66,9 @@ export function FriendsPanel({ inviteCode, friends, incoming, outgoing, blocked,
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   const [code, setCode] = useState(inviteCode);
+  const [showQr, setShowQr] = useState(false);
+  // The link to show as a QR code; read only once the page is in the browser.
+  const inviteUrl = showQr && typeof window !== "undefined" ? `${window.location.origin}/invite?code=${code}` : null;
 
   function act(action: () => Promise<FriendActionResult | SuggestionActionResult>, done: string) {
     startTransition(async () => {
@@ -104,14 +112,40 @@ export function FriendsPanel({ inviteCode, friends, incoming, outgoing, blocked,
         <h2>Invite a friend</h2>
         <p className={styles.headerNote}>Send your link; you become friends when they accept.</p>
         <div className={styles.headerActions}>
-          <button type="button" className={styles.primary} onClick={copyInvite}>
-            Copy invite link
+          <button type="button" className={`${styles.primary} ${reveal.reveal}`} onClick={copyInvite} aria-label="Copy invite link">
+            <span className={reveal.label}>Copy invite link</span>
+            <LinkIcon />
           </button>
-          <button type="button" onClick={newInvite} disabled={pending} title="Make a new link; the old one stops working">
-            New link
+          <button
+            type="button"
+            className={reveal.reveal}
+            onClick={() => setShowQr((value) => !value)}
+            aria-expanded={showQr}
+            aria-label="Show QR code"
+          >
+            <span className={reveal.label}>QR code</span>
+            <QrIcon />
+          </button>
+          <button
+            type="button"
+            className={reveal.reveal}
+            onClick={newInvite}
+            disabled={pending}
+            aria-label="New link (the old one stops working)"
+          >
+            <span className={reveal.label}>New link</span>
+            <ResetIcon />
           </button>
         </div>
       </header>
+      ) : null}
+      {has("invite") ? (
+        <>
+          <AnimatePresence>
+            {showQr && inviteUrl ? <InviteQr key={inviteUrl} link={inviteUrl} onClose={() => setShowQr(false)} /> : null}
+          </AnimatePresence>
+          <JoinByLink />
+        </>
       ) : null}
 
       {has("requests") && incoming.length > 0 && (

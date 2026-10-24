@@ -1,0 +1,32 @@
+/* The invite as a QR code: the code on white beside a line on how to use it. */
+.card {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  align-items: center;
+  gap: 22px;
+  margin-bottom: 28px;
+  padding: 18px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 8%, transparent);
+  transform-origin: 100% 0;
+}
+
+.code {
+  width: 168px;
+  aspect-ratio: 1;
+  padding: 8px;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.code svg { display: block; width: 100%; height: 100%; }
+
+.copy { display: grid; gap: 8px; justify-items: start; }
+.title { margin: 0; font-size: 0.95rem; font-weight: 560; }
+.note { margin: 0; color: var(--color-muted); font-size: 0.82rem; line-height: 1.5; }
+
+@media (max-width: 560px) {
+  .card { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .copy { justify-items: center; }
+}

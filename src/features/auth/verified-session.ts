@@ -4,7 +4,14 @@ import type { DecodedIdToken } from "firebase-admin/auth";
 import { AuthError } from "@/features/auth/auth-error";
 import { getFirebaseAdminAuth } from "@/features/auth/firebase-admin";
 import { AUTH_SESSION_COOKIE } from "@/features/auth/session-cookie";
-import type { AuthViewer } from "@/features/auth/types";
+import type { AuthViewer, SignInMethod } from "@/features/auth/types";
+
+const METHODS: Record<string, SignInMethod> = {
+  "google.com": "google",
+  "github.com": "github",
+  password: "password",
+  emailLink: "email-link",
+};
 
 export type VerifiedFirebaseSessionResult =
   | {
@@ -21,6 +28,8 @@ function toViewer(token: DecodedIdToken): AuthViewer {
     uid: token.uid,
     displayName: typeof token.name === "string" ? token.name : null,
     photoUrl: typeof token.picture === "string" ? token.picture : null,
+    email: typeof token.email === "string" ? token.email : null,
+    signInMethod: METHODS[token.firebase?.sign_in_provider ?? ""] ?? "other",
   };
 }
 

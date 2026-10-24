@@ -1,0 +1,72 @@
+/* The month title as a button, and the year-and-months card it pops up (2026-10-24). */
+.picker { position: relative; }
+
+.picker h1 { margin: 0; }
+
+.title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 0 -10px;
+  padding: 2px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--type-title);
+  font-weight: 540;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+
+.title:hover,
+.title:focus-visible { opacity: 1; outline: none; background: color-mix(in srgb, var(--color-ink) 6%, transparent); }
+
+.chevron { opacity: 0.55; transition: transform 220ms ease; }
+.title[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+
+.panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: -10px;
+  z-index: 30;
+  display: grid;
+  gap: 10px;
+  width: 268px;
+  padding: 12px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--color-surface) 86%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 9%, transparent),
+    0 18px 44px rgb(11 11 11 / 16%);
+  transform-origin: 20% 0;
+}
+
+.year { display: flex; align-items: center; justify-content: space-between; }
+.year span { font-size: 0.92rem; font-weight: 560; font-variant-numeric: tabular-nums; }
+
+.panel button {
+  min-height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.84rem;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.year button { min-width: 36px; font-size: 1rem; }
+
+.panel button:hover,
+.panel button:focus-visible { opacity: 1; outline: none; background: color-mix(in srgb, var(--color-ink) 7%, transparent); }
+
+.months { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+
+.months button[data-today] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 30%, transparent); }
+.months button[aria-current] { background: var(--color-ink); color: var(--color-inverse); font-weight: 560; }

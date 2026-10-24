@@ -34,8 +34,8 @@ export function LogoutButton() {
   return (
     <div className={styles.logout}>
       <button type="button" onClick={handleLogout} disabled={isSubmitting}>
-        <LeaveIcon />
         {isSubmitting ? "Logging out…" : "Log out"}
+        <LeaveIcon />
       </button>
       {message ? <p role="alert">{message}</p> : null}
     </div>

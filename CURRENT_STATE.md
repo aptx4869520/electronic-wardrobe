@@ -53,7 +53,8 @@ Decisions: `docs/adr/` 0007, 0009–0051. Principle (owner, 2026-10-16): generat
 - Selects are `MorphSelect` (no native `<select>` left); Guide focuses one answer at a time (ADR 0050).
 - Sign-up limit per address and Cloudflare Turnstile at sign-in (ADR 0051 + addendum). Migration `20261024090000_sign_up_events`
   applied to the cloud 2026-10-24 (RLS on, 0 API grants). Turnstile is off until its keys and `TURNSTILE_MODE` are set.
-- Production (`electronic-wardrobe-01.vercel.app`) still serves old `feature/closet-grid`.
+- Production (`electronic-wardrobe-01.vercel.app`) serves `feature/midterm-integration` since 2026-10-24
+  (deployed by API from `095b568`); Vercel's Production Branch setting still names `feature/closet-grid`.
 
 ## 已知問題
 - Not yet confirmed on the Preview: background removal after the token rotation, depth maps on a new

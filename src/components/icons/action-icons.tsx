@@ -100,3 +100,15 @@ export function BackIcon() {
 export function LeaveIcon() {
   return <svg {...PROPS} width={14} height={14}><path d="M9.5 3H4a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h5.5M7 8h6.5M11 5.5L13.5 8 11 10.5" /></svg>;
 }
+
+// Shows a QR code (an invite to scan).
+export function QrIcon() {
+  return (
+    <svg {...PROPS} width={14} height={14}>
+      <rect x="2.5" y="2.5" width="4" height="4" rx="0.8" />
+      <rect x="9.5" y="2.5" width="4" height="4" rx="0.8" />
+      <rect x="2.5" y="9.5" width="4" height="4" rx="0.8" />
+      <path d="M9.5 9.5h1.5v1.5M13.5 9.5v1.5M9.5 13.5h1.5M12.5 12.5h1v1" />
+    </svg>
+  );
+}

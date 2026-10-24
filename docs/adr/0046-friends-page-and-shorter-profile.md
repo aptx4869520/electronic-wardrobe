@@ -34,3 +34,12 @@ Account (signed in as, Log out) and, where demo import is on, Testing. Log out s
 and in Settings. Friends stays in the header menu (the wardrobe is the product; the menu shows a dot when
 something waits). Guide groups are named "Getting around" and "Friends & privacy". Later, each needing a
 schema change: default visibility for new pieces, who can send requests, deleting the account, export.
+
+## Addendum (2026-10-24): joining, QR codes, Account details
+
+Owner's requests. On /friends the invite's actions are icons whose names open on hover (copy link,
+QR code, new link); the QR code is the invite link drawn in the browser (`qrcode` package), for a
+friend's phone camera; and "Have a friend's invite?" takes a pasted invite link or bare code and opens
+it. Settings → Account shows the picture (replaceable there), name, email, how the member signs in
+(Firebase's sign_in_provider) and, for password accounts, Change password, which has Firebase mail
+a link. The Calendar's month title opens a year-and-months picker.

@@ -1,7 +1,12 @@
+// How the member signed in this time (Firebase's sign_in_provider), for Settings → Account.
+export type SignInMethod = "google" | "github" | "password" | "email-link" | "other";
+
 export interface AuthViewer {
   readonly uid: string;
   readonly displayName: string | null;
   readonly photoUrl: string | null;
+  readonly email?: string | null;
+  readonly signInMethod?: SignInMethod;
 }
 
 export type AuthErrorCode =

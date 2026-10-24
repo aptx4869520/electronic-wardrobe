@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { ChangePasswordButton } from "@/features/auth/components/change-password-button";
 import { LogoutButton } from "@/features/auth/components/logout-button";
+import type { SignInMethod } from "@/features/auth/types";
+import { AvatarPicker } from "@/features/profile/components/avatar-picker";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import Link from "next/link";
 import { BackIcon, PencilIcon } from "@/components/icons/action-icons";
@@ -42,6 +45,14 @@ const TITLES: Record<ProfileSection, string> = {
   overview: "Overview",
   settings: "Settings",
   guide: "Guide",
+};
+
+const SIGN_IN_LABELS: Record<SignInMethod, string> = {
+  google: "Google",
+  github: "GitHub",
+  password: "Email and password",
+  "email-link": "Email link",
+  other: "Your sign-in account",
 };
 
 const MANAGE_TITLES = { hidden: "Hidden from friends", blocked: "Blocked people" } as const;
@@ -154,9 +165,32 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
         </SettingsGroup>
         <SettingsGroup title="Account">
           <div className={styles.settingsRow}>
-            <span>Signed in as</span>
-            <span className={styles.settingsValue}>{displayName}</span>
+            <span>Picture</span>
+            <AvatarPicker avatarUrl={avatarUrl} initial={displayName.slice(0, 1).toUpperCase()} />
           </div>
+          <div className={styles.settingsRow}>
+            <span>Name</span>
+            <span className={styles.settingsValue}>
+              {profile?.displayName ?? viewer.displayName ?? "Not set"}
+              <Link href="/profile?edit=1" className={styles.settingsInlineLink}>Edit</Link>
+            </span>
+          </div>
+          {viewer.email ? (
+            <div className={styles.settingsRow}>
+              <span>Email</span>
+              <span className={styles.settingsValue}>{viewer.email}</span>
+            </div>
+          ) : null}
+          <div className={styles.settingsRow}>
+            <span>Signs in with</span>
+            <span className={styles.settingsValue}>{SIGN_IN_LABELS[viewer.signInMethod ?? "other"]}</span>
+          </div>
+          {viewer.signInMethod === "password" && viewer.email ? (
+            <div className={styles.settingsRow}>
+              <span>Password</span>
+              <ChangePasswordButton email={viewer.email} />
+            </div>
+          ) : null}
           <div className={styles.settingsRow}>
             <span>Sign out of this browser</span>
             <LogoutButton />

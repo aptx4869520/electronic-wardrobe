@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { clearCalendarDay, setCalendarDay } from "@/features/calendar/actions/calendar";
 import { localDay, shiftMonth, type CalendarDay } from "@/features/calendar/calendar-day";
+import { MonthPicker } from "@/features/calendar/components/month-picker";
 import { OpenIcon, SwapIcon } from "@/components/icons/action-icons";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { GarmentImage } from "@/features/garments/components/garment-image";
@@ -94,7 +95,7 @@ export function OutfitCalendar({ month, grid, days, member, garments, looks }: {
     <div className={styles.page}>
       <section className={styles.month} aria-labelledby="calendar-title">
         <header className={styles.monthHeader}>
-          <h1 id="calendar-title">{MONTH_LABEL.format(asDate(`${month}-01`))}</h1>
+          <MonthPicker month={month} label={MONTH_LABEL.format(asDate(`${month}-01`))} today={today} />
           {/* Today apart from the arrows: stepping and jumping back are different moves. */}
           <nav className={styles.monthNav} aria-label="Months">
             {today.startsWith(month) ? (
