@@ -5,13 +5,9 @@ import { BackIcon } from "@/components/icons/action-icons";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import styles from "@/features/friends/components/friend-tabs.module.css";
 
-export type FriendView = "closet" | "looks" | "suggest";
+import { FriendViewTabs, type FriendView } from "@/features/friends/components/friend-view-tabs";
 
-const TABS: readonly { readonly view: FriendView; readonly label: string }[] = [
-  { view: "closet", label: "Closet" },
-  { view: "looks", label: "Looks" },
-  { view: "suggest", label: "Suggest a look" },
-];
+export type { FriendView };
 
 export interface VisitedFriend {
   readonly userId: string;
@@ -20,10 +16,6 @@ export interface VisitedFriend {
   readonly bio: string | null;
   readonly pieces: number;
   readonly looks: number;
-}
-
-function friendHref(userId: string, view: FriendView) {
-  return `/friends?user=${encodeURIComponent(userId)}${view === "closet" ? "" : `&view=${view}`}`;
 }
 
 function Avatar({ friend, size }: { readonly friend: VisitedFriend; readonly size: number }) {
@@ -62,13 +54,7 @@ export function FriendTabs({ friend, current, children }: {
           </span>
         </span>
         {current === "closet" ? <span id="visit-view-toggle-slot" className={styles.viewSlot} /> : null}
-        <span className={styles.tabs}>
-          {TABS.map((tab) => (
-            <Link key={tab.view} href={friendHref(friend.userId, tab.view)} aria-current={tab.view === current ? "page" : undefined}>
-              {tab.label}
-            </Link>
-          ))}
-        </span>
+        <FriendViewTabs userId={friend.userId} current={current} />
       </nav>
       <div className={styles.fill}>{children}</div>
     </div>

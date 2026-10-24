@@ -225,7 +225,9 @@ describeFlow("member try-on (local database and Storage)", () => {
     const shirt = await service().peek([ids.shirt]);
     expect(shirt.status).toBe("ready");
     expect(await service().redo([ids.shirt])).toEqual({ status: "quota-exceeded" });
-    expect(await service().peek([ids.shirt])).toEqual(shirt);
+    // The signed link's token carries the second it was made, so compare the picture it points at.
+    const pictureOf = (view: typeof shirt) => ({ ...view, imageUrl: new URL((view as { imageUrl: string }).imageUrl).pathname });
+    expect(pictureOf(await service().peek([ids.shirt]))).toEqual(pictureOf(shirt));
 
     // Without a limit: the front starts again as a new request, and its back waits for the new front.
     const oldFront = await unlimited().peek([ids.shirt, ids.jeans]);

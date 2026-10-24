@@ -52,6 +52,7 @@
 .tabs { display: flex; flex: none; align-items: center; gap: 4px; }
 
 .tabs a {
+  position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -61,14 +62,21 @@
   color: var(--color-muted);
   font-size: 0.78rem;
   text-decoration: none;
+  transition: color 220ms ease;
 }
 
 .tabs a:hover { color: var(--color-ink); }
 
-.tabs a[aria-current="page"] {
+/* The one dark pill, sliding between views (FriendViewTabs); the words sit above it. */
+.pill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
   background: var(--color-ink);
-  color: var(--color-inverse);
 }
+
+.tabLabel { position: relative; }
+.tabs a[data-shown] { color: var(--color-inverse); }
 
 /* Keyboard focus as a soft fill, not a ring or the site-wide link underline (owner, 2026-10-24). */
 .tabs a:focus-visible {
@@ -78,7 +86,8 @@
   color: var(--color-ink);
 }
 
-.tabs a[aria-current="page"]:focus-visible { background: color-mix(in srgb, var(--color-ink) 82%, transparent); color: var(--color-inverse); }
+.tabs a[data-shown]:focus-visible { background: none; color: var(--color-inverse); }
+.tabs a[data-shown]:focus-visible .pill { opacity: 0.82; }
 .home:focus-visible { outline: none; text-decoration: none; background: color-mix(in srgb, var(--color-ink) 6%, transparent); }
 
 .home {
