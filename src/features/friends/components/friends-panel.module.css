@@ -1,53 +1,25 @@
-.panel {
-  padding: 0;
-}
+/* Friends (ADR 0046, hub layout 2026-10-24): sections with a small grey title and a count, rows on a
+   light surface, friends as cards. */
+.panel { display: grid; gap: 32px; }
 
-.header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 8px 24px;
-  margin-bottom: 28px;
-}
-
-.header h2 { grid-column: 1; grid-row: 1; }
-
-.headerActions { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
-
-.headerNote {
-  grid-column: 1;
-  grid-row: 2;
-  margin: 0;
-  color: var(--color-muted);
-  font-size: 0.82rem;
-}
-
-.header p:not(.headerNote) {
-  grid-column: 1 / -1;
-  margin: 0;
-  color: var(--color-muted);
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 0.66rem;
-  font-weight: 600;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
-
-.header h2 {
-  margin: 0;
-  font-size: var(--type-heading);
-  font-weight: 540;
-}
-
-.group + .group {
-  margin-top: 28px;
-}
-
-.group h3 {
+.group h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0 0 10px;
   color: var(--color-muted);
   font-size: 0.78rem;
   font-weight: 560;
+}
+
+.count {
+  min-width: 20px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+  color: var(--color-ink);
+  font: 600 0.62rem/1 var(--font-geist-mono), monospace;
+  text-align: center;
 }
 
 .group ul {
@@ -62,41 +34,26 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 16px;
+  gap: 10px 14px;
   min-height: 56px;
   padding: 8px 14px;
   border-radius: 12px;
   background: color-mix(in srgb, var(--color-surface) 80%, transparent);
 }
 
-.group li > span {
+.itemCopy {
+  display: grid;
   flex: 1 1 160px;
-  font-size: 0.92rem;
+  gap: 2px;
+  min-width: 0;
 }
 
-.group li a {
-  color: var(--color-ink);
-  text-underline-offset: 3px;
-}
-
-.share {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--color-muted);
-  font-size: 0.8rem;
-  cursor: pointer;
-}
-
-.share input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--color-ink);
-}
+.itemCopy strong { font-size: 0.92rem; font-weight: 560; }
+.itemCopy small { color: var(--color-muted); font-size: 0.74rem; }
 
 .panel button {
-  min-height: 40px;
-  padding: 0 16px;
+  min-height: 38px;
+  padding: 0 14px;
   border: 1px solid color-mix(in srgb, var(--color-ink) 22%, transparent);
   border-radius: 12px;
   background: transparent;
@@ -112,10 +69,16 @@
   color: var(--color-inverse);
 }
 
-.panel button:disabled {
-  opacity: 0.5;
-  cursor: default;
+.panel button.quiet {
+  min-height: 32px;
+  padding: 0 10px;
+  border-color: transparent;
+  color: var(--color-muted);
 }
+
+.panel button.quiet:hover { color: var(--color-ink); }
+
+.panel button:disabled { opacity: 0.5; cursor: default; }
 
 .empty,
 .message {
@@ -124,22 +87,77 @@
   font-size: 0.84rem;
 }
 
-.message {
-  min-height: 1.4em;
-  margin-top: 18px;
+.message:empty { display: none; }
+
+/* Each friend as a card: picture and name, their wardrobe, then the switch and the rarer actions. */
+.group .friendCards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 10px;
 }
 
-.headerActions {
+.group .friendCard {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 16px;
+}
+
+.friendHead { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-ink) 9%, transparent);
+  font-size: 0.9rem;
+  font-weight: 600;
+  object-fit: cover;
+}
+
+.friendLinks { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.friendLinks a {
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  color: var(--color-ink);
+  font-size: 0.76rem;
+  text-decoration: none;
+  transition: background-color 160ms ease;
+}
+
+.friendLinks a:hover { background: color-mix(in srgb, var(--color-ink) 12%, transparent); }
+
+.friendFoot {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--color-ink) 8%, transparent);
+}
+
+.friendManage { display: flex; }
+
+.share {
+  display: flex;
+  align-items: center;
   gap: 8px;
-}
-
-.panel button.quiet {
-  border-color: transparent;
   color: var(--color-muted);
+  font-size: 0.78rem;
+  cursor: pointer;
 }
 
-.suggestion { align-items: center; }
+.share input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--color-ink);
+}
 
 .sent { min-height: 48px; }
 
@@ -155,24 +173,11 @@
 }
 
 .sentStatus[data-status="accepted"] {
-  background: var(--color-ink);
-  color: var(--color-inverse);
+  background: color-mix(in srgb, var(--color-success) 14%, transparent);
+  color: var(--color-success);
 }
 
-.suggestionCopy {
-  display: grid;
-  gap: 2px;
-}
-
-.suggestionCopy small {
-  color: var(--color-muted);
-  font-size: 0.74rem;
-}
-
-.suggestionPieces {
-  display: flex;
-  gap: 6px;
-}
+.suggestionPieces { display: flex; gap: 6px; }
 
 .suggestionPiece {
   position: relative;
@@ -185,13 +190,8 @@
 
 .suggestionPiece img { object-fit: contain; }
 
-@media (max-width: 760px) {
-  .header { grid-template-columns: 1fr; }
-  .header h2, .headerNote, .headerActions { grid-column: 1; grid-row: auto; }
-}
-
-/* Pasting a friend's invite (2026-10-24): a field and Open, under the invite of your own. */
-.join { display: grid; gap: 8px; margin: -8px 0 32px; }
+/* Pasting a friend's invite (2026-10-24): a field and Open, under the member's own link. */
+.join { display: grid; gap: 8px; margin-top: 10px; }
 .join label { font-size: 0.8rem; font-weight: 560; }
 .joinRow { display: flex; gap: 8px; }
 
@@ -210,7 +210,4 @@
 
 .joinRow input:focus-visible { border-color: var(--color-ink); outline: none; }
 .joinMessage { margin: 0; color: var(--color-danger); font-size: 0.78rem; }
-.join button { flex: none; }
-
-/* The invite's actions as round icons whose names open on hover (2026-10-24). */
-.headerActions button { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; padding: 0 12px; }
+.join button { flex: none; padding: 0 16px; }

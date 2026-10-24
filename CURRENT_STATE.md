@@ -1,6 +1,6 @@
 # Current State
 
-Updated: 2026-10-22 · Branch: `feature/midterm-integration` (pushed; Vercel Preview builds from it)
+Updated: 2026-10-24 · Branch: `feature/midterm-integration` (pushed; Vercel Preview builds from it)
 Earlier checkpoints and validation evidence: [docs/archive/CURRENT_STATE-until-2026-10-15.md](docs/archive/CURRENT_STATE-until-2026-10-15.md).
 
 ## 目標
@@ -40,6 +40,7 @@ Decisions: `docs/adr/` 0007, 0009–0051. Principle (owner, 2026-10-16): generat
 - Wishlist (ADR 0045): Save on a friend's piece; Closet → Mine | Wishlist. Migration
   `20261022150000_saved_pieces` applied to the cloud 2026-10-22 (RLS on, 0 API grants).
 - `/friends` page and Profile = Overview / Settings / Guide (ADR 0046); old `section=` links redirect.
+  /friends is a hub (ADR 0046 addendum 2026-10-24): waiting, friend cards, saved from friends, sent, add a friend.
 - Bags category and kinds of bags/accessories, worn by kind in try-on (ADR 0047). Migration
   `20261023090000_bags_and_subcategories` applied to the cloud 2026-10-23 (1 bag-named accessory moved).
 - Profile → Overview is a wardrobe dashboard (wears from the calendar, prices, styles; ADR 0048). Migration

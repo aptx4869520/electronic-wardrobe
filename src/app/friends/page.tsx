@@ -10,7 +10,7 @@ import { LookShowcase } from "@/features/model-studio/components/look-showcase";
 import { OutfitBuilder } from "@/features/outfits/components/outfit-builder";
 import { WardrobeUnavailable } from "@/features/wardrobe/components/wardrobe-unavailable";
 import { SavedPiecesProvider } from "@/features/wishlist/components/saved-pieces-context";
-import { savedAmong } from "@/features/wishlist/server/wishlist";
+import { getWishlist, savedAmong } from "@/features/wishlist/server/wishlist";
 import styles from "@/features/friends/components/friend-tabs.module.css";
 
 export const metadata: Metadata = {
@@ -39,8 +39,8 @@ export default async function FriendClosetRoute({ searchParams }: FriendClosetPr
     const wardrobe = await getCurrentWardrobe();
     if (wardrobe.kind === "demo") redirect(`/login?next=${encodeURIComponent("/friends")}&reason=session`);
     if (wardrobe.kind === "unavailable") return <WardrobeUnavailable reason={wardrobe.reason} />;
-    const friends = await getCurrentFriends();
-    return <FriendsHub panel={friends ? friendsPanelProps(friends, wardrobe.garments) : null} />;
+    const [friends, wishlist] = await Promise.all([getCurrentFriends(), getWishlist()]);
+    return <FriendsHub panel={friends ? friendsPanelProps(friends, wardrobe.garments) : null} wishlist={wishlist ?? []} />;
   }
   const wardrobe = await getFriendWardrobe(userId);
   if (wardrobe.kind === "sign-in-required") {

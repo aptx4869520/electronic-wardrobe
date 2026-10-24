@@ -43,3 +43,17 @@ friend's phone camera; and "Have a friend's invite?" takes a pasted invite link 
 it. Settings → Account shows the picture (replaceable there), name, email, how the member signs in
 (Firebase's sign_in_provider) and, for password accounts, Change password, which has Firebase mail
 a link. The Calendar's month title opens a year-and-months picker.
+
+## Addendum (2026-10-24): /friends as a hub
+
+Accepted by the owner ("好 照這個方向做"). Friends' content stays on /friends, not in Settings (Settings
+changes how things work; this is what friends do). In order: Waiting for you (friend requests and
+suggested looks, with a count), Your friends (a card each: picture, whether they share, Closet / Looks /
+Suggest a look, the "Can see my wardrobe" switch, Remove and Block, Remove now asks first), Saved from
+friends (the newest six of the Wishlist; the whole list stays in Closet → Wishlist, so it is kept in one
+place), You sent (friend requests and looks with their status), and Add a friend last.
+Add a friend writes the link out in a light box with a small copy button inside (a tick once copied;
+where the clipboard is refused the link is selected for ⌘C), with QR code and New link as outlined icons
+beside it; nothing there is filled black. New link has a blank-sheet icon and asks first. It does not copy
+the new link by itself: making one breaks the link friends already hold, and writing to the clipboard
+unasked is a side effect the member did not choose.

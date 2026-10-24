@@ -32,6 +32,7 @@ export async function getCurrentFriends(): Promise<CurrentFriends | null> {
         friendshipId: friend.friendshipId,
         userId: friend.user.id,
         name: friend.user.displayName,
+        avatarUrl: friend.user.avatarUrl,
         iShare: friend.iShare,
         theyShare: friend.theyShare,
       })),
