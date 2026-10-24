@@ -334,7 +334,7 @@ export function GarmentCreateForm() {
             value={price}
             onChange={setPrice}
             max={MAX_PURCHASE_PRICE}
-            placeholder="18000"
+            placeholder="6000"
             disabled={detailsLocked}
           />
         </label>

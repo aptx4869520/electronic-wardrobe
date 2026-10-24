@@ -34,6 +34,7 @@ interface Placement {
   // The panel opens just under the box, or just above it when there is no room below.
   readonly top?: number;
   readonly bottom?: number;
+  readonly maxHeight: number;
 }
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -41,6 +42,9 @@ const noSubscribe = () => () => {};
 const PANEL_MAX = 380;
 const MIN_WIDTH = 180;
 const GAP = 6;
+// Below the box is the expected place (owner, 2026-10-24): the panel shortens to the room there and
+// goes above only when not even about four options fit.
+const MIN_ROOM_BELOW = 200;
 // A spring that overshoots a little, so the list pops out of the box and settles (owner, 2026-10-24).
 const POP = { type: "spring", stiffness: 520, damping: 19, mass: 0.7 } as const;
 
@@ -65,11 +69,12 @@ export function MorphSelect({ value, options, onChange, placeholder = "Choose", 
     if (!box || disabled) return;
     const below = window.innerHeight - box.bottom - GAP;
     const above = box.top - GAP;
-    const growUp = below < Math.min(PANEL_MAX, options.length * 40 + 16) && above > below;
+    const growUp = below < Math.min(MIN_ROOM_BELOW, options.length * 40 + 16) && above > below;
     setPlacement({
       left: Math.max(8, Math.min(box.left, window.innerWidth - Math.max(box.width, MIN_WIDTH) - 8)),
       width: Math.max(box.width, MIN_WIDTH),
       ...(growUp ? { bottom: window.innerHeight - box.top + GAP } : { top: box.bottom + GAP }),
+      maxHeight: Math.min(PANEL_MAX, (growUp ? above : below) - 8),
     });
     const current = options.findIndex((option) => option.value === value && !option.disabled);
     setActive(current >= 0 ? current : (enabledIndexes[0] ?? -1));
@@ -201,6 +206,7 @@ export function MorphSelect({ value, options, onChange, placeholder = "Choose", 
                 width: placement.width,
                 top: placement.top,
                 bottom: placement.bottom,
+                maxHeight: placement.maxHeight,
                 transformOrigin: placement.bottom !== undefined ? "50% 100%" : "50% 0%",
               }}
               initial={{ opacity: 0, scaleX: 0.94, scaleY: 0.7, y: placement.bottom !== undefined ? 8 : -8 }}
