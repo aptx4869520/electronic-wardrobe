@@ -48,7 +48,7 @@ Decisions: `docs/adr/` 0007, 0009–0051. Principle (owner, 2026-10-16): generat
   link (`NavigationProgress`); functions already run in bom1 beside the database (`vercel.json`).
 - Email and password sign-in and an always-shown Turnstile box (ADR 0051 addendum); needs the
   Email/Password provider on in Firebase. One style per piece, own words allowed (ADR 0048 addendum):
-  migration `20261024120000_garment_custom_style` applied locally; cloud pending approval.
+  migration `20261024120000_garment_custom_style` applied to the cloud 2026-10-24.
 - Members can replace their profile picture (ADR 0049; no migration, served by `/api/avatar/[userId]`).
 - Selects are `MorphSelect` (no native `<select>` left); Guide focuses one answer at a time (ADR 0050).
 - Sign-up limit per address and Cloudflare Turnstile at sign-in (ADR 0051 + addendum). Migration `20261024090000_sign_up_events`
