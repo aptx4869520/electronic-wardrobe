@@ -36,15 +36,17 @@ interface ClosetGridProps {
   readonly garments: readonly Garment[];
   readonly looks: readonly Outfit[];
   readonly canEdit: boolean;
+  // A friend's closet opens as a grid, where every piece shows at once (owner, 2026-10-24).
+  readonly initialView?: ClosetViewMode;
 }
 
-export function ClosetGrid({ garments, looks, canEdit }: ClosetGridProps) {
+export function ClosetGrid({ garments, looks, canEdit, initialView = "circle" }: ClosetGridProps) {
   const searchParams = useSearchParams();
   // A friend's closet lives on /friends; opening a piece there must not move the address to /closet.
   const pathname = usePathname();
   const collectionRef = useRef<HTMLElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
-  const [viewMode, setViewMode] = useState<ClosetViewMode>("circle");
+  const [viewMode, setViewMode] = useState<ClosetViewMode>(initialView);
   const [selectedGarmentId, setSelectedGarmentId] = useState(garments[0]?.id);
   const currentQuery = searchParams.toString();
   const activeFilter = parseGarmentFilter(searchParams.get("category"));

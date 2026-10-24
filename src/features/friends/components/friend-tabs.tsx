@@ -18,8 +18,6 @@ export interface VisitedFriend {
   readonly name: string;
   readonly avatarUrl: string | null;
   readonly bio: string | null;
-  // Whether the member shares their own wardrobe back.
-  readonly iShare: boolean;
   readonly pieces: number;
   readonly looks: number;
 }
@@ -41,8 +39,7 @@ function Avatar({ friend, size }: { readonly friend: VisitedFriend; readonly siz
 // A friend's pages (ADR 0023, 0030; visitor framing 2026-10-24, ADR 0046 addendum). The pieces and
 // looks use the same components as the member's own, so the frame says whose they are. The site's own
 // header steps aside while visiting (app-shell CSS, keyed on data-visiting), and this bar takes its
-// place: the way back to My closet, a Visiting tag with their picture and name, how much they keep and
-// whether sharing goes both ways, and the three views. Below it the view fills the rest of the screen,
+// place: the way back to My closet, their picture and name, how much they keep, and the three views. Below it the view fills the rest of the screen,
 // so their pieces are the first thing seen.
 export function FriendTabs({ friend, current, children }: {
   readonly friend: VisitedFriend;
@@ -57,15 +54,11 @@ export function FriendTabs({ friend, current, children }: {
           <span className={`${reveal.label} ${reveal.labelAfter}`}>My closet</span>
         </Link>
         <span className={styles.who}>
-          <span className={styles.visiting}>Visiting</span>
           <Avatar friend={friend} size={30} />
           <span className={styles.barName} title={friend.bio ?? undefined}>{friend.name}</span>
           <span className={styles.meta}>
             <span>{friend.pieces} {friend.pieces === 1 ? "piece" : "pieces"}</span>
             <span>{friend.looks} {friend.looks === 1 ? "look" : "looks"}</span>
-            <span className={styles.sharing} data-both={friend.iShare || undefined}>
-              {friend.iShare ? "Sharing both ways" : "Yours is private to them"}
-            </span>
           </span>
         </span>
         {current === "closet" ? <span id="visit-view-toggle-slot" className={styles.viewSlot} /> : null}

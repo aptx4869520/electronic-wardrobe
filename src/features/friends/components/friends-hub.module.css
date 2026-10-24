@@ -35,6 +35,9 @@
 
 .hub section ul > li { background: color-mix(in srgb, var(--color-ink) 3.5%, transparent); }
 
+/* Saved pieces are tiles of their own; the row tint behind them drew a second box. */
+.hub section .savedGrid > li { background: none; }
+
 /* Saved from friends (2026-10-24): the newest few, the Wishlist itself is one link away. */
 .saved { display: grid; gap: 10px; }
 .savedHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

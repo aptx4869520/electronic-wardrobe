@@ -24,8 +24,6 @@ export type FriendWardrobe =
       readonly ownerName: string;
       readonly ownerAvatarUrl: string | null;
       readonly ownerBio: string | null;
-      // Whether the member shares their own wardrobe back.
-      readonly iShare: boolean;
       readonly garments: readonly Garment[];
       readonly looks: readonly Outfit[];
       // Try-on pictures already made for those looks, by look ID.
@@ -66,7 +64,6 @@ export async function getFriendWardrobe(userId: string): Promise<FriendWardrobe>
       ownerName: shared.owner.displayName,
       ownerAvatarUrl: shared.owner.avatarUrl,
       ownerBio: shared.owner.bio,
-      iShare: shared.iShare,
       garments,
       looks,
       pictures,

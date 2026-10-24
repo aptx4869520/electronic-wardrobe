@@ -19,17 +19,6 @@
 
 .who { display: flex; flex: 1 1 auto; align-items: center; gap: 10px; min-width: 0; }
 
-.visiting {
-  flex: none;
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: var(--color-accent);
-  color: var(--color-ink);
-  font: 600 0.6rem/1 var(--font-geist-mono), monospace;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
 .barName {
   overflow: hidden;
   font-size: 0.92rem;
@@ -60,11 +49,6 @@
   white-space: nowrap;
 }
 
-.meta .sharing[data-both] {
-  background: color-mix(in srgb, var(--color-success) 12%, transparent);
-  color: var(--color-success);
-}
-
 .tabs { display: flex; flex: none; align-items: center; gap: 4px; }
 
 .tabs a {
@@ -86,10 +70,16 @@
   color: var(--color-inverse);
 }
 
+/* Keyboard focus as a soft fill, not a ring or the site-wide link underline (owner, 2026-10-24). */
 .tabs a:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  outline: none;
+  text-decoration: none;
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+  color: var(--color-ink);
 }
+
+.tabs a[aria-current="page"]:focus-visible { background: color-mix(in srgb, var(--color-ink) 82%, transparent); color: var(--color-inverse); }
+.home:focus-visible { outline: none; text-decoration: none; background: color-mix(in srgb, var(--color-ink) 6%, transparent); }
 
 .home {
   display: inline-flex;

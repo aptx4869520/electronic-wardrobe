@@ -64,7 +64,6 @@ export default async function FriendClosetRoute({ searchParams }: FriendClosetPr
     name: wardrobe.ownerName,
     avatarUrl: wardrobe.ownerAvatarUrl,
     bio: wardrobe.ownerBio,
-    iShare: wardrobe.iShare,
     pieces: wardrobe.garments.length,
     looks: wardrobe.looks.length,
   };

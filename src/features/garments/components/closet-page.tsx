@@ -46,7 +46,7 @@ export function ClosetPage({ garments, mode, ownerName, looks = [] }: ClosetPage
   return (
     <div className={styles.page} data-closet-page>
       <Suspense fallback={<p className={styles.loading}>Preparing archive…</p>}>
-        <ClosetGrid garments={garments} looks={looks} canEdit={mode === "member"} />
+        <ClosetGrid garments={garments} looks={looks} canEdit={mode === "member"} initialView={mode === "friend" ? "grid" : "circle"} />
       </Suspense>
       {mode === "demo" ? (
         <p className={styles.demoNotice}>

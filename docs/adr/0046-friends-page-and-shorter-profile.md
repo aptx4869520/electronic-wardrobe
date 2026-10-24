@@ -91,3 +91,5 @@ to fill and showed nothing. On the hub each section is its own soft card, and "S
 round arrow buttons whose words open on hover; "Guide" stays a word in the intro sentence.
 The top bar now also runs for work no link press announces (router.push, server actions): components
 report React's pending flag (`useReportBusy`), so it ends when the work does.
+Later the same day (owner): the Visiting tag and the sharing chip were dropped from the bar (the hidden
+site header already says this is someone else's), and a friend's closet opens as a grid.
