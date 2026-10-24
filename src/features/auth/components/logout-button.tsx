@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import styles from "@/features/profile/components/profile-page.module.css";
+import { LeaveIcon } from "@/components/icons/action-icons";
+import styles from "@/features/auth/components/logout-button.module.css";
 
 // Ends the session, then loads the login page in full: the client router cache still holds pages
 // rendered for the signed-in member, and a soft navigation could show them again.
@@ -31,9 +32,10 @@ export function LogoutButton() {
   }
 
   return (
-    <div className={styles.logoutControl}>
+    <div className={styles.logout}>
       <button type="button" onClick={handleLogout} disabled={isSubmitting}>
-        {isSubmitting ? "Logging out…" : "Log out"} <span aria-hidden="true">↘</span>
+        <LeaveIcon />
+        {isSubmitting ? "Logging out…" : "Log out"}
       </button>
       {message ? <p role="alert">{message}</p> : null}
     </div>

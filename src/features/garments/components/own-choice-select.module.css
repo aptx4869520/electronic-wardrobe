@@ -1,5 +1,5 @@
-/* One style, from the list or written (2026-10-24): the field for your own opens under the box. */
-.styleSelect { display: grid; justify-items: start; gap: 8px; min-width: 0; }
+/* A choice from a list or written in (2026-10-24): the field for your own opens under the box. */
+.ownChoice { display: grid; justify-items: start; gap: 8px; min-width: 0; }
 
 .own {
   width: 100%;

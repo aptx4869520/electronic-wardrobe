@@ -49,7 +49,7 @@ export interface WardrobeStats {
 export const COLOR_FAMILIES = ["black", "white", "grey", "blue", "brown", "green", "red", "pink", "yellow", "purple", "other"] as const;
 export type ColorFamily = (typeof COLOR_FAMILIES)[number];
 
-// Colours are free text; the first word that names a family decides it ("Ink blue" is blue).
+// Colors are free text; the first word that names a family decides it ("Ink blue" is blue).
 const FAMILY_WORDS: readonly [ColorFamily, RegExp][] = [
   ["black", /\b(black|jet|onyx|noir)\b/],
   ["white", /\b(white|ivory|cream|bone|ecru|off-white|snow)\b/],

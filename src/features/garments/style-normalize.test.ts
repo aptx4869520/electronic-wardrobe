@@ -20,3 +20,21 @@ describe("styleLabel", () => {
     expect(styleLabel("Y2K")).toBe("Y2K");
   });
 });
+
+describe("normalizeBrand and normalizeColor", () => {
+  it("write a listed one as the list does, whatever the case or spacing", async () => {
+    const { normalizeBrand, normalizeColor } = await import("@/features/garments/constants");
+    expect(normalizeBrand("h & m")).toBe("H&M");
+    expect(normalizeBrand("zara")).toBe("ZARA");
+    expect(normalizeBrand("levis")).toBe("Levi's");
+    expect(normalizeColor("light  BLUE")).toBe("Light blue");
+    expect(normalizeColor("off white")).toBe("Off-white");
+  });
+
+  it("keep other words as typed, trimmed, and refuse empty ones", async () => {
+    const { normalizeBrand, normalizeColor } = await import("@/features/garments/constants");
+    expect(normalizeBrand("  Our Legacy ")).toBe("Our Legacy");
+    expect(normalizeColor("Ink blue")).toBe("Ink blue");
+    expect(normalizeBrand("   ")).toBeNull();
+  });
+});

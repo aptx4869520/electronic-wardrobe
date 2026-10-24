@@ -157,7 +157,7 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
             <span>Signed in as</span>
             <span className={styles.settingsValue}>{displayName}</span>
           </div>
-          <div className={`${styles.settingsRow} ${styles.accountActions}`}>
+          <div className={styles.settingsRow}>
             <span>Sign out of this browser</span>
             <LogoutButton />
           </div>

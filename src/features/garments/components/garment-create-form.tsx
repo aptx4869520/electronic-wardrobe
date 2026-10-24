@@ -8,6 +8,7 @@ import { GARMENT_CATEGORIES, GARMENT_SEASONS, MAX_PURCHASE_PRICE, SUBCATEGORY_LA
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import type { GarmentCategory } from "@/features/garments/types";
 import { StyleSelect } from "@/features/garments/components/style-select";
+import { BrandSelect, ColorSelect } from "@/features/garments/components/brand-color-select";
 import { PriceInput } from "@/components/price-input/price-input";
 import { uploadGarmentPhoto, type UploadStage } from "@/features/media/client/upload-garment-photo";
 import styles from "@/features/garments/components/garment-create-form.module.css";
@@ -310,11 +311,11 @@ export function GarmentCreateForm() {
         ) : null}
         <label className={styles.field}>
           <span>Brand <small>(optional)</small></span>
-          <input value={brand} onChange={(event) => setBrand(event.target.value)} maxLength={120} disabled={detailsLocked} />
+          <BrandSelect className={styles.select} value={brand || null} onChange={(next) => setBrand(next ?? "")} disabled={detailsLocked} />
         </label>
         <label className={styles.field}>
-          <span>Colour <small>(optional)</small></span>
-          <input value={color} onChange={(event) => setColor(event.target.value)} maxLength={120} disabled={detailsLocked} />
+          <span>Color <small>(optional)</small></span>
+          <ColorSelect className={styles.select} value={color || null} onChange={(next) => setColor(next ?? "")} disabled={detailsLocked} />
         </label>
         <label className={styles.field}>
           <span>Season <small>(optional)</small></span>

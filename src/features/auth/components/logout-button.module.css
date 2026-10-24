@@ -1,0 +1,33 @@
+/* Log out (2026-10-24): a small outlined pill, the way-out icon before the words. */
+.logout { display: grid; justify-items: end; gap: 8px; }
+
+.logout button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.8rem;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 18%, transparent);
+  cursor: pointer;
+  transition: background 160ms ease, box-shadow 160ms ease;
+}
+
+.logout button:hover,
+.logout button:focus-visible {
+  opacity: 1;
+  outline: none;
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 30%, transparent);
+}
+
+.logout button:disabled { cursor: wait; opacity: 0.5; }
+.logout button svg { opacity: 0.8 !important; transition: transform 200ms ease; }
+.logout button:hover svg { transform: translateX(2px); }
+
+.logout p { max-width: 28ch; margin: 0; color: var(--color-danger); font-size: 0.72rem; line-height: 1.45; text-align: right; }

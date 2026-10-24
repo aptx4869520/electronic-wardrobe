@@ -93,7 +93,7 @@ export function WardrobeDashboard({ garments, days }: { readonly garments: reado
         <Card title="Categories">
           <CategoryRing shares={stats.categories} />
         </Card>
-        <Card title="Colours">
+        <Card title="Colors">
           <Bars
             shares={stats.colors}
             label={(key) => COLOR_LABELS[key]}

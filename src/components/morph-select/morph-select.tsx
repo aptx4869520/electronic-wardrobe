@@ -9,6 +9,8 @@ export interface MorphSelectOption {
   readonly value: string;
   readonly label: string;
   readonly disabled?: boolean;
+  // A colour shown in a small square before the label (the Color list).
+  readonly swatch?: string;
 }
 
 interface MorphSelectProps {
@@ -180,7 +182,10 @@ export function MorphSelect({ value, options, onChange, placeholder = "Choose", 
           }
         }}
       >
-        <span className={styles.value}>{selected?.label ?? placeholder}</span>
+        <span className={styles.value}>
+          {selected?.swatch ? <Swatch color={selected.swatch} /> : null}
+          <span className={styles.valueText}>{selected?.label ?? placeholder}</span>
+        </span>
         <Chevron />
       </button>
       {!inBrowser ? null : createPortal(
@@ -228,7 +233,10 @@ export function MorphSelect({ value, options, onChange, placeholder = "Choose", 
                     onPointerMove={() => !option.disabled && setActive(index)}
                     onClick={() => choose(index)}
                   >
-                    <span>{option.label}</span>
+                    <span className={styles.optionLabel}>
+                      {option.swatch ? <Swatch color={option.swatch} /> : null}
+                      {option.label}
+                    </span>
                     {option.value === value ? <Check /> : null}
                   </motion.li>
                 ))}
@@ -240,6 +248,11 @@ export function MorphSelect({ value, options, onChange, placeholder = "Choose", 
       )}
     </>
   );
+}
+
+function Swatch({ color }: { readonly color: string }) {
+  // A conic gradient stands for "several colours"; anything else is a plain fill.
+  return <span className={styles.swatch} style={{ background: color }} aria-hidden="true" />;
 }
 
 function Chevron() {

@@ -95,3 +95,8 @@ export function PencilIcon() {
 export function BackIcon() {
   return <svg {...PROPS} width={14} height={14}><path d="M13 8H3M7 4L3 8l4 4" /></svg>;
 }
+
+// Leaves (signing out): a door with an arrow going out of it.
+export function LeaveIcon() {
+  return <svg {...PROPS} width={14} height={14}><path d="M9.5 3H4a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h5.5M7 8h6.5M11 5.5L13.5 8 11 10.5" /></svg>;
+}

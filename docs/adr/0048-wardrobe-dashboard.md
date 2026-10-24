@@ -40,3 +40,11 @@ Owner's request. A piece takes one style: a listed one (stored by key) or the me
 saves write one. The dashboard counts own words without case. The price fields lose the browser's
 spinner for two small arrows (NT$100 a step, NT$1,000 with Shift) and the wheel while focused; in a
 piece's record the price reads as text and opens a small field when pressed.
+
+## Addendum (2026-10-24): Brand and Color as lists too
+
+Owner's request. When adding a piece, Brand and Color work like Style (`OwnChoiceSelect`): a list of
+common ones (brands from fast fashion to luxury; colours with a square of each, named so the dashboard
+reads their family) and "Another brand…" / "Another color…" to write one in. Words naming a listed one,
+in any case or spacing, are stored as the list writes it. Both stay free text (no schema change).
+"Colour" reads "Color" on the page.

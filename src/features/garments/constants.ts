@@ -79,6 +79,56 @@ export function normalizeStyle(input: string): string | null {
   return known ?? text;
 }
 
+// Brands offered in the Brand list (owner, 2026-10-24); any other is written in. Fast fashion and
+// local labels first, then sport, then luxury, as people reach for them.
+export const GARMENT_BRANDS = [
+  "ZARA", "UNIQLO", "H&M", "GU", "COS", "Mango", "Massimo Dutti", "Pull&Bear", "Bershka", "Stradivarius",
+  "Arket", "& Other Stories", "Weekday", "MUJI", "Gap", "Levi's", "NET", "lativ",
+  "Nike", "adidas", "New Balance", "Converse", "Vans", "Puma", "Lululemon", "The North Face", "Patagonia", "Arc'teryx",
+  "Ralph Lauren", "Tommy Hilfiger", "Calvin Klein", "Lacoste", "Coach", "Michael Kors", "Acne Studios",
+  "Gucci", "Prada", "Louis Vuitton", "Chanel", "Dior", "Hermès", "Balenciaga", "Bottega Veneta", "Saint Laurent", "Burberry",
+] as const;
+
+// Colours offered in the Color list, each with the square shown beside it; any other is written in.
+// The names are ones the dashboard reads into colour families (wardrobe-stats.ts).
+export const GARMENT_COLORS: readonly { readonly name: string; readonly swatch: string }[] = [
+  { name: "Black", swatch: "#141414" },
+  { name: "White", swatch: "#fafaf8" },
+  { name: "Off-white", swatch: "#f1ece0" },
+  { name: "Grey", swatch: "#8c8c8a" },
+  { name: "Charcoal", swatch: "#3b3b3b" },
+  { name: "Beige", swatch: "#d9c8a9" },
+  { name: "Camel", swatch: "#c09a6b" },
+  { name: "Brown", swatch: "#6b4a33" },
+  { name: "Khaki", swatch: "#a89f73" },
+  { name: "Olive", swatch: "#6b6b3b" },
+  { name: "Green", swatch: "#3f7d4f" },
+  { name: "Navy", swatch: "#1f2a4b" },
+  { name: "Blue", swatch: "#3d6fb6" },
+  { name: "Light blue", swatch: "#a9c6e8" },
+  { name: "Denim", swatch: "#4b6483" },
+  { name: "Red", swatch: "#b8332b" },
+  { name: "Burgundy", swatch: "#6e1f2f" },
+  { name: "Pink", swatch: "#e8a6b8" },
+  { name: "Purple", swatch: "#6d4d8f" },
+  { name: "Yellow", swatch: "#e9c64b" },
+  { name: "Orange", swatch: "#e07b30" },
+  { name: "Silver", swatch: "linear-gradient(135deg, #e6e7e8, #9fa2a5)" },
+  { name: "Gold", swatch: "linear-gradient(135deg, #ecd58c, #b38b2e)" },
+  { name: "Multicolor", swatch: "conic-gradient(#d9534f, #e9c64b, #3f7d4f, #3d6fb6, #6d4d8f, #d9534f)" },
+];
+
+// Brand and colour are free text (up to 120 characters). Words that name a listed one, in any case
+// and spacing ("h & m", "light  BLUE"), are stored as the list writes it; others as typed, trimmed.
+const listKey = (text: string) => text.toLowerCase().replace(/[\s&'.-]+/g, "");
+function normalizeFromList(input: string, list: readonly string[], max: number): string | null {
+  const text = input.trim().replace(/\s+/g, " ");
+  if (!text || text.length > max) return null;
+  return list.find((name) => listKey(name) === listKey(text)) ?? text;
+}
+export const normalizeBrand = (input: string) => normalizeFromList(input, GARMENT_BRANDS, 120);
+export const normalizeColor = (input: string) => normalizeFromList(input, GARMENT_COLORS.map((color) => color.name), 120);
+
 // Prices are whole New Taiwan dollars for now.
 export const MAX_PURCHASE_PRICE = 10_000_000;
 export const formatPrice = (value: number) => `NT$${value.toLocaleString("en-US")}`;
