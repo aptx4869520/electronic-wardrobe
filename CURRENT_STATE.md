@@ -90,8 +90,9 @@ Decisions: `docs/adr/` 0007, 0009–0051. Principle (owner, 2026-10-16): generat
 - Assets pipeline: `~/Git/electronic-wardrobe-assets/scripts` (`tryon.py`, `publish_tryon.py`, `build_relief.py`).
 
 ## 注意事項
-- `app_users_invite_code_format` still allows the old long codes so production on older code keeps
-  working; once production runs 7b25af4 or later, add a migration allowing only `^[2-9A-HJ-NP-Z]{8}$`.
+- `app_users_invite_code_format` still allows the old long codes. Production now runs 3672b4a (deployed
+  2026-10-25, Vercel `dpl_Cm1JVu9F8UERnifqEyBTm8oNFys5`), so a migration allowing only
+  `^[2-9A-HJ-NP-Z]{8}$` can follow (cloud migrations need the owner's approval).
 - Try-on daily limit is 6 by default; `TRY_ON_DAILY_LIMIT=off` on the Preview removes it for testing
   (anything unreadable keeps 6). Never set it to off on Production.
 - Values exported from a "use client" file are client references on the server; shared constants
