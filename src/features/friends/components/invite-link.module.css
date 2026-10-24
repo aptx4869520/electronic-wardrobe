@@ -24,6 +24,7 @@
 .codeLabel { color: var(--color-muted); font-size: 0.74rem; }
 
 .code {
+  color: var(--color-ink);
   font: 560 1.5rem/1 var(--font-geist-mono), monospace;
   letter-spacing: 0.12em;
   user-select: all;

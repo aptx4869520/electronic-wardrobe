@@ -328,3 +328,6 @@
 
 
 .settingsInlineLink { color: var(--color-ink); font-size: 0.78rem; text-underline-offset: 3px; }
+
+/* The round icon buttons inside a settings row (Edit, Reset), a little smaller than on the overview. */
+.settingsIcon { min-width: 34px; min-height: 34px; padding: 0 10px; }

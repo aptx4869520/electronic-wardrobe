@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
-import { InviteCard } from "@/features/friends/components/invite-card";
+import { InviteCard, InviteMissing } from "@/features/friends/components/invite-card";
 import { createPostgresFriendRepository } from "@/features/friends/repositories/postgres-friend-repository";
 import { WardrobeUnavailable } from "@/features/wardrobe/components/wardrobe-unavailable";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
@@ -21,7 +21,7 @@ interface InviteProps {
 export default async function InviteRoute({ searchParams }: InviteProps) {
   const params = await searchParams;
   const code = Array.isArray(params.code) ? params.code[0] : params.code;
-  if (!code) notFound();
+  if (!code) return <InviteMissing />;
   const session = await getPersonalWorkspaceSession();
   if (session.kind === "unauthenticated" || session.kind === "auth-not-configured") {
     redirect(`/login?next=${encodeURIComponent(`/invite?code=${code}`)}`);
@@ -30,7 +30,7 @@ export default async function InviteRoute({ searchParams }: InviteProps) {
 
   const inviter = await createPostgresFriendRepository(runPostgresTransaction, session.context.appUserId)
     .findByInviteCode(code);
-  if (!inviter) notFound();
+  if (!inviter) return <InviteMissing />;
   if (inviter.id === session.context.appUserId) redirect("/friends");
   return <InviteCard userId={inviter.id} name={inviter.displayName} />;
 }

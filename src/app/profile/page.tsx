@@ -173,13 +173,16 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
         <SettingsGroup title="Account">
           <div className={styles.settingsRow}>
             <span>Picture</span>
-            <AvatarPicker avatarUrl={avatarUrl} initial={displayName.slice(0, 1).toUpperCase()} />
+            <AvatarPicker avatarUrl={avatarUrl} initial={displayName.slice(0, 1).toUpperCase()} compact />
           </div>
           <div className={styles.settingsRow}>
             <span>Name</span>
             <span className={styles.settingsValue}>
               {profile?.displayName ?? viewer.displayName ?? "Not set"}
-              <Link href="/profile?edit=1" className={styles.settingsInlineLink}>Edit</Link>
+              <Link href="/profile?edit=1" className={`${styles.iconAction} ${styles.settingsIcon} ${reveal.reveal}`} aria-label="Edit name">
+                <span className={reveal.label}>Edit</span>
+                <PencilIcon />
+              </Link>
             </span>
           </div>
           {/* One row for who is signed in and how (owner, 2026-10-24): the email, with the way in as a tag. */}

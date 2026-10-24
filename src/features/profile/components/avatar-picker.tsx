@@ -29,11 +29,13 @@ async function shrink(file: File): Promise<Blob | null> {
 interface AvatarPickerProps {
   readonly avatarUrl: string | null;
   readonly initial: string;
+  // Smaller, for a settings row.
+  readonly compact?: boolean;
 }
 
 // The member's picture; hovering it (or focusing it) dims it and shows a +, and choosing a file
 // replaces it right away (2026-10-23). On touch screens the + always shows in a corner.
-export function AvatarPicker({ avatarUrl, initial }: AvatarPickerProps) {
+export function AvatarPicker({ avatarUrl, initial, compact }: AvatarPickerProps) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -70,7 +72,7 @@ export function AvatarPicker({ avatarUrl, initial }: AvatarPickerProps) {
   }
 
   return (
-    <div className={styles.row}>
+    <div className={styles.row} data-compact={compact || undefined}>
       <button
         ref={button}
         type="button"

@@ -113,3 +113,13 @@ export function QrIcon() {
   );
 }
 
+
+// Copies something (a friend code): one sheet over another.
+export function CopyIcon() {
+  return <svg {...PROPS} width={14} height={14}><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5" /></svg>;
+}
+
+// Adds a friend: a person with a plus beside them.
+export function AddFriendIcon() {
+  return <svg {...PROPS} width={14} height={14}><circle cx="6.5" cy="5.5" r="2.5" /><path d="M2 13.5a4.5 4.5 0 0 1 9 0M13 5v4M11 7h4" /></svg>;
+}

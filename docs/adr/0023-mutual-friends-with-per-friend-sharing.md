@@ -43,3 +43,10 @@ for when it has spread further than wanted. A fixed code that leaks only lets pe
 which still needs accepting, and blocks still apply. @username was not used: it is optional, can change
 and is easy to guess. Migration `20261024150000_short_friend_codes` clears the old long codes (links
 shared before then stop working) and checks the new format; codes are made when first asked for.
+
+## Addendum (2026-10-24): code first
+
+Accepted by the owner ("照你建議改成以代碼為主"). The Friends page asks only for a code: the field is
+sized for one, with K7QM-2XPA as the example, and a pasted link still works without being mentioned.
+Copy puts just the code on the clipboard; the QR code is the way to share the link. An /invite with a
+code nobody has (or a blocked person's) says so on the page instead of showing "not found".

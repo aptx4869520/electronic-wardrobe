@@ -68,3 +68,10 @@
 }
 
 .message { margin: 0; color: var(--color-muted); font-size: 0.82rem; }
+.message:empty { display: none; }
+
+/* In a settings row (2026-10-24): the size of the row's other controls, so that row is no taller. */
+.row[data-compact] { min-height: 0; flex-direction: row-reverse; }
+.row[data-compact] .picker { width: 40px; height: 40px; }
+.row[data-compact] .picture { font-size: 0.95rem; }
+.row[data-compact] .overlay svg { width: 14px; height: 14px; }

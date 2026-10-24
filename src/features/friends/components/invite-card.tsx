@@ -43,3 +43,20 @@ export function InviteCard({ userId, name }: { readonly userId: string; readonly
     </div>
   );
 }
+
+// /invite with a code nobody has (2026-10-24): said on the page, with the way back, rather than a
+// bare "not found". Blocked people see this too, so a block does not show.
+export function InviteMissing() {
+  return (
+    <div className={styles.card}>
+      <p className={styles.eyebrow}>Friend code</p>
+      <h1>No one has this code.</h1>
+      <p className={styles.body}>
+        Check the letters with your friend: codes look like K7QM-2XPA. A code stops working when its owner resets it.
+      </p>
+      <div className={styles.actions}>
+        <Link href="/friends">Go to your friends</Link>
+      </div>
+    </div>
+  );
+}

@@ -6,18 +6,31 @@
   letter-spacing: 0.08em;
 }
 
+/* A round icon whose label opens on hover, like Edit in the same list (owner, 2026-10-24). */
 .reset {
-  padding: 0;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0 10px;
   border: 0;
+  border-radius: 999px;
   background: transparent;
   color: var(--color-ink);
   font: inherit;
-  font-size: 0.78rem;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--color-ink) 30%, transparent);
-  text-underline-offset: 3px;
+  font-size: 0.8rem;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 18%, transparent);
   cursor: pointer;
+  transition: background 180ms ease;
 }
 
-.reset:hover { text-decoration-color: currentColor; }
+.reset:hover,
+.reset:focus-visible { outline: none; background: color-mix(in srgb, var(--color-ink) 6%, transparent); }
 .reset:disabled { opacity: 0.5; cursor: default; }
+.reset[disabled] :global(svg) { animation: reset-turn 900ms linear infinite; }
+
+@keyframes reset-turn {
+  to { transform: rotate(-360deg); }
+}

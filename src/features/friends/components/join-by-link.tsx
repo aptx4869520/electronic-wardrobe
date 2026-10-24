@@ -2,11 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { AddFriendIcon } from "@/components/icons/action-icons";
+import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { inviteCodeFrom } from "@/features/friends/invite-code";
 import styles from "@/features/friends/components/friends-panel.module.css";
 
-// Somewhere to type a friend's code or paste their link (owner, 2026-10-24): it opens the invite
-// to accept, as following the link would.
+// Typing a friend's code (owner, 2026-10-24): a short field sized for the code, since QR codes and
+// links open the invite by themselves. A pasted link still works; the page just does not ask for one.
 export function JoinByLink() {
   const router = useRouter();
   const [text, setText] = useState("");
@@ -31,11 +33,15 @@ export function JoinByLink() {
           id="friend-invite"
           value={text}
           onChange={(event) => setText(event.target.value)}
-          placeholder="Their code or link"
+          placeholder="K7QM-2XPA"
           autoComplete="off"
+          autoCapitalize="characters"
           spellCheck={false}
         />
-        <button type="submit" disabled={!text.trim()}>Open</button>
+        <button type="submit" className={reveal.reveal} disabled={!text.trim()} aria-label="Add friend">
+          <span className={reveal.label}>Add friend</span>
+          <AddFriendIcon />
+        </button>
       </div>
       {message ? <p className={styles.joinMessage} role="alert">{message}</p> : null}
     </form>

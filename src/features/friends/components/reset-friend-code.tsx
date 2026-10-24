@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { ResetIcon } from "@/components/icons/action-icons";
+import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { regenerateInviteCode } from "@/features/friends/actions/friends";
 import { formatInviteCode } from "@/features/friends/invite-code";
 import styles from "@/features/friends/components/reset-friend-code.module.css";
@@ -24,8 +26,9 @@ export function ResetFriendCode({ code: initial }: { readonly code: string }) {
   return (
     <span className={styles.value}>
       <span className={styles.code}>{formatInviteCode(code)}</span>
-      <button type="button" className={styles.reset} onClick={reset} disabled={pending}>
-        {pending ? "Resetting…" : failed ? "Try again" : "Reset"}
+      <button type="button" className={`${styles.reset} ${reveal.reveal}`} onClick={reset} disabled={pending} aria-label="Reset friend code">
+        <span className={reveal.label}>{pending ? "Resetting…" : failed ? "Try again" : "Reset"}</span>
+        <ResetIcon />
       </button>
     </span>
   );
