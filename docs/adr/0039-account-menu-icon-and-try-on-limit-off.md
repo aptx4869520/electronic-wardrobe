@@ -36,3 +36,10 @@ pictures per member per rolling day. `TRY_ON_UNLIMITED_EMAILS` (comma-separated,
 address is personal data, so it stays out of the code) lists members with no limit, matched only when
 Firebase has verified the address. A per-member limit does not cap the total, since accounts are free to
 make; a site-wide daily cap was proposed and is not built yet.
+
+Later the same day (owner, "加入全站上限每日40"): the site as a whole makes at most 40 new pictures per
+rolling day (`TRY_ON_SITE_DAILY_LIMIT`, same rules as the member's). Each claim takes one site-wide
+advisory lock before counting, so two members cannot both take the last picture. Members see
+"Today's try-ons for everyone are used up" rather than their own limit's message. Listed accounts
+are held by neither limit, so demos never stop, but their pictures still count toward the 40, since
+the cap is about what a day costs.

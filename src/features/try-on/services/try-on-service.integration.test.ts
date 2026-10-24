@@ -77,8 +77,10 @@ describeFlow("member try-on (local database and Storage)", () => {
     media: createPostgresCurrentMemberGarmentMediaRepository(runTransaction, member),
     store,
     predictions: fake.predictions,
-    // The limit is off in the app while it is tested; these tests check that one still holds.
+    // These tests check the member's limit holds; the site's is tested on its own below, since the
+    // local database is shared with other tests and its site-wide count is theirs too.
     dailyLimit: 3,
+    siteDailyLimit: null,
   });
 
   // A garment with a cutout front image, uploaded through the real image flow.
@@ -113,6 +115,7 @@ describeFlow("member try-on (local database and Storage)", () => {
     store,
     predictions: fake.predictions,
     dailyLimit: null,
+    siteDailyLimit: null,
   });
 
   async function runToEnd(start: Awaited<ReturnType<ReturnType<typeof service>["start"]>>, using = service) {
@@ -241,4 +244,39 @@ describeFlow("member try-on (local database and Storage)", () => {
     expect(await unlimited().peek([ids.shirt, ids.jeans], "back")).toMatchObject({ status: "not-started" });
   });
 
+  it("stops everyone's new looks at the site's daily limit, and keeps finished ones open", async () => {
+    const used = await createPostgresTryOnRepository(runTransaction, member.workspaceId)
+      .countAllSince(new Date(Date.now() - 24 * 60 * 60 * 1000));
+    // A site whose day is used up exactly now, with the member's own limit far away.
+    const siteFull = () => createTryOnService({
+      workspaceId: member.workspaceId,
+      tryOns: createPostgresTryOnRepository(runTransaction, member.workspaceId),
+      garments: createPostgresCurrentMemberGarmentRepository(runTransaction, member),
+      media: createPostgresCurrentMemberGarmentMediaRepository(runTransaction, member),
+      store,
+      predictions: fake.predictions,
+      dailyLimit: 100,
+      siteDailyLimit: used,
+    });
+    const before = fake.started.length;
+    expect(await siteFull().peek([ids.boots])).toEqual({ status: "site-closed" });
+    expect(await siteFull().start([ids.boots])).toEqual({ status: "site-closed" });
+    expect(await siteFull().redo([ids.shirt])).toEqual({ status: "site-closed" });
+    expect(fake.started.length).toBe(before);
+    // A picture already made still opens.
+    expect((await siteFull().start([ids.shirt])).status).toBe("ready");
+    // One more allowed, and the next look starts.
+    const roomForOne = () => createTryOnService({
+      workspaceId: member.workspaceId,
+      tryOns: createPostgresTryOnRepository(runTransaction, member.workspaceId),
+      garments: createPostgresCurrentMemberGarmentRepository(runTransaction, member),
+      media: createPostgresCurrentMemberGarmentMediaRepository(runTransaction, member),
+      store,
+      predictions: fake.predictions,
+      dailyLimit: 100,
+      siteDailyLimit: used + 1,
+    });
+    expect((await roomForOne().start([ids.boots])).status).toBe("processing");
+    expect(await roomForOne().start([ids.coat, ids.boots])).toEqual({ status: "site-closed" });
+  });
 });

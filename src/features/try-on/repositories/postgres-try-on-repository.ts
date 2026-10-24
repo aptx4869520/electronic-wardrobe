@@ -17,7 +17,15 @@ export interface TryOnRecord {
 export type ClaimResult =
   | { readonly kind: "claimed"; readonly record: TryOnRecord }
   | { readonly kind: "existing"; readonly record: TryOnRecord }
-  | { readonly kind: "quota-exceeded" };
+  | { readonly kind: "quota-exceeded" }
+  // The whole site has made its new pictures for the day (TRY_ON_POLICY.siteDailyLimit).
+  | { readonly kind: "site-closed" };
+
+// The daily limits a claim checks: the member's own and the whole site's (Infinity for none).
+export interface ClaimLimits {
+  readonly member: number;
+  readonly site: number;
+}
 
 export interface TryOnRepository {
   findByKey(lookKey: string): Promise<TryOnRecord | null>;
@@ -26,9 +34,12 @@ export interface TryOnRepository {
   findReadyByKeys(lookKeys: readonly string[]): Promise<readonly TryOnRecord[]>;
   // Requests from the past day that count toward the limit (not failed).
   countSince(since: Date): Promise<number>;
+  // The same across every member: the site's requests from the past day that count.
+  countAllSince(since: Date): Promise<number>;
   // Records a new request for this look (or restarts a failed one) unless the member already has
-  // `dailyLimit` requests from the past day that did not fail. A look already processing or ready is returned as is.
-  claim(lookKey: string, dailyLimit: number, since: Date): Promise<ClaimResult>;
+  // `limits.member` requests from the past day that did not fail, or the whole site has `limits.site`.
+  // A look already processing or ready is returned as is.
+  claim(lookKey: string, limits: ClaimLimits, since: Date): Promise<ClaimResult>;
   // Moves a look on from the prediction it was waiting for; false if another request already did.
   advance(id: string, fromPredictionId: string | null, next: {
     readonly step: number;
@@ -107,8 +118,24 @@ export function createPostgresTryOnRepository(run: TransactionRunner, workspaceI
       });
     },
 
-    async claim(lookKey, dailyLimit, since) {
+    async countAllSince(since) {
       return run(async (transaction) => {
+        const result = await transaction.query<{ count: string }>(
+          "select count(*) from public.try_on_looks where created_at > $1 and status <> 'failed'",
+          [since],
+        );
+        return Number(result.rows[0]?.count ?? 0);
+      });
+    },
+
+    async claim(lookKey, limits, since) {
+      return run(async (transaction) => {
+        // While the site has a limit, every claim takes one site-wide lock first (always before the
+        // member's, so two claims never wait on each other in turn): two members pressing at once
+        // cannot both take the last picture of the day. It ends with the transaction.
+        if (Number.isFinite(limits.site)) {
+          await transaction.query("select pg_advisory_xact_lock(hashtext('try_on_site_daily_limit'))");
+        }
         // One member's requests are counted one at a time, so two tabs cannot both slip under the limit.
         await transaction.query("select id from public.workspaces where id = $1 for update", [workspaceId]);
         const existing = await transaction.query<Row>(
@@ -123,7 +150,14 @@ export function createPostgresTryOnRepository(run: TransactionRunner, workspaceI
           "select count(*) from public.try_on_looks where workspace_id = $1 and created_at > $2 and status <> 'failed'",
           [workspaceId, since],
         );
-        if (Number(recent.rows[0]?.count ?? 0) >= dailyLimit) return { kind: "quota-exceeded" as const };
+        if (Number(recent.rows[0]?.count ?? 0) >= limits.member) return { kind: "quota-exceeded" as const };
+        if (Number.isFinite(limits.site)) {
+          const everyone = await transaction.query<{ count: string }>(
+            "select count(*) from public.try_on_looks where created_at > $1 and status <> 'failed'",
+            [since],
+          );
+          if (Number(everyone.rows[0]?.count ?? 0) >= limits.site) return { kind: "site-closed" as const };
+        }
 
         const result = found
           // A retry reuses the failed row and counts from now.

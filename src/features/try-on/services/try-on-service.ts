@@ -33,36 +33,53 @@ import type { ReplicatePredictions } from "@/lib/server/media/replicate-predicti
 // the browser keeps asking until the picture is ready. Finished pictures are kept and reused.
 
 const DEFAULT_DAILY_LIMIT = 3;
+const DEFAULT_SITE_DAILY_LIMIT = 40;
+
+// "off" for no limit, a whole number for that limit; anything else keeps `fallback`, so a typo never
+// removes a limit.
+function readLimit(value: string | undefined, fallback: number): number | null {
+  const text = value?.trim().toLowerCase();
+  if (text === "off") return null;
+  if (text && /^\d+$/.test(text) && Number(text) > 0) return Number(text);
+  return fallback;
+}
 
 // New pictures per member per rolling day (3 from 2026-10-25, owner: classmates' testing must stay
 // cheap): 3 unless TRY_ON_DAILY_LIMIT says otherwise, "off" for no limit or a whole number. Anything
 // else keeps 3, so a typo never removes the limit.
 export function tryOnDailyLimit(environment: Readonly<Record<string, string | undefined>> = process.env): number | null {
-  const value = environment.TRY_ON_DAILY_LIMIT?.trim().toLowerCase();
-  if (value === "off") return null;
-  if (value && /^\d+$/.test(value) && Number(value) > 0) return Number(value);
-  return DEFAULT_DAILY_LIMIT;
+  return readLimit(environment.TRY_ON_DAILY_LIMIT, DEFAULT_DAILY_LIMIT);
+}
+
+// New pictures per rolling day for the whole site together (2026-10-25, owner): 40 unless
+// TRY_ON_SITE_DAILY_LIMIT says otherwise. Accounts are free to make, so a per-member limit alone
+// does not cap what try-on costs in a day; this does.
+export function tryOnSiteDailyLimit(environment: Readonly<Record<string, string | undefined>> = process.env): number | null {
+  return readLimit(environment.TRY_ON_SITE_DAILY_LIMIT, DEFAULT_SITE_DAILY_LIMIT);
 }
 
 // Members with no daily limit (2026-10-25, owner): TRY_ON_UNLIMITED_EMAILS, comma-separated, kept in
 // the environment rather than the code. Only an address Firebase has verified counts, so signing up
 // with someone else's address does not get their allowance.
-export function dailyLimitFor(
+// A listed member is held by neither limit (the site's own demos must not stop when classmates have
+// used the day), though their pictures still count toward the site's total.
+export function limitsFor(
   viewer: { readonly email?: string | null; readonly emailVerified?: boolean },
   environment: Readonly<Record<string, string | undefined>> = process.env,
-): number | null {
+): { readonly daily: number | null; readonly site: number | null } {
   const email = viewer.email?.trim().toLowerCase();
   const unlimited = (environment.TRY_ON_UNLIMITED_EMAILS ?? "")
     .split(",")
     .map((entry) => entry.trim().toLowerCase())
     .filter(Boolean);
-  if (email && viewer.emailVerified === true && unlimited.includes(email)) return null;
-  return tryOnDailyLimit(environment);
+  if (email && viewer.emailVerified === true && unlimited.includes(email)) return { daily: null, site: null };
+  return { daily: tryOnDailyLimit(environment), site: tryOnSiteDailyLimit(environment) };
 }
 
 export const TRY_ON_POLICY = {
   // Reused pictures and failed attempts do not count; null is no limit.
   dailyLimit: tryOnDailyLimit(),
+  siteDailyLimit: tryOnSiteDailyLimit(),
   readUrlSeconds: 60 * 60,
   // A look that has not moved on for this long is given up (a model or the network kept failing).
   stalledAfterMs: 10 * 60 * 1000,
@@ -154,6 +171,8 @@ export type TryOnView =
   // (both null when there is no limit).
   | { readonly status: "not-started"; readonly remaining: number | null; readonly limit: number | null }
   | { readonly status: "quota-exceeded" }
+  // Everyone's new try-ons for the day are used (the site's limit); kept pictures still open.
+  | { readonly status: "site-closed" }
   // The back view is dressed to match the finished front (ADR 0041), so the front comes first.
   | { readonly status: "front-first" }
   | { readonly status: "nothing-to-wear" };
@@ -168,6 +187,8 @@ export interface TryOnServiceDependencies {
   readonly now?: () => Date;
   // New pictures allowed per rolling day; TRY_ON_POLICY.dailyLimit unless given (null: no limit).
   readonly dailyLimit?: number | null;
+  // New pictures allowed per rolling day across the whole site; TRY_ON_POLICY.siteDailyLimit unless given.
+  readonly siteDailyLimit?: number | null;
 }
 
 const LOOK_PART = /^[a-z]+:(garment_[0-9a-f-]{36})@/;
@@ -176,6 +197,10 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
   const { workspaceId, tryOns, garments, media, store, predictions } = dependencies;
   const now = dependencies.now ?? (() => new Date());
   const dailyLimit = dependencies.dailyLimit === undefined ? TRY_ON_POLICY.dailyLimit : dependencies.dailyLimit;
+  const siteDailyLimit = dependencies.siteDailyLimit === undefined ? TRY_ON_POLICY.siteDailyLimit : dependencies.siteDailyLimit;
+  const dayAgo = () => new Date(now().getTime() - 24 * 60 * 60 * 1000);
+  // Whether the site has made its new pictures for the day.
+  const siteClosed = async () => siteDailyLimit !== null && await tryOns.countAllSince(dayAgo()) >= siteDailyLimit;
   const prefix = (id: string) => `workspaces/${workspaceId}/try-on/${id}`;
 
   async function planFor(garmentIds: readonly string[], side: TryOnSide): Promise<TryOnPlan | null> {
@@ -280,9 +305,11 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
       const record = await tryOns.findByKey(plan.key);
       if (record && record.status !== "failed") return view(record, plan);
       if (side === "back" && !(await frontPicture(garmentIds))) return { status: "front-first" };
-      if (dailyLimit === null) return { status: "not-started", remaining: null, limit: null };
-      const since = new Date(now().getTime() - 24 * 60 * 60 * 1000);
-      return { status: "not-started", remaining: Math.max(0, dailyLimit - await tryOns.countSince(since)), limit: dailyLimit };
+      const remaining = dailyLimit === null ? null : Math.max(0, dailyLimit - await tryOns.countSince(dayAgo()));
+      // A member with tries left learns the site is closed for the day rather than seeing a button
+      // that would only say so after a press.
+      if (remaining !== 0 && await siteClosed()) return { status: "site-closed" };
+      return { status: "not-started", remaining, limit: dailyLimit };
     },
 
     // Makes a finished picture again (the member found it off): counts as a new try-on. Redoing the
@@ -293,8 +320,8 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
       const record = await tryOns.findByKey(plan.key);
       if (record?.status === "ready") {
         // Checked before anything is set aside, so a member over the limit keeps their picture.
-        const since = new Date(now().getTime() - 24 * 60 * 60 * 1000);
-        if (dailyLimit !== null && await tryOns.countSince(since) >= dailyLimit) return { status: "quota-exceeded" };
+        if (dailyLimit !== null && await tryOns.countSince(dayAgo()) >= dailyLimit) return { status: "quota-exceeded" };
+        if (await siteClosed()) return { status: "site-closed" };
         const keys = side === "front" ? [plan.key, `${BACK_KEY_PREFIX}${plan.key}`] : [plan.key];
         for (const key of keys) {
           const picture = await tryOns.retire(key);
@@ -310,9 +337,12 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
       if (!plan) return { status: "nothing-to-wear" };
       const front = side === "back" ? await frontPicture(garmentIds) : null;
       if (side === "back" && !front && !(await tryOns.findByKey(plan.key))) return { status: "front-first" };
-      const since = new Date(now().getTime() - 24 * 60 * 60 * 1000);
-      const claim = await tryOns.claim(plan.key, dailyLimit ?? Number.POSITIVE_INFINITY, since);
+      const claim = await tryOns.claim(plan.key, {
+        member: dailyLimit ?? Number.POSITIVE_INFINITY,
+        site: siteDailyLimit ?? Number.POSITIVE_INFINITY,
+      }, dayAgo());
       if (claim.kind === "quota-exceeded") return { status: "quota-exceeded" };
+      if (claim.kind === "site-closed") return { status: "site-closed" };
       if (claim.kind === "existing") return view(claim.record, plan);
       try {
         const predictionId = await startStep(plan.steps[0], baseFor(side), front);

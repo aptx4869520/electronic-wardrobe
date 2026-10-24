@@ -96,6 +96,8 @@ Decisions: `docs/adr/` 0007, 0009–0051. Principle (owner, 2026-10-16): generat
 - Try-on daily limit is 3 per member by default (2026-10-25); `TRY_ON_DAILY_LIMIT` overrides it (anything
   unreadable keeps 3). Accounts in `TRY_ON_UNLIMITED_EMAILS` (comma-separated, set on Vercel, never in the
   repo) have no limit, and only with an address Firebase has verified. Never set the limit off on Production.
+  The whole site makes at most 40 new pictures per rolling day (`TRY_ON_SITE_DAILY_LIMIT`), checked under one
+  site-wide advisory lock; listed accounts pass it but still count toward it.
 - Values exported from a "use client" file are client references on the server; shared constants
   live in plain modules (the /profile crash of 2026-10-20 came from this).
 - Depth maps have no DB row: `depth.png` lives beside `display.webp` and is signed/removed with it (`depthKeyOf`).
