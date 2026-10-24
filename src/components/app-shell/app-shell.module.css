@@ -237,14 +237,16 @@
 }
 
 /* Visiting a friend (owner, 2026-10-24): their bar replaces the site header, so the site's own Closet,
-   Compose and Model are not mistaken for theirs; the page fills the screen like Closet does. */
-.shell:has([data-visiting]) {
+   Compose and Model are not mistaken for theirs; the page fills the screen like Closet does. Keyed on
+   <html data-visiting>, set by VisitFrame only while the visit is on screen: Next keeps a page just
+   left in the document, so a :has() test on the page would keep the header hidden after leaving. */
+html[data-visiting] .shell {
   height: 100dvh;
   overflow: hidden;
 }
 
-.shell:has([data-visiting]) > .header { display: none; }
-.shell:has([data-visiting]) > main { height: 100dvh; overflow: hidden; }
+html[data-visiting] .shell > .header { display: none; }
+html[data-visiting] .shell > main { height: 100dvh; overflow: hidden; }
 
 .shell:has(.header[data-page="closet"]) {
   height: 100dvh;

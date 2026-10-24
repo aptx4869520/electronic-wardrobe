@@ -1,11 +1,11 @@
 import Image from "next/image";
-import type { ReactNode } from "react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { BackIcon } from "@/components/icons/action-icons";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
+import { FriendViewTabs } from "@/features/friends/components/friend-view-tabs";
+import { VisitFrame, VisitViewSlot, VisitViews, type FriendView } from "@/features/friends/components/visit-frame";
 import styles from "@/features/friends/components/friend-tabs.module.css";
-
-import { FriendViewTabs, type FriendView } from "@/features/friends/components/friend-view-tabs";
 
 export type { FriendView };
 
@@ -28,18 +28,20 @@ function Avatar({ friend, size }: { readonly friend: VisitedFriend; readonly siz
   );
 }
 
-// A friend's pages (ADR 0023, 0030; visitor framing 2026-10-24, ADR 0046 addendum). The pieces and
+// A friend's pages (ADR 0023, 0030; visitor framing 2026-10-24, ADR 0046 addenda). The pieces and
 // looks use the same components as the member's own, so the frame says whose they are. The site's own
-// header steps aside while visiting (app-shell CSS, keyed on data-visiting), and this bar takes its
-// place: the way back to My closet, their picture and name, how much they keep, and the three views. Below it the view fills the rest of the screen,
-// so their pieces are the first thing seen.
-export function FriendTabs({ friend, current, children }: {
+// header steps aside while visiting (VisitFrame marks <html data-visiting>), and this bar takes its
+// place: the way back to My closet, their picture and name, how much they keep, and the three views.
+// All three views come from one read of their wardrobe and switch in the browser (VisitFrame).
+export function FriendTabs({ friend, initialView, closet, looks, suggest }: {
   readonly friend: VisitedFriend;
-  readonly current: FriendView;
-  readonly children: ReactNode;
+  readonly initialView: FriendView;
+  readonly closet: ReactNode;
+  readonly looks: ReactNode;
+  readonly suggest: ReactNode;
 }) {
   return (
-    <div className={styles.visit} data-visiting>
+    <VisitFrame userId={friend.userId} initialView={initialView}>
       <nav className={styles.bar} aria-label={`${friend.name}'s wardrobe`}>
         <Link href="/closet" className={`${styles.home} ${reveal.reveal}`} aria-label="Back to my closet">
           <BackIcon />
@@ -53,10 +55,10 @@ export function FriendTabs({ friend, current, children }: {
             <span>{friend.looks} {friend.looks === 1 ? "look" : "looks"}</span>
           </span>
         </span>
-        {current === "closet" ? <span id="visit-view-toggle-slot" className={styles.viewSlot} /> : null}
-        <FriendViewTabs userId={friend.userId} current={current} />
+        <VisitViewSlot />
+        <FriendViewTabs />
       </nav>
-      <div className={styles.fill}>{children}</div>
-    </div>
+      <VisitViews closet={closet} looks={looks} suggest={suggest} />
+    </VisitFrame>
   );
 }

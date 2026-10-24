@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading/page-loading";
 import { FriendTabs, type FriendView } from "@/features/friends/components/friend-tabs";
 import { FriendsHub, FriendsList } from "@/features/friends/components/friends-hub";
 import { friendsPanelProps, getCurrentFriends } from "@/features/friends/current-friends";
@@ -51,6 +53,17 @@ export default async function FriendClosetRoute({ searchParams }: FriendClosetPr
     const [friends, wishlist] = await Promise.all([getCurrentFriends(), getWishlist()]);
     return <FriendsHub panel={friends ? friendsPanelProps(friends, wardrobe.garments) : null} wishlist={wishlist ?? []} />;
   }
+  // A friend's wardrobe: an outline at once, then their pieces (the read below takes a moment).
+  return (
+    <Suspense key={userId} fallback={<PageLoading layout="grid" label="Opening their closet…" />}>
+      <FriendVisit userId={userId} view={view} />
+    </Suspense>
+  );
+}
+
+// Reads the friend's wardrobe once and makes all three views from it; FriendTabs switches between them
+// in the browser, so changing view never waits on the server (owner, 2026-10-24).
+async function FriendVisit({ userId, view }: { readonly userId: string; readonly view: FriendView }) {
   const wardrobe = await getFriendWardrobe(userId);
   if (wardrobe.kind === "sign-in-required") {
     const back = `/friends?user=${userId}${view === "closet" ? "" : `&view=${view}`}`;
@@ -59,6 +72,7 @@ export default async function FriendClosetRoute({ searchParams }: FriendClosetPr
   if (wardrobe.kind === "not-found") notFound();
   if (wardrobe.kind === "unavailable") return <WardrobeUnavailable reason="unavailable" />;
 
+  const saved = await savedAmong(wardrobe.garments.map((garment) => garment.id));
   const friend = {
     userId,
     name: wardrobe.ownerName,
@@ -67,9 +81,16 @@ export default async function FriendClosetRoute({ searchParams }: FriendClosetPr
     pieces: wardrobe.garments.length,
     looks: wardrobe.looks.length,
   };
-  if (view === "looks") {
-    return (
-      <FriendTabs friend={friend} current={view}>
+  return (
+    <FriendTabs
+      friend={friend}
+      initialView={view}
+      closet={(
+        <SavedPiecesProvider initial={saved}>
+          <ClosetPage garments={wardrobe.garments} looks={wardrobe.looks} mode="friend" ownerName={wardrobe.ownerName} />
+        </SavedPiecesProvider>
+      )}
+      looks={(
         <LookShowcase
           mode="friend"
           garments={wardrobe.garments}
@@ -77,26 +98,14 @@ export default async function FriendClosetRoute({ searchParams }: FriendClosetPr
           pictures={wardrobe.pictures}
           basePath={`/friends?user=${encodeURIComponent(userId)}&view=looks&`}
         />
-      </FriendTabs>
-    );
-  }
-  if (view === "suggest") {
-    return (
-      <FriendTabs friend={friend} current={view}>
+      )}
+      suggest={(
         <OutfitBuilder
           mode="friend"
           friend={{ userId, name: wardrobe.ownerName }}
           workspace={{ ownerId: wardrobe.ownerId, garments: wardrobe.garments, savedLooks: wardrobe.looks }}
         />
-      </FriendTabs>
-    );
-  }
-  const saved = await savedAmong(wardrobe.garments.map((garment) => garment.id));
-  return (
-    <FriendTabs friend={friend} current={view}>
-      <SavedPiecesProvider initial={saved}>
-        <ClosetPage garments={wardrobe.garments} looks={wardrobe.looks} mode="friend" ownerName={wardrobe.ownerName} />
-      </SavedPiecesProvider>
-    </FriendTabs>
+      )}
+    />
   );
 }

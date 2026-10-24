@@ -12,7 +12,9 @@ const here = () => `${window.location.pathname}${window.location.search}`;
 const NAVIGATED = "ew:navigated";
 
 // The router writes the address with pushState or replaceState when a navigation lands, even one
-// that ends where it began (a redirect back); those calls are announced so the bar can finish.
+// that ends where it began (a redirect back); those calls are announced so the bar can finish. The
+// announcement waits for a microtask: Next writes the address from inside a useInsertionEffect, where
+// React allows no state updates, and the bar's listener updates state.
 function announceHistoryWrites() {
   const marked = history as History & { ewAnnounced?: boolean };
   if (marked.ewAnnounced) return;
@@ -21,7 +23,7 @@ function announceHistoryWrites() {
     const original = history[name].bind(history);
     history[name] = (...args: Parameters<History["pushState"]>) => {
       original(...args);
-      window.dispatchEvent(new Event(NAVIGATED));
+      queueMicrotask(() => window.dispatchEvent(new Event(NAVIGATED)));
     };
   }
 }

@@ -93,3 +93,16 @@ The top bar now also runs for work no link press announces (router.push, server 
 report React's pending flag (`useReportBusy`), so it ends when the work does.
 Later the same day (owner): the Visiting tag and the sharing chip were dropped from the bar (the hidden
 site header already says this is someone else's), and a friend's closet opens as a grid.
+
+## Addendum (2026-10-24, evening): one read per visit, views switch in the browser
+
+Chosen by the owner (A+D). Closet, Looks and Suggest used to be three server renders of the same data:
+each press re-checked the friendship and re-read and re-signed the friend's whole wardrobe. Now the
+friend's wardrobe is read once (`FriendVisit` in `src/app/friends/page.tsx`, inside a Suspense keyed on
+the friend, whose outline shows while it loads) and `VisitFrame` switches the three views in the
+browser, moving the address with `history.pushState` so Back, Forward, reloads and shared links still
+land on the right view. Hiding the site header moved from CSS `:has([data-visiting])` to
+`<html data-visiting>` set by an effect: Next 16 keeps a page just left in the document inside a hidden
+`<Activity>`, so the `:has()` test kept the header hidden after leaving a friend (fixed); the Grid/Circle
+slot now comes through React context for the same reason. The top bar's history announcement waits for
+a microtask, since Next writes the address from a useInsertionEffect.

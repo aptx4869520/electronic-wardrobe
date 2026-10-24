@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { useVisit } from "@/features/friends/components/visit-frame";
 import { createPortal } from "react-dom";
 import { motion } from "motion/react";
 import styles from "@/features/garments/components/closet.module.css";
@@ -12,8 +13,6 @@ interface ClosetViewToggleProps {
 
 const modes: readonly ClosetViewMode[] = ["grid", "circle"];
 const portalTargetId = "closet-view-toggle-slot";
-// A friend's bar has its own place for the switch, since the site header is hidden while visiting.
-const visitTargetId = "visit-view-toggle-slot";
 const subscribeToClient = () => () => {};
 const narrowViewportQuery = "(max-width: 720px)";
 
@@ -34,7 +33,9 @@ export function ClosetViewToggle({ value, onChange }: ClosetViewToggleProps) {
     getNarrowViewportSnapshot,
     () => false,
   );
-  const portalTarget = isClient ? document.getElementById(visitTargetId) ?? document.getElementById(portalTargetId) : null;
+  // While visiting a friend the site header is hidden, so the friend's bar holds the switch.
+  const visitSlot = useVisit()?.slot ?? null;
+  const portalTarget = visitSlot ?? (isClient ? document.getElementById(portalTargetId) : null);
   const control = (
     <div className={styles.viewToggle} role="group" aria-label="Closet view">
       {modes.map((mode) => {
