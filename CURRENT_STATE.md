@@ -80,8 +80,8 @@ Decisions: `docs/adr/` 0007, 0009–0051. Principle (owner, 2026-10-16): generat
 - Assets pipeline: `~/Git/electronic-wardrobe-assets/scripts` (`tryon.py`, `publish_tryon.py`, `build_relief.py`).
 
 ## 注意事項
-- Try-on daily limit is OFF for testing (ADR 0039): set `TRY_ON_POLICY.dailyLimit` to 6 in
-  `src/features/try-on/services/try-on-service.ts` before the production switch.
+- Try-on daily limit is 6 by default; `TRY_ON_DAILY_LIMIT=off` on the Preview removes it for testing
+  (anything unreadable keeps 6). Never set it to off on Production.
 - Values exported from a "use client" file are client references on the server; shared constants
   live in plain modules (the /profile crash of 2026-10-20 came from this).
 - Depth maps have no DB row: `depth.png` lives beside `display.webp` and is signed/removed with it (`depthKeyOf`).

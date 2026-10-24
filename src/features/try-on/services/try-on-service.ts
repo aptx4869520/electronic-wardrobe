@@ -32,10 +32,21 @@ import type { ReplicatePredictions } from "@/lib/server/media/replicate-predicti
 // either starts the next AI step or reports progress, so no request waits for a model for long;
 // the browser keeps asking until the picture is ready. Finished pictures are kept and reused.
 
+const DEFAULT_DAILY_LIMIT = 6;
+
+// New pictures per member per rolling day (2026-10-24): 6 unless TRY_ON_DAILY_LIMIT says otherwise,
+// "off" for no limit (the owner's testing on the Preview) or a whole number. Anything else keeps 6,
+// so a typo never removes the limit.
+export function tryOnDailyLimit(environment: Readonly<Record<string, string | undefined>> = process.env): number | null {
+  const value = environment.TRY_ON_DAILY_LIMIT?.trim().toLowerCase();
+  if (value === "off") return null;
+  if (value && /^\d+$/.test(value) && Number(value) > 0) return Number(value);
+  return DEFAULT_DAILY_LIMIT;
+}
+
 export const TRY_ON_POLICY = {
-  // New pictures per member per rolling day; null is no limit. Reused pictures and failed attempts
-  // do not count. Off while the owner tests (2026-10-20); set to 6 once testing is done.
-  dailyLimit: null as number | null,
+  // Reused pictures and failed attempts do not count; null is no limit.
+  dailyLimit: tryOnDailyLimit(),
   readUrlSeconds: 60 * 60,
   // A look that has not moved on for this long is given up (a model or the network kept failing).
   stalledAfterMs: 10 * 60 * 1000,

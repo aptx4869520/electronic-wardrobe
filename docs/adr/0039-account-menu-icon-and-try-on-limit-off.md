@@ -20,3 +20,10 @@ Accepted by the owner on 2026-10-20. Changes ADR 0030's header inbox menu and AD
 
 - Friend requests are no longer answered inside the header menu; the menu links to them.
 - Until the limit is set again, each new try-on costs money without a cap per member.
+
+## Addendum (2026-10-24): the limit comes from the environment
+
+Accepted by the owner before the production switch. `TRY_ON_DAILY_LIMIT` sets new try-on pictures per
+member per rolling day: 6 when unset, `off` for no limit (the Preview, for the owner's testing), or a
+whole number. A value that cannot be read keeps 6, so a mistake never lifts the limit. Production
+leaves it unset.
