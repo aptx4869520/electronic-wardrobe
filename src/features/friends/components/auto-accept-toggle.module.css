@@ -1,0 +1,34 @@
+/* A small on/off switch: ink when on, a faint track when off. */
+.value { display: inline-flex; align-items: center; gap: 10px; }
+.failed { color: var(--color-danger); font-size: 0.76rem; }
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 42px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-ink) 16%, transparent);
+  cursor: pointer;
+  transition: background-color 180ms ease;
+}
+
+.switch[aria-checked="true"] { background: var(--color-ink); }
+.switch:disabled { cursor: default; }
+.switch:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; opacity: 1; }
+
+.knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow: 0 1px 3px rgb(11 11 11 / 22%);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.switch[aria-checked="true"] .knob { transform: translateX(18px); }

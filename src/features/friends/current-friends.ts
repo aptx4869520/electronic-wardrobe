@@ -19,8 +19,9 @@ export async function getCurrentFriends(): Promise<CurrentFriends | null> {
   try {
     const repository = createPostgresFriendRepository(runPostgresTransaction, session.context.appUserId);
     const suggestionRepository = createPostgresSuggestionRepository(runPostgresTransaction, session.context.appUserId);
-    const [inviteCode, list, blocked, suggestions, sent] = await Promise.all([
+    const [inviteCode, autoAcceptByCode, list, blocked, suggestions, sent] = await Promise.all([
       repository.inviteCode(),
+      repository.autoAcceptByCode(),
       repository.list(),
       repository.listBlocked(),
       suggestionRepository.inbox(),
@@ -28,6 +29,7 @@ export async function getCurrentFriends(): Promise<CurrentFriends | null> {
     ]);
     return {
       inviteCode,
+      autoAcceptByCode,
       friends: list.friends.map((friend) => ({
         friendshipId: friend.friendshipId,
         userId: friend.user.id,

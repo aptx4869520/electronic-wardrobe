@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { AddFriendIcon, CheckIcon } from "@/components/icons/action-icons";
-import { sendFriendRequest } from "@/features/friends/actions/friends";
+import { addFriendByInvite } from "@/features/friends/actions/friends";
 import styles from "@/features/friends/components/invite-card.module.css";
 
 const OUTCOMES: Record<string, string> = {
@@ -19,8 +19,11 @@ const OUTCOMES: Record<string, string> = {
 // A friend's invite (owner, 2026-10-24): who it is from stands out on its own, picture and name;
 // the button says what it does without repeating the name. Before answering, the way out is "Not
 // now"; once the request is on its way, the buttons give way to what happened and the way to Friends.
-export function InviteCard({ userId, name, avatarUrl }: {
-  readonly userId: string;
+export function InviteCard({ code, pass, instant, name, avatarUrl }: {
+  readonly code: string;
+  readonly pass: string | null;
+  // Adding makes you friends at once (a fresh QR code, or they allow it by code).
+  readonly instant: boolean;
   readonly name: string;
   readonly avatarUrl: string | null;
 }) {
@@ -30,7 +33,7 @@ export function InviteCard({ userId, name, avatarUrl }: {
 
   function add() {
     startTransition(async () => {
-      const result = await sendFriendRequest(userId);
+      const result = await addFriendByInvite(code, pass);
       setFailed(!result.ok);
       if (result.ok) setDone(OUTCOMES[result.outcome ?? "sent"]);
     });
@@ -51,6 +54,7 @@ export function InviteCard({ userId, name, avatarUrl }: {
         </div>
       </div>
       <p className={styles.body}>
+        {instant ? "You become friends as soon as you add them. " : "They will be asked to accept. "}
         Friends can see each other&rsquo;s wardrobes. Each of you can stop sharing with the other at any time.
       </p>
       {done ? (

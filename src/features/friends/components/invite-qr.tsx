@@ -7,7 +7,12 @@ import styles from "@/features/friends/components/invite-qr.module.css";
 
 // The invite link as a QR code (owner, 2026-10-24): a friend points their phone's camera at it and the
 // invite opens. Drawn in the browser from the link alone; nothing is sent anywhere to make it.
-export function InviteQr({ link, onClose }: { readonly link: string; readonly onClose: () => void }) {
+export function InviteQr({ link, instant, onClose }: {
+  readonly link: string;
+  // The link carries a fresh pass: scanning makes you friends at once.
+  readonly instant: boolean;
+  readonly onClose: () => void;
+}) {
   const [svg, setSvg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -37,7 +42,11 @@ export function InviteQr({ link, onClose }: { readonly link: string; readonly on
       {svg ? <div className={styles.code} dangerouslySetInnerHTML={{ __html: svg }} /> : <div className={styles.code} aria-busy="true" />}
       <div className={styles.copy}>
         <p className={styles.title}>Scan to add me</p>
-        <p className={styles.note}>Point a phone&rsquo;s camera at the code. The invite opens, and you become friends when they accept.</p>
+        <p className={styles.note}>
+          {instant
+            ? "Point a phone\u2019s camera at the code: you become friends as soon as they add you. The code renews itself every few minutes."
+            : "Point a phone\u2019s camera at the code. The invite opens, and you become friends when you accept."}
+        </p>
         <button type="button" onClick={onClose}>Done</button>
       </div>
     </motion.div>

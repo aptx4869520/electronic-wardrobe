@@ -280,4 +280,74 @@ describeDatabase("PostgreSQL FriendRepository", () => {
     expect(await benProfile.update({ displayName: "Ben", username: "", bio: "" })).toBe("saved");
     expect(await benProfile.get()).toMatchObject({ displayName: "Ben", username: null, bio: null });
   });
+
+  describe("adding by invite (addendum 2026-10-24)", () => {
+    // Members of their own, so the friendships above are left alone.
+    async function member(suffix: string) {
+      const context = await bootstrapPersonalWorkspace(runTransaction, {
+        provider: "firebase" as const,
+        providerSubject: `${testPrefix}-${suffix}`,
+        displayName: `Member ${suffix}`,
+        avatarUrl: null,
+      });
+      return { context, repo: createPostgresFriendRepository(runTransaction, context.appUserId) };
+    }
+
+    it("sends a request for a typed code, unless its owner lets codes add at once", async () => {
+      const dan = await member("dan");
+      const eve = await member("eve");
+      const fay = await member("fay");
+      const code = await dan.repo.inviteCode();
+      expect(await eve.repo.findByInviteCode(code)).toMatchObject({ id: dan.context.appUserId, instant: false });
+      expect(await eve.repo.addByInvite(code)).toBe("sent");
+      expect(await eve.repo.addByInvite(code)).toBe("already-pending");
+      expect(await dan.repo.addByInvite(code)).toBe("self");
+      expect(await eve.repo.addByInvite("K7QM-2XPA")).toBe("not-found");
+
+      expect(await dan.repo.autoAcceptByCode()).toBe(false);
+      await dan.repo.setAutoAcceptByCode(true);
+      expect(await dan.repo.autoAcceptByCode()).toBe(true);
+      expect(await fay.repo.findByInviteCode(code)).toMatchObject({ instant: true });
+      expect(await fay.repo.addByInvite(code)).toBe("accepted");
+      expect(await fay.repo.sharedWorkspaceOf(dan.context.appUserId)).not.toBeNull();
+      // A request already waiting goes through too once codes add at once.
+      expect(await eve.repo.addByInvite(code)).toBe("accepted");
+      expect((await dan.repo.list()).friends).toHaveLength(2);
+    });
+
+    it("makes friends at once with a fresh QR pass, and not with an old or wrong one", async () => {
+      const gus = await member("gus");
+      const hal = await member("hal");
+      const ivy = await member("ivy");
+      const jon = await member("jon");
+      const code = await gus.repo.inviteCode();
+      const first = await gus.repo.qrPass();
+      expect(first.pass).toMatch(/^[A-Za-z0-9_-]{22}$/);
+      expect(first.expiresAt.getTime()).toBeGreaterThan(Date.now() + 9 * 60 * 1000);
+      // Shown again while fresh: the same pass, so a code on someone's screen keeps working.
+      expect((await gus.repo.qrPass()).pass).toBe(first.pass);
+
+      expect(await hal.repo.findByInviteCode(code, "x".repeat(22))).toMatchObject({ instant: false });
+      expect(await hal.repo.findByInviteCode(code, first.pass)).toMatchObject({ instant: true });
+      expect(await hal.repo.addByInvite(code, first.pass)).toBe("accepted");
+
+      // A pass is good only with its own owner's code.
+      const halCode = await hal.repo.inviteCode();
+      expect(await ivy.repo.findByInviteCode(halCode, first.pass)).toMatchObject({ instant: false });
+
+      // Run out: a request again, and the next QR code gets a new pass.
+      await (pool as Pool).query(
+        "update public.app_users set qr_pass_expires_at = now() - interval '1 minute' where id = $1",
+        [gus.context.appUserId],
+      );
+      expect(await ivy.repo.addByInvite(code, first.pass)).toBe("sent");
+      expect((await gus.repo.qrPass()).pass).not.toBe(first.pass);
+
+      // A block still wins over a fresh pass.
+      const fresh = await gus.repo.qrPass();
+      expect(await gus.repo.block(jon.context.appUserId)).toBe(true);
+      expect(await jon.repo.findByInviteCode(code, fresh.pass)).toBeNull();
+      expect(await jon.repo.addByInvite(code, fresh.pass)).toBe("not-found");
+    });
+  });
 });

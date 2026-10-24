@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { INVITE_CODE_PATTERN, newInviteCode, normalizeInviteCode } from "@/features/friends/invite-code";
 import { isDatabaseError } from "@/lib/server/database/page-cursor";
 import type { SqlTransaction, TransactionRunner } from "@/lib/server/database/transaction";
@@ -14,6 +14,18 @@ export interface FriendProfile {
   readonly id: string;
   readonly displayName: string;
   readonly avatarUrl: string | null;
+}
+
+// Someone found by their friend code. `instant`: adding them makes you friends at once, because the
+// pass from their QR code is still fresh or they let anyone with their code in (ADR 0023 addendum).
+export interface InviteProfile extends FriendProfile {
+  readonly instant: boolean;
+}
+
+// The pass a QR code carries, and when it stops making friends at once.
+export interface QrPass {
+  readonly pass: string;
+  readonly expiresAt: Date;
 }
 
 export interface Friend {
@@ -48,7 +60,13 @@ export interface FriendRepository {
   inviteCode(): Promise<string>;
   // A new code; links with the old one stop working.
   regenerateInviteCode(): Promise<string>;
-  findByInviteCode(code: string): Promise<FriendProfile | null>;
+  findByInviteCode(code: string, pass?: string | null): Promise<InviteProfile | null>;
+  // Adding the owner of a code: friends at once when `instant` (see InviteProfile), otherwise a request.
+  addByInvite(code: string, pass?: string | null): Promise<SendFriendRequestResult>;
+  // A pass for the QR code on screen; the same one while it has a few minutes left.
+  qrPass(): Promise<QrPass>;
+  autoAcceptByCode(): Promise<boolean>;
+  setAutoAcceptByCode(on: boolean): Promise<void>;
   sendRequest(userId: string): Promise<SendFriendRequestResult>;
   accept(friendshipId: string): Promise<boolean>;
   // Declines an incoming request, cancels an outgoing one, or ends a friendship.
@@ -108,6 +126,54 @@ async function relationshipWith(transaction: SqlTransaction, viewerId: string, u
   return result.rows[0] ?? null;
 }
 
+const QR_PASS_MINUTES = 10;
+// A pass with less left than this is replaced, so a code just shown does not stop working mid-scan.
+const QR_PASS_RENEW_MINUTES = 2;
+
+// The owner of `code`, and whether adding them is instant (a fresh pass, or they allow it by code).
+async function inviterBy(transaction: SqlTransaction, code: string, pass: string | null | undefined) {
+  const result = await transaction.query<{ id: string; display_name: string; avatar_url: string | null; instant: boolean }>(
+    `select id, display_name, avatar_url,
+            coalesce(friend_code_auto_accept or (qr_pass = $2 and qr_pass_expires_at > now()), false) as instant
+       from public.app_users where invite_code = $1`,
+    [code, pass ?? null],
+  );
+  return result.rows[0] ?? null;
+}
+
+// Asks `userId` to be friends, or makes it so at once when `instant`. Asking back someone who already
+// asked accepts their request.
+async function requestOrAccept(transaction: SqlTransaction, viewerId: string, userId: string, instant: boolean) {
+  const existing = await relationshipWith(transaction, viewerId, userId);
+  if (existing?.status === "accepted") return "already-friends" as const;
+  if (existing && existing.requester_id === viewerId && !instant) return "already-pending" as const;
+  if (existing) {
+    await transaction.query(
+      "update public.friendships set status = 'accepted', responded_at = now() where id = $1",
+      [existing.id],
+    );
+    return "accepted" as const;
+  }
+  const inserted = await transaction.query(
+    `insert into public.friendships (id, requester_id, addressee_id, status, responded_at)
+     select $1, $2, id, case when $4 then 'accepted' else 'pending' end, case when $4 then now() end
+       from public.app_users where id = $3`,
+    [`frd_${randomUUID()}`, viewerId, userId, instant],
+  );
+  if ((inserted.rowCount ?? 0) === 0) return "not-found" as const;
+  return instant ? "accepted" as const : "sent" as const;
+}
+
+// Both asked at the same moment: the other request won the pair's unique index.
+async function samePairRace(act: () => Promise<SendFriendRequestResult>): Promise<SendFriendRequestResult> {
+  try {
+    return await act();
+  } catch (error) {
+    if (isDatabaseError(error) && error.code === UNIQUE_VIOLATION) return "already-pending";
+    throw error;
+  }
+}
+
 // Gives the member a fresh friend code. Eight characters from 32 make about a trillion codes, so a
 // clash is all but impossible; one that does happen is skipped rather than failing the transaction.
 async function assignInviteCode(transaction: SqlTransaction, viewerId: string): Promise<string> {
@@ -142,49 +208,70 @@ export function createPostgresFriendRepository(run: TransactionRunner, viewerId:
       return run((transaction) => assignInviteCode(transaction, viewerId));
     },
 
-    async findByInviteCode(typed) {
+    async findByInviteCode(typed, pass) {
       const code = normalizeInviteCode(typed);
       if (!code) return null;
       return run(async (transaction) => {
-        const result = await transaction.query<{ id: string; display_name: string; avatar_url: string | null }>(
-          "select id, display_name, avatar_url from public.app_users where invite_code = $1",
-          [code],
-        );
-        const row = result.rows[0];
+        const row = await inviterBy(transaction, code, pass);
         // A block in either direction looks the same as a wrong code.
         if (!row || await blockedBetween(transaction, viewerId, row.id)) return null;
-        return { id: row.id, displayName: row.display_name, avatarUrl: row.avatar_url };
+        return { id: row.id, displayName: row.display_name, avatarUrl: row.avatar_url, instant: row.instant };
       });
+    },
+
+    async addByInvite(typed, pass) {
+      const code = normalizeInviteCode(typed);
+      if (!code) return "not-found";
+      return samePairRace(() => run(async (transaction) => {
+        const inviter = await inviterBy(transaction, code, pass);
+        if (!inviter) return "not-found" as const;
+        if (inviter.id === viewerId) return "self" as const;
+        if (await blockedBetween(transaction, viewerId, inviter.id)) return "not-found" as const;
+        return requestOrAccept(transaction, viewerId, inviter.id, inviter.instant);
+      }));
+    },
+
+    async qrPass() {
+      return run(async (transaction) => {
+        const result = await transaction.query<{ qr_pass: string; qr_pass_expires_at: Date }>(
+          `update public.app_users
+              set qr_pass = case when qr_pass_expires_at > now() + make_interval(mins => $4) then qr_pass else $2 end,
+                  qr_pass_expires_at = case when qr_pass_expires_at > now() + make_interval(mins => $4)
+                    then qr_pass_expires_at else now() + make_interval(mins => $3) end
+            where id = $1
+          returning qr_pass, qr_pass_expires_at`,
+          [viewerId, randomBytes(16).toString("base64url"), QR_PASS_MINUTES, QR_PASS_RENEW_MINUTES],
+        );
+        const row = result.rows[0];
+        if (!row) throw new Error("No such member");
+        return { pass: row.qr_pass, expiresAt: row.qr_pass_expires_at };
+      });
+    },
+
+    async autoAcceptByCode() {
+      return run(async (transaction) => {
+        const result = await transaction.query<{ friend_code_auto_accept: boolean }>(
+          "select friend_code_auto_accept from public.app_users where id = $1",
+          [viewerId],
+        );
+        return result.rows[0]?.friend_code_auto_accept ?? false;
+      });
+    },
+
+    async setAutoAcceptByCode(on) {
+      await run((transaction) => transaction.query(
+        "update public.app_users set friend_code_auto_accept = $2 where id = $1",
+        [viewerId, on],
+      ));
     },
 
     async sendRequest(userId) {
       if (userId === viewerId) return "self";
       if (!isUserId(userId)) return "not-found";
-      try {
-        return await run(async (transaction) => {
-          if (await blockedBetween(transaction, viewerId, userId)) return "not-found" as const;
-          const existing = await relationshipWith(transaction, viewerId, userId);
-          if (existing?.status === "accepted") return "already-friends";
-          if (existing && existing.requester_id === viewerId) return "already-pending";
-          if (existing) {
-            await transaction.query(
-              "update public.friendships set status = 'accepted', responded_at = now() where id = $1",
-              [existing.id],
-            );
-            return "accepted";
-          }
-          const inserted = await transaction.query(
-            `insert into public.friendships (id, requester_id, addressee_id)
-             select $1, $2, id from public.app_users where id = $3`,
-            [`frd_${randomUUID()}`, viewerId, userId],
-          );
-          return (inserted.rowCount ?? 0) > 0 ? "sent" : "not-found";
-        });
-      } catch (error) {
-        // Both asked at the same moment: the other request won the pair's unique index.
-        if (isDatabaseError(error) && error.code === UNIQUE_VIOLATION) return "already-pending";
-        throw error;
-      }
+      return samePairRace(() => run(async (transaction) => {
+        if (await blockedBetween(transaction, viewerId, userId)) return "not-found" as const;
+        return requestOrAccept(transaction, viewerId, userId, false);
+      }));
     },
 
     async accept(friendshipId) {

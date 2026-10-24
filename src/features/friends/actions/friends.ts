@@ -23,6 +23,7 @@ export type FriendActionResult =
   | { readonly ok: false; readonly reason: "sign-in-required" | "invalid" | "failed" };
 
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
+const QR_PASS_PATTERN = /^[A-Za-z0-9_-]{22}$/;
 
 async function asMember<Result extends FriendActionResult>(
   act: (friends: FriendRepository) => Promise<Result>,
@@ -42,9 +43,33 @@ async function asMember<Result extends FriendActionResult>(
   }
 }
 
-export async function sendFriendRequest(userId: unknown): Promise<FriendActionResult> {
-  if (typeof userId !== "string" || !ID_PATTERN.test(userId)) return { ok: false, reason: "invalid" };
-  return asMember(async (friends) => ({ ok: true as const, outcome: await friends.sendRequest(userId) }));
+// Adding someone from their invite (ADR 0023 addendum, 2026-10-24): the client sends only the code it
+// was given and the QR pass if there was one; whether that makes friends at once is decided here.
+export async function addFriendByInvite(code: unknown, pass: unknown): Promise<FriendActionResult> {
+  if (typeof code !== "string" || code.length > 512) return { ok: false, reason: "invalid" };
+  if (pass !== null && (typeof pass !== "string" || !QR_PASS_PATTERN.test(pass))) return { ok: false, reason: "invalid" };
+  return asMember(async (friends) => ({ ok: true as const, outcome: await friends.addByInvite(code, pass) }));
+}
+
+// A pass for the QR code being shown, so a friend who scans it becomes a friend at once.
+export async function createQrPass(): Promise<{ readonly ok: true; readonly pass: string; readonly expiresAt: string } | { readonly ok: false }> {
+  const context = await memberSession();
+  if (!context) return { ok: false };
+  try {
+    const { pass, expiresAt } = await createPostgresFriendRepository(runPostgresTransaction, context.appUserId).qrPass();
+    return { ok: true, pass, expiresAt: expiresAt.toISOString() };
+  } catch {
+    return { ok: false };
+  }
+}
+
+// Settings → Privacy: whether anyone who types the member's code becomes a friend without asking.
+export async function setFriendCodeAutoAccept(on: unknown): Promise<FriendActionResult> {
+  if (typeof on !== "boolean") return { ok: false, reason: "invalid" };
+  return asMember(async (friends) => {
+    await friends.setAutoAcceptByCode(on);
+    return { ok: true as const };
+  });
 }
 
 export async function acceptFriendRequest(friendshipId: unknown): Promise<FriendActionResult> {

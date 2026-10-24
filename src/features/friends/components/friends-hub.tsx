@@ -28,7 +28,7 @@ export function FriendsHub({ panel, wishlist }: {
       {panel ? (
         <>
           <FriendsPanel {...panel} mode="hub" show={["waiting", "friends", "sent"]} saved={<SavedFromFriends pieces={wishlist} />} />
-          <InviteLink inviteCode={panel.inviteCode} />
+          <InviteLink inviteCode={panel.inviteCode} autoAccept={panel.autoAcceptByCode ?? false} />
         </>
       ) : (
         <p className={styles.muted}>Friends are unavailable right now. Try again in a moment.</p>

@@ -18,6 +18,8 @@ import styles from "@/features/friends/components/friends-panel.module.css";
 
 export interface FriendsPanelProps {
   readonly inviteCode: string;
+  // Anyone who types the code becomes a friend without being asked (Settings → Privacy).
+  readonly autoAcceptByCode?: boolean;
   readonly friends: readonly {
     readonly friendshipId: string;
     readonly userId: string;

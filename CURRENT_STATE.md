@@ -41,7 +41,9 @@ Decisions: `docs/adr/` 0007, 0009–0051. Principle (owner, 2026-10-16): generat
   `20261022150000_saved_pieces` applied to the cloud 2026-10-22 (RLS on, 0 API grants).
 - `/friends` page and Profile = Overview / Settings / Guide (ADR 0046); old `section=` links redirect.
   /friends is a hub with capped sections and whole lists at `?list=friends|inbox` (ADR 0046 addenda); friend
-  codes are 8 characters (ADR 0023 addendum), migration `20261024150000_short_friend_codes`.
+  codes are 8 characters (ADR 0023 addendum), migration `20261024150000_short_friend_codes`. Scanning a QR
+  code (10-minute pass) makes friends at once; a typed code does only when its owner turns on Settings →
+  Privacy → "Add by code without asking" (migration `20261024170000_friend_code_auto_accept_and_qr_pass`).
 - Bags category and kinds of bags/accessories, worn by kind in try-on (ADR 0047). Migration
   `20261023090000_bags_and_subcategories` applied to the cloud 2026-10-23 (1 bag-named accessory moved).
 - Profile → Overview is a wardrobe dashboard (wears from the calendar, prices, styles; ADR 0048). Migration

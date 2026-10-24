@@ -50,3 +50,16 @@ Accepted by the owner ("照你建議改成以代碼為主"). The Friends page as
 sized for one, with K7QM-2XPA as the example, and a pasted link still works without being mentioned.
 Copy puts just the code on the clipboard; the QR code is the way to share the link. An /invite with a
 code nobody has (or a blocked person's) says so on the page instead of showing "not found".
+
+## Addendum (2026-10-24): friends at once by QR code, and by code when allowed
+
+Chosen by the owner ("直接作C和D"), replacing "a friendship becomes real when the person invited
+accepts" for two cases. Scanning someone's QR code makes you friends as soon as you press Add: the code
+carries a pass (`app_users.qr_pass`, 22 random characters) that works for ten minutes and renews itself
+while the QR code is on screen, so being there in person counts as consent while a screenshot that
+travels further soon falls back to a request. Typing a code still sends a request, unless its owner
+turned on Settings → Privacy → "Add by code without asking" (`friend_code_auto_accept`, off by
+default): a fixed code can spread, and friendship opens the wardrobe. Whether an invite is instant is
+decided on the server from the code and pass alone (`addFriendByInvite`); blocks still win, and a pass
+works only with its owner's code. The invite page says beforehand which of the two will happen.
+Migration `20261024170000_friend_code_auto_accept_and_qr_pass` adds the columns.

@@ -10,6 +10,7 @@ import { BackIcon, PencilIcon } from "@/components/icons/action-icons";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { FriendsPanel } from "@/features/friends/components/friends-panel";
 import { friendsPanelProps, getCurrentFriends } from "@/features/friends/current-friends";
+import { AutoAcceptToggle } from "@/features/friends/components/auto-accept-toggle";
 import { ResetFriendCode } from "@/features/friends/components/reset-friend-code";
 import type { Garment } from "@/features/garments/types";
 import { HiddenPieces } from "@/features/profile/components/hidden-pieces";
@@ -167,6 +168,15 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
             <div className={styles.settingsRow}>
               <span>Friend code</span>
               <ResetFriendCode code={friends.inviteCode} />
+            </div>
+          ) : null}
+          {friends ? (
+            <div className={styles.settingsRow}>
+              <span className={styles.settingsLabel}>
+                Add by code without asking
+                <small>Anyone who types your code becomes a friend. Scanning your QR code always does.</small>
+              </span>
+              <AutoAcceptToggle on={friends.autoAcceptByCode ?? false} />
             </div>
           ) : null}
         </SettingsGroup>
