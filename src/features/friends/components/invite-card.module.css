@@ -105,18 +105,48 @@
 .actions a.quiet { color: var(--color-muted); text-decoration: none; }
 .actions a.quiet:hover { color: var(--color-ink); }
 
-/* After adding: what happened, and the way to Friends. */
+/* After adding (owner, 2026-10-24): what happened stays on screen beside a green tick, since "request
+   sent" and "friends now" differ, and the way on is a button rather than a bare link. */
 .done {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 20px;
+  justify-content: space-between;
+  gap: 12px 20px;
   margin-top: 24px;
-  padding: 14px 18px;
-  border-radius: 14px;
+  padding: 12px 12px 12px 14px;
+  border-radius: 16px;
   background: color-mix(in srgb, var(--color-surface) 85%, transparent);
 }
 
-.doneText { display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; }
-.doneText svg { color: var(--color-success); opacity: 1 !important; }
-.done a { color: var(--color-ink); font-size: 0.86rem; text-underline-offset: 3px; }
+.doneText { display: inline-flex; align-items: center; gap: 12px; font-size: 0.9rem; }
+
+.doneMark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-success) 14%, transparent);
+  color: var(--color-success);
+}
+
+.doneMark svg { opacity: 1 !important; }
+
+.done a.next {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-inverse);
+  font-size: 0.84rem;
+  text-decoration: none;
+  transition: opacity 160ms ease;
+}
+
+.done a.next:hover { opacity: 0.86; }
+.done a.next svg { opacity: 1 !important; }

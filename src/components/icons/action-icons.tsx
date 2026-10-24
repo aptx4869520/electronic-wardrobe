@@ -123,3 +123,8 @@ export function CopyIcon() {
 export function AddFriendIcon() {
   return <svg {...PROPS} width={14} height={14}><circle cx="6.5" cy="5.5" r="2.5" /><path d="M2 13.5a4.5 4.5 0 0 1 9 0M13 5v4M11 7h4" /></svg>;
 }
+
+// Goes on to the next page (Back's other half).
+export function ForwardIcon() {
+  return <svg {...PROPS} width={14} height={14}><path d="M3 8h10M9 4l4 4-4 4" /></svg>;
+}

@@ -3,13 +3,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { AddFriendIcon, CheckIcon } from "@/components/icons/action-icons";
+import { AddFriendIcon, CheckIcon, ForwardIcon } from "@/components/icons/action-icons";
 import { addFriendByInvite } from "@/features/friends/actions/friends";
 import styles from "@/features/friends/components/invite-card.module.css";
 
+// What happened, kept on screen: a request and a friendship look alike with only a tick.
 const OUTCOMES: Record<string, string> = {
   sent: "Request sent. You will be friends once they accept.",
-  accepted: "You are now friends.",
+  accepted: "You are friends now.",
   "already-pending": "Your request is waiting for their answer.",
   "already-friends": "You are already friends.",
   "not-found": "This friend code no longer works.",
@@ -59,8 +60,14 @@ export function InviteCard({ code, pass, instant, name, avatarUrl }: {
       </p>
       {done ? (
         <div className={styles.done} role="status">
-          <span className={styles.doneText}><CheckIcon />{done}</span>
-          <Link href="/friends">Go to Friends</Link>
+          <span className={styles.doneText}>
+            <span className={styles.doneMark} aria-hidden="true"><CheckIcon /></span>
+            {done}
+          </span>
+          <Link href="/friends" className={styles.next}>
+            Go to Friends
+            <ForwardIcon />
+          </Link>
         </div>
       ) : (
         <>

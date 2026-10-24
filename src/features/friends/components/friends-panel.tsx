@@ -141,7 +141,7 @@ export function FriendsPanel({
           <button type="button" disabled={pending} onClick={() => act(() => removeFriendship(request.friendshipId), "Request declined.")}>
             Decline
           </button>
-          <button type="button" className={styles.quiet} disabled={pending} onClick={() => block(request.userId, request.name)}>
+          <button type="button" className={`${styles.quiet} ${styles.danger}`} disabled={pending} onClick={() => block(request.userId, request.name)}>
             Block
           </button>
         </span>
@@ -327,7 +327,7 @@ export function FriendsPanel({
                         <span className={styles.rowActions}>
                           <button
                             type="button"
-                            className={styles.quiet}
+                            className={`${styles.quiet} ${styles.danger}`}
                             disabled={pending}
                             onClick={() => {
                               if (!window.confirm(`Remove ${friend.name} as a friend?`)) return;
@@ -336,7 +336,7 @@ export function FriendsPanel({
                           >
                             Remove
                           </button>
-                          <button type="button" className={styles.quiet} disabled={pending} onClick={() => block(friend.userId, friend.name)}>
+                          <button type="button" className={`${styles.quiet} ${styles.danger}`} disabled={pending} onClick={() => block(friend.userId, friend.name)}>
                             Block
                           </button>
                         </span>

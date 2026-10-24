@@ -78,6 +78,17 @@
 
 .panel button.quiet:hover { color: var(--color-ink); }
 
+/* Block and Remove (owner, 2026-10-24): left quiet so they are not pressed by habit, and red only
+   when pointed at, so it is clear before the confirmation what kind of button it is. */
+.panel button.quiet.danger { transition: color 160ms ease, background-color 160ms ease; }
+
+.panel button.quiet.danger:hover,
+.panel button.quiet.danger:focus-visible {
+  background: color-mix(in srgb, var(--color-danger) 8%, transparent);
+  color: var(--color-danger);
+  opacity: 1;
+}
+
 .panel button:disabled { opacity: 0.5; cursor: default; }
 
 .empty,
