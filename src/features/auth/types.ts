@@ -6,6 +6,8 @@ export interface AuthViewer {
   readonly displayName: string | null;
   readonly photoUrl: string | null;
   readonly email?: string | null;
+  // Firebase has checked the member owns the address (a Google account, or a link they followed).
+  readonly emailVerified?: boolean;
   readonly signInMethod?: SignInMethod;
 }
 

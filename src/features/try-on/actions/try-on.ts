@@ -2,6 +2,7 @@
 
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import { tryOnServiceFor } from "@/features/try-on/server/try-on-service-for";
+import { dailyLimitFor } from "@/features/try-on/services/try-on-service";
 import type { TryOnService, TryOnView } from "@/features/try-on/services/try-on-service";
 
 // Member try-on (ADR 0026). The member comes from the verified session only; the browser sends
@@ -20,7 +21,7 @@ async function asMember(act: (service: TryOnService) => Promise<TryOnActionResul
   const session = await getPersonalWorkspaceSession();
   if (session.kind === "unauthenticated" || session.kind === "auth-not-configured") return { status: "sign-in-required" };
   if (session.kind !== "authenticated") return { status: "unavailable" };
-  const service = tryOnServiceFor(session.context);
+  const service = tryOnServiceFor(session.context, dailyLimitFor(session.viewer));
   if (!service) return { status: "unavailable" };
   try {
     return (await act(service)) ?? { status: "unavailable" };

@@ -93,8 +93,9 @@ Decisions: `docs/adr/` 0007, 0009–0051. Principle (owner, 2026-10-16): generat
 - `app_users_invite_code_format` still allows the old long codes. Production now runs 3672b4a (deployed
   2026-10-25, Vercel `dpl_Cm1JVu9F8UERnifqEyBTm8oNFys5`), so a migration allowing only
   `^[2-9A-HJ-NP-Z]{8}$` can follow (cloud migrations need the owner's approval).
-- Try-on daily limit is 6 by default; `TRY_ON_DAILY_LIMIT=off` on the Preview removes it for testing
-  (anything unreadable keeps 6). Never set it to off on Production.
+- Try-on daily limit is 3 per member by default (2026-10-25); `TRY_ON_DAILY_LIMIT` overrides it (anything
+  unreadable keeps 3). Accounts in `TRY_ON_UNLIMITED_EMAILS` (comma-separated, set on Vercel, never in the
+  repo) have no limit, and only with an address Firebase has verified. Never set the limit off on Production.
 - Values exported from a "use client" file are client references on the server; shared constants
   live in plain modules (the /profile crash of 2026-10-20 came from this).
 - Depth maps have no DB row: `depth.png` lives beside `display.webp` and is signed/removed with it (`depthKeyOf`).
@@ -119,7 +120,7 @@ Cloud test on the Preview first (started 2026-10-18), fix what it finds, then re
 5. AI touch-up (ADR 0040): open a hung piece → "AI touch-up" → about 30 s → compare → Keep → the
    photo and its 360° update. Fails → logs "Touch-up could not start" / "Touch-up step failed".
    Add friend-rule copy if missing.
-6. Set the try-on limit to 6, then production switch (owner approval; add the domain to Firebase authorized domains), then phone/Safari.
+6. Phone/Safari check on production (limit 3 is set; the owner's address is unlimited).
 7. After the midterm: redo the opening film and its 9:16 cut (ADR 0035).
 
 ## 驗證方式

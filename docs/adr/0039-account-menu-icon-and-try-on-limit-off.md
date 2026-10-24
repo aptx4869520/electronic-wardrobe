@@ -27,3 +27,12 @@ Accepted by the owner before the production switch. `TRY_ON_DAILY_LIMIT` sets ne
 member per rolling day: 6 when unset, `off` for no limit (the Preview, for the owner's testing), or a
 whole number. A value that cannot be read keeps 6, so a mistake never lifts the limit. Production
 leaves it unset.
+
+## Addendum (2026-10-25): three a day, and an allowance list
+
+Owner: classmates will test the site, and each try-on costs money (about US$0.08-0.12 for a usual look,
+up to about US$0.55 with a dress, whose every step uses nano-banana-pro). The default is now 3 new
+pictures per member per rolling day. `TRY_ON_UNLIMITED_EMAILS` (comma-separated, set on Vercel; an
+address is personal data, so it stays out of the code) lists members with no limit, matched only when
+Firebase has verified the address. A per-member limit does not cap the total, since accounts are free to
+make; a site-wide daily cap was proposed and is not built yet.

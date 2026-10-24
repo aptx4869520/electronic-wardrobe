@@ -29,6 +29,7 @@ function toViewer(token: DecodedIdToken): AuthViewer {
     displayName: typeof token.name === "string" ? token.name : null,
     photoUrl: typeof token.picture === "string" ? token.picture : null,
     email: typeof token.email === "string" ? token.email : null,
+    emailVerified: token.email_verified === true,
     signInMethod: METHODS[token.firebase?.sign_in_provider ?? ""] ?? "other",
   };
 }

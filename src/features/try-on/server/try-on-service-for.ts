@@ -12,7 +12,8 @@ import {
 } from "@/lib/server/media/supabase-media-object-store";
 
 // Wires try-on for one verified member, or null when Storage or Replicate is not configured.
-export function tryOnServiceFor(context: AuthorizedPersonalWorkspaceContext): TryOnService | null {
+// `dailyLimit`: that member's new pictures per day (dailyLimitFor), null for none.
+export function tryOnServiceFor(context: AuthorizedPersonalWorkspaceContext, dailyLimit?: number | null): TryOnService | null {
   const token = process.env.REPLICATE_API_TOKEN?.trim();
   const storage = readSupabaseStorageConfig();
   if (!token || !storage) return null;
@@ -23,5 +24,6 @@ export function tryOnServiceFor(context: AuthorizedPersonalWorkspaceContext): Tr
     media: createPostgresCurrentMemberGarmentMediaRepository(runPostgresTransaction, context),
     store: createSupabaseMediaObjectStore(storage),
     predictions: createReplicatePredictions({ token }),
+    dailyLimit,
   });
 }

@@ -32,16 +32,32 @@ import type { ReplicatePredictions } from "@/lib/server/media/replicate-predicti
 // either starts the next AI step or reports progress, so no request waits for a model for long;
 // the browser keeps asking until the picture is ready. Finished pictures are kept and reused.
 
-const DEFAULT_DAILY_LIMIT = 6;
+const DEFAULT_DAILY_LIMIT = 3;
 
-// New pictures per member per rolling day (2026-10-24): 6 unless TRY_ON_DAILY_LIMIT says otherwise,
-// "off" for no limit (the owner's testing on the Preview) or a whole number. Anything else keeps 6,
-// so a typo never removes the limit.
+// New pictures per member per rolling day (3 from 2026-10-25, owner: classmates' testing must stay
+// cheap): 3 unless TRY_ON_DAILY_LIMIT says otherwise, "off" for no limit or a whole number. Anything
+// else keeps 3, so a typo never removes the limit.
 export function tryOnDailyLimit(environment: Readonly<Record<string, string | undefined>> = process.env): number | null {
   const value = environment.TRY_ON_DAILY_LIMIT?.trim().toLowerCase();
   if (value === "off") return null;
   if (value && /^\d+$/.test(value) && Number(value) > 0) return Number(value);
   return DEFAULT_DAILY_LIMIT;
+}
+
+// Members with no daily limit (2026-10-25, owner): TRY_ON_UNLIMITED_EMAILS, comma-separated, kept in
+// the environment rather than the code. Only an address Firebase has verified counts, so signing up
+// with someone else's address does not get their allowance.
+export function dailyLimitFor(
+  viewer: { readonly email?: string | null; readonly emailVerified?: boolean },
+  environment: Readonly<Record<string, string | undefined>> = process.env,
+): number | null {
+  const email = viewer.email?.trim().toLowerCase();
+  const unlimited = (environment.TRY_ON_UNLIMITED_EMAILS ?? "")
+    .split(",")
+    .map((entry) => entry.trim().toLowerCase())
+    .filter(Boolean);
+  if (email && viewer.emailVerified === true && unlimited.includes(email)) return null;
+  return tryOnDailyLimit(environment);
 }
 
 export const TRY_ON_POLICY = {
