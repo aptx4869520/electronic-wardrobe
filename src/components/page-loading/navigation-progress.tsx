@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useBusyStretch } from "@/components/page-loading/busy";
 import styles from "@/components/page-loading/page-loading.module.css";
 
 // Waits this long before showing the bar, so a page that arrives at once never flashes it.
@@ -34,6 +35,15 @@ export function NavigationProgress() {
   const [target, setTarget] = useState<string | null>(null);
   // The wait that has gone on long enough to show the bar.
   const [shownFor, setShownFor] = useState<string | null>(null);
+  // Work reported by the page itself (useReportBusy), shown after the same short wait.
+  const busy = useBusyStretch();
+  const [busyShownFor, setBusyShownFor] = useState(0);
+
+  useEffect(() => {
+    if (!busy) return;
+    const shown = window.setTimeout(() => setBusyShownFor(busy), SHOW_AFTER_MS);
+    return () => window.clearTimeout(shown);
+  }, [busy]);
 
   useEffect(() => {
     // In the capture phase: next/link cancels the click to navigate in the page, which a listener
@@ -78,5 +88,5 @@ export function NavigationProgress() {
     };
   }, [target]);
 
-  return target && shownFor === target ? <span className={styles.bar} aria-hidden="true" /> : null;
+  return (target && shownFor === target) || (busy > 0 && busyShownFor === busy) ? <span className={styles.bar} aria-hidden="true" /> : null;
 }

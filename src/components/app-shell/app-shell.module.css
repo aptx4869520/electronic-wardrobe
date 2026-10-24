@@ -236,6 +236,16 @@
   background: var(--color-canvas);
 }
 
+/* Visiting a friend (owner, 2026-10-24): their bar replaces the site header, so the site's own Closet,
+   Compose and Model are not mistaken for theirs; the page fills the screen like Closet does. */
+.shell:has([data-visiting]) {
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.shell:has([data-visiting]) > .header { display: none; }
+.shell:has([data-visiting]) > main { height: 100dvh; overflow: hidden; }
+
 .shell:has(.header[data-page="closet"]) {
   height: 100dvh;
   min-height: 100dvh;

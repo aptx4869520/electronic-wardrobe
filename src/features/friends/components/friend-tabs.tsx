@@ -1,6 +1,7 @@
 import Image from "next/image";
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { BackIcon, ForwardIcon } from "@/components/icons/action-icons";
+import { BackIcon } from "@/components/icons/action-icons";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import styles from "@/features/friends/components/friend-tabs.module.css";
 
@@ -37,20 +38,37 @@ function Avatar({ friend, size }: { readonly friend: VisitedFriend; readonly siz
   );
 }
 
-// A friend's pages (ADR 0023, 0030; visitor framing 2026-10-24). The pieces and looks use the same
-// components as the member's own, so the frame says whose they are: a bar that stays under the site
-// header on every view (Visiting, their name, the views, and the way back to one's own closet), and on
-// Closet a card with their picture, bio, counts and whether sharing goes both ways. Looks and Suggest
-// fill the screen below the bar, so they get the bar alone.
-export function FriendTabs({ friend, current }: { readonly friend: VisitedFriend; readonly current: FriendView }) {
+// A friend's pages (ADR 0023, 0030; visitor framing 2026-10-24, ADR 0046 addendum). The pieces and
+// looks use the same components as the member's own, so the frame says whose they are. The site's own
+// header steps aside while visiting (app-shell CSS, keyed on data-visiting), and this bar takes its
+// place: the way back to My closet, a Visiting tag with their picture and name, how much they keep and
+// whether sharing goes both ways, and the three views. Below it the view fills the rest of the screen,
+// so their pieces are the first thing seen.
+export function FriendTabs({ friend, current, children }: {
+  readonly friend: VisitedFriend;
+  readonly current: FriendView;
+  readonly children: ReactNode;
+}) {
   return (
-    <>
+    <div className={styles.visit} data-visiting>
       <nav className={styles.bar} aria-label={`${friend.name}'s wardrobe`}>
+        <Link href="/closet" className={`${styles.home} ${reveal.reveal}`} aria-label="Back to my closet">
+          <BackIcon />
+          <span className={`${reveal.label} ${reveal.labelAfter}`}>My closet</span>
+        </Link>
         <span className={styles.who}>
           <span className={styles.visiting}>Visiting</span>
-          <Avatar friend={friend} size={26} />
-          <span className={styles.barName}>{friend.name}</span>
+          <Avatar friend={friend} size={30} />
+          <span className={styles.barName} title={friend.bio ?? undefined}>{friend.name}</span>
+          <span className={styles.meta}>
+            <span>{friend.pieces} {friend.pieces === 1 ? "piece" : "pieces"}</span>
+            <span>{friend.looks} {friend.looks === 1 ? "look" : "looks"}</span>
+            <span className={styles.sharing} data-both={friend.iShare || undefined}>
+              {friend.iShare ? "Sharing both ways" : "Yours is private to them"}
+            </span>
+          </span>
         </span>
+        {current === "closet" ? <span id="visit-view-toggle-slot" className={styles.viewSlot} /> : null}
         <span className={styles.tabs}>
           {TABS.map((tab) => (
             <Link key={tab.view} href={friendHref(friend.userId, tab.view)} aria-current={tab.view === current ? "page" : undefined}>
@@ -58,31 +76,8 @@ export function FriendTabs({ friend, current }: { readonly friend: VisitedFriend
             </Link>
           ))}
         </span>
-        <Link href="/closet" className={`${styles.home} ${reveal.reveal}`} aria-label="Back to my closet">
-          <BackIcon />
-          <span className={`${reveal.label} ${reveal.labelAfter}`}>My closet</span>
-        </Link>
       </nav>
-      {current === "closet" ? (
-        <header className={styles.card}>
-          <Avatar friend={friend} size={72} />
-          <div className={styles.cardCopy}>
-            <h1>{friend.name}</h1>
-            {friend.bio ? <p className={styles.bio}>{friend.bio}</p> : null}
-            <p className={styles.meta}>
-              <span>{friend.pieces} {friend.pieces === 1 ? "piece" : "pieces"}</span>
-              <span>{friend.looks} {friend.looks === 1 ? "look" : "looks"}</span>
-              <span className={styles.sharing} data-both={friend.iShare || undefined}>
-                {friend.iShare ? "You share with each other" : "They share with you · yours is private to them"}
-              </span>
-            </p>
-          </div>
-          <Link href={friendHref(friend.userId, "suggest")} className={styles.suggest}>
-            Suggest a look
-            <ForwardIcon />
-          </Link>
-        </header>
-      ) : null}
-    </>
+      <div className={styles.fill}>{children}</div>
+    </div>
   );
 }

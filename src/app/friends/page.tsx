@@ -11,7 +11,6 @@ import { OutfitBuilder } from "@/features/outfits/components/outfit-builder";
 import { WardrobeUnavailable } from "@/features/wardrobe/components/wardrobe-unavailable";
 import { SavedPiecesProvider } from "@/features/wishlist/components/saved-pieces-context";
 import { getWishlist, savedAmong } from "@/features/wishlist/server/wishlist";
-import styles from "@/features/friends/components/friend-tabs.module.css";
 
 export const metadata: Metadata = {
   title: "Friends — Electronic Wardrobe",
@@ -69,44 +68,36 @@ export default async function FriendClosetRoute({ searchParams }: FriendClosetPr
     pieces: wardrobe.garments.length,
     looks: wardrobe.looks.length,
   };
-  const tabs = <FriendTabs friend={friend} current={view} />;
   if (view === "looks") {
     return (
-      <>
-        {tabs}
-        <div className={styles.fill}>
-          <LookShowcase
-            mode="friend"
-            garments={wardrobe.garments}
-            looks={wardrobe.looks}
-            pictures={wardrobe.pictures}
-            basePath={`/friends?user=${encodeURIComponent(userId)}&view=looks&`}
-          />
-        </div>
-      </>
+      <FriendTabs friend={friend} current={view}>
+        <LookShowcase
+          mode="friend"
+          garments={wardrobe.garments}
+          looks={wardrobe.looks}
+          pictures={wardrobe.pictures}
+          basePath={`/friends?user=${encodeURIComponent(userId)}&view=looks&`}
+        />
+      </FriendTabs>
     );
   }
   if (view === "suggest") {
     return (
-      <>
-        {tabs}
-        <div className={styles.fill}>
-          <OutfitBuilder
-            mode="friend"
-            friend={{ userId, name: wardrobe.ownerName }}
-            workspace={{ ownerId: wardrobe.ownerId, garments: wardrobe.garments, savedLooks: wardrobe.looks }}
-          />
-        </div>
-      </>
+      <FriendTabs friend={friend} current={view}>
+        <OutfitBuilder
+          mode="friend"
+          friend={{ userId, name: wardrobe.ownerName }}
+          workspace={{ ownerId: wardrobe.ownerId, garments: wardrobe.garments, savedLooks: wardrobe.looks }}
+        />
+      </FriendTabs>
     );
   }
   const saved = await savedAmong(wardrobe.garments.map((garment) => garment.id));
   return (
-    <>
-      {tabs}
+    <FriendTabs friend={friend} current={view}>
       <SavedPiecesProvider initial={saved}>
         <ClosetPage garments={wardrobe.garments} looks={wardrobe.looks} mode="friend" ownerName={wardrobe.ownerName} />
       </SavedPiecesProvider>
-    </>
+    </FriendTabs>
   );
 }

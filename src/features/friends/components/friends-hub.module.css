@@ -23,7 +23,17 @@
 
 .header a { color: var(--color-ink); text-underline-offset: 3px; }
 
-.hub > :global(*) + section { margin-top: 32px; }
+.hub > :global(*) + section { margin-top: 14px; }
+
+/* Each part of the hub on its own soft card (owner, 2026-10-24): the sections read as separate without
+   rules between them. Rows and tiles inside take a faint ink tint so they still show on the card. */
+.hub section {
+  padding: 18px 20px 20px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--color-surface) 72%, transparent);
+}
+
+.hub section ul > li { background: color-mix(in srgb, var(--color-ink) 3.5%, transparent); }
 
 /* Saved from friends (2026-10-24): the newest few, the Wishlist itself is one link away. */
 .saved { display: grid; gap: 10px; }
@@ -39,8 +49,6 @@
   font-weight: 560;
 }
 
-.savedHead a { color: var(--color-ink); font-size: 0.78rem; text-decoration: none; }
-.savedHead a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .count {
   min-width: 20px;
@@ -67,7 +75,7 @@
   position: relative;
   aspect-ratio: 4 / 5;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--color-surface) 80%, transparent);
+  background: color-mix(in srgb, var(--color-ink) 4%, transparent);
   overflow: hidden;
   transition: transform 200ms ease;
 }

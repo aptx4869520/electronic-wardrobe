@@ -1,7 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, useTransition, type FormEvent } from "react";
+import { useReportBusy } from "@/components/page-loading/busy";
+import { Spinner } from "@/components/page-loading/spinner";
 import { AddFriendIcon } from "@/components/icons/action-icons";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { inviteCodeFrom } from "@/features/friends/invite-code";
@@ -13,6 +15,9 @@ export function JoinByLink() {
   const router = useRouter();
   const [text, setText] = useState("");
   const [message, setMessage] = useState("");
+  // Opening the invite renders it on the server, which takes a moment: the button turns and the top bar runs.
+  const [opening, startOpening] = useTransition();
+  useReportBusy(opening);
 
   function open(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -22,7 +27,7 @@ export function JoinByLink() {
       return;
     }
     setMessage("");
-    router.push(`/invite?code=${encodeURIComponent(code)}`);
+    startOpening(() => router.push(`/invite?code=${encodeURIComponent(code)}`));
   }
 
   return (
@@ -38,9 +43,9 @@ export function JoinByLink() {
           autoCapitalize="characters"
           spellCheck={false}
         />
-        <button type="submit" className={reveal.reveal} disabled={!text.trim()} aria-label="Add friend">
-          <span className={reveal.label}>Add friend</span>
-          <AddFriendIcon />
+        <button type="submit" className={reveal.reveal} disabled={!text.trim() || opening} aria-label="Add friend" aria-busy={opening}>
+          <span className={reveal.label}>{opening ? "Finding…" : "Add friend"}</span>
+          {opening ? <Spinner /> : <AddFriendIcon />}
         </button>
       </div>
       {message ? <p className={styles.joinMessage} role="alert">{message}</p> : null}

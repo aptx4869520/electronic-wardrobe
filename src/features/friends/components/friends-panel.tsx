@@ -4,7 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useState, useTransition, type ReactNode } from "react";
 import { Toast, type ToastMessage } from "@/components/toast/toast";
-import { CheckIcon, MoreIcon } from "@/components/icons/action-icons";
+import { useReportBusy } from "@/components/page-loading/busy";
+import { CheckIcon, ForwardIcon, MoreIcon } from "@/components/icons/action-icons";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import {
@@ -84,6 +85,17 @@ function Avatar({ friend, size }: { readonly friend: Pick<Friend, "name" | "avat
   );
 }
 
+// "See all" and "Manage" beside a section's title (owner, 2026-10-24): a round arrow whose words open
+// on hover, like the site's other icon buttons.
+export function SectionMore({ href, label }: { readonly href: string; readonly label: string }) {
+  return (
+    <Link href={href} className={`${styles.more} ${reveal.reveal}`} aria-label={label}>
+      <span className={reveal.label}>{label}</span>
+      <ForwardIcon />
+    </Link>
+  );
+}
+
 function SectionHead({ id, title, count, more }: {
   readonly id: string;
   readonly title: string;
@@ -95,7 +107,7 @@ function SectionHead({ id, title, count, more }: {
       <h2 id={id}>
         {title} {count ? <span className={styles.count}>{count}</span> : null}
       </h2>
-      {more ? <Link href={more.href} className={styles.more}>{more.label}</Link> : null}
+      {more ? <SectionMore href={more.href} label={more.label} /> : null}
     </div>
   );
 }
@@ -108,6 +120,7 @@ export function FriendsPanel({
   const has = (part: FriendsPanelPart) => show.includes(part);
   const hub = mode === "hub";
   const [pending, startTransition] = useTransition();
+  useReportBusy(pending);
   const [message, setMessage] = useState<ToastMessage | null>(null);
   const clearMessage = useCallback(() => setMessage(null), []);
   const [search, setSearch] = useState("");
@@ -225,7 +238,7 @@ export function FriendsPanel({
   const shownFriends = query ? friends.filter((friend) => friend.name.toLowerCase().includes(query)) : friends;
 
   return (
-    <div className={styles.panel}>
+    <div className={styles.panel} data-mode={mode}>
       {has("waiting") && (waitingRows.length > 0 || !hub) ? (
         <section className={styles.group} aria-labelledby="friends-waiting">
           <SectionHead

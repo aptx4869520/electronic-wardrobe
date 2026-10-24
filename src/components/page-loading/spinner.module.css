@@ -1,0 +1,5 @@
+.spinner { flex: none; animation: spinner-turn 800ms linear infinite; }
+
+@keyframes spinner-turn {
+  to { transform: rotate(360deg); }
+}

@@ -3,6 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { useReportBusy } from "@/components/page-loading/busy";
+import { Spinner } from "@/components/page-loading/spinner";
 import { AddFriendIcon, CheckIcon, ForwardIcon } from "@/components/icons/action-icons";
 import { addFriendByInvite } from "@/features/friends/actions/friends";
 import styles from "@/features/friends/components/invite-card.module.css";
@@ -31,6 +33,7 @@ export function InviteCard({ code, pass, instant, name, avatarUrl }: {
   const [pending, startTransition] = useTransition();
   const [done, setDone] = useState("");
   const [failed, setFailed] = useState(false);
+  useReportBusy(pending);
 
   function add() {
     startTransition(async () => {
@@ -73,8 +76,8 @@ export function InviteCard({ code, pass, instant, name, avatarUrl }: {
         <>
           <div className={styles.actions}>
             <button type="button" className={styles.primary} disabled={pending} onClick={add}>
-              <AddFriendIcon />
-              {pending ? "Sending…" : "Add as friend"}
+              {pending ? <Spinner /> : <AddFriendIcon />}
+              {pending ? "Adding…" : "Add as friend"}
             </button>
             <Link href="/friends" className={styles.quiet}>Not now</Link>
           </div>

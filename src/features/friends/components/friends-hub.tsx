@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BackIcon } from "@/components/icons/action-icons";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
-import { FriendsPanel, type FriendsPanelProps } from "@/features/friends/components/friends-panel";
+import { FriendsPanel, SectionMore, type FriendsPanelProps } from "@/features/friends/components/friends-panel";
 import { InviteLink } from "@/features/friends/components/invite-link";
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import type { WishlistPiece } from "@/features/wishlist/server/wishlist";
@@ -70,7 +70,7 @@ function SavedFromFriends({ pieces }: { readonly pieces: readonly WishlistPiece[
         <h2 id="friends-saved">
           Saved from friends {pieces.length > 0 ? <span className={styles.count}>{pieces.length}</span> : null}
         </h2>
-        {pieces.length > 0 ? <Link href="/closet?view=wishlist">See all</Link> : null}
+        {pieces.length > 0 ? <SectionMore href="/closet?view=wishlist" label="See all" /> : null}
       </div>
       {pieces.length === 0 ? (
         <p className={styles.muted}>Press Save on a piece in a friend&rsquo;s closet and it shows up here.</p>

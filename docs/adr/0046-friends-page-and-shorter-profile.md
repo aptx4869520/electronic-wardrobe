@@ -78,3 +78,16 @@ scrolling, and on Closet a card with their picture, bio, piece and look counts, 
 both ways, and Suggest a look. The floating "X's wardrobe · Back to friends" line is gone. A separate
 design for friends' pages (option C) was not taken, as the pieces and looks work the same either way;
 opening on a friend's chosen looks first (option B) is left for after the midterm.
+
+## Addendum (2026-10-24, later): visiting replaces the site header; hub sections as cards
+
+Supersedes the card of the addendum above. The owner asked that a friend's pages show their pieces
+straight away and not carry the site's own navigation ("進到朋友頁面是否上方的導覽列表隱藏"). While
+visiting, the site header is hidden (CSS `:has([data-visiting])` in the app shell, so the header needs no
+knowledge of friends) and the friend's bar takes its place: back to My closet, Visiting, picture and
+name, counts and sharing (wide screens only), Grid/Circle on Closet (the toggle prefers the bar's slot),
+and the three views. The view fills the rest of the screen; before this, a friend's Closet had no height
+to fill and showed nothing. On the hub each section is its own soft card, and "See all"/"Manage" are
+round arrow buttons whose words open on hover; "Guide" stays a word in the intro sentence.
+The top bar now also runs for work no link press announces (router.push, server actions): components
+report React's pending flag (`useReportBusy`), so it ends when the work does.

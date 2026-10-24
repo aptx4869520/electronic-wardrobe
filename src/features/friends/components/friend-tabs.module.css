@@ -1,26 +1,26 @@
-/* A friend's pages (2026-10-24): a bar that stays under the site header, so it is always plain whose
-   wardrobe this is, and on Closet a card about them. */
+/* A friend's pages (2026-10-24): the site header steps aside, this bar takes its place, and the view
+   fills the rest of the screen, so their pieces come first. --bar-height is shared by both. */
+.visit {
+  --bar-height: 64px;
+  height: 100dvh;
+}
+
 .bar {
-  --bar-height: 56px;
-  position: sticky;
+  position: relative;
   z-index: 15;
-  top: var(--header-height);
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  min-height: var(--bar-height);
-  padding: 8px var(--page-gutter);
+  gap: 8px 14px;
+  height: var(--bar-height);
+  padding: 0 var(--page-gutter);
   background: color-mix(in srgb, var(--color-canvas) 94%, transparent);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
   box-shadow: 0 1px 0 color-mix(in srgb, var(--color-ink) 7%, transparent);
 }
 
-.who { display: inline-flex; flex: 1 1 auto; align-items: center; gap: 10px; min-width: 0; }
+.who { display: flex; flex: 1 1 auto; align-items: center; gap: 10px; min-width: 0; }
 
 .visiting {
+  flex: none;
   padding: 4px 8px;
   border-radius: 999px;
   background: var(--color-accent);
@@ -32,8 +32,8 @@
 
 .barName {
   overflow: hidden;
-  font-size: 0.86rem;
-  font-weight: 560;
+  font-size: 0.92rem;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -49,10 +49,27 @@
   object-fit: cover;
 }
 
-.tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.meta { display: flex; flex: none; gap: 4px; margin-left: 4px; }
+
+.meta span {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  color: var(--color-muted);
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+.meta .sharing[data-both] {
+  background: color-mix(in srgb, var(--color-success) 12%, transparent);
+  color: var(--color-success);
+}
+
+.tabs { display: flex; flex: none; align-items: center; gap: 4px; }
 
 .tabs a {
   display: inline-flex;
+  flex: none;
   align-items: center;
   min-height: 36px;
   padding: 0 14px;
@@ -78,6 +95,8 @@
   display: inline-flex;
   flex: none;
   align-items: center;
+  justify-content: center;
+  min-width: 36px;
   min-height: 36px;
   padding: 0 11px;
   border-radius: 999px;
@@ -89,93 +108,36 @@
 
 .home:hover { background: color-mix(in srgb, var(--color-ink) 6%, transparent); }
 
-/* Phones: who and the way home on one line, the views on the next, scrolling sideways if need be. */
+/* Grid or Circle for their closet, put here by ClosetViewToggle (narrow screens keep it in the page). */
+.viewSlot { display: flex; flex: none; }
+.viewSlot:empty { display: none; }
+
+/* The view below the bar: Closet, Looks and Suggest fill the rest, as the member's own pages do. */
+.fill {
+  height: calc(100dvh - var(--bar-height));
+  min-height: 480px;
+}
+
+/* Narrower screens: the counts go first, then the bar takes two lines (who, then the views). */
+@media (max-width: 900px) {
+  .meta { display: none; }
+}
+
 @media (max-width: 640px) {
+  .visit { --bar-height: 104px; }
+
   .bar {
-    --bar-height: 100px;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 6px 10px;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    gap: 8px 10px;
   }
 
   .tabs {
     grid-column: 1 / -1;
-    grid-row: 2;
-    flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
   }
 
-  .tabs a { flex: none; }
   .home > span:last-child { display: none; }
-}
-
-/* The card on Closet: who they are, how much they keep, and whether sharing goes both ways. */
-.card {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px 22px;
-  width: min(100% - 2 * var(--page-gutter), var(--layout-max));
-  margin: 18px auto 6px;
-  padding: 20px 22px;
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--color-surface) 85%, transparent);
-}
-
-.cardCopy { display: grid; flex: 1 1 180px; gap: 6px; min-width: 0; }
-
-.card h1 {
-  margin: 0;
-  font-size: 1.6rem;
-  font-weight: 600;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-}
-
-.bio { margin: 0; color: var(--color-muted); font-size: 0.88rem; line-height: 1.5; }
-
-.meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 4px 0 0;
-}
-
-.meta span {
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
-  font-size: 0.74rem;
-}
-
-.meta .sharing { color: var(--color-muted); }
-.meta .sharing[data-both] { background: color-mix(in srgb, var(--color-success) 12%, transparent); color: var(--color-success); }
-
-.suggest {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 18px;
-  border-radius: 999px;
-  background: var(--color-ink);
-  color: var(--color-inverse);
-  font-size: 0.84rem;
-  text-decoration: none;
-  transition: opacity 160ms ease;
-}
-
-.suggest:hover { opacity: 0.86; }
-.suggest svg { opacity: 1 !important; }
-
-/* Looks and Suggest fill the rest of the screen, as Model and Compose do. */
-.fill {
-  height: calc(100dvh - var(--header-height) - 56px);
-  min-height: 520px;
-}
-
-@media (max-width: 640px) {
-  .fill { height: calc(100dvh - var(--header-height) - 100px); }
 }
