@@ -1,7 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { AddFriendIcon, CheckIcon } from "@/components/icons/action-icons";
 import { sendFriendRequest } from "@/features/friends/actions/friends";
 import styles from "@/features/friends/components/invite-card.module.css";
 
@@ -10,36 +12,64 @@ const OUTCOMES: Record<string, string> = {
   accepted: "You are now friends.",
   "already-pending": "Your request is waiting for their answer.",
   "already-friends": "You are already friends.",
-  "not-found": "This invite link no longer works.",
-  self: "This is your own invite link.",
+  "not-found": "This friend code no longer works.",
+  self: "This is your own friend code.",
 };
 
-export function InviteCard({ userId, name }: { readonly userId: string; readonly name: string }) {
+// A friend's invite (owner, 2026-10-24): who it is from stands out on its own, picture and name;
+// the button says what it does without repeating the name. Before answering, the way out is "Not
+// now"; once the request is on its way, the buttons give way to what happened and the way to Friends.
+export function InviteCard({ userId, name, avatarUrl }: {
+  readonly userId: string;
+  readonly name: string;
+  readonly avatarUrl: string | null;
+}) {
   const [pending, startTransition] = useTransition();
-  const [message, setMessage] = useState("");
+  const [done, setDone] = useState("");
+  const [failed, setFailed] = useState(false);
+
+  function add() {
+    startTransition(async () => {
+      const result = await sendFriendRequest(userId);
+      setFailed(!result.ok);
+      if (result.ok) setDone(OUTCOMES[result.outcome ?? "sent"]);
+    });
+  }
 
   return (
     <div className={styles.card}>
       <p className={styles.eyebrow}>Friend invite</p>
-      <h1>{name} invited you to be friends.</h1>
+      <div className={styles.who}>
+        {avatarUrl ? (
+          <Image src={avatarUrl} alt="" width={64} height={64} className={styles.avatar} unoptimized />
+        ) : (
+          <span className={styles.avatar} aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
+        )}
+        <div>
+          <h1 className={styles.name}>{name}</h1>
+          <p className={styles.invited}>invited you to be friends</p>
+        </div>
+      </div>
       <p className={styles.body}>
         Friends can see each other&rsquo;s wardrobes. Each of you can stop sharing with the other at any time.
       </p>
-      <div className={styles.actions}>
-        <button
-          type="button"
-          className={styles.primary}
-          disabled={pending || Boolean(message)}
-          onClick={() => startTransition(async () => {
-            const result = await sendFriendRequest(userId);
-            setMessage(result.ok ? OUTCOMES[result.outcome ?? "sent"] : "That did not work. Try again soon.");
-          })}
-        >
-          Add {name} as a friend
-        </button>
-        <Link href="/friends">Go to your friends</Link>
-      </div>
-      <p className={styles.message} aria-live="polite">{message}</p>
+      {done ? (
+        <div className={styles.done} role="status">
+          <span className={styles.doneText}><CheckIcon />{done}</span>
+          <Link href="/friends">Go to Friends</Link>
+        </div>
+      ) : (
+        <>
+          <div className={styles.actions}>
+            <button type="button" className={styles.primary} disabled={pending} onClick={add}>
+              <AddFriendIcon />
+              {pending ? "Sending…" : "Add as friend"}
+            </button>
+            <Link href="/friends" className={styles.quiet}>Not now</Link>
+          </div>
+          {failed ? <p className={styles.message} role="alert">That did not work. Try again soon.</p> : null}
+        </>
+      )}
     </div>
   );
 }

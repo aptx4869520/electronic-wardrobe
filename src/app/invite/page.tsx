@@ -32,5 +32,5 @@ export default async function InviteRoute({ searchParams }: InviteProps) {
     .findByInviteCode(code);
   if (!inviter) return <InviteMissing />;
   if (inviter.id === session.context.appUserId) redirect("/friends");
-  return <InviteCard userId={inviter.id} name={inviter.displayName} />;
+  return <InviteCard userId={inviter.id} name={inviter.displayName} avatarUrl={inviter.avatarUrl} />;
 }

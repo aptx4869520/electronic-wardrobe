@@ -61,3 +61,62 @@
 .message {
   min-height: 1.5em;
 }
+
+/* Who the invite is from (2026-10-24): picture and name large, the rest of the sentence quieter. */
+.who {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--color-ink);
+  color: var(--color-inverse);
+  font-size: 1.4rem;
+  font-weight: 560;
+  object-fit: cover;
+}
+
+.card h1.name {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.invited { margin: 4px 0 0; color: var(--color-muted); font-size: 0.95rem; }
+
+.primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.primary svg { opacity: 1 !important; }
+
+.actions a.quiet { color: var(--color-muted); text-decoration: none; }
+.actions a.quiet:hover { color: var(--color-ink); }
+
+/* After adding: what happened, and the way to Friends. */
+.done {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  margin-top: 24px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-surface) 85%, transparent);
+}
+
+.doneText { display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; }
+.doneText svg { color: var(--color-success); opacity: 1 !important; }
+.done a { color: var(--color-ink); font-size: 0.86rem; text-underline-offset: 3px; }
