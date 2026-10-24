@@ -388,6 +388,12 @@
   overscroll-behavior: contain;
 }
 
+/* The dialog takes focus when a piece opens, so keys reach it; it is a frame, not a control, so it
+   never draws the browser's focus ring, which showed as a blue rule along the top of the screen once the
+   site header was hidden (a friend's closet). The controls inside keep their own focus styles. */
+.detailOverlay:focus,
+.detailOverlay:focus-visible { outline: none; }
+
 .detailOverlay::backdrop {
   background: transparent;
 }
