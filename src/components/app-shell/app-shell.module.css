@@ -55,9 +55,14 @@
 
 /* No underlines: the current page sits on a pill (it slides between pages), others dim until hovered. */
 .navigation { gap: 6px; }
-.navigation a, .headerAction { padding-inline: 14px; transition: opacity 180ms ease; }
-.navigation a:not([aria-current="page"]), .headerAction:not([aria-current="page"]) { opacity: 0.62; }
-.navigation a:hover, .navigation a:focus-visible, .headerAction:hover, .headerAction:focus-visible { opacity: 1; }
+/* Dimmed by colour, not opacity (owner, 2026-10-25): an opacity change moves the text to its own
+   layer while it runs and back after, and the switch between grey-scale and sub-pixel smoothing made
+   these small spaced capitals flicker and shift on every hover. A colour change keeps them in place. */
+.navigation a, .headerAction { padding-inline: 14px; transition: color 180ms ease; }
+.navigation a:not([aria-current="page"]), .headerAction:not([aria-current="page"]) {
+  color: color-mix(in srgb, currentColor 62%, transparent);
+}
+.navigation a:hover, .navigation a:focus-visible, .headerAction:hover, .headerAction:focus-visible { color: inherit; }
 /* Keyboard focus darkens the pill behind the link: no underline, and no ring that could look like
    a stuck button when a browser moves focus there itself. */
 .mark:focus-visible, .navigation a:focus-visible, .headerAction:focus-visible {
