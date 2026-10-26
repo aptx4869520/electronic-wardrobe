@@ -1,9 +1,12 @@
-/* Closet → Wishlist (ADR 0045). */
+/* Closet → Wishlist (ADR 0045). It sits over the Closet's filter rail (z-index 60), whose 20px edge
+   waits at the left and slides open on hover: under it, the rail covered "Mine" as it opened (owner,
+   2026-10-26). The rail's list is centred, so the top it covers here is empty; the switch also keeps
+   12px clear of the resting edge on narrow screens. */
 .sourceSwitch {
   position: fixed;
   top: calc(var(--header-height) + 12px);
-  left: var(--page-gutter);
-  z-index: 20;
+  left: max(var(--page-gutter), 32px);
+  z-index: 70;
   display: flex;
   gap: 2px;
   padding: 2px;
