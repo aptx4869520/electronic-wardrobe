@@ -96,15 +96,13 @@
 .day:hover { background: var(--color-surface); }
 .day:focus-visible { outline: none; border-color: color-mix(in srgb, var(--color-ink) 40%, transparent); }
 .day[data-outside="true"] { opacity: 0.4; }
-.day[data-today="true"] { border-color: var(--color-ink); }
 /* A plan is drawn in dashes; what was worn is solid. */
 .day[data-planned="true"] { border-style: dashed; border-color: color-mix(in srgb, var(--color-ink) 35%, transparent); }
-.day[data-today="true"][data-planned="true"] { border-color: var(--color-ink); }
-/* One solid ring: the chosen day hides its own border (dashed for a plan, dark for today), and
-   the planned/today rules above are matched here so this one, coming later, wins. */
+/* One solid ring for the chosen day (it hides its own border, dashed for a plan). Today is not a
+   ring but a dark badge on its number (owner, 2026-10-27), so the two never look alike and a day
+   that is both shows both. */
 .day[data-selected="true"],
-.day[data-selected="true"][data-planned="true"],
-.day[data-today="true"][data-planned="true"][data-selected="true"] {
+.day[data-selected="true"][data-planned="true"] {
   border-color: transparent;
   background: var(--color-surface);
   box-shadow: inset 0 0 0 1.5px var(--color-ink);
@@ -113,6 +111,20 @@
 .dayNumber {
   font-size: 0.78rem;
   font-variant-numeric: tabular-nums;
+}
+
+.day[data-today="true"] .dayNumber {
+  display: inline-grid;
+  justify-self: start;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  margin: -3px 0 0 -4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-inverse);
+  font-weight: 600;
 }
 
 .dayPieces {

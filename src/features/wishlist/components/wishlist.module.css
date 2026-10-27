@@ -16,6 +16,7 @@
 }
 
 .sourceSwitch a {
+  position: relative;
   display: grid;
   place-items: center;
   min-height: 30px;
@@ -27,11 +28,30 @@
   transition: color 180ms ease, background-color 180ms ease;
 }
 
-.sourceSwitch a[aria-current="page"] {
+.sourceSwitch a:hover { color: var(--color-ink); }
+
+/* No underline or ring on focus (the site-wide link focus style underlines): a faint fill instead. */
+.sourceSwitch a:focus-visible {
+  outline: none;
+  text-decoration: none;
+  background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+}
+
+/* The one light pill, sliding to the side pressed (ClosetSourceSwitch); the words sit above it. */
+.sourcePill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
   background: rgb(255 255 255 / 70%);
   box-shadow: 0 4px 14px rgb(25 23 20 / 9%);
-  color: var(--color-ink);
 }
+
+.sourceLabel { position: relative; }
+.sourceSwitch a[data-shown] { color: var(--color-ink); }
+
+/* While the other side loads, the one being left dims, so the press visibly took. */
+.sourceSwitch ~ * { transition: opacity 220ms ease, filter 220ms ease; }
+.sourceSwitch[data-pending] ~ * { opacity: 0.35; filter: blur(2px); pointer-events: none; }
 
 .page {
   width: min(100%, var(--layout-max));

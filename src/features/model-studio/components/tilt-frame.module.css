@@ -5,22 +5,24 @@
   --shadow-y: 24px;
   position: absolute;
   inset: 0;
-  perspective: 1400px;
   touch-action: pan-y;
 }
 
 .card {
   position: absolute;
   inset: 0;
-  transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
-  transform-style: preserve-3d;
-  /* Eases back when let go; follows quickly while the pointer moves. */
-  transition: transform 520ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.frame[data-tilting="true"] .card { transition: transform 90ms linear; }
-
+/* Only the picture tilts (owner, 2026-10-27): controls laid over it, such as "Try on again", stay
+   still where the hand expects them. The perspective is part of the picture's own transform, since
+   the frame's would not reach through the figure around it. Eases back when let go; follows quickly
+   while the pointer moves. */
 .card img {
+  transform: perspective(1400px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
   filter: drop-shadow(var(--shadow-x) var(--shadow-y) 26px rgb(25 23 20 / 16%));
-  transition: filter 520ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition:
+    transform 520ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    filter 520ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+
+.frame[data-tilting="true"] .card img { transition: transform 90ms linear, filter 90ms linear; }

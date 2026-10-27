@@ -240,6 +240,43 @@ export async function setGarmentPriceAndStyles(input: unknown): Promise<ActionRe
   return { ok: true };
 }
 
+// The fields of a piece's record that are written in its own words (owner, 2026-10-27: each changed in
+// place). Notes may run longer than the rest.
+const DETAIL_FIELDS = { name: 120, brand: 120, color: 120, material: 120, notes: 500 } as const;
+export type GarmentDetailField = keyof typeof DETAIL_FIELDS | "season";
+
+// Changes one field of a piece's record. The name cannot be emptied; the others clear with "".
+export async function setGarmentDetail(input: unknown): Promise<ActionResult> {
+  const { garmentId, field, value } = (input ?? {}) as { garmentId?: unknown; field?: unknown; value?: unknown };
+  if (typeof garmentId !== "string" || !/^garment_[0-9a-f-]{36}$/.test(garmentId)) {
+    return { ok: false, message: "This piece could not be found." };
+  }
+  if (typeof value !== "string") return { ok: false, message: "That could not be saved." };
+  const text = value.trim();
+  let change: Record<string, string | null>;
+  if (field === "season") {
+    if (text !== "" && !GARMENT_SEASONS.includes(text as GarmentSeason)) return { ok: false, message: "Choose a season." };
+    change = { season: text || null };
+  } else if (typeof field === "string" && field in DETAIL_FIELDS) {
+    const limit = DETAIL_FIELDS[field as keyof typeof DETAIL_FIELDS];
+    if (text.length > limit) return { ok: false, message: `Keep it to ${limit} characters.` };
+    if (field === "name" && !text) return { ok: false, message: "A piece needs a name." };
+    change = { [field]: text || null };
+  } else {
+    return { ok: false, message: "That could not be saved." };
+  }
+  const context = await memberContext();
+  if (!context) return signInRequired();
+  try {
+    await createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context).updateMetadata(garmentId, change);
+  } catch (error) {
+    if (error instanceof RepositoryValidationError) return { ok: false, message: "That could not be saved. Check the value." };
+    return { ok: false, message: UNAVAILABLE };
+  }
+  revalidatePath("/closet");
+  return { ok: true };
+}
+
 // Called when the add-a-piece screen opens, so the hanger model is awake by the time photos
 // are submitted. Members only; repeated calls within a few minutes are ignored.
 export async function prepareGarmentPhotoProcessing(): Promise<void> {

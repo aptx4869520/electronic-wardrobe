@@ -57,6 +57,9 @@ export function MorphSelect({ value, options, onChange, placeholder = "Choose", 
   const trigger = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const [placement, setPlacement] = useState<Placement | null>(null);
+  // Where the panel goes: <body>, or the <dialog> the box sits in (a piece's record). A modal dialog is
+  // drawn above everything else in the page, so a panel left in <body> opened unseen behind it.
+  const [host, setHost] = useState<HTMLElement | null>(null);
   const [active, setActive] = useState(-1);
   const open = placement !== null;
   // The panel goes into <body>, which exists only in the browser.
@@ -67,6 +70,7 @@ export function MorphSelect({ value, options, onChange, placeholder = "Choose", 
   function show() {
     const box = trigger.current?.getBoundingClientRect();
     if (!box || disabled) return;
+    setHost(trigger.current?.closest("dialog") ?? document.body);
     const below = window.innerHeight - box.bottom - GAP;
     const above = box.top - GAP;
     const growUp = below < Math.min(MIN_ROOM_BELOW, options.length * 40 + 16) && above > below;
@@ -193,7 +197,7 @@ export function MorphSelect({ value, options, onChange, placeholder = "Choose", 
         </span>
         <Chevron />
       </button>
-      {!inBrowser ? null : createPortal(
+      {!inBrowser || !host ? null : createPortal(
         <AnimatePresence>
           {placement ? (
             <motion.div
@@ -250,7 +254,7 @@ export function MorphSelect({ value, options, onChange, placeholder = "Choose", 
             </motion.div>
           ) : null}
         </AnimatePresence>,
-        document.body,
+        host,
       )}
     </>
   );

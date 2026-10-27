@@ -21,6 +21,11 @@
   outline: none;
 }
 
+/* The frame around the field shows focus. Spelled out with :focus-visible so it outranks the site-wide
+   input focus ring whatever order the stylesheets load in (in production that ring won, a dark box
+   inside the frame on the piece's record). */
+.price input:focus-visible { outline: none; }
+
 .steps {
   display: grid;
   flex: none;

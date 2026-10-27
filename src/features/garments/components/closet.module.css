@@ -1215,3 +1215,29 @@
 }
 
 .detailPriceField:focus-within { border-color: rgb(244 242 237 / 80%); }
+
+/* A written field of the record, changed in place (2026-10-27): the value as quiet text that lights
+   on hover (.detailPriceShow), a field in its place when pressed. Notes wrap. */
+.detailPriceShow[data-wrap] { text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.detailTextEdit {
+  display: block;
+  width: 100%;
+  transform-origin: 0 50%;
+}
+
+.detailTextField {
+  display: block;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 8px;
+  margin-left: -8px;
+  border: 1px solid rgb(244 242 237 / 45%);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  resize: none;
+}
+
+.detailTextField:focus-visible { outline: none; border-color: rgb(244 242 237 / 80%); }

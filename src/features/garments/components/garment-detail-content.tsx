@@ -4,8 +4,8 @@ import { GarmentImage } from "@/features/garments/components/garment-image";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { deleteGarment, lookNamesForGarment, setGarmentHiddenFromFriends, setGarmentPriceAndStyles, setGarmentSubcategory } from "@/features/garments/actions/garment-actions";
-import { formatPrice, MAX_PURCHASE_PRICE, styleLabel, SUBCATEGORY_LABELS, subcategoriesOf } from "@/features/garments/constants";
+import { deleteGarment, lookNamesForGarment, setGarmentDetail, setGarmentHiddenFromFriends, setGarmentPriceAndStyles, setGarmentSubcategory, type GarmentDetailField } from "@/features/garments/actions/garment-actions";
+import { formatPrice, GARMENT_SEASONS, MAX_PURCHASE_PRICE, SEASON_LABELS, styleLabel, SUBCATEGORY_LABELS, subcategoriesOf } from "@/features/garments/constants";
 import { StyleSelect } from "@/features/garments/components/style-select";
 import { PriceInput } from "@/components/price-input/price-input";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
@@ -202,6 +202,140 @@ function KindControl({ garmentId, kinds, initial }: {
   );
 }
 
+// A field of the record written in the member's own words (owner, 2026-10-27): it reads as the value
+// (or a quiet "Add …"); pressing it opens a field in its place, saved on Enter or on leaving it and
+// dropped with Escape, like the price below. Notes get a box that can wrap; Shift+Enter adds a line.
+function DetailTextControl({ garmentId, field, initial, label, empty }: {
+  readonly garmentId: string;
+  readonly field: Exclude<GarmentDetailField, "season">;
+  readonly initial: string;
+  readonly label: string;
+  readonly empty: string;
+}) {
+  const router = useRouter();
+  const [saved, setSaved] = useState(initial);
+  const [draft, setDraft] = useState(initial);
+  const [editing, setEditing] = useState(false);
+  const [message, setMessage] = useState("");
+  const input = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  // Enter closes the field, and the blur that follows must not save a second time.
+  const open = useRef(false);
+  const multiline = field === "notes";
+
+  useEffect(() => {
+    if (editing) input.current?.select();
+  }, [editing]);
+
+  function start() {
+    open.current = true;
+    setDraft(saved);
+    setEditing(true);
+  }
+
+  async function finish(keep: boolean) {
+    if (!open.current) return;
+    open.current = false;
+    setEditing(false);
+    const next = draft.trim();
+    if (!keep || next === saved) return;
+    setMessage("");
+    setSaved(next);
+    const result = await setGarmentDetail({ garmentId, field, value: next });
+    if (!result.ok) {
+      setSaved(saved);
+      setMessage(result.message);
+      return;
+    }
+    router.refresh();
+  }
+
+  const props = {
+    ref: input,
+    className: styles.detailTextField,
+    value: draft,
+    "aria-label": label,
+    onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setDraft(event.target.value),
+    onBlur: () => void finish(true),
+    onKeyDown: (event: React.KeyboardEvent) => {
+      if (event.key === "Enter" && !(multiline && event.shiftKey)) {
+        event.preventDefault();
+        void finish(true);
+      }
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        void finish(false);
+      }
+    },
+  };
+
+  return (
+    <>
+      <AnimatePresence initial={false} mode="popLayout">
+        {editing ? (
+          <motion.span
+            key="edit"
+            className={styles.detailTextEdit}
+            initial={{ opacity: 0, scale: 0.96, y: -3 }}
+            animate={{ opacity: 1, scale: 1, y: 0, transition: { type: "spring", stiffness: 520, damping: 22, mass: 0.7 } }}
+            exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.1 } }}
+          >
+            {multiline ? <textarea {...props} rows={3} maxLength={500} /> : <input {...props} maxLength={120} />}
+          </motion.span>
+        ) : (
+          <motion.button
+            key="show"
+            type="button"
+            className={styles.detailPriceShow}
+            data-empty={saved === "" || undefined}
+            data-wrap={multiline || undefined}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.08 } }}
+            onClick={start}
+            aria-label={saved === "" ? `${empty}` : `${label} ${saved}, change`}
+          >
+            {saved === "" ? empty : saved}
+          </motion.button>
+        )}
+      </AnimatePresence>
+      {message ? <small role="alert">{message}</small> : null}
+    </>
+  );
+}
+
+// The season, chosen from the list and saved on each change, as Kind and Style are.
+function SeasonControl({ garmentId, initial }: { readonly garmentId: string; readonly initial: string }) {
+  const router = useRouter();
+  const [value, setValue] = useState(initial);
+  const [message, setMessage] = useState("");
+  async function change(next: string) {
+    const previous = value;
+    setValue(next);
+    setMessage("");
+    const result = await setGarmentDetail({ garmentId, field: "season", value: next });
+    if (!result.ok) {
+      setValue(previous);
+      setMessage(result.message);
+      return;
+    }
+    router.refresh();
+  }
+  return (
+    <>
+      <MorphSelect
+        className={styles.detailKind}
+        tone="dark"
+        ariaLabel="Season"
+        value={value}
+        options={[{ value: "", label: "Not recorded" }, ...GARMENT_SEASONS.map((season) => ({ value: season, label: SEASON_LABELS[season] }))]}
+        onChange={(next) => void change(next)}
+      />
+      {message ? <small role="alert">{message}</small> : null}
+    </>
+  );
+}
+
 // What the piece cost (ADR 0048). It reads as the amount (or "Add price"); pressing it pops a small
 // field up in its place (owner, 2026-10-24), saved on Enter or on leaving it, dropped with Escape.
 function PriceControl({ garmentId, initial }: { readonly garmentId: string; readonly initial: number | undefined }) {
@@ -265,7 +399,11 @@ function PriceControl({ garmentId, initial }: { readonly garmentId: string; read
               onBlur={() => void finish(true)}
               onKeyDown={(event) => {
                 if (event.key === "Enter") void finish(true);
-                if (event.key === "Escape") void finish(false);
+                // Kept from the dialog, whose Escape would close the whole record.
+                if (event.key === "Escape") {
+                  event.preventDefault();
+                  void finish(false);
+                }
               }}
             />
           </motion.span>
@@ -397,25 +535,32 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
     />
   );
   const kinds = subcategoriesOf(garment.category);
+  // Each written field changes in place for the owner (owner, 2026-10-27); Notes comes last, as the
+  // longest and least often read.
+  const text = (field: Exclude<GarmentDetailField, "season">, label: string, value: string | undefined | null, empty: string) => (canEdit
+    ? <DetailTextControl key={`${garment.id}-${field}`} garmentId={garment.id} field={field} initial={value ?? ""} label={label} empty={empty} />
+    : value ?? empty);
   const detailRows = [
-    ["Name", garment.name],
+    ["Name", text("name", "Name", garment.name, "Add a name")],
     ["Category", GARMENT_FILTER_LABELS[garment.category]],
     ...(kinds.length > 0
       ? [["Kind", canEdit
         ? <KindControl key={garment.id} garmentId={garment.id} kinds={kinds} initial={garment.subcategory ?? ""} />
         : garment.subcategory ? SUBCATEGORY_LABELS[garment.subcategory] : "Not recorded"] as const]
       : []),
-    ["Brand", garment.brand ?? "Not recorded"],
-    ["Color", garment.color ?? "Not recorded"],
-    ["Season", garment.season ?? "Not recorded"],
-    ["Material", garment.material ?? "Not recorded"],
-    ["Notes", garment.notes ?? "No notes yet"],
+    ["Brand", text("brand", "Brand", garment.brand, canEdit ? "Add brand" : "Not recorded")],
+    ["Color", text("color", "Color", garment.color, canEdit ? "Add color" : "Not recorded")],
+    ["Season", canEdit
+      ? <SeasonControl key={garment.id} garmentId={garment.id} initial={garment.season ?? ""} />
+      : garment.season ? SEASON_LABELS[garment.season] : "Not recorded"],
+    ["Material", text("material", "Material", garment.material, canEdit ? "Add material" : "Not recorded")],
     ["Price", canEdit
       ? <PriceControl key={garment.id} garmentId={garment.id} initial={garment.purchasePrice} />
       : garment.purchasePrice != null ? formatPrice(garment.purchasePrice) : "Not recorded"],
     ["Style", canEdit
       ? <StyleControl key={garment.id} garmentId={garment.id} initial={garment.styles ?? []} />
       : garment.styles?.length ? garment.styles.map((style) => styleLabel(style)).join(", ") : "Not recorded"],
+    ["Notes", text("notes", "Notes", garment.notes, canEdit ? "Add notes" : "No notes yet")],
   ] as const;
 
   return (

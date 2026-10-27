@@ -48,6 +48,14 @@ export const GARMENT_SEASONS = [
   "all-season",
 ] as const;
 
+export const SEASON_LABELS: Record<(typeof GARMENT_SEASONS)[number], string> = {
+  spring: "Spring",
+  summer: "Summer",
+  autumn: "Autumn",
+  winter: "Winter",
+  "all-season": "All seasons",
+};
+
 // A piece's style (ADR 0048 and its addendum): one of these, stored by key, or the member's own word
 // (1–30 characters). Older pieces may carry up to three; new saves write one.
 export const GARMENT_STYLES = ["minimal", "avant-garde", "formal", "casual", "street", "vintage", "sporty", "romantic"] as const;

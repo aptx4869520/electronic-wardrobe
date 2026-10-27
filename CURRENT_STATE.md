@@ -90,6 +90,10 @@ Decisions: `docs/adr/` 0007, 0009–0051. Principle (owner, 2026-10-16): generat
 - Assets pipeline: `~/Git/electronic-wardrobe-assets/scripts` (`tryon.py`, `publish_tryon.py`, `build_relief.py`).
 
 ## 注意事項
+- Signing in leads to `/closet` unless `next` names a page (`AFTER_SIGN_IN`, 2026-10-27); the header's
+  Log in from `/` also goes there. A piece's record edits each written field in place (`setGarmentDetail`).
+- MorphSelect panels open inside the `<dialog>` they sit in: a modal dialog is drawn above `<body>`, so a
+  panel portalled there opened unseen (the record's Style and Kind lists before 2026-10-27).
 - `app_users_invite_code_format` still allows the old long codes. Production now runs 3672b4a (deployed
   2026-10-25, Vercel `dpl_Cm1JVu9F8UERnifqEyBTm8oNFys5`), so a migration allowing only
   `^[2-9A-HJ-NP-Z]{8}$` can follow (cloud migrations need the owner's approval).

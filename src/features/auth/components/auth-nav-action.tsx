@@ -1,5 +1,6 @@
 "use client";
 
+import { AFTER_SIGN_IN } from "@/features/auth/safe-return-path";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -58,7 +59,8 @@ export function AuthNavAction() {
   }
 
   if (status !== "authenticated") {
-    const returnPath = pathname === "/login" ? "/profile" : pathname;
+    // From the home page or the sign-in page itself, signing in leads to the closet.
+    const returnPath = pathname === "/login" || pathname === "/" ? AFTER_SIGN_IN : pathname;
     return (
       <Link className={styles.headerAction} href={`/login?next=${encodeURIComponent(returnPath)}`}>
         Log in

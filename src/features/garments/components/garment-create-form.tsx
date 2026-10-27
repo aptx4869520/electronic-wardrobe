@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createGarment, prepareGarmentPhotoProcessing } from "@/features/garments/actions/garment-actions";
-import { GARMENT_CATEGORIES, GARMENT_SEASONS, MAX_PURCHASE_PRICE, SUBCATEGORY_LABELS, subcategoriesOf } from "@/features/garments/constants";
+import { GARMENT_CATEGORIES, GARMENT_SEASONS, MAX_PURCHASE_PRICE, SEASON_LABELS, SUBCATEGORY_LABELS, subcategoriesOf } from "@/features/garments/constants";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import type { GarmentCategory } from "@/features/garments/types";
 import { StyleSelect } from "@/features/garments/components/style-select";
@@ -38,14 +38,6 @@ const STAGE_PROGRESS: Record<UploadStage, readonly [from: number, to: number, ex
 };
 
 type PhotoProgress = { readonly stage: UploadStage | "done"; readonly since: number };
-
-const SEASON_LABELS: Record<(typeof GARMENT_SEASONS)[number], string> = {
-  spring: "Spring",
-  summer: "Summer",
-  autumn: "Autumn",
-  winter: "Winter",
-  "all-season": "All seasons",
-};
 
 function PhotoField({
   role,
