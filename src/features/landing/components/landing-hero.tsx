@@ -4,11 +4,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { useLayoutEffect, useRef } from "react";
 import { gsap } from "gsap";
+import { ForwardIcon } from "@/components/icons/action-icons";
+import { useAuthSession } from "@/features/auth/components/auth-session-provider";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/landing/components/landing.module.css";
 
 export function LandingHero() {
   const root = useRef<HTMLElement>(null);
+  // A signed-in member mostly comes for their closet (owner, 2026-10-27): the way in sits in the
+  // hero, shown once the browser knows who is here, so a visitor never sees it flash.
+  const { status } = useAuthSession();
 
   useLayoutEffect(() => {
     const context = gsap.context(() => {
@@ -74,6 +79,12 @@ export function LandingHero() {
           <span className={styles.titleLine}><span data-hero-title>A quiet space</span></span>
           <span className={styles.titleLine}><span data-hero-title>for what you wear.</span></span>
         </h1>
+        {status === "authenticated" ? (
+          <Link className={styles.heroCta} href="/closet">
+            Go to my closet
+            <ForwardIcon />
+          </Link>
+        ) : null}
       </div>
 
       <div className={styles.heroIndex} data-hero-support>

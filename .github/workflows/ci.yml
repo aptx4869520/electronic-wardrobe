@@ -1,25 +1,90 @@
+# Every push and pull request (2026-10-27): four checks side by side. Branch protection on GitHub can
+# require them before a pull request is merged.
 name: CI
 
 on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces a run still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  validate:
+  # Lint, types (Next's route types are generated first: a fresh checkout has no .next), unit tests
+  # and a production build. Runs without the app's secrets; the build needs none.
+  checks:
+    name: Lint, types, unit tests, build
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Use Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
-      - name: Install dependencies
-        run: npm ci
+      - run: npm ci
       - name: Lint
         run: npm run lint
-      - name: Typecheck
+      - name: Types
         run: npm run typecheck
+      - name: Unit tests
+        run: npm run test
       - name: Build
         run: npm run build
+
+  # The repositories against a real PostgreSQL and Storage: a local Supabase started from this
+  # repository's migrations, the same version used on the owner's machine.
+  database:
+    name: Database tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.122.0
+      - name: Start local Supabase
+        # Only the database, Storage and the gateway in front of them are needed.
+        run: supabase start -x realtime,studio,mailpit,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: Database tests
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+          TEST_SUPABASE_URL: http://127.0.0.1:54321
+        run: |
+          TEST_SUPABASE_SERVICE_ROLE_KEY="$(supabase status -o json | jq -r .SERVICE_ROLE_KEY)"
+          export TEST_SUPABASE_SERVICE_ROLE_KEY
+          npm run test:db
+
+  # Known vulnerabilities in what the site runs (dev-only tools left out); high or critical fails.
+  # The moderate ones in firebase-admin wait for its next major version (see CURRENT_STATE.md).
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm audit --omit=dev --audit-level=high
+
+  # Secrets committed by mistake, in the commits of this push or pull request. Findings that are not
+  # secrets are listed in .gitleaksignore. No licence is needed for a personal account's repository.
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,5 @@
+# Findings gitleaks reports that are not secrets (checked 2026-10-27). One per line: commit:file:rule:line.
+# A made-up key ("abc") that the public-env guard's test feeds in to see it refused.
+eca4aa40d3b9ea689194900822d7ccbbcbb3a587:src/lib/config/public-env-guard.test.ts:private-key:9
+# The browser storage key name for saved looks (electronic-wardrobe.outfits.v1), in a file since removed.
+13cca9cc210cfb0f9f7c564e6adf89e8f2d8138a:src/features/outfits/repositories/local-storage-outfit-repository.ts:generic-api-key:10

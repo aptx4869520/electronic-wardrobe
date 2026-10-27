@@ -90,6 +90,11 @@ Decisions: `docs/adr/` 0007, 0009–0051. Principle (owner, 2026-10-16): generat
 - Assets pipeline: `~/Git/electronic-wardrobe-assets/scripts` (`tryon.py`, `publish_tryon.py`, `build_relief.py`).
 
 ## 注意事項
+- CI (`.github/workflows/ci.yml`, 2026-10-27) runs four jobs on every push and pull request: lint + types +
+  unit tests + build; database tests on a local Supabase (CLI 2.122.0); `npm audit --omit=dev --audit-level=high`;
+  gitleaks over the pushed commits (false positives in `.gitleaksignore`). `npm run typecheck` runs
+  `next typegen` first: a fresh checkout has no `.next`, so `LayoutProps` was missing and CI's typecheck failed.
+  To block merging on it, the owner sets branch protection on GitHub (required status checks).
 - Signing in leads to `/closet` unless `next` names a page (`AFTER_SIGN_IN`, 2026-10-27); the header's
   Log in from `/` also goes there. A piece's record edits each written field in place (`setGarmentDetail`).
 - MorphSelect panels open inside the `<dialog>` they sit in: a modal dialog is drawn above `<body>`, so a
