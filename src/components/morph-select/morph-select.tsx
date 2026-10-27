@@ -262,7 +262,7 @@ export function MorphSelect({ value, options, onChange, placeholder = "Choose", 
 
 function Swatch({ color }: { readonly color: string }) {
   // A conic gradient stands for "several colours"; anything else is a plain fill.
-  return <span className={styles.swatch} style={{ background: color }} aria-hidden="true" />;
+  return <span className={styles.swatch} style={{ background: color }} aria-hidden="true" data-swatch />;
 }
 
 function Chevron() {

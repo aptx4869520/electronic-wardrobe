@@ -1,5 +1,7 @@
 import { motion } from "motion/react";
 import { useEffect, useRef, type KeyboardEvent, type RefObject } from "react";
+import { CloseIcon } from "@/components/icons/action-icons";
+import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { GarmentDetailContent } from "@/features/garments/components/garment-detail-content";
 import type { Garment } from "@/features/garments/types";
 import { MOTION } from "@/lib/config/motion";
@@ -83,8 +85,10 @@ export function GarmentDetailModal({
       }}
       onKeyDown={keepFocusInsideDialog}
     >
-      <button className={styles.detailClose} type="button" onClick={onClose} autoFocus>
-        Close
+      {/* A round X whose word opens on hover (owner, 2026-10-27), like the site's other icon buttons. */}
+      <button className={`${styles.detailClose} ${reveal.reveal}`} type="button" onClick={onClose} aria-label="Close" autoFocus>
+        <span className={reveal.label}>Close</span>
+        <CloseIcon />
       </button>
       <GarmentDetailContent garment={garment} canEdit={canEdit} />
     </motion.dialog>

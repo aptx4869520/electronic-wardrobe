@@ -129,6 +129,11 @@ export function ForwardIcon() {
   return <svg {...PROPS} width={14} height={14}><path d="M3 8h10M9 4l4 4-4 4" /></svg>;
 }
 
+// Closes what is open (a piece's record).
+export function CloseIcon() {
+  return <svg {...PROPS} width={14} height={14}><path d="M4 4l8 8M12 4l-8 8" /></svg>;
+}
+
 // Opens the rarer controls of a row (a friend's sharing, Remove, Block).
 export function MoreIcon() {
   return (

@@ -58,6 +58,7 @@ export async function createGarment(input: unknown): Promise<ActionResult<{ read
   const name = typeof draft.name === "string" ? draft.name.trim() : "";
   const brand = optionalText(draft.brand);
   const color = optionalText(draft.color);
+  const material = optionalText(draft.material);
   const season = draft.season === undefined || draft.season === "" ? null : draft.season;
   const subcategory = typeof draft.subcategory === "string" && draft.subcategory !== "" ? draft.subcategory : null;
   const purchasePrice = optionalPrice(draft.purchasePrice);
@@ -71,6 +72,7 @@ export async function createGarment(input: unknown): Promise<ActionResult<{ read
     || styles === undefined
     || brand === undefined
     || color === undefined
+    || material === undefined
     || (season !== null && !GARMENT_SEASONS.includes(season as GarmentSeason))
   ) {
     return { ok: false, message: "Check the name and category, then try again." };
@@ -87,6 +89,7 @@ export async function createGarment(input: unknown): Promise<ActionResult<{ read
       styles,
       brand,
       color,
+      material,
       season: season as GarmentSeason | null,
     });
     return { ok: true, garmentId: garment.id };
@@ -243,9 +246,10 @@ export async function setGarmentPriceAndStyles(input: unknown): Promise<ActionRe
 // The fields of a piece's record that are written in its own words (owner, 2026-10-27: each changed in
 // place). Notes may run longer than the rest.
 const DETAIL_FIELDS = { name: 120, brand: 120, color: 120, material: 120, notes: 500 } as const;
-export type GarmentDetailField = keyof typeof DETAIL_FIELDS | "season";
+export type GarmentDetailField = keyof typeof DETAIL_FIELDS | "season" | "category";
 
 // Changes one field of a piece's record. The name cannot be emptied; the others clear with "".
+// A new category clears the kind (ADR 0047), since kinds belong to one category each.
 export async function setGarmentDetail(input: unknown): Promise<ActionResult> {
   const { garmentId, field, value } = (input ?? {}) as { garmentId?: unknown; field?: unknown; value?: unknown };
   if (typeof garmentId !== "string" || !/^garment_[0-9a-f-]{36}$/.test(garmentId)) {
@@ -257,6 +261,9 @@ export async function setGarmentDetail(input: unknown): Promise<ActionResult> {
   if (field === "season") {
     if (text !== "" && !GARMENT_SEASONS.includes(text as GarmentSeason)) return { ok: false, message: "Choose a season." };
     change = { season: text || null };
+  } else if (field === "category") {
+    if (!GARMENT_CATEGORIES.includes(text as GarmentCategory)) return { ok: false, message: "Choose a category." };
+    change = { category: text, subcategory: null };
   } else if (typeof field === "string" && field in DETAIL_FIELDS) {
     const limit = DETAIL_FIELDS[field as keyof typeof DETAIL_FIELDS];
     if (text.length > limit) return { ok: false, message: `Keep it to ${limit} characters.` };

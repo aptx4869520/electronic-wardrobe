@@ -79,10 +79,10 @@ export const PriceInput = forwardRef<HTMLInputElement, PriceInputProps>(function
       <span className={styles.steps}>
         {/* Pointer only: the field's own arrow keys do the same, so these stay out of the tab order. */}
         <button type="button" tabIndex={-1} aria-hidden="true" disabled={disabled} onMouseDown={(event) => event.preventDefault()} onClick={(event) => stepBy(event.shiftKey ? BIG_STEP : STEP)}>
-          <svg viewBox="0 0 10 6" width="9" height="6"><path d="M1 5l4-4 4 4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          <svg viewBox="0 0 10 6" width="7" height="4"><path d="M1 5l4-4 4 4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
         <button type="button" tabIndex={-1} aria-hidden="true" disabled={disabled} onMouseDown={(event) => event.preventDefault()} onClick={(event) => stepBy(-(event.shiftKey ? BIG_STEP : STEP))}>
-          <svg viewBox="0 0 10 6" width="9" height="6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          <svg viewBox="0 0 10 6" width="7" height="4"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
       </span>
     </span>

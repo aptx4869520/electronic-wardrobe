@@ -3,9 +3,9 @@
 .price {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 10px;
   min-width: 0;
-  padding-right: 6px;
+  padding-right: 10px;
 }
 
 .price input {
@@ -26,17 +26,18 @@
    inside the frame on the piece's record). */
 .price input:focus-visible { outline: none; }
 
+/* Small arrows with room around them (owner, 2026-10-27), clear of the frame's edge. */
 .steps {
   display: grid;
   flex: none;
-  gap: 2px;
+  gap: 4px;
 }
 
 .steps button {
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 15px;
+  width: 18px;
+  height: 12px;
   padding: 0;
   border: 0;
   border-radius: 5px;

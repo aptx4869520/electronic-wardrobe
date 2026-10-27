@@ -8,7 +8,7 @@ import { GARMENT_CATEGORIES, GARMENT_SEASONS, MAX_PURCHASE_PRICE, SEASON_LABELS,
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import type { GarmentCategory } from "@/features/garments/types";
 import { StyleSelect } from "@/features/garments/components/style-select";
-import { BrandSelect, ColorSelect } from "@/features/garments/components/brand-color-select";
+import { BrandSelect, ColorSelect, MaterialSelect } from "@/features/garments/components/brand-color-select";
 import { PriceInput } from "@/components/price-input/price-input";
 import { uploadGarmentPhoto, type UploadStage } from "@/features/media/client/upload-garment-photo";
 import styles from "@/features/garments/components/garment-create-form.module.css";
@@ -90,6 +90,7 @@ export function GarmentCreateForm() {
   const kinds = subcategoriesOf(category);
   const [brand, setBrand] = useState("");
   const [color, setColor] = useState("");
+  const [material, setMaterial] = useState("");
   const [season, setSeason] = useState("");
   // ADR 0048: what it cost (whole New Taiwan dollars) and up to three styles, both optional.
   const [price, setPrice] = useState("");
@@ -132,6 +133,7 @@ export function GarmentCreateForm() {
     setCategory("");
     setBrand("");
     setColor("");
+    setMaterial("");
     setSeason("");
     setGarmentId(null);
     setUploaded({ front: false, back: false });
@@ -171,7 +173,7 @@ export function GarmentCreateForm() {
       if (!id) {
         setStatus("Saving details");
         const created = await createGarment({
-          name, category, subcategory, brand, color, season, purchasePrice: price.trim(), styles: pickedStyle ? [pickedStyle] : [],
+          name, category, subcategory, brand, color, material, season, purchasePrice: price.trim(), styles: pickedStyle ? [pickedStyle] : [],
         });
         if (!created.ok) throw new Error(created.message);
         id = created.garmentId;
@@ -310,6 +312,10 @@ export function GarmentCreateForm() {
           <ColorSelect className={styles.select} value={color || null} onChange={(next) => setColor(next ?? "")} disabled={detailsLocked} />
         </label>
         <label className={styles.field}>
+          <span>Material <small>(optional)</small></span>
+          <MaterialSelect className={styles.select} value={material || null} onChange={(next) => setMaterial(next ?? "")} disabled={detailsLocked} />
+        </label>
+        <label className={styles.field}>
           <span>Season <small>(optional)</small></span>
           <MorphSelect
             className={styles.select}
@@ -318,6 +324,10 @@ export function GarmentCreateForm() {
             onChange={setSeason}
             disabled={detailsLocked}
           />
+        </label>
+        <label className={styles.field}>
+          <span>Style <small>(optional · one, or your own)</small></span>
+          <StyleSelect className={styles.select} value={pickedStyle} onChange={setPickedStyle} disabled={detailsLocked} />
         </label>
         <label className={styles.field}>
           <span>Price <small>(optional · NT$, for cost per wear)</small></span>
@@ -329,10 +339,6 @@ export function GarmentCreateForm() {
             placeholder="6000"
             disabled={detailsLocked}
           />
-        </label>
-        <label className={styles.field}>
-          <span>Style <small>(optional · one, or your own)</small></span>
-          <StyleSelect className={styles.select} value={pickedStyle} onChange={setPickedStyle} disabled={detailsLocked} />
         </label>
       </div>
 

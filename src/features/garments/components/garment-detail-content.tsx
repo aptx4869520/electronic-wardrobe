@@ -5,14 +5,15 @@ import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { deleteGarment, lookNamesForGarment, setGarmentDetail, setGarmentHiddenFromFriends, setGarmentPriceAndStyles, setGarmentSubcategory, type GarmentDetailField } from "@/features/garments/actions/garment-actions";
-import { formatPrice, GARMENT_SEASONS, MAX_PURCHASE_PRICE, SEASON_LABELS, styleLabel, SUBCATEGORY_LABELS, subcategoriesOf } from "@/features/garments/constants";
+import { formatPrice, GARMENT_CATEGORIES, GARMENT_SEASONS, MAX_PURCHASE_PRICE, SEASON_LABELS, styleLabel, SUBCATEGORY_LABELS, subcategoriesOf } from "@/features/garments/constants";
 import { StyleSelect } from "@/features/garments/components/style-select";
+import { BrandSelect, ColorSelect, MaterialSelect } from "@/features/garments/components/brand-color-select";
 import { PriceInput } from "@/components/price-input/price-input";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import { garmentBackImageUrl } from "@/features/garments/garment-images";
 import { GarmentTurntableLoader } from "@/features/presentation-3d/components/garment-turntable-loader";
 import { TouchUpActions, TouchUpButton, TouchUpMessage, TouchUpStage, useTouchUp } from "@/features/garments/components/touch-up-control";
-import type { Garment, GarmentStyle } from "@/features/garments/types";
+import type { Garment, GarmentCategory, GarmentStyle } from "@/features/garments/types";
 import { MorphSelect } from "@/components/morph-select/morph-select";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/garments/components/closet.module.css";
@@ -207,7 +208,7 @@ function KindControl({ garmentId, kinds, initial }: {
 // dropped with Escape, like the price below. Notes get a box that can wrap; Shift+Enter adds a line.
 function DetailTextControl({ garmentId, field, initial, label, empty }: {
   readonly garmentId: string;
-  readonly field: Exclude<GarmentDetailField, "season">;
+  readonly field: Exclude<GarmentDetailField, "season" | "category">;
   readonly initial: string;
   readonly label: string;
   readonly empty: string;
@@ -304,6 +305,40 @@ function DetailTextControl({ garmentId, field, initial, label, empty }: {
   );
 }
 
+// Brand, Color and Material, with the same lists as adding a piece (owner, 2026-10-27): a common
+// choice or the member's own words, saved on each change.
+const CHOICE_SELECTS = { brand: BrandSelect, color: ColorSelect, material: MaterialSelect } as const;
+
+function ChoiceControl({ garmentId, field, initial, label }: {
+  readonly garmentId: string;
+  readonly field: keyof typeof CHOICE_SELECTS;
+  readonly initial: string | null;
+  readonly label: string;
+}) {
+  const router = useRouter();
+  const [value, setValue] = useState<string | null>(initial);
+  const [message, setMessage] = useState("");
+  const Select = CHOICE_SELECTS[field];
+  async function change(next: string | null) {
+    const previous = value;
+    setValue(next);
+    setMessage("");
+    const result = await setGarmentDetail({ garmentId, field, value: next ?? "" });
+    if (!result.ok) {
+      setValue(previous);
+      setMessage(result.message);
+      return;
+    }
+    router.refresh();
+  }
+  return (
+    <>
+      <Select className={styles.detailKind} tone="dark" ariaLabel={label} value={value} onChange={(next) => void change(next)} />
+      {message ? <small role="alert">{message}</small> : null}
+    </>
+  );
+}
+
 // The season, chosen from the list and saved on each change, as Kind and Style are.
 function SeasonControl({ garmentId, initial }: { readonly garmentId: string; readonly initial: string }) {
   const router = useRouter();
@@ -328,7 +363,40 @@ function SeasonControl({ garmentId, initial }: { readonly garmentId: string; rea
         tone="dark"
         ariaLabel="Season"
         value={value}
-        options={[{ value: "", label: "Not recorded" }, ...GARMENT_SEASONS.map((season) => ({ value: season, label: SEASON_LABELS[season] }))]}
+        options={[{ value: "", label: "—" }, ...GARMENT_SEASONS.map((season) => ({ value: season, label: SEASON_LABELS[season] }))]}
+        onChange={(next) => void change(next)}
+      />
+      {message ? <small role="alert">{message}</small> : null}
+    </>
+  );
+}
+
+// The category, changed in place (owner, 2026-10-27). A new one clears the kind on the server, and the
+// refresh that follows shows the Kind row only where the new category has kinds.
+function CategoryControl({ garmentId, initial }: { readonly garmentId: string; readonly initial: GarmentCategory }) {
+  const router = useRouter();
+  const [value, setValue] = useState<string>(initial);
+  const [message, setMessage] = useState("");
+  async function change(next: string) {
+    const previous = value;
+    setValue(next);
+    setMessage("");
+    const result = await setGarmentDetail({ garmentId, field: "category", value: next });
+    if (!result.ok) {
+      setValue(previous);
+      setMessage(result.message);
+      return;
+    }
+    router.refresh();
+  }
+  return (
+    <>
+      <MorphSelect
+        className={styles.detailKind}
+        tone="dark"
+        ariaLabel="Category"
+        value={value}
+        options={GARMENT_CATEGORIES.map((category) => ({ value: category, label: GARMENT_FILTER_LABELS[category] }))}
         onChange={(next) => void change(next)}
       />
       {message ? <small role="alert">{message}</small> : null}
@@ -537,29 +605,38 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
   const kinds = subcategoriesOf(garment.category);
   // Each written field changes in place for the owner (owner, 2026-10-27); Notes comes last, as the
   // longest and least often read.
-  const text = (field: Exclude<GarmentDetailField, "season">, label: string, value: string | undefined | null, empty: string) => (canEdit
+  const text = (field: Exclude<GarmentDetailField, "season" | "category">, label: string, value: string | undefined | null, empty: string) => (canEdit
     ? <DetailTextControl key={`${garment.id}-${field}`} garmentId={garment.id} field={field} initial={value ?? ""} label={label} empty={empty} />
     : value ?? empty);
   const detailRows = [
     ["Name", text("name", "Name", garment.name, "Add a name")],
-    ["Category", GARMENT_FILTER_LABELS[garment.category]],
+    ["Category", canEdit
+      ? <CategoryControl key={garment.id} garmentId={garment.id} initial={garment.category} />
+      : GARMENT_FILTER_LABELS[garment.category]],
     ...(kinds.length > 0
       ? [["Kind", canEdit
         ? <KindControl key={garment.id} garmentId={garment.id} kinds={kinds} initial={garment.subcategory ?? ""} />
         : garment.subcategory ? SUBCATEGORY_LABELS[garment.subcategory] : "Not recorded"] as const]
       : []),
-    ["Brand", text("brand", "Brand", garment.brand, canEdit ? "Add brand" : "Not recorded")],
-    ["Color", text("color", "Color", garment.color, canEdit ? "Add color" : "Not recorded")],
+    ["Brand", canEdit
+      ? <ChoiceControl key={`${garment.id}-brand`} garmentId={garment.id} field="brand" initial={garment.brand ?? null} label="Brand" />
+      : garment.brand ?? "Not recorded"],
+    ["Color", canEdit
+      ? <ChoiceControl key={`${garment.id}-color`} garmentId={garment.id} field="color" initial={garment.color ?? null} label="Color" />
+      : garment.color ?? "Not recorded"],
     ["Season", canEdit
       ? <SeasonControl key={garment.id} garmentId={garment.id} initial={garment.season ?? ""} />
       : garment.season ? SEASON_LABELS[garment.season] : "Not recorded"],
-    ["Material", text("material", "Material", garment.material, canEdit ? "Add material" : "Not recorded")],
-    ["Price", canEdit
-      ? <PriceControl key={garment.id} garmentId={garment.id} initial={garment.purchasePrice} />
-      : garment.purchasePrice != null ? formatPrice(garment.purchasePrice) : "Not recorded"],
+    ["Material", canEdit
+      ? <ChoiceControl key={`${garment.id}-material`} garmentId={garment.id} field="material" initial={garment.material ?? null} label="Material" />
+      : garment.material ?? "Not recorded"],
     ["Style", canEdit
       ? <StyleControl key={garment.id} garmentId={garment.id} initial={garment.styles ?? []} />
       : garment.styles?.length ? garment.styles.map((style) => styleLabel(style)).join(", ") : "Not recorded"],
+    // Price just above Notes (owner, 2026-10-27), last of the fields, as on adding a piece.
+    ["Price", canEdit
+      ? <PriceControl key={garment.id} garmentId={garment.id} initial={garment.purchasePrice} />
+      : garment.purchasePrice != null ? formatPrice(garment.purchasePrice) : "Not recorded"],
     ["Notes", text("notes", "Notes", garment.notes, canEdit ? "Add notes" : "No notes yet")],
   ] as const;
 

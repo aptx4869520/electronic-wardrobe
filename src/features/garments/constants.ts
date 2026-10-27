@@ -137,6 +137,13 @@ function normalizeFromList(input: string, list: readonly string[], max: number):
 export const normalizeBrand = (input: string) => normalizeFromList(input, GARMENT_BRANDS, 120);
 export const normalizeColor = (input: string) => normalizeFromList(input, GARMENT_COLORS.map((color) => color.name), 120);
 
+// Materials offered in the Material list (owner, 2026-10-27); any other is written in, like Brand.
+export const GARMENT_MATERIALS = [
+  "Cotton", "Linen", "Wool", "Cashmere", "Silk", "Denim", "Leather", "Suede", "Polyester", "Nylon",
+  "Viscose", "Lyocell", "Acrylic", "Knit", "Fleece", "Down", "Canvas", "Corduroy", "Velvet", "Satin",
+] as const;
+export const normalizeMaterial = (input: string) => normalizeFromList(input, GARMENT_MATERIALS, 120);
+
 // Prices are whole New Taiwan dollars for now.
 export const MAX_PURCHASE_PRICE = 10_000_000;
 export const formatPrice = (value: number) => `NT$${value.toLocaleString("en-US")}`;

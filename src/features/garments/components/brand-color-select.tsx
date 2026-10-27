@@ -1,12 +1,13 @@
 "use client";
 
-import { GARMENT_BRANDS, GARMENT_COLORS, normalizeBrand, normalizeColor } from "@/features/garments/constants";
+import { GARMENT_BRANDS, GARMENT_COLORS, GARMENT_MATERIALS, normalizeBrand, normalizeColor, normalizeMaterial } from "@/features/garments/constants";
 import { OwnChoiceSelect, type OwnChoiceSelectProps } from "@/features/garments/components/own-choice-select";
 
 type Props = Pick<OwnChoiceSelectProps, "value" | "onChange" | "disabled" | "tone" | "className" | "ariaLabel">;
 
 const BRAND_CHOICES = GARMENT_BRANDS.map((brand) => ({ value: brand, label: brand }));
 const COLOR_CHOICES = GARMENT_COLORS.map((color) => ({ value: color.name, label: color.name, swatch: color.swatch }));
+const MATERIAL_CHOICES = GARMENT_MATERIALS.map((material) => ({ value: material, label: material }));
 
 // The piece's brand: a common one from the list, or written in (owner, 2026-10-24).
 export function BrandSelect(props: Props) {
@@ -32,6 +33,20 @@ export function ColorSelect(props: Props) {
       maxLength={120}
       ownLabel="Another color"
       ownPlaceholder="e.g. Ink blue"
+    />
+  );
+}
+
+// What the piece is made of: a common material, or written in (owner, 2026-10-27).
+export function MaterialSelect(props: Props) {
+  return (
+    <OwnChoiceSelect
+      {...props}
+      choices={MATERIAL_CHOICES}
+      normalize={normalizeMaterial}
+      maxLength={120}
+      ownLabel="Another material"
+      ownPlaceholder="e.g. Wool blend"
     />
   );
 }

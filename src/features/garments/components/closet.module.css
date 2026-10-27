@@ -403,22 +403,33 @@
   z-index: 5;
   top: clamp(30px, 3.2vw, 50px);
   right: clamp(34px, 3.8vw, 64px);
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 10px;
-  color: rgb(244 242 237 / 72%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 12px;
+  color: rgb(244 242 237 / 82%);
   background: #1c1a17;
   border-radius: 999px;
   cursor: pointer;
-  font-size: 0.7rem;
+  font-size: 0.74rem;
+  box-shadow: 0 6px 18px rgb(11 11 11 / 18%);
   transition: color 180ms ease, background-color 180ms ease;
 }
 
-.detailClose:hover {
+.detailClose svg { opacity: 1 !important; }
+
+/* The record opens with focus here (so Escape and Tab work at once); a ring would greet every
+   opening, so focus shows as a lighter fill instead (owner, 2026-10-27). */
+.detailClose:hover,
+.detailClose:focus-visible {
+  outline: none;
   color: #fff;
+  background: #2c2a26;
+  opacity: 1;
 }
 
-.detailClose:focus-visible,
 .detailThumbnail:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 3px;
@@ -1167,17 +1178,33 @@
 }
 
 /* The kind of a bag or accessory, chosen in the record (ADR 0047). */
+/* A list in the record reads as its value, like the written fields (owner, 2026-10-27): no frame or
+   arrow until pointed at, focused or open, then a soft fill and the arrow, as the price does. */
 .detailKind {
   max-width: 100%;
-  padding: 2px 8px;
-  border: 1px solid rgb(244 242 237 / 28%);
+  min-height: 0;
+  padding: 2px 6px;
+  margin-left: -6px;
+  border: 0;
   border-radius: 8px;
   background: transparent;
   color: inherit;
   font: inherit;
+  transition: background 140ms ease;
 }
 
-.detailKind:focus-visible { border-color: rgb(244 242 237 / 70%); }
+.detailKind svg { opacity: 0; transition: opacity 140ms ease; }
+
+.detailKind:hover,
+.detailKind:focus-visible,
+.detailKind[aria-expanded="true"] { outline: none; background: rgb(244 242 237 / 10%); }
+
+.detailKind:hover svg,
+.detailKind:focus-visible svg,
+.detailKind[aria-expanded="true"] svg { opacity: 0.7; }
+
+/* The colour's square stays in the list, not on the value, so Color reads like the other rows. */
+.detailKind [data-swatch] { display: none; }
 
 /* Price in the record (ADR 0048): an inline field after NT$. */
 /* Price in the record (ADR 0048; 2026-10-24): the amount as plain text, a small field when pressed,
