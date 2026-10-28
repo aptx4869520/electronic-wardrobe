@@ -236,6 +236,11 @@ export function GarmentCreateForm() {
             result. Hanging it on a wall also works: hangers, clips, and hooks are removed
             automatically, but a clip that covers the fabric can leave a small gap.
           </li>
+          <li>
+            <strong>Front facing up, smoothed out.</strong> Spread the sleeves and legs straight, with
+            nothing folded under or shot at an angle. Try it on dresses the mannequin from this photo,
+            so a folded or crumpled piece comes out the wrong shape.
+          </li>
           <li><strong>Keep the whole piece in the frame.</strong> Nothing cut off at the edges, no close-ups.</li>
           <li>
             <strong>Use a plain background that contrasts with it.</strong> Dark clothes on a light
