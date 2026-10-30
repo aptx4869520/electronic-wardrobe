@@ -7,7 +7,7 @@ Earlier checkpoints and validation evidence: [docs/archive/CURRENT_STATE-until-2
 Public midterm release by 2026-10-26 ([PROJECT.md](PROJECT.md)): classmates browse a demo wardrobe without
 signing in, sign in with Google to build their own wardrobe from photos, compose looks, and see them
 in 3D and on a model. Teacher's feedback: a real try-on result (3D, or at least 2D) and clear friend rules.
-Decisions: `docs/adr/` 0007, 0009–0051. Principle (owner, 2026-10-16): generate per garment, assemble per look.
+Decisions: `docs/adr/` 0007, 0009–0052. Principle (owner, 2026-10-16): generate per garment, assemble per look.
 
 ## 目前狀態
 - Preview works end to end (owner-verified 2026-10-15): branch domain
@@ -64,6 +64,29 @@ Decisions: `docs/adr/` 0007, 0009–0051. Principle (owner, 2026-10-16): generat
 - Not yet confirmed on the Preview: background removal after the token rotation, depth maps on a new
   upload, and the relief loading signed Storage images (CORS `*` seen locally).
 - Member try-on: one trouser mask width for all (very wide trousers come out straight/flared).
+  Experiment toward a replacement (2026-10-28, not in the site yet): layers placed by code from one
+  measurement + photo proportions, flux-canny only for shading — `~/Git/electronic-wardrobe-assets/scripts/real_experiment.py`
+  (hung tops and trousers both one mesh; results in `out/experiments/real/sizes-sheet.jpg`; with the owner's real sizes, lengths from one measurement
+  came within ~1–4%, while rise, hem width and a drop shoulder's sleeve were off 13–27%). 2026-10-29: the
+  optional rise/inseam, hem width and sleeve length now correct those (sleeve finds the shoulder seam:
+  frog shirt 67.5 → 60 cm); rise shows 85% from the front + 3 cm crotch drop (the waist sat at the elbows);
+  arm mask no longer slits the hips. Canny alignment 93–96%. `out/experiments/real/hem-sleeve-sheet.jpg`.
+  Tops: the neck goes over them and nothing rises above the shoulders' slope (a hung photo's inner
+  back collar + hanger hid the neck): `neck-sheet.jpg`. `real_experiment.py check` prints each photo's
+  readings (cm) against known sizes. Owner chose (2026-10-29, ADR to write in phase 1): port the warp to
+  TypeScript on the server, sizes in one `garments.measurements` jsonb; first phase 0 = 5–10 more of the
+  owner's hung pieces with shop sizes through `check`/`build`, before any site change.
+  Phase 0 run 2026-10-30 (10 pieces, 7 looks, `phase0-sheet.jpg`): one size alone does NOT hold —
+  tops' length from the shoulder alone was −8…+18%, trousers' from the waist −14% (elastic band
+  stretched by the hanger). With shoulder + sleeve most tops were within ±6%; misses come from measuring
+  from the piece's top (hook, hanger, stand collar). Fixed: the fly/crotch search on tilted pairs (one
+  leg was flung aside). Owner chose (2026-10-30) two required sizes, width for across + length for
+  down: tops 肩幅 + 着丈 (from the back neck = first row ≥30% of shoulder width, skipping hook/hanger),
+  trousers ウエスト + 総丈 (or 股上 + 股下); 袖丈, 股上, 裾幅 optional. Done in the experiment: photos'
+  height:width ran 0.87–1.16 of the real piece; sleeve read from the photo alone improved from
+  −9…+17% to −6…+7%; long coat no longer reaches the ankles. `two-sizes-sheet.jpg` (before above,
+  after below; composites only, not shaded). ADR 0052 records it with 6 phases; phase 1 (ADR) done,
+  next phase 2: TS port in `src/features/try-on/layering/` + parity test (IoU ≥ 0.98 vs Python).
 - Try-on shoe step shortens floor-length trousers to show the boots (ADR 0026 addendum); "Try on again" redoes a picture.
 - Looks with a dress use nano-banana-pro for every step (costlier, ADR 0026 addendum). Next.js 16.4.2 (16.4.0 had a critical advisory).
 - Relief sizes are per category (a long coat shows as long as a blazer); no back photo → mirrored front.
