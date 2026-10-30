@@ -1,0 +1,124 @@
+{
+  "coat": {
+    "kind": "top",
+    "measurements": {
+      "shoulder": 49,
+      "length": 141,
+      "sleeve": 66
+    },
+    "cuffY": 583.1144622991347
+  },
+  "frog-shirt": {
+    "kind": "top",
+    "measurements": {
+      "shoulder": 51,
+      "length": 91.5,
+      "sleeve": 60
+    },
+    "cuffY": 567.7369721936149
+  },
+  "trousers": {
+    "kind": "trousers",
+    "measurements": {
+      "waist": 92,
+      "rise": 31,
+      "inseam": 72,
+      "hem": 25
+    },
+    "cuffY": null
+  },
+  "wide-trousers": {
+    "kind": "trousers",
+    "measurements": {
+      "waist": 108,
+      "rise": 38,
+      "inseam": 77,
+      "hem": 22.5
+    },
+    "cuffY": null
+  },
+  "jacket-a": {
+    "kind": "top",
+    "measurements": {
+      "shoulder": 48,
+      "length": 88.5,
+      "sleeve": 66
+    },
+    "cuffY": 591.4411697247707
+  },
+  "balloon-trousers": {
+    "kind": "trousers",
+    "measurements": {
+      "waist": 76,
+      "total": 88,
+      "rise": 35,
+      "inseam": 57,
+      "hem": 19
+    },
+    "cuffY": null
+  },
+  "jacket-b": {
+    "kind": "top",
+    "measurements": {
+      "shoulder": 48,
+      "length": 83,
+      "sleeve": 66
+    },
+    "cuffY": 585.516564417178
+  },
+  "jacket-c": {
+    "kind": "top",
+    "measurements": {
+      "shoulder": 48,
+      "length": 86,
+      "sleeve": 65
+    },
+    "cuffY": 569.8290398126464
+  },
+  "long-coat": {
+    "kind": "top",
+    "measurements": {
+      "shoulder": 50,
+      "length": 115,
+      "sleeve": 65
+    },
+    "cuffY": 580.0547945205481
+  },
+  "print-shirt": {
+    "kind": "top",
+    "measurements": {
+      "shoulder": 49,
+      "length": 82.5,
+      "sleeve": 63
+    },
+    "cuffY": 544.7448818897637
+  },
+  "asym-jacket": {
+    "kind": "top",
+    "measurements": {
+      "shoulder": 54,
+      "length": 87,
+      "sleeve": 62
+    },
+    "cuffY": 566.1876777251185
+  },
+  "linen-trousers": {
+    "kind": "trousers",
+    "measurements": {
+      "waist": 90,
+      "total": 103,
+      "rise": 36,
+      "inseam": 69,
+      "hem": 23
+    },
+    "cuffY": null
+  },
+  "vest": {
+    "kind": "vest",
+    "measurements": {
+      "shoulder": 34,
+      "length": 56.5
+    },
+    "cuffY": null
+  }
+}

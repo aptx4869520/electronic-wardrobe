@@ -85,8 +85,11 @@ Decisions: `docs/adr/` 0007, 0009–0052. Principle (owner, 2026-10-16): generat
   trousers ウエスト + 総丈 (or 股上 + 股下); 袖丈, 股上, 裾幅 optional. Done in the experiment: photos'
   height:width ran 0.87–1.16 of the real piece; sleeve read from the photo alone improved from
   −9…+17% to −6…+7%; long coat no longer reaches the ankles. `two-sizes-sheet.jpg` (before above,
-  after below; composites only, not shaded). ADR 0052 records it with 6 phases; phase 1 (ADR) done,
-  next phase 2: TS port in `src/features/try-on/layering/` + parity test (IoU ≥ 0.98 vs Python).
+  after below; composites only, not shaded). ADR 0052 records it with 6 phases. Phase 1 (ADR) and
+  phase 2 done: `src/features/try-on/layering/` (placeTop, placeTrousers, warpMesh; not wired in yet)
+  matches Python on all 13 pieces (12 IoU 1.0000, vest 0.9956; `layering.test.ts`, fixtures from
+  assets `scripts/export_layering_fixtures.py`). Next phase 3: migration `garments.measurements` jsonb
+  + form/validation (cloud migration needs the owner's approval).
 - Try-on shoe step shortens floor-length trousers to show the boots (ADR 0026 addendum); "Try on again" redoes a picture.
 - Looks with a dress use nano-banana-pro for every step (costlier, ADR 0026 addendum). Next.js 16.4.2 (16.4.0 had a critical advisory).
 - Relief sizes are per category (a long coat shows as long as a blazer); no back photo → mirrored front.
