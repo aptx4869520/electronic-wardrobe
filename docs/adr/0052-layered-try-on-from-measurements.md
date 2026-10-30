@@ -101,3 +101,13 @@ Each phase is checked before the next one starts.
 - **Known limits.** The back neck is found as the first row at least 30% as wide as the shoulders.
   That rule was tuned on 9 tops, and a stand collar may still be counted. Elastic waistbands
   stretched on the hanger, and turn-ups, need their listed 総丈.
+
+## Addendum, 2026-10-30: kinds tell trousers and sleeveless pieces apart
+
+The placement must know trousers from a skirt, and a vest from a sleeved top, but bottoms and tops had
+no kinds. The owner chose to extend ADR 0047's kinds over keeping it in the sizes ("擴充既有的種類欄位"):
+bottoms can be trousers, a skirt or shorts, and tops and outerwear can be sleeveless. Migration
+`20261030090000_garment_measurements` adds them with `garments.measurements`. Only trousers among bottoms
+are laid on by code; a bottom of no kind uses ADR 0026's steps. The record asks for sizes on tops,
+outerwear and trousers, and a member may save some and add the rest later. Changing a piece's category
+clears its sizes; changing its kind keeps them.

@@ -139,6 +139,17 @@ describeDatabase("PostgreSQL CurrentMemberGarmentRepository", () => {
     expect(await repoA.create({ name: "Wool scarf", category: "accessories", subcategory: "scarf" })).toMatchObject({ subcategory: "scarf" });
   });
 
+  it("keeps trousers' and sleeveless kinds and a piece's flat sizes (ADR 0052)", async () => {
+    const trousers = await repoA.create({ name: "Linen trousers", category: "bottoms", subcategory: "trousers", measurements: { waist: 90, total: 103 } });
+    expect(trousers).toMatchObject({ subcategory: "trousers", measurements: { waist: 90, total: 103 } });
+    expect(await repoA.updateMetadata(trousers.id, { measurements: { waist: 90, total: 103, hem: 23 } }))
+      .toMatchObject({ measurements: { waist: 90, total: 103, hem: 23 } });
+    expect(await repoA.updateMetadata(trousers.id, { measurements: null })).toMatchObject({ measurements: null });
+    expect(await repoA.create({ name: "Waistcoat", category: "tops", subcategory: "sleeveless" })).toMatchObject({ measurements: null });
+    expect(await repoA.create({ name: "Gilet", category: "outerwear", subcategory: "sleeveless" })).toMatchObject({ subcategory: "sleeveless" });
+    await expect(repoA.create({ name: "Skirt top", category: "tops", subcategory: "skirt" })).rejects.toBeInstanceOf(RepositoryValidationError);
+  });
+
   it("keeps a price in whole NT$ and up to three styles, listed or the member's own (ADR 0048)", async () => {
     const coat = await repoA.create({ name: "Priced coat", category: "outerwear", purchasePrice: 18000, styles: ["minimal", "formal"] });
     expect(coat).toMatchObject({ purchasePrice: 18000, styles: ["minimal", "formal"] });

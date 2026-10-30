@@ -1268,3 +1268,39 @@
 }
 
 .detailTextField:focus-visible { outline: none; border-color: rgb(244 242 237 / 80%); }
+
+/* A piece's flat sizes on its record (ADR 0052): a small form in place, one field per size, the two the
+   try-on needs first and the rest folded below. */
+.detailSizesEdit {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.detailSizesEdit p,
+.detailSizesEdit summary { margin: 0; color: rgb(244 242 237 / 70%); font-size: 0.85em; }
+.detailSizesEdit summary { cursor: pointer; }
+.detailSizesEdit details { display: grid; gap: 8px; }
+.detailSizesEdit details[open] > summary { margin-bottom: 8px; }
+
+.detailSizeField {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9ch;
+  align-items: center;
+  gap: 8px;
+}
+
+.detailSizeField small { color: rgb(244 242 237 / 55%); }
+.detailSizeField .detailTextField { margin-left: 0; text-align: right; font-variant-numeric: tabular-nums; }
+
+.detailSizesActions { display: flex; gap: 8px; }
+.detailSizesActions button {
+  padding: 4px 12px;
+  border: 1px solid rgb(244 242 237 / 45%);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.detailSizesActions button:first-child { background: rgb(244 242 237); color: rgb(20 20 20); }

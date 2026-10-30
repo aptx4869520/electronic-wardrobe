@@ -1,3 +1,4 @@
+import type { GarmentMeasurements } from "@/features/garments/measurements";
 import type { GarmentCategory, GarmentSeason, GarmentStyle } from "@/features/garments/types";
 
 // Ported from the Firestore trial (feature/firebase-private-data, f06e124) so its UI and
@@ -19,6 +20,8 @@ export interface CurrentMemberGarment {
   // ADR 0048: whole New Taiwan dollars, and up to three style tags.
   readonly purchasePrice: number | null;
   readonly styles: readonly GarmentStyle[];
+  // Flat sizes in cm (ADR 0052), checked by parseMeasurements before they are saved.
+  readonly measurements: GarmentMeasurements | null;
   // The garment's canonical front image asset, or null. Read-only here: choosing a cover
   // belongs to the media repository once the image storage ADR is decided (ADR 0007).
   readonly primaryMediaId: string | null;
@@ -41,6 +44,7 @@ export interface CreateCurrentMemberGarmentInput {
   readonly notes?: string | null;
   readonly purchasePrice?: number | null;
   readonly styles?: readonly GarmentStyle[];
+  readonly measurements?: GarmentMeasurements | null;
 }
 
 export type UpdateCurrentMemberGarmentMetadataInput = Partial<CreateCurrentMemberGarmentInput>;

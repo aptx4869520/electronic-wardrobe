@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import { GARMENT_CATEGORIES, GARMENT_SEASONS, isSubcategoryOf, MAX_GARMENT_STYLES, MAX_PURCHASE_PRICE, normalizeStyle } from "@/features/garments/constants";
+import { layeringKindOf, parseMeasurements } from "@/features/garments/measurements";
 import { createPostgresCurrentMemberGarmentRepository } from "@/features/garments/repositories/postgres-current-member-garment-repository";
 import type { GarmentCategory, GarmentSeason, GarmentStyle } from "@/features/garments/types";
 import { garmentImageServiceFor, warmUpGarmentPhotoModels } from "@/features/media/server/garment-image-service";
@@ -217,6 +218,33 @@ export async function setGarmentSubcategory(input: unknown): Promise<ActionResul
   return { ok: true };
 }
 
+// Saves a piece's flat sizes (ADR 0052), checked against its kind; all left empty clears them. Only
+// tops, outerwear and trousers keep sizes: they are what the try-on lays on by code.
+export async function setGarmentMeasurements(input: unknown): Promise<ActionResult> {
+  const { garmentId, measurements } = (input ?? {}) as { garmentId?: unknown; measurements?: unknown };
+  if (typeof garmentId !== "string" || !/^garment_[0-9a-f-]{36}$/.test(garmentId)) {
+    return { ok: false, message: "This piece could not be found." };
+  }
+  const context = await memberContext();
+  if (!context) return signInRequired();
+  const repository = createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context);
+  try {
+    const garment = await repository.getById(garmentId);
+    if (!garment) return { ok: false, message: "This piece could not be found." };
+    const kind = layeringKindOf(garment.category, garment.subcategory);
+    if (!kind) return { ok: false, message: "Sizes are kept for tops, outerwear and trousers." };
+    const parsed = parseMeasurements(kind, measurements);
+    if ("error" in parsed) return { ok: false, message: parsed.error };
+    await repository.updateMetadata(garmentId, { measurements: parsed.measurements });
+  } catch (error) {
+    if (error instanceof RepositoryEntityNotFoundError) return { ok: false, message: "This piece could not be found." };
+    if (error instanceof RepositoryValidationError) return { ok: false, message: "Those sizes could not be saved." };
+    return { ok: false, message: UNAVAILABLE };
+  }
+  revalidatePath("/closet");
+  return { ok: true };
+}
+
 // Changes a piece's price and styles from its record (ADR 0048). Either may be left out.
 export async function setGarmentPriceAndStyles(input: unknown): Promise<ActionResult> {
   const draft = (input ?? {}) as { garmentId?: unknown; purchasePrice?: unknown; styles?: unknown };
@@ -249,7 +277,8 @@ const DETAIL_FIELDS = { name: 120, brand: 120, color: 120, material: 120, notes:
 export type GarmentDetailField = keyof typeof DETAIL_FIELDS | "season" | "category";
 
 // Changes one field of a piece's record. The name cannot be emptied; the others clear with "".
-// A new category clears the kind (ADR 0047), since kinds belong to one category each.
+// A new category clears the kind (ADR 0047), since kinds belong to one category each, and the sizes
+// (ADR 0052), which a top and a pair of trousers do not share.
 export async function setGarmentDetail(input: unknown): Promise<ActionResult> {
   const { garmentId, field, value } = (input ?? {}) as { garmentId?: unknown; field?: unknown; value?: unknown };
   if (typeof garmentId !== "string" || !/^garment_[0-9a-f-]{36}$/.test(garmentId)) {
@@ -257,13 +286,13 @@ export async function setGarmentDetail(input: unknown): Promise<ActionResult> {
   }
   if (typeof value !== "string") return { ok: false, message: "That could not be saved." };
   const text = value.trim();
-  let change: Record<string, string | null>;
+  let change: Record<string, string | null> & { measurements?: null };
   if (field === "season") {
     if (text !== "" && !GARMENT_SEASONS.includes(text as GarmentSeason)) return { ok: false, message: "Choose a season." };
     change = { season: text || null };
   } else if (field === "category") {
     if (!GARMENT_CATEGORIES.includes(text as GarmentCategory)) return { ok: false, message: "Choose a category." };
-    change = { category: text, subcategory: null };
+    change = { category: text, subcategory: null, measurements: null };
   } else if (typeof field === "string" && field in DETAIL_FIELDS) {
     const limit = DETAIL_FIELDS[field as keyof typeof DETAIL_FIELDS];
     if (text.length > limit) return { ok: false, message: `Keep it to ${limit} characters.` };

@@ -9,10 +9,14 @@ export const GARMENT_CATEGORIES = [
 ] as const;
 
 // What kind of bag or accessory a piece is (ADR 0047): chosen when adding one, optional, and the
-// try-on shows each kind the way it is worn. Must match garments_subcategory_check.
+// try-on shows each kind the way it is worn. Bottoms and sleeveless tops have kinds too (ADR 0052):
+// the try-on lays trousers and tops on by code from their sizes. Must match garments_subcategory_check.
 export const GARMENT_SUBCATEGORIES = {
   bags: ["tote", "handbag", "shoulder", "crossbody", "clutch", "backpack", "belt-bag"],
   accessories: ["hat", "scarf", "belt", "sunglasses", "necklace", "gloves", "other"],
+  bottoms: ["trousers", "skirt", "shorts"],
+  tops: ["sleeveless"],
+  outerwear: ["sleeveless"],
 } as const;
 
 export const SUBCATEGORY_LABELS: Record<string, string> = {
@@ -30,6 +34,10 @@ export const SUBCATEGORY_LABELS: Record<string, string> = {
   necklace: "Necklace",
   gloves: "Gloves",
   other: "Other",
+  trousers: "Trousers",
+  skirt: "Skirt",
+  shorts: "Shorts",
+  sleeveless: "Sleeveless",
 };
 
 export function subcategoriesOf(category: string): readonly string[] {

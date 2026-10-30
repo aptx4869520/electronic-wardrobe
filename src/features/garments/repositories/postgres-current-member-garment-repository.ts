@@ -8,6 +8,7 @@ import type {
   CurrentMemberGarmentRepository,
   UpdateCurrentMemberGarmentMetadataInput,
 } from "@/features/garments/repositories/current-member-garment-repository";
+import type { GarmentMeasurements } from "@/features/garments/measurements";
 import type { GarmentCategory, GarmentSeason, GarmentStyle } from "@/features/garments/types";
 import {
   RepositoryConflictError,
@@ -37,6 +38,7 @@ const METADATA_COLUMNS = {
   notes: "notes",
   purchasePrice: "purchase_price",
   styles: "styles",
+  measurements: "measurements",
 } as const satisfies Record<keyof UpdateCurrentMemberGarmentMetadataInput, string>;
 
 interface GarmentRow {
@@ -51,6 +53,7 @@ interface GarmentRow {
   readonly notes: string | null;
   readonly purchase_price: number | null;
   readonly styles: GarmentStyle[];
+  readonly measurements: GarmentMeasurements | null;
   readonly primary_media_id: string | null;
   readonly hidden_from_friends: boolean;
   readonly is_sample: boolean;
@@ -64,7 +67,7 @@ interface GarmentRow {
 // Every read goes through this select, scoped by `g.workspace_id = $1`. The cover is the
 // garment's front image whose upload has finished; a pending or failed image is not a cover.
 const SELECT_GARMENTS = `
-  select g.id, g.name, g.brand, g.category, g.subcategory, g.color, g.material, g.season, g.notes, g.purchase_price, g.styles,
+  select g.id, g.name, g.brand, g.category, g.subcategory, g.color, g.material, g.season, g.notes, g.purchase_price, g.styles, g.measurements,
          g.hidden_from_friends, g.is_sample, g.created_at, g.updated_at,
          ${exactCreatedAtSql("g")} as created_at_exact,
          (select ga.asset_id
@@ -92,6 +95,7 @@ function toGarment(row: GarmentRow): CurrentMemberGarment {
     notes: row.notes,
     purchasePrice: row.purchase_price,
     styles: row.styles ?? [],
+    measurements: row.measurements,
     primaryMediaId: row.primary_media_id,
     hiddenFromFriends: row.hidden_from_friends,
     isSample: row.is_sample,
@@ -164,8 +168,8 @@ export function createPostgresCurrentMemberGarmentRepository(
           await transaction.query(
             `insert into public.garments
                (id, workspace_id, name, brand, category, color, material, season, notes,
-                is_sample, hidden_from_friends, subcategory, purchase_price, styles)
-             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10, $11, $12, $13)`,
+                is_sample, hidden_from_friends, subcategory, purchase_price, styles, measurements)
+             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10, $11, $12, $13, $14)`,
             [
               id,
               workspaceId,
@@ -180,6 +184,7 @@ export function createPostgresCurrentMemberGarmentRepository(
               input.subcategory ?? null,
               input.purchasePrice ?? null,
               [...(input.styles ?? [])],
+              input.measurements ?? null,
             ],
           );
           const row = await selectOne(transaction, workspaceId, id);

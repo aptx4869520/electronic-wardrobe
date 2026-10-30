@@ -1,0 +1,70 @@
+import type { GarmentCategory } from "@/features/garments/types";
+
+// A piece's flat sizes in cm, as shops list them (ADR 0052), kept in garments.measurements. Each kind
+// of piece has its own sizes; two of them (a width for across, a length for down) let the try-on lay
+// the piece on the mannequin by code. Members may save some and add the rest later.
+
+export const MEASUREMENT_KEYS = ["shoulder", "length", "sleeve", "chest", "waist", "total", "rise", "inseam", "hem", "thigh"] as const;
+export type MeasurementKey = (typeof MEASUREMENT_KEYS)[number];
+export type GarmentMeasurements = Partial<Record<MeasurementKey, number>>;
+
+// What the sizes are called on a shop's page, and the widest range accepted (cm).
+export const MEASUREMENT_FIELDS: Record<MeasurementKey, { readonly label: string; readonly hint: string; readonly min: number; readonly max: number }> = {
+  shoulder: { label: "Shoulder", hint: "肩幅", min: 20, max: 90 },
+  length: { label: "Length", hint: "着丈, from the back neck", min: 20, max: 200 },
+  sleeve: { label: "Sleeve", hint: "袖丈, from the shoulder seam", min: 5, max: 110 },
+  chest: { label: "Chest, flat", hint: "身幅", min: 20, max: 110 },
+  waist: { label: "Waist", hint: "ウエスト, all round", min: 40, max: 200 },
+  total: { label: "Total length", hint: "総丈", min: 20, max: 160 },
+  rise: { label: "Rise", hint: "股上", min: 10, max: 70 },
+  inseam: { label: "Inseam", hint: "股下", min: 5, max: 130 },
+  hem: { label: "Hem, flat", hint: "裾幅", min: 5, max: 70 },
+  thigh: { label: "Thigh, flat", hint: "ワタリ", min: 10, max: 70 },
+};
+
+// How a piece is laid on the mannequin, from its category and kind; null for one laid on by the
+// image models (ADR 0026): dresses, skirts, shorts, shoes, bags, accessories, and bottoms of no kind.
+export type LayeringKind = "top" | "sleeveless" | "trousers";
+
+export function layeringKindOf(category: GarmentCategory, subcategory: string | null | undefined): LayeringKind | null {
+  if (category === "tops" || category === "outerwear") return subcategory === "sleeveless" ? "sleeveless" : "top";
+  if (category === "bottoms" && subcategory === "trousers") return "trousers";
+  return null;
+}
+
+// The sizes asked for each kind, required ones first.
+export const SIZES_OF: Record<LayeringKind, { readonly required: readonly MeasurementKey[]; readonly optional: readonly MeasurementKey[] }> = {
+  top: { required: ["shoulder", "length"], optional: ["sleeve", "chest"] },
+  sleeveless: { required: ["shoulder", "length"], optional: ["chest"] },
+  trousers: { required: ["waist", "total"], optional: ["rise", "inseam", "hem", "thigh"] },
+};
+
+// The sizes a member typed, checked: only this kind's keys, each a number in range with at most one
+// decimal. Empty values are dropped; nothing left is null. Returns an error message for anything else.
+export function parseMeasurements(kind: LayeringKind, input: unknown): { readonly measurements: GarmentMeasurements | null } | { readonly error: string } {
+  if (input === null || input === undefined) return { measurements: null };
+  if (typeof input !== "object" || Array.isArray(input)) return { error: "Sizes could not be read" };
+  const allowed = new Set<string>([...SIZES_OF[kind].required, ...SIZES_OF[kind].optional]);
+  const out: GarmentMeasurements = {};
+  for (const [key, raw] of Object.entries(input)) {
+    if (raw === null || raw === undefined || raw === "") continue;
+    if (!allowed.has(key)) return { error: "That size does not belong to this kind of piece" };
+    const value = typeof raw === "number" ? raw : typeof raw === "string" ? Number(raw.trim()) : Number.NaN;
+    const field = MEASUREMENT_FIELDS[key as MeasurementKey];
+    if (!Number.isFinite(value) || value < field.min || value > field.max) {
+      return { error: `${field.label} must be between ${field.min} and ${field.max} cm` };
+    }
+    // Times ten, 56.3 is 563.0000000000001: compare within a hair.
+    if (Math.abs(Math.round(value * 10) - value * 10) > 1e-6) return { error: `${field.label}: at most one decimal` };
+    out[key as MeasurementKey] = value;
+  }
+  return { measurements: Object.keys(out).length ? out : null };
+}
+
+// Whether the sizes are enough to lay the piece on by code: the required two, where trousers may give
+// rise + inseam instead of the total length.
+export function hasRequiredSizes(kind: LayeringKind, m: GarmentMeasurements | null | undefined): boolean {
+  if (!m) return false;
+  if (kind === "trousers") return !!m.waist && (!!m.total || (!!m.rise && !!m.inseam));
+  return SIZES_OF[kind].required.every((key) => !!m[key]);
+}

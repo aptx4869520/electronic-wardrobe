@@ -1,4 +1,5 @@
 import type { GARMENT_CATEGORIES, GARMENT_SEASONS, GARMENT_STYLES } from "@/features/garments/constants";
+import type { GarmentMeasurements } from "@/features/garments/measurements";
 
 export type GarmentCategory = (typeof GARMENT_CATEGORIES)[number];
 export type GarmentSeason = (typeof GARMENT_SEASONS)[number];
@@ -12,7 +13,7 @@ export interface Garment {
   readonly name: string;
   readonly brand?: string;
   readonly category: GarmentCategory;
-  // The kind of bag or accessory (ADR 0047); other categories have none.
+  // The kind of bag or accessory (ADR 0047), of bottoms, or a sleeveless top (ADR 0052).
   readonly subcategory?: string;
   readonly color?: string;
   readonly material?: string;
@@ -21,6 +22,8 @@ export interface Garment {
   // What it cost, in New Taiwan dollars, and up to three style tags (ADR 0048).
   readonly purchasePrice?: number;
   readonly styles?: readonly GarmentStyle[];
+  // Flat sizes in cm (ADR 0052).
+  readonly measurements?: GarmentMeasurements;
   readonly imageUrl: string;
   // Back image; demo garments derive it from `imageUrl` (see garment-images.ts).
   readonly backImageUrl?: string;

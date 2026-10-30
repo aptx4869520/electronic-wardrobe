@@ -85,7 +85,8 @@ export function GarmentCreateForm() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [category, setCategory] = useState<GarmentCategory | "">("");
-  // Only bags and accessories have kinds (ADR 0047); the choice clears when the category changes.
+  // Bags, accessories (ADR 0047), bottoms and tops (ADR 0052) have kinds; the choice clears when the
+  // category changes.
   const [subcategory, setSubcategory] = useState("");
   const kinds = subcategoriesOf(category);
   const [brand, setBrand] = useState("");
