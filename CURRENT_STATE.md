@@ -53,7 +53,8 @@ Decisions: `docs/adr/` 0007, 0009–0052. Principle (owner, 2026-10-16): generat
 - Email and password sign-in and an always-shown Turnstile box (ADR 0051 addendum); needs the
   Email/Password provider on in Firebase. A password account must confirm its email before it may sign
   in (ADR 0032 addendum, 2026-10-31): login page waits with "I've confirmed it" / "Send the link again";
-  server refuses `AUTH_EMAIL_UNVERIFIED`. Unit-tested; not yet tried with a real inbox. One style per piece, own words allowed (ADR 0048 addendum):
+  server refuses `AUTH_EMAIL_UNVERIFIED` for new sign-ins only (sessions made before stay, owner's
+  choice). Unit-tested; not yet tried with a real inbox. One style per piece, own words allowed (ADR 0048 addendum):
   migration `20261024120000_garment_custom_style` applied to the cloud 2026-10-24.
 - Members can replace their profile picture (ADR 0049; no migration, served by `/api/avatar/[userId]`).
 - Selects are `MorphSelect` (no native `<select>` left); Guide focuses one answer at a time (ADR 0050).

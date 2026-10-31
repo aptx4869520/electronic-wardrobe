@@ -41,7 +41,8 @@ or only a reminder). Until then anyone could make a wardrobe under an address th
 
 - `awaitsEmailVerification` (`src/features/auth/email-verification.ts`): a `password` sign-in whose
   token has no `email_verified`. `POST /api/auth/session` refuses it (`AUTH_EMAIL_UNVERIFIED`, 403)
-  before the sign-up limit and the account; a session cookie made before this rule counts as signed out.
+  before the sign-up limit and the account. Sessions made before this rule are left as they are
+  (owner, later the same day: "舊的登入狀態不要被踢出、只檢查新的登入"); they end when they expire.
 - Google and email links prove the address themselves. GitHub is not held back although Firebase often
   marks its address unverified: GitHub's sign-in is its own proof of the person.
 - The login page keeps the Firebase user after making the account and shows "Confirm your email" with
