@@ -72,3 +72,27 @@ width; the containment (ADR 0052 addendum) hid the leg beside it down to its hem
 the leg showed whole. Now a top's rows below the crotch reach at least as far as the trousers laid
 under it (`placeTop`'s `under`), as a worn coat is pushed out by a wide pair. Shirts under it are not
 counted: their sleeves' ghosts are the containment's job, and counting them ballooned the coat.
+
+## Addendum (2026-10-31): a top is open at the neck where it is
+
+The owner's first complaint on the laid-on look was a panel across the chest: between a coat's
+lapels the hung photo shows the inside of its own back, which laid flat read as cloth over the chest.
+
+- **Found by a vision model, in two passes.** google/gemini-2.5-flash marks the opening's two top
+  corners and its lowest point, first on the whole piece, then on a close-up of its neck. On the
+  owner's nine hung tops (2026-10-31) it told open from closed on all nine; a single pass on the
+  upper half strayed onto the shoulders and called two closed tops open, so both passes stay. About
+  US$0.001 a pass.
+- **Kept beside the image, as masks.** `opening-rough.png` (first pass) and `opening.png` (close-up)
+  sit beside `display.webp` like its depth map, and are removed with it; the bucket takes only
+  pictures, so a closed front is a one-pixel black PNG rather than a JSON file. Looked for once per
+  image, the first time a look with it is tried on.
+- **Not in a request.** Each pass is a prediction on step 0 of the try-on (`lay` waits for it, `opened`
+  keeps its answer), so starting a look returns at once; done inside the request first, it held
+  "Starting the try-on" for 50 s. A failed or unreadable answer lays that look on without the opening;
+  the next look with the piece tries again.
+- **Laid on with the piece.** The triangle, narrowed 15% towards its middle (a lapel cut away shows
+  more than a strip of lining left), is carried by the piece's own mesh; the top is transparent there
+  and the containment keeps what is under it. Over a shirt the V shows the shirt; over nothing, the
+  mannequin.
+- The laid-on key moved to `layers2|` with this and the previous addendum.

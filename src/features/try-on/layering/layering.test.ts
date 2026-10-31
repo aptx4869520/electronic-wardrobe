@@ -113,6 +113,52 @@ describe("layering placement", () => {
     expect(beside).toBe(0);
   });
 
+  it("opens a coat's front where it is open, showing the shirt under it there", async () => {
+    const W = 768;
+    const piece = async (name: string, opening: Mask | null = null) => ({
+      kind: pieces[name].kind === "trousers" ? ("trousers" as const) : ("top" as const),
+      measurements: pieces[name].measurements,
+      mask: await readMask(`${name}-cut.png`),
+      rgb: new Float32Array(W * 1024 * 3),
+      opening,
+    });
+    // The coat's opening as the experiment marked it on its photo (x, y): its two corners and its bottom.
+    const [l, r, b] = [[316, 217], [428, 217], [372, 418]];
+    const side = (p: number[], a: number[], c: number[]) => (c[0] - a[0]) * (p[1] - a[1]) - (c[1] - a[1]) * (p[0] - a[0]);
+    const data = new Uint8Array(W * 1024);
+    for (let y = 200; y < 430; y += 1) {
+      for (let x = 300; x < 440; x += 1) {
+        const d = [side([x, y], l, b), side([x, y], b, r), side([x, y], r, l)];
+        if (d.every((v) => v >= 0) || d.every((v) => v <= 0)) data[y * W + x] = 1;
+      }
+    }
+    const opening: Mask = { width: W, height: 1024, data };
+    const closed = await layCanvases([await piece("trousers"), await piece("frog-shirt"), await piece("coat")]);
+    const open = await layCanvases([await piece("trousers"), await piece("frog-shirt"), await piece("coat", opening)]);
+    // Where the coat now opens, the shirt shows: count the pixels that turned from coat to shirt.
+    const [, shirtClosed, coatClosed] = closed.layers;
+    const [, shirtOpen, coatOpen] = open.layers;
+    let opened = 0;
+    let shirtThere = 0;
+    for (let i = 0; i < W * 1024; i += 1) {
+      if (coatClosed.alpha[i] > 0 && coatOpen.alpha[i] === 0) {
+        opened += 1;
+        if (shirtOpen.alpha[i] > 0) shirtThere += 1;
+      }
+    }
+    expect(opened).toBeGreaterThan(1500);
+    expect(shirtThere / opened).toBeGreaterThan(0.8);
+    // The coat only opens, and the shirt is no more cut away than before (beside the coat it still is).
+    let grown = 0;
+    let cut = 0;
+    for (let i = 0; i < W * 1024; i += 1) {
+      if (coatOpen.alpha[i] > coatClosed.alpha[i]) grown += 1;
+      if (shirtOpen.alpha[i] < shirtClosed.alpha[i]) cut += 1;
+    }
+    expect(grown).toBe(0);
+    expect(cut).toBe(0);
+  });
+
   it("keeps an under-layer inside the top over it, from its collar to its hem, and open where it opens", () => {
     const W = 768;
     const block = (x0: number, x1: number, y0: number, y1: number) => {

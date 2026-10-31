@@ -48,8 +48,9 @@ export const BACK_KEY_PREFIX = "back4|";
 // between a mermaid hem and a straight column. Older dress pictures are not reused.
 export const DRESS_KEY_PREFIX = "dress3|";
 // Looks laid on by code (ADR 0052); their key also names each piece's kind and sizes, so changing a
-// size makes a new picture.
-export const LAYERS_KEY_PREFIX = "layers1|";
+// size makes a new picture. "layers2" (2026-10-31): a top spreads over the trousers under it and is open
+// at the neck where it is (ADR 0053 addenda); older laid-on pictures are not reused.
+export const LAYERS_KEY_PREFIX = "layers2|";
 // flux-canny-dev's seeds, in order: a picture that does not line up with the composite is redrawn.
 export const SHADE_SEEDS = [42, 7, 99] as const;
 export const isBackKey = (key: string) => /^back\d*\|/.test(key);

@@ -121,7 +121,7 @@ describe("try-on plan", () => {
         kind: "shade", seed, description: "Waistcoat over Linen shirt over Pleated trousers",
       })));
       expect(plan?.key).toBe(
-        "layers1|anny-fashion-1|bottoms:pair@k/pair/display.webp#trousers~waist=38,total=100"
+        "layers2|anny-fashion-1|bottoms:pair@k/pair/display.webp#trousers~waist=38,total=100"
         + "+tops:shirt@k/shirt/display.webp#top~shoulder=45,length=74,sleeve=60"
         + "+outerwear:vest@k/vest/display.webp#sleeveless~shoulder=34,length=56.5"
         + "+footwear:boots@k/boots/display.webp+bags:tote@k/tote/display.webp",
@@ -142,7 +142,7 @@ describe("try-on plan", () => {
       const classic = (garments: readonly TryOnGarment[]) => {
         const plan = planTryOn(garments);
         expect(plan?.fallback).toBeUndefined();
-        expect(plan?.key.startsWith("layers1|")).toBe(false);
+        expect(plan?.key.startsWith("layers2|")).toBe(false);
         return plan;
       };
       // Only the shoulder; a skirt; trousers with neither total nor rise + inseam; bottoms of no kind.

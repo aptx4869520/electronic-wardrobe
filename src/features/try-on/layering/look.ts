@@ -26,6 +26,9 @@ export interface LookPiece {
   readonly measurements: GarmentMeasurements;
   // The piece's stored front image: its cut-out, transparent around it.
   readonly image: Uint8Array;
+  // Where its front is open at the neck: a mask the size of that image (white where open), as kept
+  // beside it; absent, null or a single pixel when closed or unknown (ADR 0053 addendum).
+  readonly opening?: Uint8Array | null;
 }
 
 export interface LaidLook {
@@ -34,8 +37,13 @@ export interface LaidLook {
   readonly arms: Float32Array;
 }
 
-// A cut-out at the mannequin's size: the piece's outline (alpha over half) and its colours.
-export async function pieceOnCanvas(image: Uint8Array): Promise<{ readonly mask: Mask; readonly rgb: Float32Array }> {
+// A cut-out at the mannequin's size: the piece's outline (alpha over half) and its colours, and its
+// open front brought there the same way.
+export async function pieceOnCanvas(image: Uint8Array, opening?: Uint8Array | null): Promise<{
+  readonly mask: Mask;
+  readonly rgb: Float32Array;
+  readonly opening: Mask | null;
+}> {
   const decoded = await sharp(image, { limitInputPixels: MAX_INPUT_PIXELS }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const { width: fullWidth, height: fullHeight } = decoded.info;
   let [x0, y0, x1, y1] = [fullWidth, fullHeight, -1, -1];
@@ -46,8 +54,9 @@ export async function pieceOnCanvas(image: Uint8Array): Promise<{ readonly mask:
     }
   }
   if (x1 < 0) throw new Error("The piece's image is empty");
+  const crop = { left: x0, top: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 };
   const { data, info } = await sharp(decoded.data, { raw: { width: fullWidth, height: fullHeight, channels: 4 } })
-    .extract({ left: x0, top: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 })
+    .extract(crop)
     .resize(PIECE_WIDTH, PIECE_HEIGHT, { fit: "inside" })
     .raw()
     .toBuffer({ resolveWithObject: true });
@@ -63,7 +72,28 @@ export async function pieceOnCanvas(image: Uint8Array): Promise<{ readonly mask:
       for (let c = 0; c < 3; c += 1) rgb[to * 3 + c] = data[from + c];
     }
   }
-  return { mask, rgb };
+  let open: Mask | null = null;
+  const { width: openWidth = 0 } = opening ? await sharp(opening).metadata() : {};
+  if (opening && openWidth > 1) {
+    // Kept at the image's size; one resize per pipeline, so brought there first, then cropped as the piece.
+    const full = await sharp(opening, { limitInputPixels: MAX_INPUT_PIXELS })
+      .greyscale()
+      .resize(fullWidth, fullHeight, { fit: "fill" })
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const marked = await sharp(full.data, { raw: { width: fullWidth, height: fullHeight, channels: full.info.channels } })
+      .extract(crop)
+      .resize(info.width, info.height, { fit: "fill" })
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    open = { width: WIDTH, height: HEIGHT, data: new Uint8Array(WIDTH * HEIGHT) };
+    for (let y = 0; y < info.height; y += 1) {
+      for (let x = 0; x < info.width; x += 1) {
+        if (marked.data[(y * info.width + x) * marked.info.channels] > 127) open.data[(top + y) * WIDTH + left + x] = 1;
+      }
+    }
+  }
+  return { mask, rgb, opening: open };
 }
 
 // The warped piece's colours, read from its source; black where it is empty (as the experiment's).
@@ -114,19 +144,30 @@ function bodyRows(alpha: Float32Array): [number, number] {
 }
 
 export async function layLook(pieces: readonly LookPiece[], profile: MannequinProfile = MANNEQUIN): Promise<LaidLook> {
-  return layCanvases(await Promise.all(pieces.map(async (piece) => ({ ...piece, ...await pieceOnCanvas(piece.image) }))), profile);
+  return layCanvases(await Promise.all(pieces.map(async ({ kind, measurements, image, opening }) => ({
+    kind,
+    measurements,
+    ...await pieceOnCanvas(image, opening),
+  }))), profile);
 }
 
 // The same from pieces already at the mannequin's size (the experiment's photos, in the tests).
 export async function layCanvases(
-  pieces: readonly (Omit<LookPiece, "image"> & { readonly mask: Mask; readonly rgb: Float32Array })[],
+  pieces: readonly (Omit<LookPiece, "image" | "opening"> & {
+    readonly mask: Mask;
+    readonly rgb: Float32Array;
+    // Where its front is open, on the canvas.
+    readonly opening?: Mask | null;
+  })[],
   profile: MannequinProfile = MANNEQUIN,
 ): Promise<LaidLook> {
   const { arms: armsAll, neck: neckAll } = await mannequinMasks(profile);
   const arms = Float32Array.from(armsAll.data);
   let neck: Mask | null = null;
   const layers: Layer[] = [];
-  for (const { kind, measurements, mask, rgb } of pieces) {
+  // Per layer, where its front is open: what is under it shows there.
+  const openings: (Mask | null)[] = [];
+  for (const { kind, measurements, mask, rgb, opening } of pieces) {
     const piece = { kind, measurements };
     let layer: Warped;
     if (piece.kind === "trousers") {
@@ -145,10 +186,23 @@ export async function layCanvases(
     // Specks along the outline go (tidy in the experiment).
     const outline = squareFilter(warpedMask(layer), 3, "min");
     const alpha = Float32Array.from(outline.data);
+    let open: Mask | null = null;
+    if (opening && piece.kind !== "trousers") {
+      // The opening goes where the piece goes: each placed pixel is open if the one it was read from is.
+      const data = new Uint8Array(WIDTH * HEIGHT);
+      for (let i = 0; i < data.length; i += 1) {
+        if (layer.from[i] >= 0 && opening.data[layer.from[i]]) {
+          data[i] = 1;
+          alpha[i] = 0;
+        }
+      }
+      open = { width: WIDTH, height: HEIGHT, data };
+    }
+    openings.push(open);
     const placedRgb = colours(layer, rgb);
     layers.push({ rgb: flatten(placedRgb, alpha, WIDTH, HEIGHT, middleBrightness(placedRgb, alpha)), alpha });
   }
-  contain(layers, pieces.map((piece) => piece.kind));
+  contain(layers, pieces.map((piece) => piece.kind), openings);
   const over = new Float32Array(WIDTH * HEIGHT);
   for (let i = 0; i < over.length; i += 1) over[i] = Math.max(arms[i] * armsAll.data[i], neck?.data[i] ?? 0);
   return { layers, arms: over };

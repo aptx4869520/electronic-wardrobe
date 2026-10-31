@@ -81,8 +81,10 @@ Decisions: `docs/adr/` 0007, 0009–0053. Principle (owner, 2026-10-16): generat
   placement reads is its generated profile (`layering/mannequin-profile.ts`, `server/mannequin-image.ts`,
   `mannequin-back-image.ts`, from `assets/scripts/mannequin_profile.py render|regions|export`). The classic
   steps start from it on a grey-120 backdrop with profile-drawn IDM-VTON masks (IDM-VTON finds no person
-  on the light floor). Keys carry `anny-fashion-1|`. Demo pictures in `public/tryon/` still show `base.jpg`.
-  A wide trouser hem under a long coat shows as a square block below the coat (also on `base.jpg`).
+  on the light floor). Keys carry `anny-fashion-1|`; laid-on looks are `layers2|`. Demo pictures in
+  `public/tryon/` still show `base.jpg`. A top spreads below the crotch over the trousers under it, and
+  is open at the neck where gemini-2.5-flash marked it (two passes as step-0 predictions, masks
+  `opening-rough.png`/`opening.png` beside `display.webp`); verified locally with the real models.
 - Try-on shoe step shortens floor-length trousers to show the boots (ADR 0026 addendum); "Try on again" redoes a picture.
 - Looks with a dress use nano-banana-pro for every step (costlier, ADR 0026 addendum). Next.js 16.4.2 (16.4.0 had a critical advisory).
 - Relief sizes are per category (a long coat shows as long as a blazer); no back photo → mirrored front.
@@ -136,9 +138,9 @@ Decisions: `docs/adr/` 0007, 0009–0053. Principle (owner, 2026-10-16): generat
 - Replicate throttles hard (429) while the balance is under US$5; send predictions one at a time.
 
 ## 下一步
-0. ADR 0053 follow-ups: the open-collar V (a lapel's opening shows what is under it: `contain`'s
-   `openings`) → then a member's body sliders (schema change: discuss first). Classic fallback with the
-   new mannequin was tested model by model (IDM-VTON shirt and trousers), not through the site end to end.
+0. ADR 0053 follow-up: body sliders beside the mannequin on Model (owner, 2026-10-31: not a stored
+   default; plan in progress). Classic fallback with the new mannequin was tested model by model
+   (IDM-VTON shirt and trousers), not through the site end to end.
 A. ADR 0052 phase 5 (needs a push → Preview): sign in on the Preview → give the owner's hung pieces
    their sizes (Kind = Trousers for trousers) → Compose a look → Model → "Try it on" → about 30–60 s
    → compare with `out/experiments/real/*-final.jpg`. Then: with shoes; the back view; a look whose
@@ -165,7 +167,7 @@ Older cloud test on the Preview (started 2026-10-18). Each step:
 
 ## 驗證方式
 - `npm run check` — passed 2026-10-18 (73 unit tests, build OK).
-- `npm run check` — passed 2026-10-31 (178 unit tests, build OK).
+- `npm run check` — passed 2026-10-31 (185 unit tests, build OK).
 - `npm run test:db` with `TEST_DATABASE_URL`/`TEST_SUPABASE_URL`/`TEST_SUPABASE_SERVICE_ROLE_KEY` on local Supabase
-  (values from `npx supabase status -o env`) — 79/79 on 2026-10-31.
+  (values from `npx supabase status -o env`) — 80/80 on 2026-10-31.
 - Browser (local): Compose 360° with demo garments forced through reliefs + depth maps rendered correctly.

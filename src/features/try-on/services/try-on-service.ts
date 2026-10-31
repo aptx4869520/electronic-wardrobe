@@ -1,3 +1,5 @@
+import sharp from "sharp";
+
 import type {
   CurrentMemberGarment,
   CurrentMemberGarmentRepository,
@@ -28,6 +30,8 @@ import {
   type TryOnSide,
   type TryOnStep,
 } from "@/features/try-on/try-on-plan";
+import { openingKeyOf, openingPng, openingRect, roughOpeningKeyOf } from "@/lib/server/media/front-opening";
+import { closeUpBox, OPENING_MODEL, openingInput, readOpening, type Box } from "@/lib/server/media/front-opening-model";
 import type { MediaObjectStore } from "@/lib/server/media/media-object-store";
 import { REPLICATE_BACKGROUND_MODEL_VERSION } from "@/lib/server/media/replicate-background-remover";
 import type { ReplicatePredictions } from "@/lib/server/media/replicate-predictions";
@@ -260,6 +264,68 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
   let mannequin: Promise<Picture> | null = null;
   const mannequinPicture = () => (mannequin ??= decodePicture(mannequinJpeg()));
 
+  // Where a piece's front is open, as kept beside its image (the close-up's marks, else the first
+  // ones): null when never looked for.
+  async function openingOf(imageKey: string): Promise<Uint8Array | null> {
+    for (const key of [openingKeyOf(imageKey), roughOpeningKeyOf(imageKey)]) {
+      if (key && await store.stat(key)) return store.read(key);
+    }
+    return null;
+  }
+
+  // A top of this look whose open front is not known yet, and the pass it waits for (ADR 0053 addendum).
+  async function pendingOpening(plan: TryOnPlan): Promise<{ readonly imageKey: string; readonly closeUp: boolean } | null> {
+    const step = plan.steps[0];
+    if (step?.kind !== "lay") return null;
+    for (const piece of step.pieces) {
+      const [final, rough] = [openingKeyOf(piece.imageKey), roughOpeningKeyOf(piece.imageKey)];
+      if (piece.kind === "trousers" || !final || !rough || await store.stat(final)) continue;
+      return { imageKey: piece.imageKey, closeUp: Boolean(await store.stat(rough)) };
+    }
+    return null;
+  }
+
+  // The close-up around a piece's first marks.
+  async function closeUpOf(imageKey: string, width: number, height: number): Promise<Box | null> {
+    const rough = roughOpeningKeyOf(imageKey);
+    const rect = rough ? await openingRect(await store.read(rough)) : null;
+    return rect ? closeUpBox(rect, width, height) : null;
+  }
+
+  async function startOpening(pending: { readonly imageKey: string; readonly closeUp: boolean }): Promise<string> {
+    const image = await store.read(pending.imageKey);
+    const { width = 0, height = 0 } = await sharp(image).metadata();
+    const box = pending.closeUp ? await closeUpOf(pending.imageKey, width, height) : null;
+    if (pending.closeUp && !box) throw new Error("No first marks to look closer at");
+    return predictions.start({ model: OPENING_MODEL, input: await openingInput(image, box ?? undefined) });
+  }
+
+  // A pass's answer came back: the first marks are kept (or the front kept as closed), the close-up's
+  // replace them; then the next top, or the look is laid on. A failed or unreadable answer lays this
+  // look on without looking further; the next look with the piece tries again.
+  async function opened(record: TryOnRecord, plan: TryOnPlan): Promise<TryOnView> {
+    const state = await predictions.check(record.predictionId ?? "", "text");
+    if (state.status === "running") return view(record, plan);
+    const pending = await pendingOpening(plan);
+    const next = { ...record, predictionId: null };
+    if (!pending || state.status !== "succeeded") {
+      if (state.status === "failed") console.warn("Try-on opening skipped: the model failed");
+      return lay(next, plan, record.predictionId, false);
+    }
+    const image = await store.read(pending.imageKey);
+    const { width = 0, height = 0 } = await sharp(image).metadata();
+    const [final, rough] = [openingKeyOf(pending.imageKey) ?? "", roughOpeningKeyOf(pending.imageKey) ?? ""];
+    const box = pending.closeUp ? await closeUpOf(pending.imageKey, width, height) : null;
+    const found = readOpening(state.output, width, height, box ?? undefined);
+    if (found === null) {
+      console.warn("Try-on opening skipped: the answer could not be read");
+      return lay(next, plan, record.predictionId, false);
+    }
+    if (found === "closed") await store.write(final, await openingPng(null, width, height), "image/png");
+    else await store.write(pending.closeUp ? final : rough, await openingPng(found, width, height), "image/png");
+    return lay(next, plan, record.predictionId);
+  }
+
   // The plan's clothing laid on the mannequin, and the composite of it (ADR 0052). Made again for each
   // step that needs it rather than stored: it is the same every time for the same key.
   async function layOn(plan: TryOnPlan): Promise<{ readonly laid: LaidLook; readonly composite: Picture }> {
@@ -269,6 +335,7 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
       kind: piece.kind,
       measurements: piece.measurements,
       image: await store.read(piece.imageKey),
+      opening: piece.kind === "trousers" ? null : await openingOf(piece.imageKey),
     }))));
     return { laid, composite: compose(await mannequinPicture(), laid.layers, laid.arms) };
   }
@@ -363,7 +430,19 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
 
   // A laid-on look: the composite is made here and kept as step 0's picture, and the first shading
   // starts from it. A piece that cannot be laid on sends the look to ADR 0026's steps, in the same record.
-  async function lay(record: TryOnRecord, plan: TryOnPlan, expected: string | null): Promise<TryOnView> {
+  // First, while a top's open front is not known, step 0 waits for the model that marks it (`opened`).
+  async function lay(record: TryOnRecord, plan: TryOnPlan, expected: string | null, lookForOpenings = true): Promise<TryOnView> {
+    const pending = lookForOpenings ? await pendingOpening(plan).catch(() => null) : null;
+    if (pending) {
+      const predictionId = await startOpening(pending).catch((error) => {
+        console.warn("Try-on opening skipped:", (error as Error)?.name, (error as Error)?.message);
+        return null;
+      });
+      if (predictionId) {
+        await tryOns.advance(record.id, expected, { step: 0, predictionId, storageKey: record.storageKey });
+        return { status: "processing", id: record.id, ...progressOf(plan, 0) };
+      }
+    }
     let composite: Uint8Array;
     try {
       composite = await encodePicture((await layOn(plan)).composite, "png");
@@ -482,6 +561,13 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
           console.warn("Try-on step will be retried:", (error as Error)?.name, (error as Error)?.message);
           return view(record, plan);
         };
+        if (step.kind === "lay" && record.predictionId) {
+          try {
+            return await opened(record, plan);
+          } catch (error) {
+            return transient(error);
+          }
+        }
         if (!record.predictionId) {
           if (step.kind === "lay") return await lay(record, plan, null);
           const current = record.storageKey ? await store.read(record.storageKey) : baseFor(side);

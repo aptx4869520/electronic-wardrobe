@@ -10,6 +10,7 @@ import type { CurrentMemberGarmentRepository } from "@/features/garments/reposit
 import type { GarmentCategory } from "@/features/garments/types";
 import type { BackgroundRemover } from "@/lib/server/media/background-remover";
 import type { DepthEstimator } from "@/lib/server/media/depth-estimator";
+import { openingKeyOf, roughOpeningKeyOf } from "@/lib/server/media/front-opening";
 import type { GarmentMasker } from "@/lib/server/media/garment-masker";
 import {
   inspectSourceImage,
@@ -86,6 +87,12 @@ export function depthKeyOf(displayKey: string): string | null {
 
 function withDepthKeys(keys: readonly string[]): string[] {
   return keys.flatMap((key) => [key, depthKeyOf(key)].filter((value): value is string => Boolean(value)));
+}
+
+// An image's key with everything kept beside it (also where its front is open, found when it is first
+// tried on, ADR 0053 addendum), to remove together.
+function withSidecarKeys(keys: readonly string[]): string[] {
+  return keys.flatMap((key) => [key, depthKeyOf(key), openingKeyOf(key), roughOpeningKeyOf(key)].filter((value): value is string => Boolean(value)));
 }
 
 function isPrivateHost(url: string): boolean {
@@ -266,7 +273,7 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
       await store.remove([pending.storageKey]).catch(() => undefined);
       if (replaced) {
         try {
-          await store.remove(withDepthKeys([replaced.storageKey]));
+          await store.remove(withSidecarKeys([replaced.storageKey]));
           await media.forgetDeleted(replaced.assetId);
         } catch {
           // Left in `deleting` for a later cleanup pass.
@@ -318,7 +325,7 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
       });
       if (replaced) {
         try {
-          await store.remove(withDepthKeys([replaced.storageKey]));
+          await store.remove(withSidecarKeys([replaced.storageKey]));
           await media.forgetDeleted(replaced.assetId);
         } catch {
           // Left in `deleting` for a later cleanup pass.
@@ -360,7 +367,7 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
     async cleanUp(limit = 20) {
       const queued = await media.listDeleting(limit);
       for (const item of queued) {
-        await store.remove(withDepthKeys([item.storageKey]));
+        await store.remove(withSidecarKeys([item.storageKey]));
         await media.forgetDeleted(item.assetId);
       }
       return queued.length;

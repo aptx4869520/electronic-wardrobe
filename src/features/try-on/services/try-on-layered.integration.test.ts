@@ -14,6 +14,8 @@ import { createPostgresCurrentMemberGarmentMediaRepository } from "@/features/me
 import { createGarmentImageService } from "@/features/media/services/garment-image-upload";
 import { createPostgresTryOnRepository } from "@/features/try-on/repositories/postgres-try-on-repository";
 import { createTryOnService, IDM_VTON_VERSION, LAYER_MODEL, SHADE_MODEL } from "@/features/try-on/services/try-on-service";
+import { openingKeyOf, roughOpeningKeyOf } from "@/lib/server/media/front-opening";
+import { OPENING_MODEL } from "@/lib/server/media/front-opening-model";
 import { REPLICATE_BACKGROUND_MODEL_VERSION } from "@/lib/server/media/replicate-background-remover";
 import type { PredictionTarget, ReplicatePredictions } from "@/lib/server/media/replicate-predictions";
 import { createSupabaseMediaObjectStore } from "@/lib/server/media/supabase-media-object-store";
@@ -36,10 +38,11 @@ const pool = configured ? new Pool({ connectionString: databaseUrl, max: 4 }) : 
 const FIXTURES = fileURLToPath(new URL("../layering/__fixtures__/", import.meta.url));
 
 // Fake models that finish at once. The shading model hands back the composite it was given, so its
-// picture lines up, unless told to draw a blank one (or to fail) the next few times.
+// picture lines up, unless told to draw a blank one (or to fail) the next few times. The model that
+// marks open fronts answers `opening` (closed unless told otherwise), on the whole piece or a close-up.
 function fakePredictions() {
   const started: PredictionTarget[] = [];
-  const mode = { blankShades: 0, failShades: 0 };
+  const mode = { blankShades: 0, failShades: 0, opening: { whole: '{"open": false}', closeUp: "" } };
   const predictions: ReplicatePredictions = {
     async start(target) {
       started.push(target);
@@ -47,6 +50,9 @@ function fakePredictions() {
     },
     async check(id) {
       const target = started[Number(id.slice(1)) - 1];
+      if (target.model === OPENING_MODEL) {
+        return { status: "succeeded", output: /close-up/.test(String(target.input.prompt)) ? mode.opening.closeUp : mode.opening.whole };
+      }
       if (target.model === SHADE_MODEL && mode.failShades > 0) {
         mode.failShades -= 1;
         return { status: "failed" };
@@ -157,7 +163,8 @@ describeFlow("laid-on try-on (local database and Storage)", () => {
        union all select storage_key from public.try_on_looks where workspace_id = $1 and storage_key is not null`,
       [member.workspaceId],
     );
-    await store.remove(keys.rows.flatMap((row) => [row.storage_key, row.storage_key.replace("display.webp", "depth.png")]));
+    await store.remove(keys.rows.flatMap((row) => ["depth.png", "opening.png", "opening-rough.png"]
+      .map((name) => row.storage_key.replace("display.webp", name)).concat(row.storage_key)));
     await clientPool.query("delete from public.workspaces where id = $1", [member.workspaceId]);
     await clientPool.query("delete from public.app_users where id = $1", [member.appUserId]);
     await clientPool.end();
@@ -166,12 +173,13 @@ describeFlow("laid-on try-on (local database and Storage)", () => {
   it("lays the pieces on, shades them once, puts the boots on, cuts out, and keeps only the finished picture", async () => {
     const before = fake.started.length;
     const start = await service().start([ids.boots, ids.shirt, ids.trousers]);
-    // Laid on at once; the first shading is running. Laid on, three seeds, boots, cutout: 6 steps.
-    expect(start).toMatchObject({ status: "processing", step: 1, steps: 6 });
+    // First the shirt's front is looked at (closed), then laid on and shaded. Laid on, three seeds,
+    // boots, cutout: 6 steps.
+    expect(start).toMatchObject({ status: "processing", step: 0, steps: 6 });
     const done = await runToEnd(start);
     expect(done.status).toBe("ready");
-    expect(modelsSince(before)).toEqual([SHADE_MODEL, LAYER_MODEL, REPLICATE_BACKGROUND_MODEL_VERSION]);
-    const shade = fake.started[before].input;
+    expect(modelsSince(before)).toEqual([OPENING_MODEL, SHADE_MODEL, LAYER_MODEL, REPLICATE_BACKGROUND_MODEL_VERSION]);
+    const shade = fake.started[before + 1].input;
     expect(shade).toMatchObject({ seed: 42, guidance: 30, megapixels: "match_input" });
     expect(String(shade.prompt)).toMatch(/wearing Knot shirt over Pleated trousers, on a light grey/);
     expect(String(shade.control_image)).toMatch(/^data:image\/png;base64,/);
@@ -184,6 +192,39 @@ describeFlow("laid-on try-on (local database and Storage)", () => {
     expect(await store.stat(`${prefix}/step-0.png`)).toBeNull();
     expect(await store.stat(`${prefix}/step-1.jpg`)).toBeNull();
   }, 30_000);
+
+  it("marks a top's open front in two passes, keeps it beside its image, opens the top there, and once only", async () => {
+    const jacket = await piece("Open jacket", "outerwear", { outline: "coat", measurements: { shoulder: 49, length: 120, sleeve: 62 } });
+    const images = await createPostgresCurrentMemberGarmentMediaRepository(runTransaction, member).listGarmentImages([jacket]);
+    const displayKey = images.get(jacket)?.front?.storageKey ?? "";
+    const { width = 0, height = 0 } = await sharp(await store.read(displayKey)).metadata();
+    // A V on the whole piece, then on the close-up one as wide as the close-up itself.
+    fake.mode.opening = {
+      whole: '{"open": true, "left": [150, 380], "right": [150, 620], "bottom": [330, 500]}',
+      closeUp: '```json\n{"left": [0, 0], "right": [0, 1000], "bottom": [1000, 500]}\n```',
+    };
+    const before = fake.started.length;
+    const done = await runToEnd(await service().start([jacket, ids.trousers]));
+    expect(done.status).toBe("ready");
+    // The jacket only, not the trousers: the whole piece, then the close-up.
+    expect(modelsSince(before).slice(0, 3)).toEqual([OPENING_MODEL, OPENING_MODEL, SHADE_MODEL]);
+    const kept = await sharp(await store.read(openingKeyOf(displayKey) ?? "")).metadata();
+    expect([kept.width, kept.height]).toEqual([width, height]);
+    expect(await store.stat(roughOpeningKeyOf(displayKey) ?? "")).not.toBeNull();
+    // The composite shows the bare mannequin (light) where the jacket opens, below the chin.
+    const shade = fake.started[before + 2].input;
+    const composite = await sharp(Buffer.from(String(shade.control_image).split(",")[1], "base64")).raw().toBuffer({ resolveWithObject: true });
+    let light = 0;
+    for (let y = 200; y < 320; y += 1) {
+      for (let x = 360; x < 410; x += 1) if (composite.data[(y * 768 + x) * composite.info.channels] > 150) light += 1;
+    }
+    expect(light).toBeGreaterThan(500);
+    // Another look with the same jacket does not look again.
+    const again = fake.started.length;
+    await runToEnd(await service().start([jacket, ids.box]));
+    expect(modelsSince(again)).not.toContain(OPENING_MODEL);
+    fake.mode.opening = { whole: '{"open": false}', closeUp: "" };
+  }, 60_000);
 
   it("redraws a shading that does not line up, or failed, with the next seed", async () => {
     const before = fake.started.length;
@@ -202,7 +243,7 @@ describeFlow("laid-on try-on (local database and Storage)", () => {
     const done = await runToEnd(start);
     expect(done).toMatchObject({ status: "ready", id: (start as { id: string }).id });
     expect(modelsSince(before)).toEqual([SHADE_MODEL, SHADE_MODEL, SHADE_MODEL, IDM_VTON_VERSION, REPLICATE_BACKGROUND_MODEL_VERSION]);
-    const looks = await clientPool.query("select count(*)::int as n from public.try_on_looks where workspace_id = $1 and look_key like 'layers1|anny-fashion-1|bottoms%' and look_key not like '%tops%'", [member.workspaceId]);
+    const looks = await clientPool.query("select count(*)::int as n from public.try_on_looks where workspace_id = $1 and look_key like 'layers2|anny-fashion-1|bottoms%' and look_key not like '%+%'", [member.workspaceId]);
     expect(looks.rows[0].n).toBe(1);
   }, 30_000);
 
