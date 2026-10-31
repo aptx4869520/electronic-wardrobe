@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { AuthError } from "@/features/auth/auth-error";
+import { awaitsEmailVerification } from "@/features/auth/email-verification";
 import { getFirebaseAdminAuth } from "@/features/auth/firebase-admin";
 import { admitSignUp, clientAddress, hashAddress } from "@/features/auth/services/sign-up-limit";
 import { AUTH_SESSION_COOKIE, AUTH_SESSION_MAX_AGE_SECONDS } from "@/features/auth/session-cookie";
@@ -79,6 +80,8 @@ export async function POST(request: NextRequest) {
     if (!token.auth_time || Date.now() / 1000 - token.auth_time > RECENT_LOGIN_SECONDS) {
       return errorResponse("AUTH_RECENT_LOGIN_REQUIRED", 401);
     }
+    // A password account comes in only once its address is confirmed (the sign-in page waits for it).
+    if (awaitsEmailVerification(token)) return errorResponse("AUTH_EMAIL_UNVERIFIED", 403);
     // Before the session cookie: any page would otherwise create the account on the next visit.
     if (!await signUpAllowed(request, token.uid)) return errorResponse("AUTH_RATE_LIMITED", 429);
 

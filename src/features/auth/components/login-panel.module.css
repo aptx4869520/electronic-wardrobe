@@ -121,6 +121,16 @@
 
 .notice { min-height: 1.4em; }
 
+/* Waiting for a new password account's address to be confirmed (2026-10-31). */
+.verify { display: grid; gap: 10px; }
+
+.verify > p:first-child {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
 /* Messages as soft tinted notes that sit in the neutral palette: warm amber when one more step is
    needed (nothing failed), muted brick red when sign-in failed. */
 .notice[data-tone] {

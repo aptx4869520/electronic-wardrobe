@@ -32,3 +32,19 @@ login page and the Firebase project's settings.
 - Apple was left out: it needs a paid Apple Developer Program membership (US$99 a year).
 - Linking happens only within one visit to the login page; a member who leaves before signing in
   with their existing method is asked again next time.
+
+## Addendum (2026-10-31): a password account confirms its address first
+
+Owner's choice: an account made with an email and password comes in only after the member opens the
+link in the verification email (the other choices were letting it in with try-on and friends locked,
+or only a reminder). Until then anyone could make a wardrobe under an address that is not theirs.
+
+- `awaitsEmailVerification` (`src/features/auth/email-verification.ts`): a `password` sign-in whose
+  token has no `email_verified`. `POST /api/auth/session` refuses it (`AUTH_EMAIL_UNVERIFIED`, 403)
+  before the sign-up limit and the account; a session cookie made before this rule counts as signed out.
+- Google and email links prove the address themselves. GitHub is not held back although Firebase often
+  marks its address unverified: GitHub's sign-in is its own proof of the person.
+- The login page keeps the Firebase user after making the account and shows "Confirm your email" with
+  "I've confirmed it" (reload, refreshed token, session), "Send the link again" and "Use another email".
+  The email's link returns to `/login`; confirming more than 5 minutes after signing in asks for the
+  password once more (the session still needs a recent sign-in).

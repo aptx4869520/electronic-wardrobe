@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { connection } from "next/server";
 import type { DecodedIdToken } from "firebase-admin/auth";
 import { AuthError } from "@/features/auth/auth-error";
+import { awaitsEmailVerification } from "@/features/auth/email-verification";
 import { getFirebaseAdminAuth } from "@/features/auth/firebase-admin";
 import { AUTH_SESSION_COOKIE } from "@/features/auth/session-cookie";
 import type { AuthViewer, SignInMethod } from "@/features/auth/types";
@@ -42,6 +43,9 @@ export async function getVerifiedFirebaseSession(): Promise<VerifiedFirebaseSess
 
   try {
     const token = await getFirebaseAdminAuth().verifySessionCookie(sessionCookie, true);
+    // A session made before addresses had to be confirmed (2026-10-31) ends here: signing in again
+    // asks for the link first.
+    if (awaitsEmailVerification(token)) return { kind: "unauthenticated" };
     return {
       kind: "authenticated",
       providerSubject: token.uid,

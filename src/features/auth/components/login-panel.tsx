@@ -55,6 +55,7 @@ const errorMessages: Record<string, string> = {
   AUTH_UNAVAILABLE: "Sign-in is temporarily unavailable. Please try again.",
   AUTH_RATE_LIMITED: "Too many new accounts were made from this network. Please try again later.",
   AUTH_BOT_CHECK_FAILED: "We could not confirm you are not a bot. Reload the page and try again.",
+  AUTH_EMAIL_UNVERIFIED: "Confirm your email first: open the link we sent you, then sign in.",
 };
 
 function getErrorCode(error: unknown): string {
@@ -139,7 +140,7 @@ function rememberedEmail(): string | null {
 export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
   const router = useRouter();
   const { status } = useAuthSession();
-  const [busy, setBusy] = useState<Method | "email" | "password" | "reset" | null>(null);
+  const [busy, setBusy] = useState<Method | "email" | "password" | "reset" | "verify" | "resend" | null>(null);
   const [message, setMessage] = useState(initialNotice ?? "");
   // "guide": one more step is needed (linking, an expired session); "error": sign-in failed.
   const [tone, setTone] = useState<"guide" | "error">("guide");
@@ -151,6 +152,9 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
   const [linkSentTo, setLinkSentTo] = useState<string | null>(null);
   // Opened an email link in a browser that did not ask for it: the address is needed again.
   const [confirmingLink, setConfirmingLink] = useState(false);
+  // A password account whose address is not confirmed yet: the address the link went to. The Firebase
+  // user stays signed in on this page so "I've confirmed it" can carry on without the password.
+  const [verifying, setVerifying] = useState<string | null>(null);
   // A method refused because the email already signs in another way; it is linked to the account
   // the next time the member signs in with that other way (in this page).
   const pending = useRef<{ readonly credential: AuthCredential; readonly label: string } | null>(null);
@@ -179,12 +183,13 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
 
   // Turns a signed-in Firebase user into the site's session, then loads the page in full so
   // nothing rendered for the previous visitor survives in the router cache.
-  async function finish(auth: Auth, user: User) {
+  async function finish(auth: Auth, user: User, refresh = false) {
     if (pending.current) {
       await linkWithCredential(user, pending.current.credential).catch(() => undefined);
       pending.current = null;
     }
-    const idToken = await user.getIdToken();
+    // Refreshed after the address is confirmed, so the token says so.
+    const idToken = await user.getIdToken(refresh);
     const turnstileToken = await (await turnstile.current)?.take() ?? null;
     const response = await fetch("/api/auth/session", {
       method: "POST",
@@ -273,13 +278,85 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
       const credential = mode === "create"
         ? await createUserWithEmailAndPassword(auth, address, password)
         : await signInWithEmailAndPassword(auth, address, password);
-      // A new account gets an email to confirm the address; signing in does not wait for it.
-      if (mode === "create") await sendEmailVerification(credential.user).catch(() => undefined);
+      // A new account gets an email to confirm the address, and comes in once it is confirmed.
+      if (mode === "create") await sendVerification(credential.user).catch(() => undefined);
+      if (!credential.user.emailVerified) {
+        setVerifying(credential.user.email ?? address);
+        setTone("guide");
+        setMessage(mode === "create" ? "" : "This address is not confirmed yet.");
+        setBusy(null);
+        return;
+      }
       await finish(auth, credential.user);
     } catch (error) {
       if (auth) await signOut(auth).catch(() => undefined);
       fail(error);
     }
+  }
+
+  // The link in the email brings the member back here to sign in, wherever they open it.
+  function sendVerification(user: User) {
+    return sendEmailVerification(user, { url: `${window.location.origin}/login?next=${encodeURIComponent(returnPath)}` })
+      // A domain Firebase does not list for return links: the email still confirms, without the way back.
+      .catch((error: unknown) => (getErrorCode(error) === "auth/unauthorized-continue-uri" ? sendEmailVerification(user) : Promise.reject(error)));
+  }
+
+  async function confirmVerified() {
+    setBusy("verify");
+    setMessage("");
+    let auth: Auth | undefined;
+    try {
+      auth = await getFirebaseClientAuth();
+      const user = auth.currentUser;
+      if (!user) {
+        leaveVerification("Your session here ended. Sign in with your password to carry on.");
+        return;
+      }
+      await user.reload();
+      if (!user.emailVerified) {
+        setTone("guide");
+        setMessage("Not confirmed yet. Open the link in the email (look in spam too), then press this again.");
+        setBusy(null);
+        return;
+      }
+      await finish(auth, user, true);
+    } catch (error) {
+      // Confirmed, but the sign-in here is too old to turn into a session: the password once more.
+      if (getErrorCode(error) === "AUTH_RECENT_LOGIN_REQUIRED") {
+        if (auth) await signOut(auth).catch(() => undefined);
+        leaveVerification("Your email is confirmed. Enter your password once more to come in.");
+        return;
+      }
+      fail(error);
+    }
+  }
+
+  async function resendVerification() {
+    setBusy("resend");
+    setMessage("");
+    try {
+      const user = (await getFirebaseClientAuth()).currentUser;
+      if (!user) {
+        leaveVerification("Your session here ended. Sign in with your password to get a new link.");
+        return;
+      }
+      await sendVerification(user);
+      setTone("guide");
+      setMessage(`A new link is on its way to ${verifying}.`);
+      setBusy(null);
+    } catch (error) {
+      fail(error);
+    }
+  }
+
+  // Back to the password form (another address, or a sign-in that has to be redone).
+  function leaveVerification(notice = "") {
+    setVerifying(null);
+    setMode("sign-in");
+    setPassword("");
+    setTone("guide");
+    setMessage(notice);
+    setBusy(null);
   }
 
   async function resetPassword() {
@@ -359,7 +436,34 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
 
         <p className={styles.divider}><span>or</span></p>
 
-        {linkSentTo ? (
+        {verifying ? (
+          <div className={styles.verify} role="status">
+            <p>
+              Confirm your email: we sent a link to <strong>{verifying}</strong>. Open it, then come back
+              and press the button below.
+            </p>
+            <button type="button" className={styles.primary} onClick={() => void confirmVerified()} disabled={busy !== null}>
+              {busy === "verify" ? "Checking…" : "I’ve confirmed it"}
+            </button>
+            <p className={styles.switch}>
+              <button type="button" className={styles.textButton} onClick={() => void resendVerification()} disabled={busy !== null}>
+                {busy === "resend" ? "Sending…" : "Send the link again"}
+              </button>
+              {" · "}
+              <button
+                type="button"
+                className={styles.textButton}
+                onClick={() => {
+                  void getFirebaseClientAuth().then((auth) => signOut(auth)).catch(() => undefined);
+                  leaveVerification();
+                }}
+                disabled={busy !== null}
+              >
+                Use another email
+              </button>
+            </p>
+          </div>
+        ) : linkSentTo ? (
           <p className={styles.sent} role="status">
             Check {linkSentTo} for a sign-in link. Open it in this browser to come straight back in.
           </p>
@@ -451,7 +555,7 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
         {/* Outside the forms, so it stays (and keeps its token) when the member switches between them. */}
         {showsTurnstile ? <div ref={turnstileBox} className={styles.turnstile} /> : null}
 
-        {linkSentTo || mode === "link" || confirmingLink ? null : (
+        {verifying || linkSentTo || mode === "link" || confirmingLink ? null : (
           <>
             <button type="submit" form="password-form" className={styles.primary} disabled={disabled || !email.trim() || !password}>
               {busy === "password" ? "…" : mode === "create" ? "Create account" : "Sign in"}
