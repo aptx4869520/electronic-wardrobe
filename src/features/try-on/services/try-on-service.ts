@@ -10,7 +10,9 @@ import {
   finishedPicture,
   garmentInput,
   lowerBodyMaskPng,
+  upperBodyMaskPng,
   mannequinBackJpeg,
+  mannequinClassicJpeg,
   mannequinJpeg,
   referenceJpeg,
   stepPicture,
@@ -99,26 +101,26 @@ export const layerPrompt = (garment: string) =>
   + "the front between the open panels. Match the garment's exact colour, fabric, cut, length, lapels and "
   + "pockets from the second image. Both arms are fully inside both sleeves and the garment hangs "
   + "symmetrically from both shoulders. Keep everything else identical to the first image: the mannequin, its "
-  + "pose, its head, the clothing underneath, its feet, the light grey background, lighting, framing and "
+  + "pose, its head, the clothing underneath, its feet, the grey background, lighting, framing and "
   + "camera. Photorealistic e-commerce photo.";
 // Dresses: IDM-VTON's dress region ends near the knee, so maxi dresses came out short. The photo,
 // not the name, decides the shape: a "Column Dress" with a mermaid hem came out as a straight column
 // when the name led (2026-10-23, tested offline twice with the new wording).
 export const dressPrompt = (dress: string) =>
   "Dress the faceless white display mannequin in the first image in the dress shown in the second "
-  + `image (${dress}), replacing its white tank top and leggings. The second image decides its shape: copy `
+  + `image (${dress}), worn on its bare body. The second image decides its shape: copy `
   + "its exact silhouette, how its skirt widens or narrows toward the hem, its hem shape and its full "
   + "length, its neckline, colour, fabric and drape. Do not straighten, shorten or restyle it. "
   + "Keep everything else identical to the first image: "
-  + "the mannequin's white matte arms, hands and bare feet, its pose, its head, the light grey background, "
+  + "the mannequin's white arms, hands and bare feet, its pose, its head, the grey background, "
   + "lighting, framing and camera. Photorealistic e-commerce photo.";
 // Shoes go on last, onto the mannequin's bare feet (owner's choice D, 2026-10-16).
 export const shoePrompt = (shoes: string) =>
   `Put the ${shoes} shown in the second image on the bare feet of the faceless white display mannequin `
   + "in the first image, worn as a pair, one shoe on each foot, with any trouser hems falling naturally "
   + "over them. Match the shoes' exact colour, material and shape from the second image. Keep everything "
-  + "else identical to the first image: the mannequin, its pose, its head, all of its clothing, the light "
-  + "grey background, lighting, framing and camera. Photorealistic e-commerce photo.";
+  + "else identical to the first image: the mannequin, its pose, its head, all of its clothing, the grey "
+  + "background, lighting, framing and camera. Photorealistic e-commerce photo.";
 
 // Bags and accessories, last, each worn as its kind is (ADR 0047). Every wording was tested offline
 // (2026-10-23) on a dress look and a coat-and-trousers look; a bag held "in the hand" or "on the
@@ -145,7 +147,7 @@ export const itemPrompt = (item: string, description: string) =>
   + "The arms keep exactly the same pose as in the first image unless the item must sit on the hands. Match the "
   + "item's exact shape, colour and material from the second image, at a realistic size for the body. Keep "
   + "everything else identical to the first image: the mannequin, its pose, its head, all of its clothing and "
-  + "shoes, the light grey background, lighting, framing and camera. Photorealistic e-commerce photo.";
+  + "shoes, the grey background, lighting, framing and camera. Photorealistic e-commerce photo.";
 
 const PROMPTS = { dress: dressPrompt, outerwear: layerPrompt, footwear: shoePrompt } as const;
 
@@ -243,7 +245,8 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
     }), side);
   }
 
-  const baseFor = (side: TryOnSide) => (side === "back" ? mannequinBackJpeg() : mannequinJpeg());
+  // ADR 0026's steps start from the darker-backed mannequin, on which IDM-VTON finds a person (ADR 0053).
+  const baseFor = (side: TryOnSide) => (side === "back" ? mannequinBackJpeg() : mannequinClassicJpeg());
   const sideOf = (lookKey: string): TryOnSide => (isBackKey(lookKey) ? "back" : "front");
 
   // The finished front picture of these pieces, which the back view is matched to.
@@ -327,8 +330,9 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
         garm_img: garment,
         garment_des: step.description,
         category: step.region,
-        // Trousers end at the ankle instead of pooling over the bare feet.
-        ...(step.region === "lower_body" ? { mask_img: toDataUri(lowerBodyMaskPng(), "image/png") } : {}),
+        // The region, drawn from the mannequin's profile: IDM-VTON's own looks for clothes to replace, and
+        // the mannequin wears none (ADR 0053). Trousers end at the ankle instead of pooling over the feet.
+        mask_img: toDataUri(step.region === "lower_body" ? lowerBodyMaskPng() : upperBodyMaskPng(), "image/png"),
         crop: false,
         steps: 30,
         seed: 42,

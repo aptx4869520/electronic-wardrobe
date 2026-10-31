@@ -1,24 +1,48 @@
 import sharp from "sharp";
 
-import { MANNEQUIN_MASKS_PNG } from "@/features/try-on/layering/mannequin-masks";
+import { ANNY_FASHION } from "@/features/try-on/layering/mannequin-profile";
 import type { Mask } from "@/features/try-on/layering/raster";
 
-// The barefoot mannequin every try-on starts from (mannequin-image.ts), measured off its 768 x 1024
-// picture by hand in electronic-wardrobe-assets/scripts/silhouette_experiment.py: 175 cm from crown
-// (y 65) to sole (y 975).
+// The mannequin a look is laid on (ADR 0053), as the placement knows it: a profile measured off its
+// own body by electronic-wardrobe-assets/scripts/mannequin_profile.py, not read off a picture by hand.
+// Everything that places a piece takes one, so another body (a member's own sizes, later) is only
+// another profile. Every profile draws into the same 768 x 1024 frame.
 export const WIDTH = 768;
 export const HEIGHT = 1024;
-export const PX_PER_CM = (975 - 65) / 175;
-export const MID_X = 380;
-export const CROTCH_Y = 525;
-export const SHOULDER_Y = 232;
-export const SHOULDER_X: readonly [number, number] = [288, 472];
-// Cross-sections as ellipses, width : depth. A torso is flatter than a trouser leg.
-export const TORSO_RATIO = 1.35;
-export const LEG_RATIO = 1.15;
-export const NECK_TOP = 172; // the chin
 
-export const px = (cm: number) => cm * PX_PER_CM;
+export interface MannequinData {
+  // Names the body in the try-on's cache key: another body makes new pictures.
+  readonly id: string;
+  readonly width: number;
+  readonly height: number;
+  readonly pxPerCm: number;
+  readonly crownY: number;
+  readonly soleY: number;
+  readonly midX: number;
+  readonly crotchY: number;
+  // The top of the outline over the shoulder joints; the outer edges of the shoulders just below.
+  readonly shoulderY: number;
+  readonly shoulderX: readonly [number, number];
+  // The chin, the neck's half width below it, and the narrowest row below the head (the classic try-on).
+  readonly neckTop: number;
+  readonly neckHalf: number;
+  readonly neckRow: number;
+  // Trousers end no lower than hemLimitY; their legs cover the mannequin's down to legStopY.
+  readonly hemLimitY: number;
+  readonly legStopY: number;
+  // Cross-sections as ellipses, width : depth. A torso is flatter than a trouser leg.
+  readonly torsoRatio: number;
+  readonly legRatio: number;
+  // Per column, the row above which a top is cut away: the chin over the neck, beside it a little
+  // above the shoulders' own line, which a hanger squares (a collar's height by the neck, less out).
+  readonly collar: readonly number[];
+  // One grey PNG: 32 = body, 64 = arm, 128 = neck, summed.
+  readonly masksPng: string;
+}
+
+export type MannequinProfile = MannequinData;
+
+export const MANNEQUIN: MannequinProfile = ANNY_FASHION;
 
 // Width seen from the front of an ellipse of this girth (Ramanujan's perimeter, solved for it).
 export function frontWidthCm(girth: number, ratio: number): number {
@@ -37,44 +61,33 @@ export function frontWidthCm(girth: number, ratio: number): number {
 
 export interface MannequinMasks {
   readonly body: Mask;
+  // What shows of the arms: past the body's outline, and below the armpits in front of it.
   readonly arms: Mask;
+  // The neck, chin to chest: a hung top shows the inside of its back collar (and hanger, and label)
+  // where a neck would be. Worn, the neck stands in front of that.
+  readonly neck: Mask;
 }
 
-let masks: Promise<MannequinMasks> | null = null;
+const decoded = new Map<string, Promise<MannequinMasks>>();
 
-// The bare mannequin and its arms, read from its picture by real_experiment.py's mannequin_masks().
-export function mannequinMasks(): Promise<MannequinMasks> {
-  masks ??= (async () => {
-    const { data, info } = await sharp(Buffer.from(MANNEQUIN_MASKS_PNG, "base64"))
-      .greyscale()
-      .raw()
-      .toBuffer({ resolveWithObject: true });
-    const size = info.width * info.height;
-    const body = new Uint8Array(size);
-    const arms = new Uint8Array(size);
-    for (let i = 0; i < size; i += 1) {
-      const bits = Math.round(data[i * info.channels] / 64);
-      body[i] = bits & 1;
-      arms[i] = (bits >> 1) & 1;
-    }
-    return {
-      body: { width: info.width, height: info.height, data: body },
-      arms: { width: info.width, height: info.height, data: arms },
-    };
-  })();
-  return masks;
-}
-
-// The neck, chin to where it meets the chest, drawn by hand: a hung top shows the inside of its back
-// collar (and hanger, and label) where a neck would be. Worn, the neck stands in front of that.
-export function neckMask(): Mask {
-  const data = new Uint8Array(WIDTH * HEIGHT);
-  for (let y = NECK_TOP; y < HEIGHT; y += 1) {
-    const half = 26 + 8 * Math.min(Math.max((y - 170) / 45, 0), 1);
-    for (let x = 0; x < WIDTH; x += 1) {
-      const base = 226 - 10 * ((x - MID_X) / 34) ** 2;
-      if (Math.abs(x - MID_X) < half && y < base) data[y * WIDTH + x] = 1;
-    }
+export function mannequinMasks(profile: MannequinProfile = MANNEQUIN): Promise<MannequinMasks> {
+  let masks = decoded.get(profile.id);
+  if (!masks) {
+    masks = (async () => {
+      const { data, info } = await sharp(Buffer.from(profile.masksPng, "base64"))
+        .greyscale()
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      const size = info.width * info.height;
+      const planes = [new Uint8Array(size), new Uint8Array(size), new Uint8Array(size)];
+      for (let i = 0; i < size; i += 1) {
+        const bits = Math.round(data[i * info.channels] / 32);
+        planes.forEach((plane, k) => (plane[i] = (bits >> k) & 1));
+      }
+      const [body, arms, neck] = planes.map((plane) => ({ width: info.width, height: info.height, data: plane }));
+      return { body, arms, neck };
+    })();
+    decoded.set(profile.id, masks);
   }
-  return { width: WIDTH, height: HEIGHT, data };
+  return masks;
 }

@@ -1,9 +1,11 @@
 import sharp from "sharp";
 import {
   LOWER_BODY_MASK_PNG_BASE64,
+  MANNEQUIN_CLASSIC_JPEG_BASE64,
   MANNEQUIN_JPEG_BASE64,
   MANNEQUIN_NECK_ROW,
   MANNEQUIN_SIZE,
+  UPPER_BODY_MASK_PNG_BASE64,
 } from "@/features/try-on/server/mannequin-image";
 import { MANNEQUIN_BACK_JPEG_BASE64 } from "@/features/try-on/server/mannequin-back-image";
 
@@ -14,8 +16,11 @@ const HEAD_FEATHER = 16;
 const MAX_INPUT_PIXELS = 40_000_000;
 
 export const mannequinJpeg = (): Uint8Array => Buffer.from(MANNEQUIN_JPEG_BASE64, "base64");
+// The same mannequin on a darker backdrop, where the classic try-on (ADR 0026) starts (ADR 0053).
+export const mannequinClassicJpeg = (): Uint8Array => Buffer.from(MANNEQUIN_CLASSIC_JPEG_BASE64, "base64");
 export const mannequinBackJpeg = (): Uint8Array => Buffer.from(MANNEQUIN_BACK_JPEG_BASE64, "base64");
 export const lowerBodyMaskPng = (): Uint8Array => Buffer.from(LOWER_BODY_MASK_PNG_BASE64, "base64");
+export const upperBodyMaskPng = (): Uint8Array => Buffer.from(UPPER_BODY_MASK_PNG_BASE64, "base64");
 
 export const toDataUri = (bytes: Uint8Array, mimeType = "image/jpeg") =>
   `data:${mimeType};base64,${Buffer.from(bytes).toString("base64")}`;
@@ -42,8 +47,8 @@ export async function stepPicture(output: Uint8Array, options: { restoreHead: bo
     .toBuffer();
   if (options.restoreHead) {
     // Upper-body try-on repaints the mannequin's head away; blend the bare mannequin's head back
-    // in above the neck so every picture shows the same faceless figure.
-    const base = await sharp(mannequinJpeg()).resize(WIDTH, HEIGHT, { fit: "fill" }).removeAlpha().raw().toBuffer();
+    // in above the neck so every picture shows the same faceless figure (the classic chain's own start).
+    const base = await sharp(mannequinClassicJpeg()).resize(WIDTH, HEIGHT, { fit: "fill" }).removeAlpha().raw().toBuffer();
     for (let y = 0; y < HEIGHT; y += 1) {
       const weight = Math.min(1, Math.max(0, (MANNEQUIN_NECK_ROW + HEAD_FEATHER - y) / HEAD_FEATHER));
       if (weight === 0) break;

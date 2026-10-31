@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
-import { pieceOnCanvas } from "@/features/try-on/layering/look";
-import { frontWidthCm, mannequinMasks, neckMask } from "@/features/try-on/layering/mannequin";
+import { contain, pieceOnCanvas } from "@/features/try-on/layering/look";
+import { frontWidthCm, MANNEQUIN, mannequinMasks } from "@/features/try-on/layering/mannequin";
 import type { TopMeasurements, TrouserMeasurements } from "@/features/try-on/layering/measurements";
 import { innerGap, roundHalfEven, squareFilter, type Mask } from "@/features/try-on/layering/raster";
 import { placeTop } from "@/features/try-on/layering/top";
@@ -79,24 +79,52 @@ describe("layering placement", () => {
     expect(iou(warpedMask(layer), expected)).toBeGreaterThanOrEqual(0.96);
   });
 
-  it("reads the mannequin's body and arms, the arms inside the body", async () => {
-    const { body, arms } = await mannequinMasks();
+  it("keeps an under-layer inside the top over it, from its collar to its hem, and open where it opens", () => {
+    const W = 768;
+    const block = (x0: number, x1: number, y0: number, y1: number) => {
+      const alpha = new Float32Array(W * 1024);
+      for (let y = y0; y < y1; y += 1) alpha.fill(1, y * W + x0, y * W + x1);
+      return { rgb: new Float32Array(W * 1024 * 3), alpha };
+    };
+    // A shirt wider and longer than the coat over it; the coat's body runs from row 200 to row 599.
+    const shirt = block(250, 510, 200, 700);
+    const coat = block(300, 460, 200, 600);
+    const opening: Mask = { width: W, height: 1024, data: new Uint8Array(W * 1024) };
+    opening.data[250 * W + 280] = 1;
+    contain([shirt, coat], ["top", "top"], [null, opening]);
+    expect(shirt.alpha[400 * W + 260]).toBe(0); // beside the coat: hidden
+    expect(shirt.alpha[400 * W + 380]).toBe(1); // under the coat: kept
+    expect(shirt.alpha[650 * W + 260]).toBe(1); // below the coat's hem: shows
+    expect(shirt.alpha[250 * W + 280]).toBe(1); // in the coat's opening: shows
+    // Trousers over nothing change nothing.
+    const legs = block(300, 460, 500, 900);
+    contain([legs], ["trousers"]);
+    expect(legs.alpha[800 * W + 310]).toBe(1);
+  });
+
+  it("reads the mannequin's body, arms and neck, each inside the body", async () => {
+    const { body, arms, neck } = await mannequinMasks();
     let armPixels = 0;
     let outside = 0;
     for (let i = 0; i < arms.data.length; i += 1) {
       armPixels += arms.data[i];
-      if (arms.data[i] && !body.data[i]) outside += 1;
+      if ((arms.data[i] || neck.data[i]) && !body.data[i]) outside += 1;
     }
     expect(body.width).toBe(768);
     expect(armPixels).toBeGreaterThan(1000);
     expect(outside).toBe(0);
   });
 
-  it("draws the neck below the chin only", () => {
-    const neck = neckMask();
-    expect(neck.data[171 * 768 + 380]).toBe(0);
-    expect(neck.data[200 * 768 + 380]).toBe(1);
-    expect(neck.data[200 * 768 + 300]).toBe(0);
+  it("has the neck below the chin only, and nothing of a top above it", async () => {
+    const { neck } = await mannequinMasks();
+    const { midX, neckTop, shoulderY, collar } = MANNEQUIN;
+    expect(neck.data[(neckTop - 1) * 768 + midX]).toBe(0);
+    expect(neck.data[(neckTop + 10) * 768 + midX]).toBe(1);
+    expect(neck.data[(neckTop + 10) * 768 + midX - 80]).toBe(0);
+    // The collar line: the chin over the neck, lower out along the shoulders, never below them.
+    expect(collar[midX]).toBe(neckTop);
+    expect(collar[MANNEQUIN.shoulderX[0]]).toBeGreaterThan(neckTop);
+    expect(collar[MANNEQUIN.shoulderX[0]]).toBeLessThan(shoulderY + 20);
   });
 
   it("solves an ellipse's front width from its girth", () => {

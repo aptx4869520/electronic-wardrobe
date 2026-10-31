@@ -1,12 +1,4 @@
-import {
-  CROTCH_Y,
-  LEG_RATIO,
-  MID_X,
-  TORSO_RATIO,
-  frontWidthCm,
-  mannequinMasks,
-  px,
-} from "@/features/try-on/layering/mannequin";
+import { MANNEQUIN, frontWidthCm, mannequinMasks, type MannequinProfile } from "@/features/try-on/layering/mannequin";
 import { trouserLength, type TrouserMeasurements } from "@/features/try-on/layering/measurements";
 import { extents, innerGap, roundHalfEven, rowRange, rowWidths, span, type Mask } from "@/features/try-on/layering/raster";
 import { stackWarped, warpMesh, type Point, type Triangle, type Warped } from "@/features/try-on/layering/warp";
@@ -20,8 +12,6 @@ import { stackWarped, warpMesh, type Point, type Triangle, type Warped } from "@
 const RISE_SHOWS = 0.85;
 // cm a pair's crotch hangs below the body's (assumed; a tailored pair's is less).
 const CROTCH_DROP = 3;
-// A long pair stops above the bare feet.
-const HEM_LIMIT_Y = 965;
 
 // The waistband's top, the crotch, the hems' lowest row and the fly. The fly is the middle of the
 // first row nearly as wide as the waistband: a pair hung tilted shows only one corner of the band at
@@ -47,7 +37,9 @@ function firstNearlyWidest(widths: Int32Array, top: number, bottom: number): num
   return top;
 }
 
-export async function placeTrousers(mask: Mask, m: TrouserMeasurements): Promise<Warped> {
+export async function placeTrousers(mask: Mask, m: TrouserMeasurements, profile: MannequinProfile = MANNEQUIN): Promise<Warped> {
+  const px = (cm: number) => cm * profile.pxPerCm;
+  const midX = profile.midX;
   const { width: W, height: H } = mask;
   const widths = rowWidths(mask);
   const marks = landmarks(mask, widths);
@@ -123,18 +115,19 @@ export async function placeTrousers(mask: Mask, m: TrouserMeasurements): Promise
   // easing to a leg's rounder one by the knee.
   const scale = px(m.waist / 2) / (waist[1] - waist[0]);
   const scaleY = px(trouserLength(m)) / (hem - top);
-  const seatWrap = frontWidthCm(m.waist, TORSO_RATIO) / (m.waist / 2);
-  const legWrap = frontWidthCm(60, LEG_RATIO) / 30; // the ratio depends only on the shape
-  const crotchT = CROTCH_Y + px(CROTCH_DROP);
-  const legScale = Math.min(scaleY, (HEM_LIMIT_Y - crotchT) / (hem - crotch));
+  const seatWrap = frontWidthCm(m.waist, profile.torsoRatio) / (m.waist / 2);
+  const legWrap = frontWidthCm(60, profile.legRatio) / 30; // the ratio depends only on the shape
+  const crotchT = profile.crotchY + px(CROTCH_DROP);
+  // A long pair stops above the bare feet.
+  const legScale = Math.min(scaleY, (profile.hemLimitY - crotchT) / (hem - crotch));
   const legLen = hem - crotch;
   const wrap = (sy: number) => seatWrap + (legWrap - seatWrap) * Math.min(Math.max((sy - crotch) / (0.4 * legLen), 0), 1);
   const place = (x: number, sy: number): [number, number] => [
-    MID_X + (x - mid) * scale * wrap(sy),
+    midX + (x - mid) * scale * wrap(sy),
     crotchT + (sy - crotch) * (sy < crotch ? scaleY * RISE_SHOWS : legScale),
   ];
 
-  const { body, arms } = await mannequinMasks();
+  const { body, arms } = await mannequinMasks(profile);
   // Trousers cover the legs and hips, never the hands.
   const need: Mask = { ...body, data: body.data.map((v, i) => (v && !arms.data[i] ? 1 : 0)) };
   // The seat: waistband, two rows of hip, the crotch.
@@ -194,19 +187,19 @@ export async function placeTrousers(mask: Mask, m: TrouserMeasurements): Promise
       }
       if (legsTouch) {
         // Side by side on a body, the inner seams run straight down from the crotch, parting a little.
-        tInner[0] = MID_X + (sign * px(1.5) * (sy - crotch)) / legLen;
+        tInner[0] = midX + (sign * px(1.5) * (sy - crotch)) / legLen;
       }
       const share = (Math.min(sy, slant) - crotch) / (slant - crotch);
       tOuter[0] = tInner[0] + (tOuter[0] - tInner[0]) * (1 + (flare - 1) * share);
       const ty = tOuter[1];
-      const side = sign < 0 ? span(need, ty, 0, MID_X) : span(need, ty, MID_X, W);
-      if (side && sy > crotch && ty < 960) {
+      const side = sign < 0 ? span(need, ty, 0, midX) : span(need, ty, midX, W);
+      if (side && sy > crotch && ty < profile.legStopY) {
         if (sign < 0) {
           tOuter[0] = Math.min(tOuter[0], side[0] - 4);
-          tInner[0] = Math.max(tInner[0], Math.min(side[1] + 3, MID_X - 1));
+          tInner[0] = Math.max(tInner[0], Math.min(side[1] + 3, midX - 1));
         } else {
           tOuter[0] = Math.max(tOuter[0], side[1] + 4);
-          tInner[0] = Math.min(tInner[0], Math.max(side[0] - 3, MID_X + 1));
+          tInner[0] = Math.min(tInner[0], Math.max(side[0] - 3, midX + 1));
         }
       }
       src.push([outer, sy], [inner, sy]);

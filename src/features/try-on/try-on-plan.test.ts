@@ -26,9 +26,18 @@ describe("try-on plan", () => {
     expect(plan?.steps[2]).toMatchObject({ wear: "outerwear" });
     expect(plan?.steps[3]).toMatchObject({ wear: "footwear" });
     expect(plan?.key).toBe(
-      "bottoms:jeans@k/jeans/display.webp+tops:shirt@k/shirt/display.webp+outerwear:coat@k/coat/display.webp"
+      "anny-fashion-1|bottoms:jeans@k/jeans/display.webp+tops:shirt@k/shirt/display.webp+outerwear:coat@k/coat/display.webp"
       + "+footwear:boots@k/boots/display.webp",
     );
+  });
+
+  it("names the mannequin in the key, so another body makes new pictures (ADR 0053)", () => {
+    const look = [garment("shirt", "tops"), garment("jeans", "bottoms")];
+    const ours = planTryOn(look);
+    const other = planTryOn(look, "front", { id: "member-7" });
+    expect(ours?.key.startsWith("anny-fashion-1|")).toBe(true);
+    expect(other?.key).not.toBe(ours?.key);
+    expect(lookKeyBody(other?.key ?? "")).toBe(lookKeyBody(ours?.key ?? ""));
   });
 
   it("changes the key when a garment's photo changes, and lets a dress replace top and bottoms", () => {
@@ -39,7 +48,7 @@ describe("try-on plan", () => {
     expect(dress?.steps[0]).toMatchObject({ kind: "layer", garmentId: "dress", wear: "dress" });
     expect(dress?.steps).toHaveLength(2);
     // Dress looks carry their own version, kept under the back prefix too.
-    expect(dress?.key.startsWith("dress3|dresses:dress@")).toBe(true);
+    expect(dress?.key.startsWith("dress3|anny-fashion-1|dresses:dress@")).toBe(true);
     // A look with a dress uses the stronger model for every step; others do not.
     expect(dress?.steps[0]).toMatchObject({ strong: true });
     expect(planTryOn([garment("coat", "outerwear")])?.steps[0]).not.toHaveProperty("strong");
@@ -112,7 +121,7 @@ describe("try-on plan", () => {
         kind: "shade", seed, description: "Waistcoat over Linen shirt over Pleated trousers",
       })));
       expect(plan?.key).toBe(
-        "layers1|bottoms:pair@k/pair/display.webp#trousers~waist=38,total=100"
+        "layers1|anny-fashion-1|bottoms:pair@k/pair/display.webp#trousers~waist=38,total=100"
         + "+tops:shirt@k/shirt/display.webp#top~shoulder=45,length=74,sleeve=60"
         + "+outerwear:vest@k/vest/display.webp#sleeveless~shoulder=34,length=56.5"
         + "+footwear:boots@k/boots/display.webp+bags:tote@k/tote/display.webp",
@@ -141,7 +150,7 @@ describe("try-on plan", () => {
       classic([shirt, garment("skirt", "bottoms", { subcategory: "skirt", measurements: { waist: 38, total: 70 } })]);
       classic([shirt, { ...trousers, measurements: { waist: 38, rise: 30 } }]);
       expect(classic([shirt, { ...trousers, subcategory: null }])?.key)
-        .toBe("bottoms:pair@k/pair/display.webp+tops:shirt@k/shirt/display.webp");
+        .toBe("anny-fashion-1|bottoms:pair@k/pair/display.webp+tops:shirt@k/shirt/display.webp");
       // A dress look stays a dress look, whatever its other pieces have.
       expect(classic([garment("dress", "dresses"), shirt])?.key.startsWith("dress3|")).toBe(true);
     });

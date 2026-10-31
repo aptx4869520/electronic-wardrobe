@@ -6,6 +6,7 @@ import {
   type LayeringKind,
 } from "@/features/garments/measurements";
 import type { GarmentCategory } from "@/features/garments/types";
+import { MANNEQUIN, type MannequinProfile } from "@/features/try-on/layering/mannequin";
 
 // How a member's look is dressed on the barefoot mannequin (ADR 0022, 0024, 0026): in dressing
 // order, one AI step per garment, then shoes, an accessory and a bag (each worn as its kind is,
@@ -52,8 +53,9 @@ export const LAYERS_KEY_PREFIX = "layers1|";
 // flux-canny-dev's seeds, in order: a picture that does not line up with the composite is redrawn.
 export const SHADE_SEEDS = [42, 7, 99] as const;
 export const isBackKey = (key: string) => /^back\d*\|/.test(key);
-// The pieces part of a key, without its version prefixes.
-export const lookKeyBody = (key: string) => key.replace(/^(?:[a-z]+\d*\|)+/, "");
+// The pieces part of a key, without its version prefixes and the mannequin's name (a piece starts
+// with its category and a colon, so it is never taken for one).
+export const lookKeyBody = (key: string) => key.replace(/^(?:[a-z][a-z0-9-]*\|)+/, "");
 
 export type TryOnStep =
   | {
@@ -144,7 +146,11 @@ function laidPieces(clothing: readonly TryOnGarment[]): LaidPiece[] | null {
 
 // The key names each worn garment and the exact image it is dressed from, so the same look is
 // reused and a replaced photo makes a new picture. Null when nothing here can be worn.
-export function planTryOn(garments: readonly TryOnGarment[], side: TryOnSide = "front"): TryOnPlan | null {
+export function planTryOn(
+  garments: readonly TryOnGarment[],
+  side: TryOnSide = "front",
+  mannequin: Pick<MannequinProfile, "id"> = MANNEQUIN,
+): TryOnPlan | null {
   const worn = ORDER.flatMap((category) => garments
     .filter((garment) => garment.category === category && isWorn(garment))
     .slice(0, 1));
@@ -168,7 +174,10 @@ export function planTryOn(garments: readonly TryOnGarment[], side: TryOnSide = "
       return `${named}${CARRIED.has(garment.category) && garment.subcategory ? `#${garment.subcategory}` : ""}`;
     })
     .join("+");
-  const key = hasDress ? `${DRESS_KEY_PREFIX}${pieces}` : laid ? `${LAYERS_KEY_PREFIX}${pieces}` : pieces;
+  // The key names the mannequin too (ADR 0053): another body makes new pictures, and none made on the
+  // old one (whose keys named none) is reused.
+  const body = `${mannequin.id}|${pieces}`;
+  const key = hasDress ? `${DRESS_KEY_PREFIX}${body}` : laid ? `${LAYERS_KEY_PREFIX}${body}` : body;
   if (side === "back") return { key: `${BACK_KEY_PREFIX}${key}`, steps: [{ kind: "turn" }, { kind: "cutout" }] };
 
   const stepFor = (garment: TryOnGarment): TryOnStep => {

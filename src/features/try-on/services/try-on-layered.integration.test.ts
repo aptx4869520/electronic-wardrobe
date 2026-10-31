@@ -202,7 +202,7 @@ describeFlow("laid-on try-on (local database and Storage)", () => {
     const done = await runToEnd(start);
     expect(done).toMatchObject({ status: "ready", id: (start as { id: string }).id });
     expect(modelsSince(before)).toEqual([SHADE_MODEL, SHADE_MODEL, SHADE_MODEL, IDM_VTON_VERSION, REPLICATE_BACKGROUND_MODEL_VERSION]);
-    const looks = await clientPool.query("select count(*)::int as n from public.try_on_looks where workspace_id = $1 and look_key like 'layers1|bottoms%' and look_key not like '%tops%'", [member.workspaceId]);
+    const looks = await clientPool.query("select count(*)::int as n from public.try_on_looks where workspace_id = $1 and look_key like 'layers1|anny-fashion-1|bottoms%' and look_key not like '%tops%'", [member.workspaceId]);
     expect(looks.rows[0].n).toBe(1);
   }, 30_000);
 

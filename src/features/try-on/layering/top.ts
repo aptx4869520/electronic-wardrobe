@@ -1,4 +1,4 @@
-import { MID_X, NECK_TOP, SHOULDER_X, SHOULDER_Y, mannequinMasks, px } from "@/features/try-on/layering/mannequin";
+import { MANNEQUIN, mannequinMasks, type MannequinProfile } from "@/features/try-on/layering/mannequin";
 import type { TopMeasurements } from "@/features/try-on/layering/measurements";
 import { extents, rowRange, rowWidths, type Mask } from "@/features/try-on/layering/raster";
 import { warpMesh, type Point, type Triangle, type Warped } from "@/features/try-on/layering/warp";
@@ -92,8 +92,14 @@ function backNeck(widths: Int32Array, top: number, bottom: number, shoulderPx: n
   return top;
 }
 
-export async function placeTop(mask: Mask, m: TopMeasurements, vest: boolean): Promise<PlacedTop> {
+export async function placeTop(
+  mask: Mask,
+  m: TopMeasurements,
+  vest: boolean,
+  profile: MannequinProfile = MANNEQUIN,
+): Promise<PlacedTop> {
   const { width: W, height: H } = mask;
+  const px = (cm: number) => cm * profile.pxPerCm;
   const [top, bottom] = rowRange(mask);
   const first = extents(mask, top + 4)!;
   const centre = (first[0] + first[1]) / 2;
@@ -133,14 +139,14 @@ export async function placeTop(mask: Mask, m: TopMeasurements, vest: boolean): P
       : [[slx, sly], [srx, sry]];
   const scale = px(m.shoulder) / (seams[1][0] - seams[0][0]);
   const scaleY = px(down);
-  const targetShoulderY = SHOULDER_Y + 4;
+  const targetShoulderY = profile.shoulderY + 4;
   const armpit = shoulderY + 0.2 * ((cuff || bottom) - shoulderY);
   // On a body the cloth below the shoulders wraps round, so from the front it reads narrower, while
   // the shoulder line itself stays as wide.
   const wrap = (y: number) => 1 - (1 - TOP_WRAP) * Math.min(Math.max((y - shoulderY) / Math.max(armpit - shoulderY, 1), 0), 1);
-  const dst: [number, number][] = src.map(([x, y]) => [MID_X + (x - centre) * scale * wrap(y), targetShoulderY + (y - shoulderY) * scaleY]);
+  const dst: [number, number][] = src.map(([x, y]) => [profile.midX + (x - centre) * scale * wrap(y), targetShoulderY + (y - shoulderY) * scaleY]);
   // Cover the mannequin: down to the sleeve's end a row must cover body and arms, below it the body.
-  const { body, arms } = await mannequinMasks();
+  const { body, arms } = await mannequinMasks(profile);
   const bodyOnly: Mask = { ...body, data: body.data.map((v, i) => (v && !arms.data[i] ? 1 : 0)) };
   const cuffY = cuff ? targetShoulderY + (cuff - shoulderY) * scaleY : null;
   ys.forEach((_, k) => {
@@ -162,13 +168,9 @@ export async function placeTop(mask: Mask, m: TopMeasurements, vest: boolean): P
   }
   const layer = warpMesh(mask, src, dst, tris);
   // A hanger props the back collar up and squares the shoulders. Nothing goes above the neck, nor
-  // beside it above the shoulders' slope, which carries on down the arm.
+  // beside it above the profile's collar line, which follows the shoulders and carries on down the arm.
   for (let y = 0; y < H; y += 1) {
-    for (let x = 0; x < W; x += 1) {
-      const off = Math.abs(x - MID_X);
-      const out = Math.max((off - 34) / (SHOULDER_X[1] - MID_X - 34), 0);
-      if (y < NECK_TOP || (off >= 34 && y < 188 + 32 * out)) layer.from[y * W + x] = -1;
-    }
+    for (let x = 0; x < W; x += 1) if (y < profile.collar[x]) layer.from[y * W + x] = -1;
   }
   return { layer, cuffY };
 }

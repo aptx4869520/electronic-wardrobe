@@ -1,7 +1,7 @@
 import sharp from "sharp";
 
 import type { GarmentMeasurements, LayeringKind } from "@/features/garments/measurements";
-import { HEIGHT, mannequinMasks, neckMask, WIDTH } from "@/features/try-on/layering/mannequin";
+import { HEIGHT, MANNEQUIN, mannequinMasks, WIDTH, type MannequinProfile } from "@/features/try-on/layering/mannequin";
 import type { TopMeasurements, TrouserMeasurements } from "@/features/try-on/layering/measurements";
 import { squareFilter, type Mask } from "@/features/try-on/layering/raster";
 import { flatten, middleBrightness, type Layer, type Picture } from "@/features/try-on/layering/shade";
@@ -77,15 +77,52 @@ function colours(layer: Warped, source: Float32Array): Float32Array {
   return out;
 }
 
-export async function layLook(pieces: readonly LookPiece[]): Promise<LaidLook> {
-  return layCanvases(await Promise.all(pieces.map(async (piece) => ({ ...piece, ...await pieceOnCanvas(piece.image) }))));
+// A piece worn under a top stays inside it (owner, 2026-10-31): over the top's body, from its collar to
+// its hem, an under-layer shows only where the top covers it too, so a shirt's sleeve hung wider than a
+// coat's never shows beside it. The order alone cannot hide it: nothing is drawn over those pixels.
+// Below the top's hem (trouser legs, a longer shirt's tail) and above its collar nothing changes.
+// `openings`, per layer, are where the top is open on purpose (a lapel's V): what is under shows there.
+export function contain(layers: readonly Layer[], kinds: readonly LayeringKind[], openings: readonly (Mask | null)[] = []): void {
+  layers.forEach((outer, i) => {
+    if (kinds[i] === "trousers") return;
+    const [top, hem] = bodyRows(outer.alpha);
+    if (hem < top) return;
+    const open = openings[i];
+    for (const under of layers.slice(0, i)) {
+      for (let p = top * WIDTH; p < (hem + 1) * WIDTH; p += 1) {
+        if (outer.alpha[p] === 0 && !open?.data[p]) under.alpha[p] = 0;
+      }
+    }
+  });
+}
+
+// A top's body: its first row, and its hem, the lowest row still 60% as wide as its widest (as
+// placeTop finds it), so sleeves hanging lower than a short jacket's hem do not count.
+function bodyRows(alpha: Float32Array): [number, number] {
+  const widths = new Int32Array(HEIGHT);
+  for (let y = 0; y < HEIGHT; y += 1) for (let x = 0; x < WIDTH; x += 1) if (alpha[y * WIDTH + x] > 0) widths[y] += 1;
+  const widest = Math.max(...widths);
+  const top = widths.findIndex((width) => width > 0);
+  let hem = -1;
+  for (let y = HEIGHT - 1; y >= 0; y -= 1) {
+    if (widths[y] >= 0.6 * widest) {
+      hem = y;
+      break;
+    }
+  }
+  return [top, hem];
+}
+
+export async function layLook(pieces: readonly LookPiece[], profile: MannequinProfile = MANNEQUIN): Promise<LaidLook> {
+  return layCanvases(await Promise.all(pieces.map(async (piece) => ({ ...piece, ...await pieceOnCanvas(piece.image) }))), profile);
 }
 
 // The same from pieces already at the mannequin's size (the experiment's photos, in the tests).
 export async function layCanvases(
   pieces: readonly (Omit<LookPiece, "image"> & { readonly mask: Mask; readonly rgb: Float32Array })[],
+  profile: MannequinProfile = MANNEQUIN,
 ): Promise<LaidLook> {
-  const { arms: armsAll } = await mannequinMasks();
+  const { arms: armsAll, neck: neckAll } = await mannequinMasks(profile);
   const arms = Float32Array.from(armsAll.data);
   let neck: Mask | null = null;
   const layers: Layer[] = [];
@@ -93,13 +130,13 @@ export async function layCanvases(
     const piece = { kind, measurements };
     let layer: Warped;
     if (piece.kind === "trousers") {
-      layer = await placeTrousers(mask, piece.measurements as TrouserMeasurements);
+      layer = await placeTrousers(mask, piece.measurements as TrouserMeasurements, profile);
     } else {
-      const placed = await placeTop(mask, piece.measurements as TopMeasurements, piece.kind === "sleeveless");
+      const placed = await placeTop(mask, piece.measurements as TopMeasurements, piece.kind === "sleeveless", profile);
       layer = placed.layer;
       // Hands stay on top only below this piece's sleeves.
       if (placed.cuffY) arms.fill(0, 0, Math.trunc(placed.cuffY) * WIDTH);
-      neck = neckMask();
+      neck = neckAll;
     }
     // Specks along the outline go (tidy in the experiment).
     const outline = squareFilter(warpedMask(layer), 3, "min");
@@ -107,6 +144,7 @@ export async function layCanvases(
     const placedRgb = colours(layer, rgb);
     layers.push({ rgb: flatten(placedRgb, alpha, WIDTH, HEIGHT, middleBrightness(placedRgb, alpha)), alpha });
   }
+  contain(layers, pieces.map((piece) => piece.kind));
   const over = new Float32Array(WIDTH * HEIGHT);
   for (let i = 0; i < over.length; i += 1) over[i] = Math.max(arms[i] * armsAll.data[i], neck?.data[i] ?? 0);
   return { layers, arms: over };
