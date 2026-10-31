@@ -111,3 +111,28 @@ bottoms can be trousers, a skirt or shorts, and tops and outerwear can be sleeve
 are laid on by code; a bottom of no kind uses ADR 0026's steps. The record asks for sizes on tops,
 outerwear and trousers, and a member may save some and add the rest later. Changing a piece's category
 clears its sizes; changing its kind keeps them.
+
+## Addendum, 2026-10-31: phase 4, how the plan and the service carry it
+
+- **Plan.** A laid-on look's steps are `lay`, one `shade` per seed (42, 7, 99), then shoes, an
+  accessory and a bag as before, then the cutout. ADR 0026's steps for the same pieces follow in the
+  same plan, from `plan.fallback`. Falling back moves the same record there, so the look counts once
+  and keeps its key (`layers1|` with each laid piece's `#kind~sizes`). The member sees the steps of
+  whichever part the look is in.
+- **Laying on** runs inside the request that starts the look (about 1 s for three pieces). The
+  composite is kept as step 0's picture (PNG) and is flux-canny-dev's control image. Each shading's
+  result is checked against layers made again from the same images and sizes rather than stored ones:
+  they come out the same for the same key. A failed shading counts as one that does not line up.
+- **The stored image.** A piece's front image is cropped to it on a square with a margin, not the
+  768 × 1024 photo the experiment used. It is brought back to 700 px tall on the mannequin's canvas
+  first. At that height the 13 experiment pieces, stored as the site stores them, place as from their
+  photos (IoU ≥ 0.97; at 820 px a small shirt fell to 0.91, because some steps are found in pixels).
+  `layering.test.ts` checks this.
+- **Parity of the shading.** On three of the experiment's looks with its own flux-canny-dev pictures,
+  the port matched `real_experiment.py`: within 0.15 of 255 on the cloth, and within 0.01 in
+  alignment. The ground differed by about 1 because the mannequin JPEG is decoded differently.
+- **Not caught.** A cut-out that is not the piece it says (a box, a skirt filed as trousers) is still
+  laid on, since the placement does not judge shapes. Only a placement that throws, such as a Storage
+  read that failed, falls back at once.
+- `keptTryOnPictures` now keys looks with each piece's kind and sizes. Before, a look with a bag of a
+  given kind was keyed without it, so its kept picture never showed on a friend's page.

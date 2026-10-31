@@ -3,6 +3,8 @@ import type {
   CurrentMemberGarmentRepository,
 } from "@/features/garments/repositories/current-member-garment-repository";
 import type { CurrentMemberGarmentMediaRepository } from "@/features/media/repositories/current-member-garment-media-repository";
+import { decodePicture, encodePicture, layLook, type LaidLook } from "@/features/try-on/layering/look";
+import { alignment, compose, SHADE_ALIGNED, shadingFrom, type Picture } from "@/features/try-on/layering/shade";
 import type { TryOnRecord, TryOnRepository } from "@/features/try-on/repositories/postgres-try-on-repository";
 import {
   finishedPicture,
@@ -163,6 +165,22 @@ export const turnPrompt = () =>
   + "tiptoe. There is no stand, rod, pole, base plate or any other object under or around the mannequin. Do not "
   + "add labels, logos or text. Same light grey background, lighting and camera. Photorealistic e-commerce photo.";
 
+// Laid-on looks (ADR 0052): flux-canny-dev draws the look afresh from the composite's edges, and only
+// its light and shade are kept (about US$0.025). Settings as in real_experiment.py's shade().
+export const SHADE_MODEL = "black-forest-labs/flux-canny-dev";
+export const shadePrompt = (description: string) =>
+  `A studio photo of a featureless white mannequin standing facing forward, wearing ${description}, on a `
+  + "light grey background, soft even light, realistic fabric with natural folds.";
+
+// Where a look is, as the member sees it: a laid-on look counts its own steps, and one that fell back
+// counts the fallback's.
+export function progressOf(plan: TryOnPlan, step: number): { readonly step: number; readonly steps: number } {
+  if (plan.fallback === undefined) return { step, steps: plan.steps.length };
+  return step < plan.fallback
+    ? { step, steps: plan.fallback }
+    : { step: step - plan.fallback, steps: plan.steps.length - plan.fallback };
+}
+
 export type TryOnView =
   | { readonly status: "processing"; readonly id: string; readonly step: number; readonly steps: number }
   | { readonly status: "ready"; readonly id: string; readonly imageUrl: string }
@@ -211,7 +229,16 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
       // The back is turned from the front picture, so both are keyed by the pieces' front images.
       const imageKey = images.get(garment.id)?.front?.storageKey;
       return imageKey
-        ? [{ id: garment.id, category: garment.category, subcategory: garment.subcategory, name: garment.name, color: garment.color, material: garment.material, imageKey }]
+        ? [{
+            id: garment.id,
+            category: garment.category,
+            subcategory: garment.subcategory,
+            name: garment.name,
+            color: garment.color,
+            material: garment.material,
+            imageKey,
+            measurements: garment.measurements,
+          }]
         : [];
     }), side);
   }
@@ -227,7 +254,38 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
     return referenceJpeg(await store.read(record.storageKey));
   }
 
+  let mannequin: Promise<Picture> | null = null;
+  const mannequinPicture = () => (mannequin ??= decodePicture(mannequinJpeg()));
+
+  // The plan's clothing laid on the mannequin, and the composite of it (ADR 0052). Made again for each
+  // step that needs it rather than stored: it is the same every time for the same key.
+  async function layOn(plan: TryOnPlan): Promise<{ readonly laid: LaidLook; readonly composite: Picture }> {
+    const step = plan.steps[0];
+    if (step?.kind !== "lay") throw new Error("The look is not laid on");
+    const laid = await layLook(await Promise.all(step.pieces.map(async (piece) => ({
+      kind: piece.kind,
+      measurements: piece.measurements,
+      image: await store.read(piece.imageKey),
+    }))));
+    return { laid, composite: compose(await mannequinPicture(), laid.layers, laid.arms) };
+  }
+
   async function startStep(step: TryOnStep, current: Uint8Array, front?: Uint8Array | null): Promise<string> {
+    if (step.kind === "lay") throw new Error("Laying on is not a model step");
+    if (step.kind === "shade") {
+      return predictions.start({
+        model: SHADE_MODEL,
+        input: {
+          control_image: toDataUri(current, "image/png"),
+          prompt: shadePrompt(step.description),
+          guidance: 30,
+          num_inference_steps: 28,
+          seed: step.seed,
+          megapixels: "match_input",
+          output_format: "png",
+        },
+      });
+    }
     if (step.kind === "cutout") {
       return predictions.start({
         version: REPLICATE_BACKGROUND_MODEL_VERSION,
@@ -285,9 +343,56 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
       if (imageUrl) return { status: "ready", id: record.id, imageUrl };
     }
     if (record.status === "processing") {
-      return { status: "processing", id: record.id, step: record.step, steps: plan?.steps.length ?? record.step + 1 };
+      return { status: "processing", id: record.id, ...(plan ? progressOf(plan, record.step) : { step: record.step, steps: record.step + 1 }) };
     }
     return { status: "failed", id: record.id };
+  }
+
+  // Moves the look to `step`, starting it from `picture` (stored under `key`, or the bare mannequin when
+  // null); a step that cannot start now is started by the next poll.
+  async function moveTo(record: TryOnRecord, plan: TryOnPlan, expected: string | null, step: number, picture: Uint8Array | null, key: string | null): Promise<TryOnView> {
+    const predictionId = await startStep(plan.steps[step], picture ?? baseFor("front")).catch(() => null);
+    const moved = await tryOns.advance(record.id, expected, { step, predictionId, storageKey: key });
+    if (moved && record.storageKey && record.storageKey !== key) await store.remove([record.storageKey]).catch(() => undefined);
+    return { status: "processing", id: record.id, ...progressOf(plan, step) };
+  }
+
+  // A laid-on look: the composite is made here and kept as step 0's picture, and the first shading
+  // starts from it. A piece that cannot be laid on sends the look to ADR 0026's steps, in the same record.
+  async function lay(record: TryOnRecord, plan: TryOnPlan, expected: string | null): Promise<TryOnView> {
+    let composite: Uint8Array;
+    try {
+      composite = await encodePicture((await layOn(plan)).composite, "png");
+    } catch (error) {
+      console.warn("Try-on laying on failed, using the image models:", (error as Error)?.name, (error as Error)?.message);
+      return moveTo(record, plan, expected, plan.fallback ?? 0, null, null);
+    }
+    const key = `${prefix(record.id)}/step-0.png`;
+    await store.write(key, composite, "image/png");
+    return moveTo(record, plan, expected, 1, composite, key);
+  }
+
+  // A shading came back (or failed): kept when it lines up with the composite, else the next seed, and
+  // after the last one ADR 0026's steps.
+  async function shaded(record: TryOnRecord, plan: TryOnPlan, output: Uint8Array | null): Promise<TryOnView> {
+    const { laid, composite } = await layOn(plan);
+    const model = output ? await decodePicture(output) : null;
+    const score = model ? alignment(model, laid.layers) : 0;
+    if (!model || score < SHADE_ALIGNED) {
+      const next = record.step + 1;
+      if (plan.steps[next]?.kind === "shade") {
+        const current = record.storageKey ? await store.read(record.storageKey) : await encodePicture(composite, "png");
+        return moveTo(record, plan, record.predictionId, next, current, record.storageKey);
+      }
+      console.warn("Try-on shading did not line up, using the image models:", score.toFixed(2));
+      return moveTo(record, plan, record.predictionId, plan.fallback ?? 0, null, null);
+    }
+    const picture = await encodePicture(compose(await mannequinPicture(), laid.layers, laid.arms, shadingFrom(model, composite, laid.layers, laid.arms)), "jpeg");
+    let next = record.step + 1;
+    while (plan.steps[next]?.kind === "shade") next += 1;
+    const key = `${prefix(record.id)}/step-${record.step}.jpg`;
+    await store.write(key, picture, "image/jpeg");
+    return moveTo(record, plan, record.predictionId, next, picture, key);
   }
 
   async function failed(record: TryOnRecord, error: unknown): Promise<TryOnView> {
@@ -345,9 +450,10 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
       if (claim.kind === "site-closed") return { status: "site-closed" };
       if (claim.kind === "existing") return view(claim.record, plan);
       try {
+        if (plan.steps[0].kind === "lay") return await lay(claim.record, plan, null);
         const predictionId = await startStep(plan.steps[0], baseFor(side), front);
         await tryOns.advance(claim.record.id, null, { step: 0, predictionId, storageKey: null });
-        return { status: "processing", id: claim.record.id, step: 0, steps: plan.steps.length };
+        return { status: "processing", id: claim.record.id, ...progressOf(plan, 0) };
       } catch (error) {
         return failed(claim.record, error);
       }
@@ -373,6 +479,7 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
           return view(record, plan);
         };
         if (!record.predictionId) {
+          if (step.kind === "lay") return await lay(record, plan, null);
           const current = record.storageKey ? await store.read(record.storageKey) : baseFor(side);
           let predictionId: string;
           try {
@@ -387,12 +494,15 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
         try {
           const state = await predictions.check(record.predictionId);
           if (state.status === "running") return view(record, plan);
+          // A shading that failed is redrawn with the next seed, like one that does not line up.
+          if (state.status === "failed" && step.kind === "shade") return await shaded(record, plan, null);
           if (state.status === "failed") throw new Error("A try-on step failed");
           output = await predictions.download(state.output);
         } catch (error) {
           if (error instanceof Error && error.message === "A try-on step failed") throw error;
           return transient(error);
         }
+        if (step.kind === "shade") return await shaded(record, plan, output);
         if (step.kind === "cutout") {
           const key = `${prefix(id)}/result.webp`;
           await store.write(key, await finishedPicture(output), "image/webp");
@@ -414,7 +524,7 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
         if (moved && record.storageKey && record.storageKey !== key) {
           await store.remove([record.storageKey]).catch(() => undefined);
         }
-        return { status: "processing", id, step: nextStep, steps: plan.steps.length };
+        return { status: "processing", id, ...progressOf(plan, nextStep) };
       } catch (error) {
         return failed(record, error);
       }

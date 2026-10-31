@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
+import { pieceOnCanvas } from "@/features/try-on/layering/look";
 import { frontWidthCm, mannequinMasks, neckMask } from "@/features/try-on/layering/mannequin";
 import type { TopMeasurements, TrouserMeasurements } from "@/features/try-on/layering/measurements";
 import { innerGap, roundHalfEven, squareFilter, type Mask } from "@/features/try-on/layering/raster";
@@ -55,6 +56,27 @@ describe("layering placement", () => {
       if (piece.cuffY === null) expect(placed.cuffY).toBeNull();
       else expect(placed.cuffY).toBeCloseTo(piece.cuffY, 0);
     }
+  });
+
+  // A piece's stored image is cropped to it on a square with a margin (garment-image-processing.ts);
+  // brought back to the mannequin's size, it must place as its photo did.
+  it.each(Object.keys(pieces))("places %s from its image as the site stores it (IoU ≥ 0.96)", async (name) => {
+    const piece = pieces[name];
+    const cut = await readMask(`${name}-cut.png`);
+    const expected = await readMask(`${name}-placed.png`);
+    const rgba = new Uint8Array(cut.data.length * 4);
+    cut.data.forEach((value, i) => rgba.fill(value ? 255 : 0, i * 4, i * 4 + 4));
+    const trimmed = await sharp(rgba, { raw: { width: cut.width, height: cut.height, channels: 4 } }).trim().toBuffer({ resolveWithObject: true });
+    const side = Math.round(Math.max(trimmed.info.width, trimmed.info.height) * 1.12);
+    const stored = await sharp({ create: { width: side, height: side, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+      .composite([{ input: trimmed.data, raw: trimmed.info, gravity: "centre" }])
+      .webp({ quality: 85, alphaQuality: 90 })
+      .toBuffer();
+    const { mask } = await pieceOnCanvas(new Uint8Array(stored));
+    const layer = piece.kind === "trousers"
+      ? await placeTrousers(mask, piece.measurements)
+      : (await placeTop(mask, piece.measurements, piece.kind === "vest")).layer;
+    expect(iou(warpedMask(layer), expected)).toBeGreaterThanOrEqual(0.96);
   });
 
   it("reads the mannequin's body and arms, the arms inside the body", async () => {

@@ -30,7 +30,17 @@ export async function keptTryOnPictures(
       const garment = byId.get(id);
       const imageKey = images.get(id)?.front?.storageKey;
       return garment && imageKey
-        ? [{ id, category: garment.category, name: garment.name, color: garment.color ?? null, material: garment.material ?? null, imageKey }]
+        ? [{
+            id,
+            category: garment.category,
+            // Both are part of the key: a bag's kind, and a laid-on piece's kind and sizes (ADR 0047, 0052).
+            subcategory: garment.subcategory ?? null,
+            name: garment.name,
+            color: garment.color ?? null,
+            material: garment.material ?? null,
+            imageKey,
+            measurements: garment.measurements ?? null,
+          }]
         : [];
     }));
     if (plan) keyOfLook.set(look.id, plan.key);

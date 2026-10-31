@@ -1,3 +1,10 @@
+import {
+  hasRequiredSizes,
+  layeringKindOf,
+  MEASUREMENT_KEYS,
+  type GarmentMeasurements,
+  type LayeringKind,
+} from "@/features/garments/measurements";
 import type { GarmentCategory } from "@/features/garments/types";
 
 // How a member's look is dressed on the barefoot mannequin (ADR 0022, 0024, 0026): in dressing
@@ -5,6 +12,8 @@ import type { GarmentCategory } from "@/features/garments/types";
 // ADR 0047), then the backdrop is cut away.
 // The back view (ADR 0041) turns the finished front around in one image-model step, so every hem
 // stays where the front has it; dressing the back piece by piece let lengths drift.
+// A look of tops, outerwear and trousers that all have their sizes is laid on by code instead and
+// only shaded by a model (ADR 0052), with ADR 0026's steps kept as its fallback.
 
 export interface TryOnGarment {
   readonly id: string;
@@ -16,6 +25,16 @@ export interface TryOnGarment {
   readonly material: string | null;
   // Storage key of the garment's current front image; part of the cache key.
   readonly imageKey: string;
+  // Flat sizes in cm (ADR 0052); with the required ones, a top or trousers is laid on by code.
+  readonly measurements?: GarmentMeasurements | null;
+}
+
+// A piece laid on the mannequin by code (ADR 0052).
+export interface LaidPiece {
+  readonly garmentId: string;
+  readonly imageKey: string;
+  readonly kind: LayeringKind;
+  readonly measurements: GarmentMeasurements;
 }
 
 export type TryOnSide = "front" | "back";
@@ -27,6 +46,11 @@ export const BACK_KEY_PREFIX = "back4|";
 // (2026-10-23) dresses them with the stronger model, which kept the hem where the cheaper one drifted
 // between a mermaid hem and a straight column. Older dress pictures are not reused.
 export const DRESS_KEY_PREFIX = "dress3|";
+// Looks laid on by code (ADR 0052); their key also names each piece's kind and sizes, so changing a
+// size makes a new picture.
+export const LAYERS_KEY_PREFIX = "layers1|";
+// flux-canny-dev's seeds, in order: a picture that does not line up with the composite is redrawn.
+export const SHADE_SEEDS = [42, 7, 99] as const;
 export const isBackKey = (key: string) => /^back\d*\|/.test(key);
 // The pieces part of a key, without its version prefixes.
 export const lookKeyBody = (key: string) => key.replace(/^(?:[a-z]+\d*\|)+/, "");
@@ -55,6 +79,12 @@ export type TryOnStep =
       readonly imageKey: string;
       readonly description: string;
     }
+  // The clothing laid on the mannequin by code, bottom to top (ADR 0052): made here, no model.
+  | { readonly kind: "lay"; readonly pieces: readonly LaidPiece[] }
+  // flux-canny-dev redraws the laid-on composite from its edges; only its light and shade are kept.
+  // One step per seed: a picture that does not line up is redrawn with the next, and after the last
+  // the look carries on from `fallback`.
+  | { readonly kind: "shade"; readonly seed: number; readonly description: string }
   // Back view: the finished front, turned around by the image model.
   | { readonly kind: "turn" }
   | { readonly kind: "cutout" };
@@ -62,6 +92,9 @@ export type TryOnStep =
 export interface TryOnPlan {
   readonly key: string;
   readonly steps: readonly TryOnStep[];
+  // In a laid-on look, where ADR 0026's steps for the same pieces begin: the look goes on from here
+  // when it cannot be laid on or shaded, in the same record, so it counts once.
+  readonly fallback?: number;
 }
 
 const ORDER: readonly GarmentCategory[] = ["bottoms", "tops", "dresses", "outerwear", "footwear", "accessories", "bags"];
@@ -94,6 +127,21 @@ export function describeGarment(garment: Pick<TryOnGarment, "name" | "color" | "
     .slice(0, 200);
 }
 
+const sizesOf = (measurements: GarmentMeasurements) =>
+  MEASUREMENT_KEYS.flatMap((key) => (measurements[key] == null ? [] : [`${key}=${measurements[key]}`])).join(",");
+
+// The pieces laid on by code, or null when any clothing piece cannot be: a dress, a skirt or shorts,
+// a bottom of no kind, or a piece without its required sizes (ADR 0052, decision 1).
+function laidPieces(clothing: readonly TryOnGarment[]): LaidPiece[] | null {
+  const laid: LaidPiece[] = [];
+  for (const garment of clothing) {
+    const kind = layeringKindOf(garment.category, garment.subcategory);
+    if (!kind || !garment.measurements || !hasRequiredSizes(kind, garment.measurements)) return null;
+    laid.push({ garmentId: garment.id, imageKey: garment.imageKey, kind, measurements: garment.measurements });
+  }
+  return laid.length ? laid : null;
+}
+
 // The key names each worn garment and the exact image it is dressed from, so the same look is
 // reused and a replaced photo makes a new picture. Null when nothing here can be worn.
 export function planTryOn(garments: readonly TryOnGarment[], side: TryOnSide = "front"): TryOnPlan | null {
@@ -107,15 +155,23 @@ export function planTryOn(garments: readonly TryOnGarment[], side: TryOnSide = "
   // A bag or accessory goes on a dressed mannequin, never on its own.
   if (dressed.every((garment) => CARRIED.has(garment.category))) return null;
 
-  // A bag's or accessory's kind is part of the key: choosing another kind makes a new picture.
-  const pieces = dressed
-    .map((garment) => `${garment.category}:${garment.id}@${garment.imageKey}${CARRIED.has(garment.category) && garment.subcategory ? `#${garment.subcategory}` : ""}`)
-    .join("+");
   const hasDress = dressed.some((garment) => garment.category === "dresses");
-  const key = hasDress ? `${DRESS_KEY_PREFIX}${pieces}` : pieces;
+  const clothing = dressed.filter((garment) => !CARRIED.has(garment.category) && garment.category !== "footwear");
+  const laid = hasDress ? null : laidPieces(clothing);
+  // A bag's or accessory's kind is part of the key: choosing another kind makes a new picture. In a
+  // laid-on look, so are each clothing piece's kind and sizes.
+  const pieces = dressed
+    .map((garment) => {
+      const named = `${garment.category}:${garment.id}@${garment.imageKey}`;
+      const piece = laid?.find((entry) => entry.garmentId === garment.id);
+      if (piece) return `${named}#${piece.kind}~${sizesOf(piece.measurements)}`;
+      return `${named}${CARRIED.has(garment.category) && garment.subcategory ? `#${garment.subcategory}` : ""}`;
+    })
+    .join("+");
+  const key = hasDress ? `${DRESS_KEY_PREFIX}${pieces}` : laid ? `${LAYERS_KEY_PREFIX}${pieces}` : pieces;
   if (side === "back") return { key: `${BACK_KEY_PREFIX}${key}`, steps: [{ kind: "turn" }, { kind: "cutout" }] };
 
-  const steps: TryOnStep[] = dressed.map((garment): TryOnStep => {
+  const stepFor = (garment: TryOnGarment): TryOnStep => {
     const region = REGION[garment.category];
     return region
       ? { kind: "dress", garmentId: garment.id, imageKey: garment.imageKey, region, description: describeGarment(garment) }
@@ -128,7 +184,17 @@ export function planTryOn(garments: readonly TryOnGarment[], side: TryOnSide = "
           ...(CARRIED.has(garment.category) ? { item: garment.subcategory ?? "tote" } : {}),
           ...(hasDress ? { strong: true } : {}),
         };
-  });
-  steps.push({ kind: "cutout" });
-  return { key, steps };
+  };
+  const steps: TryOnStep[] = [...dressed.map(stepFor), { kind: "cutout" }];
+  if (!laid) return { key, steps };
+
+  // Laid on, shaded, then shoes, an accessory and a bag as before; ADR 0026's steps follow as the fallback.
+  const description = [...clothing].reverse().map(describeGarment).join(" over ");
+  const layered: TryOnStep[] = [
+    { kind: "lay", pieces: laid },
+    ...SHADE_SEEDS.map((seed): TryOnStep => ({ kind: "shade", seed, description })),
+    ...dressed.filter((garment) => !clothing.includes(garment)).map(stepFor),
+    { kind: "cutout" },
+  ];
+  return { key, steps: [...layered, ...steps], fallback: layered.length };
 }

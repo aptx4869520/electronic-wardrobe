@@ -1,6 +1,6 @@
 # Current State
 
-Updated: 2026-10-24 · Branch: `feature/midterm-integration` (pushed; Vercel Preview builds from it)
+Updated: 2026-10-31 · Branch: `feature/midterm-integration` (Vercel Preview builds from it; commits since 03eeb5a not pushed)
 Earlier checkpoints and validation evidence: [docs/archive/CURRENT_STATE-until-2026-10-15.md](docs/archive/CURRENT_STATE-until-2026-10-15.md).
 
 ## 目標
@@ -51,7 +51,9 @@ Decisions: `docs/adr/` 0007, 0009–0052. Principle (owner, 2026-10-16): generat
 - Loading outlines (`loading.tsx` on each signed-in route) and a top bar from the first press of any
   link (`NavigationProgress`); functions already run in bom1 beside the database (`vercel.json`).
 - Email and password sign-in and an always-shown Turnstile box (ADR 0051 addendum); needs the
-  Email/Password provider on in Firebase. One style per piece, own words allowed (ADR 0048 addendum):
+  Email/Password provider on in Firebase. A password account must confirm its email before it may sign
+  in (ADR 0032 addendum, 2026-10-31): login page waits with "I've confirmed it" / "Send the link again";
+  server refuses `AUTH_EMAIL_UNVERIFIED`. Unit-tested; not yet tried with a real inbox. One style per piece, own words allowed (ADR 0048 addendum):
   migration `20261024120000_garment_custom_style` applied to the cloud 2026-10-24.
 - Members can replace their profile picture (ADR 0049; no migration, served by `/api/avatar/[userId]`).
 - Selects are `MorphSelect` (no native `<select>` left); Guide focuses one answer at a time (ADR 0050).
@@ -63,37 +65,16 @@ Decisions: `docs/adr/` 0007, 0009–0052. Principle (owner, 2026-10-16): generat
 ## 已知問題
 - Not yet confirmed on the Preview: background removal after the token rotation, depth maps on a new
   upload, and the relief loading signed Storage images (CORS `*` seen locally).
-- Member try-on: one trouser mask width for all (very wide trousers come out straight/flared).
-  Experiment toward a replacement (2026-10-28, not in the site yet): layers placed by code from one
-  measurement + photo proportions, flux-canny only for shading — `~/Git/electronic-wardrobe-assets/scripts/real_experiment.py`
-  (hung tops and trousers both one mesh; results in `out/experiments/real/sizes-sheet.jpg`; with the owner's real sizes, lengths from one measurement
-  came within ~1–4%, while rise, hem width and a drop shoulder's sleeve were off 13–27%). 2026-10-29: the
-  optional rise/inseam, hem width and sleeve length now correct those (sleeve finds the shoulder seam:
-  frog shirt 67.5 → 60 cm); rise shows 85% from the front + 3 cm crotch drop (the waist sat at the elbows);
-  arm mask no longer slits the hips. Canny alignment 93–96%. `out/experiments/real/hem-sleeve-sheet.jpg`.
-  Tops: the neck goes over them and nothing rises above the shoulders' slope (a hung photo's inner
-  back collar + hanger hid the neck): `neck-sheet.jpg`. `real_experiment.py check` prints each photo's
-  readings (cm) against known sizes. Owner chose (2026-10-29, ADR to write in phase 1): port the warp to
-  TypeScript on the server, sizes in one `garments.measurements` jsonb; first phase 0 = 5–10 more of the
-  owner's hung pieces with shop sizes through `check`/`build`, before any site change.
-  Phase 0 run 2026-10-30 (10 pieces, 7 looks, `phase0-sheet.jpg`): one size alone does NOT hold —
-  tops' length from the shoulder alone was −8…+18%, trousers' from the waist −14% (elastic band
-  stretched by the hanger). With shoulder + sleeve most tops were within ±6%; misses come from measuring
-  from the piece's top (hook, hanger, stand collar). Fixed: the fly/crotch search on tilted pairs (one
-  leg was flung aside). Owner chose (2026-10-30) two required sizes, width for across + length for
-  down: tops 肩幅 + 着丈 (from the back neck = first row ≥30% of shoulder width, skipping hook/hanger),
-  trousers ウエスト + 総丈 (or 股上 + 股下); 袖丈, 股上, 裾幅 optional. Done in the experiment: photos'
-  height:width ran 0.87–1.16 of the real piece; sleeve read from the photo alone improved from
-  −9…+17% to −6…+7%; long coat no longer reaches the ankles. `two-sizes-sheet.jpg` (before above,
-  after below; composites only, not shaded). ADR 0052 records it with 6 phases. Phase 1 (ADR) and
-  phase 2 done: `src/features/try-on/layering/` (placeTop, placeTrousers, warpMesh; not wired in yet)
-  matches Python on all 13 pieces (12 IoU 1.0000, vest 0.9956; `layering.test.ts`, fixtures from
-  assets `scripts/export_layering_fixtures.py`). Phase 3 code done (ADR 0052 addendum): migration
-  `20261030090000_garment_measurements` (applied LOCALLY only; cloud needs the owner's approval and must
-  run before any deploy of this code, which selects `g.measurements`), kinds trousers/skirt/shorts and
-  sleeveless, `garments/measurements.ts` (parse/required), `setGarmentMeasurements`, record row "Sizes"
-  (`garment-sizes-control.tsx`). Read-only row checked in the browser; the editing form is unverified
-  (needs a signed-in member). Next: phase 4, the layered plan kind in try-on-plan/try-on-service.
+- Laid-on try-on (ADR 0052 + addenda): tops, outerwear and trousers with their two required sizes are
+  placed by code from the stored cut-out (`src/features/try-on/layering/`), shaded by flux-canny-dev
+  (seeds 42/7/99, alignment ≥ 0.6), then shoes/bags/accessories and the cutout as before; anything
+  else, or a shading that never lines up, uses ADR 0026's steps in the same record. Phases 1–4 done
+  2026-10-31 (placement parity IoU ≥ 0.97 on the experiment's 13 pieces; shading parity within 0.15/255;
+  `try-on-layered.integration.test.ts` with fake models). Cloud migration `20261030090000_garment_measurements`
+  applied 2026-10-31. Record row "Sizes" verified in the browser locally (save, reload, range error).
+  Not yet run with the real flux-canny-dev from the site (phase 5, on the Preview). Experiment scripts:
+  `~/Git/electronic-wardrobe-assets/scripts/real_experiment.py` (pictures in `out/experiments/real/`).
+  The placement does not judge shapes: a wrong cut-out (a skirt filed as trousers) is still laid on.
 - Try-on shoe step shortens floor-length trousers to show the boots (ADR 0026 addendum); "Try on again" redoes a picture.
 - Looks with a dress use nano-banana-pro for every step (costlier, ADR 0026 addendum). Next.js 16.4.2 (16.4.0 had a critical advisory).
 - Relief sizes are per category (a long coat shows as long as a blazer); no back photo → mirrored front.
@@ -147,7 +128,14 @@ Decisions: `docs/adr/` 0007, 0009–0052. Principle (owner, 2026-10-16): generat
 - Replicate throttles hard (429) while the balance is under US$5; send predictions one at a time.
 
 ## 下一步
-Cloud test on the Preview first (started 2026-10-18), fix what it finds, then release. Each step:
+A. ADR 0052 phase 5 (needs a push → Preview): sign in on the Preview → give the owner's hung pieces
+   their sizes (Kind = Trousers for trousers) → Compose a look → Model → "Try it on" → about 30–60 s
+   → compare with `out/experiments/real/*-final.jpg`. Then: with shoes; the back view; a look whose
+   shading fell back (Vercel logs "Try-on shading did not line up"); the day's count goes up by one.
+   Fails → Vercel logs "Try-on laying on failed" / "Try-on failed". Phase 6 (production) needs approval.
+B. Email confirmation: sign out → Create an account with a new address → "Confirm your email" →
+   open the link → "I've confirmed it" → closet. Unconfirmed sign-in shows the same screen.
+Older cloud test on the Preview (started 2026-10-18). Each step:
 0. Sample pieces: sign in with a NEW account on the Preview → closet shows 4 "Sample" pieces and
    Model a "Sample look". Empty → Vercel logs "Sample pieces skipped". Demo import: set
    `DEMO_IMPORT_ENABLED=1` (Preview) → redeploy → Profile → Account → "Add all demo pieces" → 10 pieces,

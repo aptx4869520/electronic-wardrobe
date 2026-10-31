@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeGarment, isBackKey, lookKeyBody, planTryOn, type TryOnGarment } from "@/features/try-on/try-on-plan";
+import { describeGarment, isBackKey, lookKeyBody, planTryOn, SHADE_SEEDS, type TryOnGarment } from "@/features/try-on/try-on-plan";
 
 const garment = (id: string, category: TryOnGarment["category"], extra: Partial<TryOnGarment> = {}): TryOnGarment => ({
   id,
@@ -85,5 +85,65 @@ describe("try-on plan", () => {
     const back = planTryOn([garment("jeans", "bottoms"), garment("shirt", "tops")], "back");
     expect(back?.key).toBe(`back4|${front?.key}`);
     expect(back?.steps).toEqual([{ kind: "turn" }, { kind: "cutout" }]);
+  });
+
+  describe("laid on by code (ADR 0052)", () => {
+    const trousers = garment("pair", "bottoms", { subcategory: "trousers", name: "Pleated trousers", measurements: { waist: 38, total: 100 } });
+    const shirt = garment("shirt", "tops", { name: "Linen shirt", measurements: { shoulder: 45, length: 74, sleeve: 60 } });
+    const vest = garment("vest", "outerwear", { subcategory: "sleeveless", name: "Waistcoat", measurements: { shoulder: 34, length: 56.5 } });
+    const label = (step: { kind: string }) => ("garmentId" in step ? `${step.kind}:${step.garmentId}` : step.kind);
+
+    it("lays the clothing on, shades it with each seed in turn, adds shoes and the bag, then keeps ADR 0026's steps as the fallback", () => {
+      const plan = planTryOn([vest, garment("boots", "footwear"), shirt, trousers, garment("tote", "bags")]);
+      expect(plan?.steps.map(label)).toEqual([
+        "lay", "shade", "shade", "shade", "layer:boots", "layer:tote", "cutout",
+        "dress:pair", "dress:shirt", "layer:vest", "layer:boots", "layer:tote", "cutout",
+      ]);
+      expect(plan?.fallback).toBe(7);
+      expect(plan?.steps[0]).toEqual({
+        kind: "lay",
+        pieces: [
+          { garmentId: "pair", imageKey: "k/pair/display.webp", kind: "trousers", measurements: { waist: 38, total: 100 } },
+          { garmentId: "shirt", imageKey: "k/shirt/display.webp", kind: "top", measurements: { shoulder: 45, length: 74, sleeve: 60 } },
+          { garmentId: "vest", imageKey: "k/vest/display.webp", kind: "sleeveless", measurements: { shoulder: 34, length: 56.5 } },
+        ],
+      });
+      expect(plan?.steps.slice(1, 4)).toEqual(SHADE_SEEDS.map((seed) => ({
+        kind: "shade", seed, description: "Waistcoat over Linen shirt over Pleated trousers",
+      })));
+      expect(plan?.key).toBe(
+        "layers1|bottoms:pair@k/pair/display.webp#trousers~waist=38,total=100"
+        + "+tops:shirt@k/shirt/display.webp#top~shoulder=45,length=74,sleeve=60"
+        + "+outerwear:vest@k/vest/display.webp#sleeveless~shoulder=34,length=56.5"
+        + "+footwear:boots@k/boots/display.webp+bags:tote@k/tote/display.webp",
+      );
+    });
+
+    it("makes a new picture when a size changes, and turns the back from it as before", () => {
+      const a = planTryOn([shirt, trousers]);
+      const b = planTryOn([shirt, { ...trousers, measurements: { waist: 38, rise: 30, inseam: 72 } }]);
+      expect(a?.key).not.toBe(b?.key);
+      const back = planTryOn([shirt, trousers], "back");
+      expect(back?.key).toBe(`back4|${a?.key}`);
+      expect(back?.steps).toEqual([{ kind: "turn" }, { kind: "cutout" }]);
+      expect(lookKeyBody(back?.key ?? "")).toBe(lookKeyBody(a?.key ?? ""));
+    });
+
+    it("keeps ADR 0026's steps, and its key, when any clothing piece cannot be laid on", () => {
+      const classic = (garments: readonly TryOnGarment[]) => {
+        const plan = planTryOn(garments);
+        expect(plan?.fallback).toBeUndefined();
+        expect(plan?.key.startsWith("layers1|")).toBe(false);
+        return plan;
+      };
+      // Only the shoulder; a skirt; trousers with neither total nor rise + inseam; bottoms of no kind.
+      classic([{ ...shirt, measurements: { shoulder: 45 } }, trousers]);
+      classic([shirt, garment("skirt", "bottoms", { subcategory: "skirt", measurements: { waist: 38, total: 70 } })]);
+      classic([shirt, { ...trousers, measurements: { waist: 38, rise: 30 } }]);
+      expect(classic([shirt, { ...trousers, subcategory: null }])?.key)
+        .toBe("bottoms:pair@k/pair/display.webp+tops:shirt@k/shirt/display.webp");
+      // A dress look stays a dress look, whatever its other pieces have.
+      expect(classic([garment("dress", "dresses"), shirt])?.key.startsWith("dress3|")).toBe(true);
+    });
   });
 });
