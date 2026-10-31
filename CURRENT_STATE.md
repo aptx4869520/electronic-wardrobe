@@ -7,7 +7,7 @@ Earlier checkpoints and validation evidence: [docs/archive/CURRENT_STATE-until-2
 Public midterm release by 2026-10-26 ([PROJECT.md](PROJECT.md)): classmates browse a demo wardrobe without
 signing in, sign in with Google to build their own wardrobe from photos, compose looks, and see them
 in 3D and on a model. Teacher's feedback: a real try-on result (3D, or at least 2D) and clear friend rules.
-Decisions: `docs/adr/` 0007, 0009–0054. Principle (owner, 2026-10-16): generate per garment, assemble per look.
+Decisions: `docs/adr/` 0007, 0009–0055. Principle (owner, 2026-10-16): generate per garment, assemble per look.
 
 ## 目前狀態
 - Preview works end to end (owner-verified 2026-10-15): branch domain
@@ -77,19 +77,20 @@ Decisions: `docs/adr/` 0007, 0009–0054. Principle (owner, 2026-10-16): generat
   A top hides what is under it from its collar to its hem (`contain` in `look.ts`). Experiment scripts:
   `~/Git/electronic-wardrobe-assets/scripts/real_experiment.py` (pictures in `out/experiments/real/`).
   The placement does not judge shapes: a wrong cut-out (a skirt filed as trousers) is still laid on.
-- Mannequin (ADR 0053): the Anny body, fashion build, bare, drawn by our own rasteriser; everything the
-  placement reads is its generated profile (`layering/mannequin-profile.ts`, `server/mannequin-image.ts`,
-  `mannequin-back-image.ts`, from `assets/scripts/mannequin_profile.py render|regions|export`). The classic
+- Mannequin (ADR 0053, 0055): one neutral mannequin `anny-neutral-1` (the owner's reference proportions,
+  chest flat), drawn by our own rasteriser; everything the placement reads is its generated profile
+  (`src/features/try-on/mannequins/anny-neutral-1.ts` and `-images.ts`, from `assets/scripts/mannequins.py`
+  + `mannequin_profile.py render|regions|export neutral`). The classic
   steps start from it on a grey-120 backdrop with profile-drawn IDM-VTON masks (IDM-VTON finds no person
   on the light floor). Keys carry `anny-fashion-1|`; laid-on looks are `layers2|`. Demo pictures in
   `public/tryon/` still show `base.jpg`. A top spreads below the crotch over the trousers under it, and
   is open at the neck where gemini-2.5-flash marked it (two passes as step-0 predictions, masks
   `opening-rough.png`/`opening.png` beside `display.webp`); verified locally with the real models.
-- Body sliders (ADR 0054): height 150–185 cm (a uniform scale), bust/waist/hips from a linear model of
-  Anny (`public/body/anny-fashion-1.bin`, from `assets/scripts/body_basis.py export|check`), drawn and
-  measured by `src/features/try-on/body/` in the browser and on the server. The body is in the key
-  (`anny-fashion-1~160-76-80-95`) and the address (`body=`), never stored. Verified locally with the real
-  models on a 160 cm body.
+- Body sliders (ADR 0054, 0055): height 150–185 cm (a uniform scale), shoulders/waist/hips from a linear
+  model of Anny (`public/body/anny-neutral-1.bin`, from `assets/scripts/body_basis.py export|check`); the
+  browser previews with three.js, the server draws and measures with `src/features/try-on/body/`. The
+  body is in the key (`anny-neutral-1~160-39-66-92`) and the address (`body=`), never stored. Waist tops
+  out at 76 cm (at 175 cm). Pictures on the neutral mannequin not yet made with the real models.
 - Try-on shoe step shortens floor-length trousers to show the boots (ADR 0026 addendum); "Try on again" redoes a picture.
 - Looks with a dress use nano-banana-pro for every step (costlier, ADR 0026 addendum). Next.js 16.4.2 (16.4.0 had a critical advisory).
 - Relief sizes are per category (a long coat shows as long as a blazer); no back photo → mirrored front.
@@ -143,7 +144,7 @@ Decisions: `docs/adr/` 0007, 0009–0054. Principle (owner, 2026-10-16): generat
 - Replicate throttles hard (429) while the balance is under US$5; send predictions one at a time.
 
 ## 下一步
-0. Body sliders (ADR 0054) on the Preview: Model → a saved look → "Sizes" → drag Height/Bust/Waist/Hips
+0. Body sliders (ADR 0054, 0055) on the Preview: Model → a saved look → "Sizes" → drag Height/Shoulders/Waist/Hips
    → the bare mannequin follows, the look laid flat on letting go → Apply → "Try it on" → about a minute.
    Fails → Vercel logs "Try-on preview failed" / "Try-on failed" (a body model file missing from the
    /model function: check next.config.ts outputFileTracingIncludes). Classic fallback with the new

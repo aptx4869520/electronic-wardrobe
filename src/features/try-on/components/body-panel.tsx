@@ -6,7 +6,7 @@ import styles from "@/features/try-on/components/body-panel.module.css";
 
 const SLIDERS: readonly { readonly name: keyof BodySpec; readonly label: string }[] = [
   { name: "height", label: "Height" },
-  { name: "bust", label: "Bust" },
+  { name: "shoulders", label: "Shoulders" },
   { name: "waist", label: "Waist" },
   { name: "hips", label: "Hips" },
 ];
@@ -64,7 +64,7 @@ export function BodyPanel({ draft, applied, measured, isDefault, onChange, onApp
           </label>
         );
       })}
-      <p className={styles.hint}>Girths are measured as a tape would. Each new size is a new try-on.</p>
+      <p className={styles.hint}>Measured as a tape would: shoulders across the back. Each new size is a new try-on.</p>
       <div className={styles.buttons}>
         <button type="button" className={styles.apply} onClick={onApply} disabled={!changed}>Apply</button>
         <button type="button" onClick={onReset} disabled={isDefault}>Reset</button>

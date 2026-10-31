@@ -1,22 +1,22 @@
-// The body sliders' model (ADR 0054): the mannequin's mesh as a base plus, for bust, waist and hips, a
+// The body sliders' model (ADR 0054, 0055): the mannequin's mesh as a base plus, for shoulders, waist and hips, a
 // piecewise-linear displacement, exported by electronic-wardrobe-assets/scripts/body_basis.py (which
 // this mirrors; its `check` writes the reference bodies the tests compare against). Height is a uniform
 // scale of the 175 cm body. Runs in the browser (the live preview) and on the server alike.
 
-export const BODY_SLIDERS = ["bust", "waist", "hips"] as const;
+export const BODY_SLIDERS = ["shoulders", "waist", "hips"] as const;
 export type GirthSlider = (typeof BODY_SLIDERS)[number];
 
 // A body in centimetres.
 export interface BodySpec {
   readonly height: number;
-  readonly bust: number;
+  readonly shoulders: number;
   readonly waist: number;
   readonly hips: number;
 }
 
 interface ParamModel {
   readonly knots: readonly number[];
-  // Per knot: the basis vectors' weights, and the girths measured there (bust, waist, hips).
+  // Per knot: the basis vectors' weights, and what is measured there (shoulders, waist, hips).
   readonly coeffs: readonly (readonly number[])[];
   readonly girths: readonly (readonly number[])[];
   readonly scale: number;
@@ -29,6 +29,10 @@ export interface BodyModel {
   readonly eggStart: number;
   readonly jointsStart: number;
   readonly girths: readonly number[];
+  // A shoulder width is the joints apart plus this (body_basis.py's SHOULDER_TAPE_CM); where along the
+  // height the waist and hips are looked for.
+  readonly shoulderTapeCm: number;
+  readonly bands: Readonly<Record<"waist" | "hips", readonly [number, number]>>;
   readonly ranges: Readonly<Record<"height" | GirthSlider, readonly [number, number]>>;
   readonly params: Readonly<Record<GirthSlider, ParamModel>>;
   readonly base: Float32Array;
@@ -63,7 +67,7 @@ export function parseBodyModel(buffer: ArrayBuffer): BodyModel {
     faces: view("faces") as Uint16Array,
     labels: view("labels") as Uint8Array,
     basis: {
-      bust: view("basis-bust") as Int16Array,
+      shoulders: view("basis-shoulders") as Int16Array,
       waist: view("basis-waist") as Int16Array,
       hips: view("basis-hips") as Int16Array,
     },
@@ -103,7 +107,7 @@ export function bodyParams(model: BodyModel, body: BodySpec): AnnyParams {
 
 function guess(model: BodyModel, body: BodySpec): AnnyParams {
   const scale = body.height / model.heightCm;
-  const s: AnnyParams = { bust: 0, waist: 0, hips: 0 };
+  const s: AnnyParams = { shoulders: 0, waist: 0, hips: 0 };
   for (let round = 0; round < 6; round += 1) {
     BODY_SLIDERS.forEach((name, k) => {
       let others = 0;
@@ -181,8 +185,8 @@ function section(v: Float64Array, torso: Uint32Array, z: number): number {
 
 const linspace = (lo: number, hi: number, n: number) => Array.from({ length: n }, (_, i) => lo + ((hi - lo) * i) / (n - 1));
 
-// Bust, waist and hips (cm) of a 175 cm body: the widest cross-section at the chest, the narrowest at
-// the waist, the widest at the hips.
+// Shoulders, waist and hips (cm) of a 175 cm body: the shoulder joints apart, plus a tape's run across
+// the back; the narrowest tape at the waist; the widest at the hips (body_basis.py's girths).
 export function measureGirths(model: BodyModel, v: Float64Array): [number, number, number] {
   const torso = torsoFaces(model);
   let floor = Infinity;
@@ -192,8 +196,10 @@ export function measureGirths(model: BodyModel, v: Float64Array): [number, numbe
     top = Math.max(top, v[i * 3 + 2]);
   }
   const height = top - floor;
-  const at = (lo: number, hi: number) => linspace(floor + height * lo, floor + height * hi, 30).map((z) => section(v, torso, z));
-  return [Math.max(...at(0.68, 0.76)), Math.min(...at(0.56, 0.66)), Math.max(...at(0.46, 0.55))];
+  const at = ([lo, hi]: readonly [number, number]) => linspace(floor + height * lo, floor + height * hi, 30).map((z) => section(v, torso, z));
+  const j = model.jointsStart * 3;
+  const shoulders = Math.abs(v[j] - v[j + 3]) * 100 + model.shoulderTapeCm;
+  return [shoulders, Math.min(...at(model.bands.waist)), Math.max(...at(model.bands.hips))];
 }
 
 const torsoCache = new WeakMap<BodyModel, Uint32Array>();
@@ -243,7 +249,7 @@ export function shapeBody(model: BodyModel, body: BodySpec, options: { readonly 
     });
     v = buildBody(model, s);
   }
-  const [bust, waist, hips] = measureGirths(model, v);
+  const [shoulders, waist, hips] = measureGirths(model, v);
   for (let i = 0; i < v.length; i += 1) v[i] *= scale;
-  return { vertices: v, params: s, measured: { height: body.height, bust: bust * scale, waist: waist * scale, hips: hips * scale } };
+  return { vertices: v, params: s, measured: { height: body.height, shoulders: shoulders * scale, waist: waist * scale, hips: hips * scale } };
 }

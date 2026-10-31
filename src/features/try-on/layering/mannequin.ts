@@ -1,6 +1,6 @@
 import sharp from "sharp";
 
-import { ANNY_FASHION } from "@/features/try-on/layering/mannequin-profile";
+import { PROFILE } from "@/features/try-on/mannequins/anny-neutral-1";
 import type { Mask } from "@/features/try-on/layering/raster";
 
 // The mannequin a look is laid on (ADR 0053), as the placement knows it: a profile measured off its
@@ -46,7 +46,8 @@ export type MannequinProfile =
   | MannequinData
   | (Omit<MannequinData, "masksPng"> & { readonly masksPng?: undefined; readonly masks: MannequinMasks });
 
-export const MANNEQUIN: MannequinProfile = ANNY_FASHION;
+// The one mannequin (ADR 0055): neutral, its chest flat.
+export const MANNEQUIN: MannequinProfile = PROFILE;
 
 // Width seen from the front of an ellipse of this girth (Ramanujan's perimeter, solved for it).
 export function frontWidthCm(girth: number, ratio: number): number {

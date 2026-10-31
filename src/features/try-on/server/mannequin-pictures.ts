@@ -1,13 +1,13 @@
 import { DEFAULT_BODY_ID } from "@/features/try-on/body/body-key";
 import { MANNEQUIN, type MannequinProfile } from "@/features/try-on/layering/mannequin";
-import { MANNEQUIN_BACK_JPEG_BASE64 } from "@/features/try-on/server/mannequin-back-image";
 import {
+  BACK_JPEG_BASE64,
+  CLASSIC_JPEG_BASE64,
+  FRONT_JPEG_BASE64,
   LOWER_BODY_MASK_PNG_BASE64,
-  MANNEQUIN_CLASSIC_JPEG_BASE64,
-  MANNEQUIN_JPEG_BASE64,
-  MANNEQUIN_NECK_ROW,
+  NECK_ROW,
   UPPER_BODY_MASK_PNG_BASE64,
-} from "@/features/try-on/server/mannequin-image";
+} from "@/features/try-on/mannequins/anny-neutral-1-images";
 
 // The mannequin of one body (ADR 0054): everything the try-on starts from and reads. The default body's
 // is generated (ADR 0053); any other the sliders make is drawn by body-mannequin.ts.
@@ -33,12 +33,12 @@ const fromBase64 = (value: string) => new Uint8Array(Buffer.from(value, "base64"
 export const DEFAULT_MANNEQUIN: BodyMannequin = {
   id: DEFAULT_BODY_ID,
   profile: MANNEQUIN,
-  front: fromBase64(MANNEQUIN_JPEG_BASE64),
-  back: fromBase64(MANNEQUIN_BACK_JPEG_BASE64),
-  classic: fromBase64(MANNEQUIN_CLASSIC_JPEG_BASE64),
+  front: fromBase64(FRONT_JPEG_BASE64),
+  back: fromBase64(BACK_JPEG_BASE64),
+  classic: fromBase64(CLASSIC_JPEG_BASE64),
   upperMask: fromBase64(UPPER_BODY_MASK_PNG_BASE64),
   lowerMask: fromBase64(LOWER_BODY_MASK_PNG_BASE64),
-  neckRow: MANNEQUIN_NECK_ROW,
+  neckRow: NECK_ROW,
 };
 
 // The default body only, where the sliders' model is not at hand (tests).

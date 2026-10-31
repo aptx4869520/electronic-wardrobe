@@ -19,7 +19,7 @@ export function BodyPreview({ model, garmentIds, body, dragging, onMeasured }: {
   readonly onMeasured: (measured: BodySpec) => void;
 }) {
   const [laid, setLaid] = useState<{ readonly picture: string | null; readonly note: string | null; readonly for: string } | null>(null);
-  const bodyKey = `${body.height}-${body.bust}-${body.waist}-${body.hips}`;
+  const bodyKey = `${body.height}-${body.shoulders}-${body.waist}-${body.hips}`;
 
   useEffect(() => {
     if (dragging) return;

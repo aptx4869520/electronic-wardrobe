@@ -11,7 +11,7 @@ import { measureBody, SS } from "@/features/try-on/body/profile";
 // The sliders' model and drawing against electronic-wardrobe-assets/scripts/body_basis.py's `check`,
 // which wrote __fixtures__: two bodies drawn and measured by the Python reference (ADR 0054).
 const FIXTURES = fileURLToPath(new URL("./__fixtures__/", import.meta.url));
-const file = readFileSync(fileURLToPath(new URL("../../../../public/body/anny-fashion-1.bin", import.meta.url)));
+const file = readFileSync(fileURLToPath(new URL("../../../../public/body/anny-neutral-1.bin", import.meta.url)));
 const model = parseBodyModel(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength));
 
 interface Reference {
@@ -42,7 +42,7 @@ describe("body sliders (ADR 0054)", () => {
   it.each(Object.keys(references))("makes and measures the %s body as the Python reference does", async (name) => {
     const reference = references[name];
     const shaped = shapeBody(model, reference.body);
-    for (const key of ["bust", "waist", "hips"]) expect(shaped.params[key as "bust"]).toBeCloseTo(reference.params[key], 1);
+    for (const key of ["shoulders", "waist", "hips"]) expect(shaped.params[key as "shoulders"]).toBeCloseTo(reference.params[key], 1);
     const started = performance.now();
     const measured = measureBody(model, shaped.vertices);
     const seconds = (performance.now() - started) / 1000;
@@ -76,38 +76,38 @@ describe("body sliders (ADR 0054)", () => {
   }, 60_000);
 
   it("reaches the girths asked for, and says what it reached when it cannot", () => {
-    const body = { height: 165, bust: 86, waist: 72, hips: 98 };
+    const body = { height: 165, shoulders: 39, waist: 62, hips: 94 };
     const shaped = shapeBody(model, body);
-    expect(Math.abs(shaped.measured.bust - 86)).toBeLessThan(0.5);
-    expect(Math.abs(shaped.measured.waist - 72)).toBeLessThan(0.5);
-    expect(Math.abs(shaped.measured.hips - 98)).toBeLessThan(0.5);
+    expect(Math.abs(shaped.measured.shoulders - 39)).toBeLessThan(0.5);
+    expect(Math.abs(shaped.measured.waist - 62)).toBeLessThan(0.5);
+    expect(Math.abs(shaped.measured.hips - 94)).toBeLessThan(0.5);
     // A girth past what the body can be is held at the nearest it gets, and said so.
-    const far = shapeBody(model, { height: 165, bust: 40, waist: 72, hips: 98 });
-    expect(far.measured.bust).toBeGreaterThan(60);
+    const far = shapeBody(model, { height: 165, shoulders: 20, waist: 62, hips: 94 });
+    expect(far.measured.shoulders).toBeGreaterThan(30);
   });
 
   it("scales the girths' ranges with the height, and holds a body to them in whole centimetres", () => {
     const tall = rangesAt(185);
     const short = rangesAt(150);
-    expect(tall.bust[1]).toBeGreaterThan(short.bust[1]);
-    expect(holdBody({ height: 149.6, bust: 300, waist: 10, hips: 90.4 })).toEqual({
-      height: 150, bust: short.bust[1], waist: short.waist[0], hips: 90,
+    expect(tall.shoulders[1]).toBeGreaterThan(short.shoulders[1]);
+    expect(holdBody({ height: 149.6, shoulders: 300, waist: 10, hips: 90.4 })).toEqual({
+      height: 150, shoulders: short.shoulders[1], waist: short.waist[0], hips: 90,
     });
     // The generated defaults are the model's own girths.
-    const [bust, waist, hips] = model.girths.map(Math.round);
-    expect(defaultBodySpec()).toEqual({ height: model.heightCm, bust, waist, hips });
+    const [shoulders, waist, hips] = model.girths.map(Math.round);
+    expect(defaultBodySpec()).toEqual({ height: model.heightCm, shoulders, waist, hips });
   });
 
   it("names a body in the try-on's key, the default by the mannequin's id alone", () => {
-    expect(bodyId(null)).toBe("anny-fashion-1");
-    expect(bodyId(defaultBodySpec())).toBe("anny-fashion-1");
-    expect(bodyId({ height: 160, bust: 88, waist: 74, hips: 100 })).toBe("anny-fashion-1~160-88-74-100");
-    expect(bodyFromId("anny-fashion-1~160-88-74-100")).toEqual({ height: 160, bust: 88, waist: 74, hips: 100 });
-    expect(bodyFromId("anny-fashion-1")).toEqual(defaultBodySpec());
+    expect(bodyId(null)).toBe("anny-neutral-1");
+    expect(bodyId(defaultBodySpec())).toBe("anny-neutral-1");
+    expect(bodyId({ height: 160, shoulders: 39, waist: 66, hips: 92 })).toBe("anny-neutral-1~160-39-66-92");
+    expect(bodyFromId("anny-neutral-1~160-39-66-92")).toEqual({ height: 160, shoulders: 39, waist: 66, hips: 92 });
+    expect(bodyFromId("anny-neutral-1")).toEqual(defaultBodySpec());
     expect(bodyFromId("other~1-2-3-4")).toBeNull();
-    expect(bodyIdOfKey("back4|layers2|anny-fashion-1~160-88-74-100|tops:x@k")).toBe("anny-fashion-1~160-88-74-100");
-    expect(bodyIdOfKey("bottoms:x@k")).toBe("anny-fashion-1");
-    expect(readBody({ height: 160.4, bust: 88, waist: 74, hips: 100 })).toEqual({ height: 160, bust: 88, waist: 74, hips: 100 });
+    expect(bodyIdOfKey("back4|layers2|anny-neutral-1~160-39-66-92|tops:x@k")).toBe("anny-neutral-1~160-39-66-92");
+    expect(bodyIdOfKey("bottoms:x@k")).toBe("anny-neutral-1");
+    expect(readBody({ height: 160.4, shoulders: 39, waist: 66, hips: 92 })).toEqual({ height: 160, shoulders: 39, waist: 66, hips: 92 });
     expect(readBody({ height: "tall" })).toBeNull();
   });
 });

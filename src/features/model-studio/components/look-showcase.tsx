@@ -174,7 +174,7 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
               onApply={() => {
                 // What the body measures, not what was asked out of its reach: one body, one picture.
                 const reached = measured && !draft.dragging
-                  ? { ...draft.body, bust: measured.bust, waist: measured.waist, hips: measured.hips }
+                  ? { ...draft.body, shoulders: measured.shoulders, waist: measured.waist, hips: measured.hips }
                   : draft.body;
                 setApplied(holdBody(reached));
                 setDraft(null);

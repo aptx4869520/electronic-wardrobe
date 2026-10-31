@@ -6,7 +6,7 @@
       "length": 141,
       "sleeve": 66
     },
-    "cuffY": 567.1144622991347
+    "cuffY": 571.1144622991347
   },
   "frog-shirt": {
     "kind": "top",
@@ -15,7 +15,7 @@
       "length": 91.5,
       "sleeve": 60
     },
-    "cuffY": 551.7369721936149
+    "cuffY": 555.7369721936149
   },
   "trousers": {
     "kind": "trousers",
@@ -44,7 +44,7 @@
       "length": 88.5,
       "sleeve": 66
     },
-    "cuffY": 575.4411697247707
+    "cuffY": 579.4411697247707
   },
   "balloon-trousers": {
     "kind": "trousers",
@@ -64,7 +64,7 @@
       "length": 83,
       "sleeve": 66
     },
-    "cuffY": 569.516564417178
+    "cuffY": 573.516564417178
   },
   "jacket-c": {
     "kind": "top",
@@ -73,7 +73,7 @@
       "length": 86,
       "sleeve": 65
     },
-    "cuffY": 553.8290398126464
+    "cuffY": 557.8290398126464
   },
   "long-coat": {
     "kind": "top",
@@ -82,7 +82,7 @@
       "length": 115,
       "sleeve": 65
     },
-    "cuffY": 564.0547945205481
+    "cuffY": 568.0547945205481
   },
   "print-shirt": {
     "kind": "top",
@@ -91,7 +91,7 @@
       "length": 82.5,
       "sleeve": 63
     },
-    "cuffY": 528.7448818897637
+    "cuffY": 532.7448818897637
   },
   "asym-jacket": {
     "kind": "top",
@@ -100,7 +100,7 @@
       "length": 87,
       "sleeve": 62
     },
-    "cuffY": 550.1876777251185
+    "cuffY": 554.1876777251185
   },
   "linen-trousers": {
     "kind": "trousers",

@@ -86,7 +86,7 @@ describeFlow("laid-on try-on (local database and Storage)", () => {
     : (null as never);
   const fake = fakePredictions();
   // Any body the sliders make, from their model as the server reads it (ADR 0054).
-  const modelFile = readFileSync(fileURLToPath(new URL("../../../../public/body/anny-fashion-1.bin", import.meta.url)));
+  const modelFile = readFileSync(fileURLToPath(new URL("../../../../public/body/anny-neutral-1.bin", import.meta.url)));
   const mannequins = bodyMannequinsFrom(async () =>
     parseBodyModel(modelFile.buffer.slice(modelFile.byteOffset, modelFile.byteOffset + modelFile.byteLength)));
   let member: AuthorizedPersonalWorkspaceContext;
@@ -235,12 +235,12 @@ describeFlow("laid-on try-on (local database and Storage)", () => {
   }, 60_000);
 
   it("dresses the look on the body the sliders set, as its own picture, and previews it laid flat", async () => {
-    const body = { height: 160, bust: 88, waist: 74, hips: 100 };
+    const body = { height: 160, shoulders: 39, waist: 66, hips: 92 };
     const before = fake.started.length;
     const done = await runToEnd(await service().start([ids.shirt, ids.trousers], "front", body));
     expect(done.status).toBe("ready");
     const record = await clientPool.query<{ look_key: string }>("select look_key from public.try_on_looks where id = $1", [(done as { id: string }).id]);
-    expect(record.rows[0].look_key).toContain("|anny-fashion-1~160-88-74-100|");
+    expect(record.rows[0].look_key).toContain("|anny-neutral-1~160-39-66-92|");
     // The 160 cm mannequin's crown is about 39 px lower than the 175 cm one's: its head is not at y 100.
     const shade = fake.started.slice(before).find((target) => target.model === SHADE_MODEL)!.input;
     const composite = await sharp(Buffer.from(String(shade.control_image).split(",")[1], "base64")).greyscale().raw().toBuffer({ resolveWithObject: true });
@@ -281,7 +281,7 @@ describeFlow("laid-on try-on (local database and Storage)", () => {
     const done = await runToEnd(start);
     expect(done).toMatchObject({ status: "ready", id: (start as { id: string }).id });
     expect(modelsSince(before)).toEqual([SHADE_MODEL, SHADE_MODEL, SHADE_MODEL, IDM_VTON_VERSION, REPLICATE_BACKGROUND_MODEL_VERSION]);
-    const looks = await clientPool.query("select count(*)::int as n from public.try_on_looks where workspace_id = $1 and look_key like 'layers2|anny-fashion-1|bottoms%' and look_key not like '%+%'", [member.workspaceId]);
+    const looks = await clientPool.query("select count(*)::int as n from public.try_on_looks where workspace_id = $1 and look_key like 'layers2|anny-neutral-1|bottoms%' and look_key not like '%+%'", [member.workspaceId]);
     expect(looks.rows[0].n).toBe(1);
   }, 30_000);
 

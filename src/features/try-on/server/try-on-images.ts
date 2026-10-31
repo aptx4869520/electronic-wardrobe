@@ -1,10 +1,9 @@
 import sharp from "sharp";
-import { MANNEQUIN_SIZE } from "@/features/try-on/server/mannequin-image";
+import { HEIGHT, WIDTH } from "@/features/try-on/layering/mannequin";
 import type { BodyMannequin } from "@/features/try-on/server/mannequin-pictures";
 
 // Image handling around the try-on models, matching the offline pipeline (tryon.py) so member
 // pictures look like the demo ones.
-const { width: WIDTH, height: HEIGHT } = MANNEQUIN_SIZE;
 const HEAD_FEATHER = 16;
 const MAX_INPUT_PIXELS = 40_000_000;
 
