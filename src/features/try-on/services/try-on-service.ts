@@ -5,7 +5,8 @@ import type {
   CurrentMemberGarmentRepository,
 } from "@/features/garments/repositories/current-member-garment-repository";
 import type { CurrentMemberGarmentMediaRepository } from "@/features/media/repositories/current-member-garment-media-repository";
-import { decodePicture, encodePicture, layLook, type LaidLook } from "@/features/try-on/layering/look";
+import { decodePicture, encodeCutout, encodePicture, layLook, type LaidLook } from "@/features/try-on/layering/look";
+import { mannequinMasks } from "@/features/try-on/layering/mannequin";
 import { alignment, compose, SHADE_ALIGNED, shadingFrom, type Picture } from "@/features/try-on/layering/shade";
 import type { TryOnRecord, TryOnRepository } from "@/features/try-on/repositories/postgres-try-on-repository";
 import {
@@ -501,7 +502,12 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
     async preview(garmentIds: readonly string[], body: BodySpec | null): Promise<Uint8Array | null> {
       const plan = await planFor(garmentIds, "front", bodyId(body));
       if (plan?.steps[0]?.kind !== "lay") return null;
-      return encodePicture((await layOn(plan)).composite, "jpeg");
+      const { laid, composite } = await layOn(plan);
+      // Cut out like the finished picture: the mannequin and what is laid on it, on nothing.
+      const { body: outline } = await mannequinMasks((await mannequinOf(plan.key)).profile);
+      const alpha = Uint8Array.from(outline.data);
+      for (const layer of laid.layers) for (let p = 0; p < alpha.length; p += 1) if (layer.alpha[p] > 0) alpha[p] = 1;
+      return encodeCutout(composite, alpha);
     },
 
     // What exists for this look, without starting anything (Model shows saved looks this way).

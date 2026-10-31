@@ -66,7 +66,8 @@ export type TryOnPreviewResult =
   | { readonly status: "sign-in-required" }
   | { readonly status: "unavailable" };
 
-// The look laid flat on a body, unshaded, as a JPEG data URL: what letting go of a slider shows. Free.
+// The look laid flat on a body, unshaded and cut out, as a WebP data URL: what letting go of a slider
+// shows. Free.
 export async function previewTryOn(garmentIds: unknown, body: unknown): Promise<TryOnPreviewResult> {
   if (!isGarmentIds(garmentIds)) return { status: "not-laid-on" };
   const session = await getPersonalWorkspaceSession();
@@ -77,7 +78,7 @@ export async function previewTryOn(garmentIds: unknown, body: unknown): Promise<
   try {
     const picture = await service.preview(garmentIds, readBody(body));
     return picture
-      ? { status: "preview", picture: `data:image/jpeg;base64,${Buffer.from(picture).toString("base64")}` }
+      ? { status: "preview", picture: `data:image/webp;base64,${Buffer.from(picture).toString("base64")}` }
       : { status: "not-laid-on" };
   } catch (error) {
     console.warn("Try-on preview failed:", (error as Error)?.name, (error as Error)?.message);

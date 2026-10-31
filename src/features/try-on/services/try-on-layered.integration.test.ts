@@ -253,7 +253,14 @@ describeFlow("laid-on try-on (local database and Storage)", () => {
     // Letting go of a slider: the look laid flat, nothing started.
     const started = fake.started.length;
     const preview = await service().preview([ids.shirt, ids.trousers], body);
-    expect(preview && (await sharp(preview).metadata()).format).toBe("jpeg");
+    const meta = preview ? await sharp(preview).metadata() : null;
+    expect(meta?.format).toBe("webp");
+    expect(meta?.hasAlpha).toBe(true); // cut out, as the finished picture
+    const cut = await sharp(preview!).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const alphaAt = (x: number, y: number) => cut.data[(y * cut.info.width + x) * cut.info.channels + 3];
+    expect(alphaAt(20, 500)).toBe(0); // beside the mannequin: nothing
+    expect(alphaAt(384, 300)).toBe(255); // the shirt on the chest
+    expect(alphaAt(384, 120)).toBe(0); // above the 160 cm mannequin's head
     expect(fake.started.length).toBe(started);
   }, 60_000);
 

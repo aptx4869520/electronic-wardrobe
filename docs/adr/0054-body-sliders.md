@@ -75,3 +75,17 @@ Measured on the fashion build (2026-10-31, `scratchpad` experiments, recorded he
   so one body is one picture and the address names a body that exists.
 - Tried in the browser with the real models (local, 2026-10-31): a 160 cm body wore the 141 cm coat
   nearly to the floor and its 66 cm sleeves over the hands, the V open over the shirt.
+
+## Addendum (2026-10-31): the preview is drawn by three.js, and cut out
+
+The owner found the first preview jagged and low in resolution (the CPU drawing at half size, one
+sample a pixel, enlarged by the browser) and the grey box around it odd beside the finished,
+cut-out pictures. Chosen by the owner ("改用 three.js"): the browser's preview is a three.js mesh
+(already a dependency, for Compose's 360° view), moved on the CPU from the sliders' model and lit to
+the server drawing's brightness (no tone mapping), antialiased, on nothing. The server's flat preview is
+cut out too: the mannequin's outline and the laid pieces, as a WebP with transparency. The server's own
+drawing (the try-on's mannequin, masks and landmarks) is unchanged: it needs exactness, not the GPU.
+
+Next, chosen by the owner the same day ("女／男切換"): a male mannequin beside the female one, both
+made into stylised display mannequins (smooth chests, no bulges in range) with Blender, a switch on the
+panel. To be its own record once the shapes are approved.

@@ -97,24 +97,33 @@
   color: var(--color-inverse);
 }
 
-/* The body being set, in the picture's place: the bare mannequin, then the look laid on it. */
+/* The body being set, in the picture's place: the mannequin, then the look laid on it, in one 3:4 frame
+   (the try-on's), so they line up. */
 .preview {
   position: absolute;
   inset: 0;
   display: grid;
+  place-items: center;
   margin: 0;
   padding: 16px 16px 72px;
 }
 
-.canvas,
-.laid {
-  grid-area: 1 / 1;
-  justify-self: center;
-  width: auto;
-  max-width: 100%;
+.frame {
+  position: relative;
   height: 100%;
-  min-height: 0;
+  max-width: 100%;
   aspect-ratio: 3 / 4;
+}
+
+.stage,
+.laid {
+  position: absolute !important;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.laid {
   object-fit: contain;
 }
 

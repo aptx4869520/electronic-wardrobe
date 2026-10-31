@@ -218,6 +218,23 @@ export async function decodePicture(bytes: Uint8Array): Promise<Picture> {
   return { width: WIDTH, height: HEIGHT, rgb: Float32Array.from(data) };
 }
 
+// A picture cut out where `alpha` is (1 there), its edge softened a little: the look laid on a body,
+// on nothing, as the finished try-on is (ADR 0054). A WebP with transparency.
+export async function encodeCutout(picture: Picture, alpha: Uint8Array): Promise<Uint8Array> {
+  const { width, height } = picture;
+  // sharp may hand one channel back as three: read it at its own stride.
+  const soft = await sharp(Uint8Array.from(alpha, (v) => v * 255), { raw: { width, height, channels: 1 } })
+    .blur(0.8)
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const rgba = new Uint8Array(width * height * 4);
+  for (let p = 0; p < width * height; p += 1) {
+    for (let c = 0; c < 3; c += 1) rgba[p * 4 + c] = Math.round(Math.min(Math.max(picture.rgb[p * 3 + c], 0), 255));
+    rgba[p * 4 + 3] = soft.data[p * soft.info.channels];
+  }
+  return new Uint8Array(await sharp(rgba, { raw: { width, height, channels: 4 } }).webp({ quality: 88, alphaQuality: 90 }).toBuffer());
+}
+
 export async function encodePicture(picture: Picture, format: "png" | "jpeg"): Promise<Uint8Array> {
   const bytes = Uint8Array.from(picture.rgb, (value) => Math.round(Math.min(Math.max(value, 0), 255)));
   const image = sharp(bytes, { raw: { width: picture.width, height: picture.height, channels: 3 } });

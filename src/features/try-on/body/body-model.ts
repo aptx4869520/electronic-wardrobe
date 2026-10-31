@@ -96,6 +96,11 @@ export type AnnyParams = Record<GirthSlider, number>;
 
 // The table's guess at Anny's parameters for a body: each slider's own girth at the body's height, less
 // what the others add to it, turned back through its table; a few rounds, as they barely interact.
+// Quick: what a slider being dragged shows (shapeBody corrects it once let go).
+export function bodyParams(model: BodyModel, body: BodySpec): AnnyParams {
+  return guess(model, body);
+}
+
 function guess(model: BodyModel, body: BodySpec): AnnyParams {
   const scale = body.height / model.heightCm;
   const s: AnnyParams = { bust: 0, waist: 0, hips: 0 };
