@@ -40,7 +40,11 @@ export interface MannequinData {
   readonly masksPng: string;
 }
 
-export type MannequinProfile = MannequinData;
+// A body's profile: the generated one, or one measured on the server for a body the sliders made (ADR
+// 0054), whose masks come already decoded.
+export type MannequinProfile =
+  | MannequinData
+  | (Omit<MannequinData, "masksPng"> & { readonly masksPng?: undefined; readonly masks: MannequinMasks });
 
 export const MANNEQUIN: MannequinProfile = ANNY_FASHION;
 
@@ -71,10 +75,12 @@ export interface MannequinMasks {
 const decoded = new Map<string, Promise<MannequinMasks>>();
 
 export function mannequinMasks(profile: MannequinProfile = MANNEQUIN): Promise<MannequinMasks> {
+  if ("masks" in profile && profile.masks) return Promise.resolve(profile.masks);
+  const png = profile.masksPng as string;
   let masks = decoded.get(profile.id);
   if (!masks) {
     masks = (async () => {
-      const { data, info } = await sharp(Buffer.from(profile.masksPng, "base64"))
+      const { data, info } = await sharp(Buffer.from(png, "base64"))
         .greyscale()
         .raw()
         .toBuffer({ resolveWithObject: true });

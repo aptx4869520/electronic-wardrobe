@@ -27,6 +27,16 @@ export function SwapIcon() {
   );
 }
 
+// A body's measurements (the mannequin's sliders).
+export function BodyIcon() {
+  return (
+    <svg {...PROPS}>
+      <circle cx="8" cy="3" r="1.6" />
+      <path d="M5 14l1-5.5L4 6.5h8l-2 2L11 14M6.5 10.5h3" />
+    </svg>
+  );
+}
+
 // Puts clothes on (try-on).
 export function HangerIcon() {
   // A little larger than the others: at 11 px the hook disappears and it reads as a triangle.

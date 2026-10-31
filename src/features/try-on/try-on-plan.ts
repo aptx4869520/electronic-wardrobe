@@ -56,7 +56,7 @@ export const SHADE_SEEDS = [42, 7, 99] as const;
 export const isBackKey = (key: string) => /^back\d*\|/.test(key);
 // The pieces part of a key, without its version prefixes and the mannequin's name (a piece starts
 // with its category and a colon, so it is never taken for one).
-export const lookKeyBody = (key: string) => key.replace(/^(?:[a-z][a-z0-9-]*\|)+/, "");
+export const lookKeyBody = (key: string) => key.replace(/^(?:[a-z][a-z0-9~-]*\|)+/, "");
 
 export type TryOnStep =
   | {

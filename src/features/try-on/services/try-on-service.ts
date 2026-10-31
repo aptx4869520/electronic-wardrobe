@@ -11,11 +11,6 @@ import type { TryOnRecord, TryOnRepository } from "@/features/try-on/repositorie
 import {
   finishedPicture,
   garmentInput,
-  lowerBodyMaskPng,
-  upperBodyMaskPng,
-  mannequinBackJpeg,
-  mannequinClassicJpeg,
-  mannequinJpeg,
   referenceJpeg,
   stepPicture,
   toDataUri,
@@ -32,6 +27,9 @@ import {
 } from "@/features/try-on/try-on-plan";
 import { openingKeyOf, openingPng, openingRect, roughOpeningKeyOf } from "@/lib/server/media/front-opening";
 import { closeUpBox, OPENING_MODEL, openingInput, readOpening, type Box } from "@/lib/server/media/front-opening-model";
+import { bodyId, bodyIdOfKey } from "@/features/try-on/body/body-key";
+import type { BodySpec } from "@/features/try-on/body/body-model";
+import { defaultMannequinOnly, type BodyMannequin, type MannequinSource } from "@/features/try-on/server/mannequin-pictures";
 import type { MediaObjectStore } from "@/lib/server/media/media-object-store";
 import { REPLICATE_BACKGROUND_MODEL_VERSION } from "@/lib/server/media/replicate-background-remover";
 import type { ReplicatePredictions } from "@/lib/server/media/replicate-predictions";
@@ -213,12 +211,17 @@ export interface TryOnServiceDependencies {
   readonly dailyLimit?: number | null;
   // New pictures allowed per rolling day across the whole site; TRY_ON_POLICY.siteDailyLimit unless given.
   readonly siteDailyLimit?: number | null;
+  // Each body's mannequin (ADR 0054); the default body's only, unless given.
+  readonly mannequins?: MannequinSource;
 }
 
 const LOOK_PART = /^[a-z]+:(garment_[0-9a-f-]{36})@/;
 
 export function createTryOnService(dependencies: TryOnServiceDependencies) {
   const { workspaceId, tryOns, garments, media, store, predictions } = dependencies;
+  const mannequins = dependencies.mannequins ?? defaultMannequinOnly;
+  // The body a look is dressed on is named in its key.
+  const mannequinOf = (key: string) => mannequins(bodyIdOfKey(key));
   const now = dependencies.now ?? (() => new Date());
   const dailyLimit = dependencies.dailyLimit === undefined ? TRY_ON_POLICY.dailyLimit : dependencies.dailyLimit;
   const siteDailyLimit = dependencies.siteDailyLimit === undefined ? TRY_ON_POLICY.siteDailyLimit : dependencies.siteDailyLimit;
@@ -227,7 +230,7 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
   const siteClosed = async () => siteDailyLimit !== null && await tryOns.countAllSince(dayAgo()) >= siteDailyLimit;
   const prefix = (id: string) => `workspaces/${workspaceId}/try-on/${id}`;
 
-  async function planFor(garmentIds: readonly string[], side: TryOnSide): Promise<TryOnPlan | null> {
+  async function planFor(garmentIds: readonly string[], side: TryOnSide, body: string): Promise<TryOnPlan | null> {
     const found = (await Promise.all([...new Set(garmentIds)].map((id) => garments.getById(id))))
       .filter((garment): garment is CurrentMemberGarment => garment !== null && TRY_ON_CATEGORIES.has(garment.category));
     const images = await media.listGarmentImages(found.map((garment) => garment.id));
@@ -246,23 +249,27 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
             measurements: garment.measurements,
           }]
         : [];
-    }), side);
+    }), side, { id: body });
   }
 
   // ADR 0026's steps start from the darker-backed mannequin, on which IDM-VTON finds a person (ADR 0053).
-  const baseFor = (side: TryOnSide) => (side === "back" ? mannequinBackJpeg() : mannequinClassicJpeg());
+  const baseFor = (side: TryOnSide, mannequin: BodyMannequin) => (side === "back" ? mannequin.back : mannequin.classic);
   const sideOf = (lookKey: string): TryOnSide => (isBackKey(lookKey) ? "back" : "front");
 
   // The finished front picture of these pieces, which the back view is matched to.
-  async function frontPicture(garmentIds: readonly string[]): Promise<Uint8Array | null> {
-    const plan = await planFor(garmentIds, "front");
+  async function frontPicture(garmentIds: readonly string[], body: string): Promise<Uint8Array | null> {
+    const plan = await planFor(garmentIds, "front", body);
     const record = plan ? await tryOns.findByKey(plan.key) : null;
     if (!record || record.status !== "ready" || !record.storageKey) return null;
     return referenceJpeg(await store.read(record.storageKey));
   }
 
-  let mannequin: Promise<Picture> | null = null;
-  const mannequinPicture = () => (mannequin ??= decodePicture(mannequinJpeg()));
+  const decoded = new Map<string, Promise<Picture>>();
+  const mannequinPicture = (mannequin: BodyMannequin) => {
+    let picture = decoded.get(mannequin.id);
+    if (!picture) decoded.set(mannequin.id, (picture = decodePicture(mannequin.front)));
+    return picture;
+  };
 
   // Where a piece's front is open, as kept beside its image (the close-up's marks, else the first
   // ones): null when never looked for.
@@ -331,16 +338,17 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
   async function layOn(plan: TryOnPlan): Promise<{ readonly laid: LaidLook; readonly composite: Picture }> {
     const step = plan.steps[0];
     if (step?.kind !== "lay") throw new Error("The look is not laid on");
+    const mannequin = await mannequinOf(plan.key);
     const laid = await layLook(await Promise.all(step.pieces.map(async (piece) => ({
       kind: piece.kind,
       measurements: piece.measurements,
       image: await store.read(piece.imageKey),
       opening: piece.kind === "trousers" ? null : await openingOf(piece.imageKey),
-    }))));
-    return { laid, composite: compose(await mannequinPicture(), laid.layers, laid.arms) };
+    }))), mannequin.profile);
+    return { laid, composite: compose(await mannequinPicture(mannequin), laid.layers, laid.arms) };
   }
 
-  async function startStep(step: TryOnStep, current: Uint8Array, front?: Uint8Array | null): Promise<string> {
+  async function startStep(step: TryOnStep, current: Uint8Array, mannequin: BodyMannequin, front?: Uint8Array | null): Promise<string> {
     if (step.kind === "lay") throw new Error("Laying on is not a model step");
     if (step.kind === "shade") {
       return predictions.start({
@@ -399,7 +407,7 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
         category: step.region,
         // The region, drawn from the mannequin's profile: IDM-VTON's own looks for clothes to replace, and
         // the mannequin wears none (ADR 0053). Trousers end at the ankle instead of pooling over the feet.
-        mask_img: toDataUri(step.region === "lower_body" ? lowerBodyMaskPng() : upperBodyMaskPng(), "image/png"),
+        mask_img: toDataUri(step.region === "lower_body" ? mannequin.lowerMask : mannequin.upperMask, "image/png"),
         crop: false,
         steps: 30,
         seed: 42,
@@ -422,7 +430,8 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
   // Moves the look to `step`, starting it from `picture` (stored under `key`, or the bare mannequin when
   // null); a step that cannot start now is started by the next poll.
   async function moveTo(record: TryOnRecord, plan: TryOnPlan, expected: string | null, step: number, picture: Uint8Array | null, key: string | null): Promise<TryOnView> {
-    const predictionId = await startStep(plan.steps[step], picture ?? baseFor("front")).catch(() => null);
+    const mannequin = await mannequinOf(plan.key);
+    const predictionId = await startStep(plan.steps[step], picture ?? baseFor("front", mannequin), mannequin).catch(() => null);
     const moved = await tryOns.advance(record.id, expected, { step, predictionId, storageKey: key });
     if (moved && record.storageKey && record.storageKey !== key) await store.remove([record.storageKey]).catch(() => undefined);
     return { status: "processing", id: record.id, ...progressOf(plan, step) };
@@ -470,7 +479,8 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
       console.warn("Try-on shading did not line up, using the image models:", score.toFixed(2));
       return moveTo(record, plan, record.predictionId, plan.fallback ?? 0, null, null);
     }
-    const picture = await encodePicture(compose(await mannequinPicture(), laid.layers, laid.arms, shadingFrom(model, composite, laid.layers, laid.arms)), "jpeg");
+    const shading = shadingFrom(model, composite, laid.layers, laid.arms);
+    const picture = await encodePicture(compose(await mannequinPicture(await mannequinOf(plan.key)), laid.layers, laid.arms, shading), "jpeg");
     let next = record.step + 1;
     while (plan.steps[next]?.kind === "shade") next += 1;
     const key = `${prefix(record.id)}/step-${record.step}.jpg`;
@@ -486,13 +496,21 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
   }
 
   return {
+    // The look laid flat on a body, unshaded (ADR 0054): what a slider shows when let go. No model,
+    // nothing kept or counted; null when the look is not laid on by code (a dress, or sizes missing).
+    async preview(garmentIds: readonly string[], body: BodySpec | null): Promise<Uint8Array | null> {
+      const plan = await planFor(garmentIds, "front", bodyId(body));
+      if (plan?.steps[0]?.kind !== "lay") return null;
+      return encodePicture((await layOn(plan)).composite, "jpeg");
+    },
+
     // What exists for this look, without starting anything (Model shows saved looks this way).
-    async peek(garmentIds: readonly string[], side: TryOnSide = "front"): Promise<TryOnView> {
-      const plan = await planFor(garmentIds, side);
+    async peek(garmentIds: readonly string[], side: TryOnSide = "front", body: BodySpec | null = null): Promise<TryOnView> {
+      const plan = await planFor(garmentIds, side, bodyId(body));
       if (!plan) return { status: "nothing-to-wear" };
       const record = await tryOns.findByKey(plan.key);
       if (record && record.status !== "failed") return view(record, plan);
-      if (side === "back" && !(await frontPicture(garmentIds))) return { status: "front-first" };
+      if (side === "back" && !(await frontPicture(garmentIds, bodyId(body)))) return { status: "front-first" };
       const remaining = dailyLimit === null ? null : Math.max(0, dailyLimit - await tryOns.countSince(dayAgo()));
       // A member with tries left learns the site is closed for the day rather than seeing a button
       // that would only say so after a press.
@@ -502,8 +520,8 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
 
     // Makes a finished picture again (the member found it off): counts as a new try-on. Redoing the
     // front sets its back aside too, since the back is turned from the front.
-    async redo(garmentIds: readonly string[], side: TryOnSide = "front"): Promise<TryOnView> {
-      const plan = await planFor(garmentIds, side);
+    async redo(garmentIds: readonly string[], side: TryOnSide = "front", body: BodySpec | null = null): Promise<TryOnView> {
+      const plan = await planFor(garmentIds, side, bodyId(body));
       if (!plan) return { status: "nothing-to-wear" };
       const record = await tryOns.findByKey(plan.key);
       if (record?.status === "ready") {
@@ -516,14 +534,14 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
           if (picture) await store.remove([picture]).catch(() => undefined);
         }
       }
-      return this.start(garmentIds, side);
+      return this.start(garmentIds, side, body);
     },
 
     // Shows a kept picture, or starts dressing the look if the daily limit allows.
-    async start(garmentIds: readonly string[], side: TryOnSide = "front"): Promise<TryOnView> {
-      const plan = await planFor(garmentIds, side);
+    async start(garmentIds: readonly string[], side: TryOnSide = "front", body: BodySpec | null = null): Promise<TryOnView> {
+      const plan = await planFor(garmentIds, side, bodyId(body));
       if (!plan) return { status: "nothing-to-wear" };
-      const front = side === "back" ? await frontPicture(garmentIds) : null;
+      const front = side === "back" ? await frontPicture(garmentIds, bodyId(body)) : null;
       if (side === "back" && !front && !(await tryOns.findByKey(plan.key))) return { status: "front-first" };
       const claim = await tryOns.claim(plan.key, {
         member: dailyLimit ?? Number.POSITIVE_INFINITY,
@@ -534,7 +552,8 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
       if (claim.kind === "existing") return view(claim.record, plan);
       try {
         if (plan.steps[0].kind === "lay") return await lay(claim.record, plan, null);
-        const predictionId = await startStep(plan.steps[0], baseFor(side), front);
+        const mannequin = await mannequinOf(plan.key);
+        const predictionId = await startStep(plan.steps[0], baseFor(side, mannequin), mannequin, front);
         await tryOns.advance(claim.record.id, null, { step: 0, predictionId, storageKey: null });
         return { status: "processing", id: claim.record.id, ...progressOf(plan, 0) };
       } catch (error) {
@@ -549,7 +568,8 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
       const side = sideOf(record.lookKey);
       const ids = lookKeyBody(record.lookKey)
         .split("+").map((part) => LOOK_PART.exec(part)?.[1]).filter((value): value is string => Boolean(value));
-      const plan = record.status === "processing" ? await planFor(ids, side) : null;
+      const body = bodyIdOfKey(record.lookKey);
+      const plan = record.status === "processing" ? await planFor(ids, side, body) : null;
       if (record.status !== "processing") return view(record, plan);
       try {
         // A photo replaced since the request means this look can no longer be finished as asked.
@@ -570,10 +590,11 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
         }
         if (!record.predictionId) {
           if (step.kind === "lay") return await lay(record, plan, null);
-          const current = record.storageKey ? await store.read(record.storageKey) : baseFor(side);
+          const mannequin = await mannequinOf(plan.key);
+          const current = record.storageKey ? await store.read(record.storageKey) : baseFor(side, mannequin);
           let predictionId: string;
           try {
-            predictionId = await startStep(step, current, side === "back" ? await frontPicture(ids) : null);
+            predictionId = await startStep(step, current, mannequin, side === "back" ? await frontPicture(ids, body) : null);
           } catch (error) {
             return transient(error);
           }
@@ -603,13 +624,14 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
           return view({ ...record, status: "ready", storageKey: key }, plan);
         }
 
-        const picture = await stepPicture(output, { restoreHead: step.kind === "dress" && step.region !== "lower_body" });
+        const mannequin = await mannequinOf(plan.key);
+        const picture = await stepPicture(output, { restoreHead: step.kind === "dress" && step.region !== "lower_body", mannequin });
         const key = `${prefix(id)}/step-${record.step}.jpg`;
         await store.write(key, picture, "image/jpeg");
         const nextStep = record.step + 1;
         // If the next step cannot start now, the picture is kept and the next poll starts it.
-        const front = side === "back" ? await frontPicture(ids).catch(() => null) : null;
-        const predictionId = await startStep(plan.steps[nextStep], picture, front).catch(() => null);
+        const front = side === "back" ? await frontPicture(ids, body).catch(() => null) : null;
+        const predictionId = await startStep(plan.steps[nextStep], picture, mannequin, front).catch(() => null);
         const moved = await tryOns.advance(id, record.predictionId, { step: nextStep, predictionId, storageKey: key });
         if (moved && record.storageKey && record.storageKey !== key) {
           await store.remove([record.storageKey]).catch(() => undefined);

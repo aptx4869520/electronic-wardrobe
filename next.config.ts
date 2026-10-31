@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/auth/session": ["./src/features/samples/assets/**/*"],
     "/profile": ["./src/features/samples/assets/**/*"],
+    // The body sliders' model, read by the server to draw a body (ADR 0054).
+    "/model": ["./public/body/**/*"],
   },
   cacheComponents: true,
   partialPrefetching: true,

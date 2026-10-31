@@ -1,0 +1,127 @@
+/* The mannequin's sizes (ADR 0054): a panel beside the picture, above the saved looks. */
+.panel {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 28px;
+  padding: 18px 18px 16px;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 14%, transparent);
+  border-radius: 16px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--color-muted);
+  font: 500 0.64rem/1 var(--font-geist-mono), monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.close {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.slider {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 6px 12px;
+}
+
+.label {
+  font-size: 0.82rem;
+}
+
+.value {
+  font: 500 0.78rem/1 var(--font-geist-mono), monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.reached {
+  color: var(--color-muted);
+}
+
+.slider input {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0;
+  accent-color: var(--color-ink);
+  cursor: pointer;
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.74rem;
+  line-height: 1.45;
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.buttons button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 22%, transparent);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.buttons button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.buttons .apply {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-inverse);
+}
+
+/* The body being set, in the picture's place: the bare mannequin, then the look laid on it. */
+.preview {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  margin: 0;
+  padding: 16px 16px 72px;
+}
+
+.canvas,
+.laid {
+  grid-area: 1 / 1;
+  justify-self: center;
+  width: auto;
+  max-width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: 3 / 4;
+  object-fit: contain;
+}
+
+.previewNote {
+  position: absolute;
+  inset: auto 16px 28px;
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  text-align: center;
+}

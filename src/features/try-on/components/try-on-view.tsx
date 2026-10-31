@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { advanceTryOn, peekTryOn, redoTryOn, startTryOn, type TryOnActionResult } from "@/features/try-on/actions/try-on";
+import type { BodySpec } from "@/features/try-on/body/body-model";
 import { HangerIcon, ResetIcon } from "@/components/icons/action-icons";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import styles from "@/features/try-on/components/try-on-view.module.css";
@@ -26,11 +27,13 @@ const MESSAGES: Partial<Record<TryOnActionResult["status"], string>> = {
 // begins a new one; the view then asks the server to move it on until the picture is ready. Give it
 // a `key` per look so a new look starts from a clean state. With `onRequest`, opening the view only
 // shows what exists; a new picture starts when the member presses the button.
-export function TryOnView({ garmentIds, onRequest = false, side = "front" }: {
+export function TryOnView({ garmentIds, onRequest = false, side = "front", body = null }: {
   readonly garmentIds: readonly string[];
   readonly onRequest?: boolean;
   // The back view is its own picture (ADR 0041).
   readonly side?: "front" | "back";
+  // The body the sliders set (ADR 0054), null for the mannequin's own: each body is its own picture.
+  readonly body?: BodySpec | null;
 }) {
   // The latest answer and when its step began, so the bar can move while the server works.
   // `dressing` is true once a new picture is being made; only then is there progress to show.
@@ -53,7 +56,7 @@ export function TryOnView({ garmentIds, onRequest = false, side = "front" }: {
     let step = -1;
     let since = Date.now();
     const ask = mode === "peek" ? peekTryOn : mode === "redo" ? redoTryOn : startTryOn;
-    let next = await ask(key.split(","), side);
+    let next = await ask(key.split(","), side, body);
     while (current === run.current) {
       if (next.status === "processing" && next.step !== step) {
         step = next.step;
@@ -65,7 +68,7 @@ export function TryOnView({ garmentIds, onRequest = false, side = "front" }: {
       if (current !== run.current) return;
       next = await advanceTryOn(next.id);
     }
-  }, [key, side]);
+  }, [key, side, body]);
 
   useEffect(() => {
     void begin(onRequest ? "peek" : "start");

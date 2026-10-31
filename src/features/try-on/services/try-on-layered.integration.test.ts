@@ -12,7 +12,10 @@ import { createPostgresCurrentMemberGarmentRepository } from "@/features/garment
 import type { GarmentCategory } from "@/features/garments/types";
 import { createPostgresCurrentMemberGarmentMediaRepository } from "@/features/media/repositories/postgres-current-member-garment-media-repository";
 import { createGarmentImageService } from "@/features/media/services/garment-image-upload";
+import { readFileSync } from "node:fs";
+import { parseBodyModel } from "@/features/try-on/body/body-model";
 import { createPostgresTryOnRepository } from "@/features/try-on/repositories/postgres-try-on-repository";
+import { bodyMannequinsFrom } from "@/features/try-on/server/draw-body-mannequin";
 import { createTryOnService, IDM_VTON_VERSION, LAYER_MODEL, SHADE_MODEL } from "@/features/try-on/services/try-on-service";
 import { openingKeyOf, roughOpeningKeyOf } from "@/lib/server/media/front-opening";
 import { OPENING_MODEL } from "@/lib/server/media/front-opening-model";
@@ -82,6 +85,10 @@ describeFlow("laid-on try-on (local database and Storage)", () => {
     ? createSupabaseMediaObjectStore({ url: storageUrl as string, serviceKey: serviceKey as string, bucket: "garment-images" })
     : (null as never);
   const fake = fakePredictions();
+  // Any body the sliders make, from their model as the server reads it (ADR 0054).
+  const modelFile = readFileSync(fileURLToPath(new URL("../../../../public/body/anny-fashion-1.bin", import.meta.url)));
+  const mannequins = bodyMannequinsFrom(async () =>
+    parseBodyModel(modelFile.buffer.slice(modelFile.byteOffset, modelFile.byteOffset + modelFile.byteLength)));
   let member: AuthorizedPersonalWorkspaceContext;
   const ids: Record<string, string> = {};
   // Reads of a piece's image that fail before the rest go through (Storage trouble while laying on).
@@ -105,6 +112,7 @@ describeFlow("laid-on try-on (local database and Storage)", () => {
     predictions: fake.predictions,
     dailyLimit: null,
     siteDailyLimit: null,
+    mannequins,
   });
 
   // A piece uploaded through the real image flow, its cut-out one of the experiment's outlines (or a
@@ -224,6 +232,29 @@ describeFlow("laid-on try-on (local database and Storage)", () => {
     await runToEnd(await service().start([jacket, ids.box]));
     expect(modelsSince(again)).not.toContain(OPENING_MODEL);
     fake.mode.opening = { whole: '{"open": false}', closeUp: "" };
+  }, 60_000);
+
+  it("dresses the look on the body the sliders set, as its own picture, and previews it laid flat", async () => {
+    const body = { height: 160, bust: 88, waist: 74, hips: 100 };
+    const before = fake.started.length;
+    const done = await runToEnd(await service().start([ids.shirt, ids.trousers], "front", body));
+    expect(done.status).toBe("ready");
+    const record = await clientPool.query<{ look_key: string }>("select look_key from public.try_on_looks where id = $1", [(done as { id: string }).id]);
+    expect(record.rows[0].look_key).toContain("|anny-fashion-1~160-88-74-100|");
+    // The 160 cm mannequin's crown is about 39 px lower than the 175 cm one's: its head is not at y 100.
+    const shade = fake.started.slice(before).find((target) => target.model === SHADE_MODEL)!.input;
+    const composite = await sharp(Buffer.from(String(shade.control_image).split(",")[1], "base64")).greyscale().raw().toBuffer({ resolveWithObject: true });
+    const lit = (y: number) => composite.data[(y * 768 + 384) * composite.info.channels];
+    expect(lit(100)).toBeLessThan(226); // background
+    expect(lit(180)).toBeGreaterThan(226); // its egg head
+    // The default body's picture of the same pieces is another one.
+    const peeked = await service().peek([ids.shirt, ids.trousers], "front", null);
+    expect(peeked.status).not.toBe("ready");
+    // Letting go of a slider: the look laid flat, nothing started.
+    const started = fake.started.length;
+    const preview = await service().preview([ids.shirt, ids.trousers], body);
+    expect(preview && (await sharp(preview).metadata()).format).toBe("jpeg");
+    expect(fake.started.length).toBe(started);
   }, 60_000);
 
   it("redraws a shading that does not line up, or failed, with the next seed", async () => {

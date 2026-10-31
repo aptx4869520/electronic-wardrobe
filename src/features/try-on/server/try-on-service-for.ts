@@ -3,6 +3,7 @@ import type { AuthorizedPersonalWorkspaceContext } from "@/features/auth/service
 import { createPostgresCurrentMemberGarmentRepository } from "@/features/garments/repositories/postgres-current-member-garment-repository";
 import { createPostgresCurrentMemberGarmentMediaRepository } from "@/features/media/repositories/postgres-current-member-garment-media-repository";
 import { createPostgresTryOnRepository } from "@/features/try-on/repositories/postgres-try-on-repository";
+import { bodyMannequin } from "@/features/try-on/server/body-mannequin";
 import { createTryOnService, type TryOnService } from "@/features/try-on/services/try-on-service";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
 import { createReplicatePredictions } from "@/lib/server/media/replicate-predictions";
@@ -27,6 +28,7 @@ export function tryOnServiceFor(
     media: createPostgresCurrentMemberGarmentMediaRepository(runPostgresTransaction, context),
     store: createSupabaseMediaObjectStore(storage),
     predictions: createReplicatePredictions({ token }),
+    mannequins: bodyMannequin,
     dailyLimit: limits?.daily,
     siteDailyLimit: limits?.site,
   });

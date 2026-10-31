@@ -1,13 +1,6 @@
 import sharp from "sharp";
-import {
-  LOWER_BODY_MASK_PNG_BASE64,
-  MANNEQUIN_CLASSIC_JPEG_BASE64,
-  MANNEQUIN_JPEG_BASE64,
-  MANNEQUIN_NECK_ROW,
-  MANNEQUIN_SIZE,
-  UPPER_BODY_MASK_PNG_BASE64,
-} from "@/features/try-on/server/mannequin-image";
-import { MANNEQUIN_BACK_JPEG_BASE64 } from "@/features/try-on/server/mannequin-back-image";
+import { MANNEQUIN_SIZE } from "@/features/try-on/server/mannequin-image";
+import type { BodyMannequin } from "@/features/try-on/server/mannequin-pictures";
 
 // Image handling around the try-on models, matching the offline pipeline (tryon.py) so member
 // pictures look like the demo ones.
@@ -15,12 +8,6 @@ const { width: WIDTH, height: HEIGHT } = MANNEQUIN_SIZE;
 const HEAD_FEATHER = 16;
 const MAX_INPUT_PIXELS = 40_000_000;
 
-export const mannequinJpeg = (): Uint8Array => Buffer.from(MANNEQUIN_JPEG_BASE64, "base64");
-// The same mannequin on a darker backdrop, where the classic try-on (ADR 0026) starts (ADR 0053).
-export const mannequinClassicJpeg = (): Uint8Array => Buffer.from(MANNEQUIN_CLASSIC_JPEG_BASE64, "base64");
-export const mannequinBackJpeg = (): Uint8Array => Buffer.from(MANNEQUIN_BACK_JPEG_BASE64, "base64");
-export const lowerBodyMaskPng = (): Uint8Array => Buffer.from(LOWER_BODY_MASK_PNG_BASE64, "base64");
-export const upperBodyMaskPng = (): Uint8Array => Buffer.from(UPPER_BODY_MASK_PNG_BASE64, "base64");
 
 export const toDataUri = (bytes: Uint8Array, mimeType = "image/jpeg") =>
   `data:${mimeType};base64,${Buffer.from(bytes).toString("base64")}`;
@@ -39,7 +26,12 @@ export async function garmentInput(display: Uint8Array): Promise<Uint8Array> {
 }
 
 // A step's output, at the mannequin's size, ready to be the next step's input.
-export async function stepPicture(output: Uint8Array, options: { restoreHead: boolean }): Promise<Uint8Array> {
+// `mannequin`: the body the look is dressed on, whose head goes back (on its classic backdrop, where the
+// classic steps start, ADR 0053).
+export async function stepPicture(
+  output: Uint8Array,
+  options: { restoreHead: boolean; mannequin: Pick<BodyMannequin, "classic" | "neckRow"> },
+): Promise<Uint8Array> {
   const picture = await sharp(output, { limitInputPixels: MAX_INPUT_PIXELS })
     .resize(WIDTH, HEIGHT, { fit: "fill" })
     .removeAlpha()
@@ -48,9 +40,9 @@ export async function stepPicture(output: Uint8Array, options: { restoreHead: bo
   if (options.restoreHead) {
     // Upper-body try-on repaints the mannequin's head away; blend the bare mannequin's head back
     // in above the neck so every picture shows the same faceless figure (the classic chain's own start).
-    const base = await sharp(mannequinClassicJpeg()).resize(WIDTH, HEIGHT, { fit: "fill" }).removeAlpha().raw().toBuffer();
+    const base = await sharp(options.mannequin.classic).resize(WIDTH, HEIGHT, { fit: "fill" }).removeAlpha().raw().toBuffer();
     for (let y = 0; y < HEIGHT; y += 1) {
-      const weight = Math.min(1, Math.max(0, (MANNEQUIN_NECK_ROW + HEAD_FEATHER - y) / HEAD_FEATHER));
+      const weight = Math.min(1, Math.max(0, (options.mannequin.neckRow + HEAD_FEATHER - y) / HEAD_FEATHER));
       if (weight === 0) break;
       for (let i = y * WIDTH * 3; i < (y + 1) * WIDTH * 3; i += 1) {
         picture[i] = Math.round(base[i] * weight + picture[i] * (1 - weight));

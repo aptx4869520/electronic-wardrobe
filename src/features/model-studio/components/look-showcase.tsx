@@ -10,11 +10,16 @@ import type { Garment } from "@/features/garments/types";
 import { demoTryOnUrl } from "@/features/model-studio/model-garments";
 import { deleteLook } from "@/features/outfits/actions/save-look";
 import type { Outfit } from "@/features/outfits/types";
+import { bodyFromId, bodyId, defaultBodySpec, holdBody } from "@/features/try-on/body/body-key";
+import type { BodySpec } from "@/features/try-on/body/body-model";
+import { BodyPanel } from "@/features/try-on/components/body-panel";
+import { BodyPreview } from "@/features/try-on/components/body-preview";
 import { TryOnView } from "@/features/try-on/components/try-on-view";
+import { useBodyModel } from "@/features/try-on/components/use-body-model";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/model-studio/components/look-showcase.module.css";
 import { TiltFrame } from "@/features/model-studio/components/tilt-frame";
-import { CalendarIcon, LinkIcon, OpenIcon } from "@/components/icons/action-icons";
+import { BodyIcon, CalendarIcon, LinkIcon, OpenIcon } from "@/components/icons/action-icons";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { setCalendarDay } from "@/features/calendar/actions/calendar";
 import { localDay } from "@/features/calendar/calendar-day";
@@ -42,15 +47,23 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
   const [copied, setCopied] = useState(false);
   // Members' looks can be seen from the back too (ADR 0041): its own picture, made on request.
   const [side, setSide] = useState<"front" | "back">("front");
+  // The mannequin's sizes (ADR 0054): the applied body (its own pictures; in the address as
+  // body=160-88-74-100) and, while the sliders are open, the one being set.
+  const [applied, setApplied] = useState<BodySpec>(() => holdBody(bodyFromId(`${bodyId(null)}~${params.get("body") ?? ""}`) ?? defaultBodySpec()));
+  const [draft, setDraft] = useState<{ readonly body: BodySpec; readonly dragging: boolean } | null>(null);
+  const [measured, setMeasured] = useState<BodySpec | null>(null);
+  const previewing = draft !== null && bodyId(draft.body) !== bodyId(applied);
   // After a look is deleted the list refreshes without it; the first remaining look shows instead.
   const look = looks.find((candidate) => candidate.id === lookId) ?? looks[0] ?? null;
   const worn = (look?.garmentIds ?? []).flatMap((id) => byId.get(id) ?? []);
 
-  // Keep the chosen look in the address bar so it can be shared.
+  // Keep the chosen look, and the body it is shown on, in the address bar so it can be shared.
+  const appliedId = bodyId(applied);
   useEffect(() => {
     if (!lookId) return;
-    window.history.replaceState(window.history.state, "", `${basePath}look=${encodeURIComponent(lookId)}`);
-  }, [basePath, lookId]);
+    const sizes = appliedId === bodyId(null) ? "" : `&body=${appliedId.split("~")[1]}`;
+    window.history.replaceState(window.history.state, "", `${basePath}look=${encodeURIComponent(lookId)}${sizes}`);
+  }, [basePath, lookId, appliedId]);
 
   async function copyLink() {
     try {
@@ -93,8 +106,15 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
                 <p>{mode === "friend" ? "No looks shared yet." : "No saved looks yet."}</p>
                 {mode !== "friend" ? <Link href="/outfits">Compose a look</Link> : null}
               </div>
+            ) : mode === "member" && previewing && side === "front" ? (
+              <BodyPreviewLoader
+                garmentIds={look.garmentIds}
+                body={draft.body}
+                dragging={draft.dragging}
+                onMeasured={setMeasured}
+              />
             ) : mode === "member" ? (
-              <TryOnView key={`${look.id}-${side}`} garmentIds={look.garmentIds} onRequest side={side} />
+              <TryOnView key={`${look.id}-${side}-${appliedId}`} garmentIds={look.garmentIds} onRequest side={side} body={applied} />
             ) : mode === "friend" ? (
               <FriendPicture src={pictures[look.id]} pieces={worn} />
             ) : (
@@ -118,6 +138,20 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
                   </Link>
                 ) : null}
                 {mode === "member" ? <WearToday key={look.id} lookId={look.id} /> : null}
+                {mode === "member" ? (
+                  <button
+                    type="button"
+                    className={reveal.reveal}
+                    aria-expanded={draft !== null}
+                    onClick={() => {
+                      setDraft(draft ? null : { body: applied, dragging: false });
+                      setMeasured(null);
+                      setSide("front");
+                    }}
+                  >
+                    <span className={reveal.label}>Sizes</span><BodyIcon />
+                  </button>
+                ) : null}
                 <button type="button" className={reveal.reveal} onClick={copyLink}>
                   <span className={reveal.label}>{copied ? "Copied" : "Copy link"}</span><LinkIcon />
                 </button>
@@ -127,6 +161,28 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
         </section>
 
         <aside className={styles.looks} aria-labelledby="saved-looks-title">
+          {mode === "member" && draft ? (
+            <BodyPanel
+              draft={draft.body}
+              applied={applied}
+              measured={measured}
+              isDefault={bodyId(draft.body) === bodyId(null)}
+              onChange={(body, dragging) => {
+                setDraft({ body, dragging });
+                if (dragging) setMeasured(null);
+              }}
+              onApply={() => {
+                // What the body measures, not what was asked out of its reach: one body, one picture.
+                const reached = measured && !draft.dragging
+                  ? { ...draft.body, bust: measured.bust, waist: measured.waist, hips: measured.hips }
+                  : draft.body;
+                setApplied(holdBody(reached));
+                setDraft(null);
+              }}
+              onReset={() => setDraft({ body: defaultBodySpec(), dragging: false })}
+              onClose={() => setDraft(null)}
+            />
+          ) : null}
           <p className={styles.eyebrow} id="saved-looks-title">Saved looks</p>
           {looks.length === 0 ? (
             <p className={styles.note}>
@@ -180,6 +236,13 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
       </div>
     </div>
   );
+}
+
+// The body being set, once the sliders' model is here (it is fetched when they first open).
+function BodyPreviewLoader(props: Omit<Parameters<typeof BodyPreview>[0], "model">) {
+  const { model, failed } = useBodyModel();
+  if (!model) return <p className={styles.empty}>{failed ? "The sizes could not be loaded." : "Loading the mannequin…"}</p>;
+  return <BodyPreview model={model} {...props} />;
 }
 
 // A friend's look: their try-on picture if they made one, otherwise its pieces side by side.
