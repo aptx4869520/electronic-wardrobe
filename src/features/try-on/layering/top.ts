@@ -97,6 +97,8 @@ export async function placeTop(
   m: TopMeasurements,
   vest: boolean,
   profile: MannequinProfile = MANNEQUIN,
+  // The trousers already laid under it, if any.
+  under: Mask | null = null,
 ): Promise<PlacedTop> {
   const { width: W, height: H } = mask;
   const px = (cm: number) => cm * profile.pxPerCm;
@@ -154,7 +156,12 @@ export async function placeTop(
     const ty = dst[i][1];
     if (ty < targetShoulderY + 6 || ty >= H) return;
     const need = vest || (cuffY && ty > cuffY) ? bodyOnly : body;
-    const reach = extents(need, ty);
+    let reach = extents(need, ty);
+    // Below the crotch it covers the trousers under it too: worn over a wide pair, a coat is pushed out
+    // by it. Stopped at the pair's width instead, the legs stood out past the hem as a block with a
+    // square corner (2026-10-31).
+    const wide = under && ty >= profile.crotchY ? extents(under, ty) : null;
+    if (wide) reach = reach ? [Math.min(reach[0], wide[0]), Math.max(reach[1], wide[1])] : wide;
     if (reach) {
       dst[i] = [Math.min(dst[i][0], reach[0] - 4), ty];
       dst[i + 2] = [Math.max(dst[i + 2][0], reach[1] + 4), ty];

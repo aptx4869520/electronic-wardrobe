@@ -63,3 +63,12 @@ masks found by brightness (white on pale grey, patchy). Phase 5 of ADR 0052 show
 - Next: sliders beside the mannequin (height, bust, waist) need the body drawn per member, either the
   rasteriser on the server or a smaller model fitted to Anny for the browser, and storing a member's
   sizes is a schema change to discuss first.
+
+## Addendum (2026-10-31): a top spreads over the trousers under it
+
+The owner circled the hem of the coat-shirt-trousers look on the new mannequin: below the long coat,
+the wide pair's right leg stood out as a block with a square corner. The coat stopped at the body's
+width; the containment (ADR 0052 addendum) hid the leg beside it down to its hem, and below the hem
+the leg showed whole. Now a top's rows below the crotch reach at least as far as the trousers laid
+under it (`placeTop`'s `under`), as a worn coat is pushed out by a wide pair. Shirts under it are not
+counted: their sleeves' ghosts are the containment's job, and counting them ballooned the coat.

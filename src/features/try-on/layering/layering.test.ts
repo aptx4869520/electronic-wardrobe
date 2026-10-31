@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
-import { contain, pieceOnCanvas } from "@/features/try-on/layering/look";
+import { contain, layCanvases, pieceOnCanvas } from "@/features/try-on/layering/look";
 import { frontWidthCm, MANNEQUIN, mannequinMasks } from "@/features/try-on/layering/mannequin";
 import type { TopMeasurements, TrouserMeasurements } from "@/features/try-on/layering/measurements";
 import { innerGap, roundHalfEven, squareFilter, type Mask } from "@/features/try-on/layering/raster";
@@ -77,6 +77,40 @@ describe("layering placement", () => {
       ? await placeTrousers(mask, piece.measurements)
       : (await placeTop(mask, piece.measurements, piece.kind === "vest")).layer;
     expect(iou(warpedMask(layer), expected)).toBeGreaterThanOrEqual(0.96);
+  });
+
+  it("lets a long coat over wide trousers spread to cover them, so no leg stands out past its hem", async () => {
+    const piece = async (name: string) => ({
+      kind: pieces[name].kind === "trousers" ? ("trousers" as const) : ("top" as const),
+      measurements: pieces[name].measurements,
+      mask: await readMask(`${name}-cut.png`),
+      rgb: new Float32Array(768 * 1024 * 3),
+    });
+    const { layers } = await layCanvases([await piece("trousers"), await piece("coat")]);
+    const [legs, coat] = layers;
+    const W = 768;
+    const columns = (alpha: Float32Array, y: number) => {
+      const xs: number[] = [];
+      for (let x = 0; x < W; x += 1) if (alpha[y * W + x] > 0) xs.push(x);
+      return xs;
+    };
+    // The coat's hem: its lowest row still more than half as wide as its widest.
+    let hem = 0;
+    let widest = 0;
+    for (let y = 0; y < 1024; y += 1) widest = Math.max(widest, columns(coat.alpha, y).length);
+    for (let y = 0; y < 1024; y += 1) if (columns(coat.alpha, y).length > 0.5 * widest) hem = y;
+    const above = columns(coat.alpha, hem - 10);
+    const [left, right] = [above[0], above[above.length - 1]];
+    let beside = 0;
+    let shown = 0;
+    for (let y = hem + 1; y < 1024; y += 1) {
+      for (const x of columns(legs.alpha, y)) {
+        shown += 1;
+        if (x < left - 6 || x > right + 6) beside += 1;
+      }
+    }
+    expect(shown).toBeGreaterThan(0); // the cuffs show below the hem
+    expect(beside).toBe(0);
   });
 
   it("keeps an under-layer inside the top over it, from its collar to its hem, and open where it opens", () => {

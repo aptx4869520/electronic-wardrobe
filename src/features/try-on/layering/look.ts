@@ -132,7 +132,11 @@ export async function layCanvases(
     if (piece.kind === "trousers") {
       layer = await placeTrousers(mask, piece.measurements as TrouserMeasurements, profile);
     } else {
-      const placed = await placeTop(mask, piece.measurements as TopMeasurements, piece.kind === "sleeveless", profile);
+      const trousers = layers.filter((_, i) => pieces[i].kind === "trousers");
+      const under: Mask | null = trousers.length
+        ? { width: WIDTH, height: HEIGHT, data: Uint8Array.from({ length: WIDTH * HEIGHT }, (_, p) => (trousers.some((t) => t.alpha[p] > 0) ? 1 : 0)) }
+        : null;
+      const placed = await placeTop(mask, piece.measurements as TopMeasurements, piece.kind === "sleeveless", profile, under);
       layer = placed.layer;
       // Hands stay on top only below this piece's sleeves.
       if (placed.cuffY) arms.fill(0, 0, Math.trunc(placed.cuffY) * WIDTH);
