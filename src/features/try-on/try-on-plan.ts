@@ -45,8 +45,10 @@ export type TryOnSide = "front" | "back";
 export const BACK_KEY_PREFIX = "back4|";
 // Looks with a dress: "dress2" drew the dress from its photo's shape rather than its name; "dress3"
 // (2026-10-23) dresses them with the stronger model, which kept the hem where the cheaper one drifted
-// between a mermaid hem and a straight column. Older dress pictures are not reused.
-export const DRESS_KEY_PREFIX = "dress3|";
+// between a mermaid hem and a straight column; "dress4" (2026-11-01, ADR 0056) dresses them with
+// nano-banana-2-lite, which kept the mermaid hem and full length in the comparison. Older dress pictures
+// are not reused.
+export const DRESS_KEY_PREFIX = "dress4|";
 // Looks laid on by code (ADR 0052); their key also names each piece's kind and sizes, so changing a
 // size makes a new picture. "layers2" (2026-10-31): a top spreads over the trousers under it and is open
 // at the neck where it is (ADR 0053 addenda); older laid-on pictures are not reused.
@@ -75,8 +77,8 @@ export type TryOnStep =
       readonly wear: "dress" | "outerwear" | "footwear" | "bag" | "accessory";
       // For a bag or accessory: its kind (a bag without one is carried like a tote).
       readonly item?: string;
-      // In a look with a dress, every step uses the stronger image model: with the cheaper one the dress
-      // came out straight in some runs, and the shoe step reshaped a hem the dress step had right.
+      // A sleeveless piece of outerwear (a waistcoat) is put on by the stronger image model: the default
+      // one redesigned it, adding a draped lapel (2026-11-01 comparison, ADR 0056).
       readonly strong?: boolean;
       readonly garmentId: string;
       readonly imageKey: string;
@@ -192,7 +194,7 @@ export function planTryOn(
           imageKey: garment.imageKey,
           description: describeGarment(garment),
           ...(CARRIED.has(garment.category) ? { item: garment.subcategory ?? "tote" } : {}),
-          ...(hasDress ? { strong: true } : {}),
+          ...(garment.category === "outerwear" && garment.subcategory === "sleeveless" ? { strong: true } : {}),
         };
   };
   const steps: TryOnStep[] = [...dressed.map(stepFor), { kind: "cutout" }];

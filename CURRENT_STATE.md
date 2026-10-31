@@ -7,7 +7,7 @@ Earlier checkpoints and validation evidence: [docs/archive/CURRENT_STATE-until-2
 Public midterm release by 2026-10-26 ([PROJECT.md](PROJECT.md)): classmates browse a demo wardrobe without
 signing in, sign in with Google to build their own wardrobe from photos, compose looks, and see them
 in 3D and on a model. Teacher's feedback: a real try-on result (3D, or at least 2D) and clear friend rules.
-Decisions: `docs/adr/` 0007, 0009–0055. Principle (owner, 2026-10-16): generate per garment, assemble per look.
+Decisions: `docs/adr/` 0007, 0009–0056. Principle (owner, 2026-10-16): generate per garment, assemble per look.
 
 ## 目前狀態
 - Preview works end to end (owner-verified 2026-10-15): branch domain
@@ -92,7 +92,9 @@ Decisions: `docs/adr/` 0007, 0009–0055. Principle (owner, 2026-10-16): generat
   body is in the key (`anny-neutral-1~160-39-66-92`) and the address (`body=`), never stored. Waist tops
   out at 76 cm (at 175 cm). Pictures on the neutral mannequin not yet made with the real models.
 - Try-on shoe step shortens floor-length trousers to show the boots (ADR 0026 addendum); "Try on again" redoes a picture.
-- Looks with a dress use nano-banana-pro for every step (costlier, ADR 0026 addendum). Next.js 16.4.2 (16.4.0 had a critical advisory).
+- Layer steps (shoes, bags, accessories; dresses and outerwear in ADR 0026's steps) use
+  google/nano-banana-2-lite; a sleeveless piece of outerwear uses nano-banana-pro (ADR 0056). Dress looks
+  are keyed `dress4|`. Compared offline only (8 pieces), not yet run from the site. Next.js 16.4.2 (16.4.0 had a critical advisory).
 - Relief sizes are per category (a long coat shows as long as a blazer); no back photo → mirrored front.
 - Garments uploaded before 2026-10-16 have no depth map (rounded relief only) until the photo is replaced.
 - Hanger mask model cold-starts (30–83 s); hooks are now also trimmed without it (ADR 0036). Pieces added before 2026-10-19 keep the hook until re-photographed.

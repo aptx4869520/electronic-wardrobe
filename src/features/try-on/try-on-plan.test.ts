@@ -48,12 +48,13 @@ describe("try-on plan", () => {
     expect(dress?.steps[0]).toMatchObject({ kind: "layer", garmentId: "dress", wear: "dress" });
     expect(dress?.steps).toHaveLength(2);
     // Dress looks carry their own version, kept under the back prefix too.
-    expect(dress?.key.startsWith("dress3|anny-neutral-1|dresses:dress@")).toBe(true);
-    // A look with a dress uses the stronger model for every step; others do not.
-    expect(dress?.steps[0]).toMatchObject({ strong: true });
+    expect(dress?.key.startsWith("dress4|anny-neutral-1|dresses:dress@")).toBe(true);
+    // A dress and a coat use the default model; a sleeveless piece of outerwear the stronger one.
+    expect(dress?.steps[0]).not.toHaveProperty("strong");
     expect(planTryOn([garment("coat", "outerwear")])?.steps[0]).not.toHaveProperty("strong");
+    expect(planTryOn([garment("vest", "outerwear", { subcategory: "sleeveless" })])?.steps[0]).toMatchObject({ strong: true });
     const back = planTryOn([garment("dress", "dresses")], "back");
-    expect(back?.key.startsWith("back4|dress3|")).toBe(true);
+    expect(back?.key.startsWith("back4|dress4|")).toBe(true);
     expect(lookKeyBody(back?.key ?? "")).toBe(lookKeyBody(dress?.key ?? ""));
     expect(isBackKey(dress?.key ?? "")).toBe(false);
   });
@@ -152,7 +153,7 @@ describe("try-on plan", () => {
       expect(classic([shirt, { ...trousers, subcategory: null }])?.key)
         .toBe("anny-neutral-1|bottoms:pair@k/pair/display.webp+tops:shirt@k/shirt/display.webp");
       // A dress look stays a dress look, whatever its other pieces have.
-      expect(classic([garment("dress", "dresses"), shirt])?.key.startsWith("dress3|")).toBe(true);
+      expect(classic([garment("dress", "dresses"), shirt])?.key.startsWith("dress4|")).toBe(true);
     });
   });
 });

@@ -94,9 +94,12 @@ export const TRY_ON_POLICY = {
 
 // cuuupid/idm-vton (CC BY-NC-SA 4.0, coursework only), pinned as in tryon.py; about US$0.02 a step.
 export const IDM_VTON_VERSION = "0513734a452173b8173e907e3a59d19a36266e55b48528559432bd21c7d7e985";
-// Dresses, outerwear and shoes are put on by google/nano-banana (ADR 0024, 0026), about US$0.04 each.
-export const LAYER_MODEL = "google/nano-banana";
-// Looks with a dress use the stronger model for every layer step (2026-10-23, see try-on-plan.ts).
+// Dresses, outerwear, shoes, bags and accessories are put on by an image model (ADR 0024, 0026):
+// nano-banana-2-lite since 2026-11-01 (ADR 0056), which kept colours, prints, collars and lengths
+// closer than google/nano-banana in 5 of 8 side-by-side tests, a little faster and cheaper (about
+// US$0.034 an image).
+export const LAYER_MODEL = "google/nano-banana-2-lite";
+// A sleeveless piece of outerwear uses the stronger model (see try-on-plan.ts).
 export const STRONG_LAYER_MODEL = "google/nano-banana-pro";
 export const layerPrompt = (garment: string) =>
   `Dress the faceless white display mannequin in the first image in the ${garment} shown in the second `
