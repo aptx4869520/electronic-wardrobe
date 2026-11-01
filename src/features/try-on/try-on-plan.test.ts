@@ -97,6 +97,18 @@ describe("try-on plan", () => {
     expect(back?.steps).toEqual([{ kind: "turn" }, { kind: "cutout" }]);
   });
 
+  it("keys classic looks FASHN dresses apart from IDM-VTON's (ADR 0057)", () => {
+    const look = [garment("jeans", "bottoms"), garment("shirt", "tops")];
+    const idmVton = planTryOn(look);
+    const fashn = planTryOn(look, "front", undefined, { fashn: true });
+    expect(fashn?.key).toBe(`classic2|${idmVton?.key}`);
+    expect(fashn?.steps).toEqual(idmVton?.steps);
+    expect(planTryOn(look, "back", undefined, { fashn: true })?.key).toBe(`back4|classic2|${idmVton?.key}`);
+    // A dress look does not use the classic steps' model, so its key does not change.
+    const dress = [garment("dress", "dresses")];
+    expect(planTryOn(dress, "front", undefined, { fashn: true })?.key).toBe(planTryOn(dress)?.key);
+  });
+
   describe("laid on by code (ADR 0052)", () => {
     const trousers = garment("pair", "bottoms", { subcategory: "trousers", name: "Pleated trousers", measurements: { waist: 38, total: 100 } });
     const shirt = garment("shirt", "tops", { name: "Linen shirt", measurements: { shoulder: 45, length: 74, sleeve: 60 } });

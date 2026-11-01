@@ -6,6 +6,7 @@ import type { Outfit } from "@/features/outfits/types";
 import { createPostgresTryOnRepository } from "@/features/try-on/repositories/postgres-try-on-repository";
 import { TRY_ON_POLICY } from "@/features/try-on/services/try-on-service";
 import { planTryOn } from "@/features/try-on/try-on-plan";
+import { fashnApiKey } from "@/lib/server/media/fashn-predictions";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
 import {
   createSupabaseMediaObjectStore,
@@ -42,7 +43,7 @@ export async function keptTryOnPictures(
             measurements: garment.measurements ?? null,
           }]
         : [];
-    }));
+    }), "front", undefined, { fashn: Boolean(fashnApiKey()) });
     if (plan) keyOfLook.set(look.id, plan.key);
   }
   const ready = await createPostgresTryOnRepository(runPostgresTransaction, context.workspaceId)

@@ -10,7 +10,15 @@ import { createPostgresCurrentMemberGarmentRepository } from "@/features/garment
 import { createPostgresCurrentMemberGarmentMediaRepository } from "@/features/media/repositories/postgres-current-member-garment-media-repository";
 import { createGarmentImageService } from "@/features/media/services/garment-image-upload";
 import { createPostgresTryOnRepository } from "@/features/try-on/repositories/postgres-try-on-repository";
-import { createTryOnService, IDM_VTON_VERSION, LAYER_MODEL, TURN_MODEL } from "@/features/try-on/services/try-on-service";
+import { DEFAULT_MANNEQUIN } from "@/features/try-on/server/mannequin-pictures";
+import { toDataUri } from "@/features/try-on/server/try-on-images";
+import {
+  createTryOnService,
+  FASHN_TRY_ON_MODEL,
+  IDM_VTON_VERSION,
+  LAYER_MODEL,
+  TURN_MODEL,
+} from "@/features/try-on/services/try-on-service";
 import { REPLICATE_BACKGROUND_MODEL_VERSION } from "@/lib/server/media/replicate-background-remover";
 import type { PredictionTarget, ReplicatePredictions } from "@/lib/server/media/replicate-predictions";
 import { createSupabaseMediaObjectStore } from "@/lib/server/media/supabase-media-object-store";
@@ -278,5 +286,31 @@ describeFlow("member try-on (local database and Storage)", () => {
     });
     expect((await roomForOne().start([ids.boots])).status).toBe("processing");
     expect(await roomForOne().start([ids.coat, ids.boots])).toEqual({ status: "site-closed" });
+  });
+
+  it("puts tops and bottoms on with FASHN from the light mannequin when it has a key, as a look of its own (ADR 0057)", async () => {
+    const withFashn = () => createTryOnService({
+      workspaceId: member.workspaceId,
+      tryOns: createPostgresTryOnRepository(runTransaction, member.workspaceId),
+      garments: createPostgresCurrentMemberGarmentRepository(runTransaction, member),
+      media: createPostgresCurrentMemberGarmentMediaRepository(runTransaction, member),
+      store,
+      predictions: fake.predictions,
+      dailyLimit: null,
+      siteDailyLimit: null,
+      fashnTryOn: true,
+    });
+    const before = fake.started.length;
+    // The same pieces IDM-VTON dressed earlier are dressed again, not reused.
+    const done = await runToEnd(await withFashn().start([ids.shirt, ids.jeans]), withFashn);
+    expect(done.status).toBe("ready");
+    const started = fake.started.slice(before);
+    expect(started.map((target) => target.version ?? target.model)).toEqual([
+      FASHN_TRY_ON_MODEL, FASHN_TRY_ON_MODEL, REPLICATE_BACKGROUND_MODEL_VERSION,
+    ]);
+    expect(started[0].input).toMatchObject({ prompt: "try on the garment to the mannequin", generation_mode: "balanced", resolution: "1k" });
+    expect(started[0].input.model_image).toBe(toDataUri(DEFAULT_MANNEQUIN.front));
+    expect(String(started[0].input.product_image)).toMatch(/^data:image\/(png|jpeg|webp);base64,/);
+    expect(started[0].input).not.toHaveProperty("mask_img");
   });
 });

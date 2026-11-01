@@ -6,6 +6,7 @@ import { createPostgresTryOnRepository } from "@/features/try-on/repositories/po
 import { bodyMannequin } from "@/features/try-on/server/body-mannequin";
 import { createTryOnService, type TryOnService } from "@/features/try-on/services/try-on-service";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
+import { createFashnPredictions, fashnApiKey, withFashn } from "@/lib/server/media/fashn-predictions";
 import { createReplicatePredictions } from "@/lib/server/media/replicate-predictions";
 import {
   createSupabaseMediaObjectStore,
@@ -21,13 +22,17 @@ export function tryOnServiceFor(
   const token = process.env.REPLICATE_API_TOKEN?.trim();
   const storage = readSupabaseStorageConfig();
   if (!token || !storage) return null;
+  // Tops and bottoms are put on by FASHN when it has a key, else by IDM-VTON (ADR 0057).
+  const fashnKey = fashnApiKey();
+  const replicate = createReplicatePredictions({ token });
   return createTryOnService({
     workspaceId: context.workspaceId,
     tryOns: createPostgresTryOnRepository(runPostgresTransaction, context.workspaceId),
     garments: createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context),
     media: createPostgresCurrentMemberGarmentMediaRepository(runPostgresTransaction, context),
     store: createSupabaseMediaObjectStore(storage),
-    predictions: createReplicatePredictions({ token }),
+    predictions: fashnKey ? withFashn(replicate, createFashnPredictions({ apiKey: fashnKey })) : replicate,
+    fashnTryOn: Boolean(fashnKey),
     mannequins: bodyMannequin,
     dailyLimit: limits?.daily,
     siteDailyLimit: limits?.site,

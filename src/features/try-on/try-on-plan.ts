@@ -53,6 +53,9 @@ export const DRESS_KEY_PREFIX = "dress4|";
 // size makes a new picture. "layers2" (2026-10-31): a top spreads over the trousers under it and is open
 // at the neck where it is (ADR 0053 addenda); older laid-on pictures are not reused.
 export const LAYERS_KEY_PREFIX = "layers2|";
+// Classic looks whose tops and bottoms FASHN put on (ADR 0057); those IDM-VTON put on keep their
+// unprefixed keys, so neither is taken for the other.
+export const CLASSIC_KEY_PREFIX = "classic2|";
 // flux-canny-dev's seeds, in order: a picture that does not line up with the composite is redrawn.
 export const SHADE_SEEDS = [42, 7, 99] as const;
 export const isBackKey = (key: string) => /^back\d*\|/.test(key);
@@ -62,7 +65,7 @@ export const lookKeyBody = (key: string) => key.replace(/^(?:[a-z][a-z0-9~-]*\|)
 
 export type TryOnStep =
   | {
-      // IDM-VTON paints the garment into its body region.
+      // A top or bottoms, put on by FASHN Try-On Max (ADR 0057), or IDM-VTON in its body region without a key.
       readonly kind: "dress";
       readonly garmentId: string;
       readonly imageKey: string;
@@ -153,6 +156,8 @@ export function planTryOn(
   garments: readonly TryOnGarment[],
   side: TryOnSide = "front",
   mannequin: Pick<MannequinProfile, "id"> = MANNEQUIN,
+  // Whether tops and bottoms are put on by FASHN (ADR 0057) rather than IDM-VTON.
+  options: { readonly fashn?: boolean } = {},
 ): TryOnPlan | null {
   const worn = ORDER.flatMap((category) => garments
     .filter((garment) => garment.category === category && isWorn(garment))
@@ -180,7 +185,9 @@ export function planTryOn(
   // The key names the mannequin too (ADR 0053): another body makes new pictures, and none made on the
   // old one (whose keys named none) is reused.
   const body = `${mannequin.id}|${pieces}`;
-  const key = hasDress ? `${DRESS_KEY_PREFIX}${body}` : laid ? `${LAYERS_KEY_PREFIX}${body}` : body;
+  const key = hasDress
+    ? `${DRESS_KEY_PREFIX}${body}`
+    : laid ? `${LAYERS_KEY_PREFIX}${body}` : options.fashn ? `${CLASSIC_KEY_PREFIX}${body}` : body;
   if (side === "back") return { key: `${BACK_KEY_PREFIX}${key}`, steps: [{ kind: "turn" }, { kind: "cutout" }] };
 
   const stepFor = (garment: TryOnGarment): TryOnStep => {

@@ -92,7 +92,12 @@ export const TRY_ON_POLICY = {
   stalledAfterMs: 10 * 60 * 1000,
 } as const;
 
-// cuuupid/idm-vton (CC BY-NC-SA 4.0, coursework only), pinned as in tryon.py; about US$0.02 a step.
+// Tops and bottoms are put on by FASHN Try-On Max (ADR 0057): it kept the mannequin and the cut where the
+// image models redrew them; balanced mode, about 30 s and US$0.15 a step. One garment a step.
+export const FASHN_TRY_ON_MODEL = "fashn/tryon-max";
+export const FASHN_TRY_ON_PROMPT = "try on the garment to the mannequin";
+// Without FASHN's key: cuuupid/idm-vton (CC BY-NC-SA 4.0, coursework only), pinned as in tryon.py;
+// about US$0.02 a step.
 export const IDM_VTON_VERSION = "0513734a452173b8173e907e3a59d19a36266e55b48528559432bd21c7d7e985";
 // Dresses, outerwear, shoes, bags and accessories are put on by an image model (ADR 0024, 0026):
 // nano-banana-2-lite since 2026-11-01 (ADR 0056), which kept colours, prints, collars and lengths
@@ -217,12 +222,15 @@ export interface TryOnServiceDependencies {
   readonly siteDailyLimit?: number | null;
   // Each body's mannequin (ADR 0054); the default body's only, unless given.
   readonly mannequins?: MannequinSource;
+  // Whether `predictions` runs FASHN's models: tops and bottoms are then put on by FASHN (ADR 0057).
+  readonly fashnTryOn?: boolean;
 }
 
 const LOOK_PART = /^[a-z]+:(garment_[0-9a-f-]{36})@/;
 
 export function createTryOnService(dependencies: TryOnServiceDependencies) {
   const { workspaceId, tryOns, garments, media, store, predictions } = dependencies;
+  const fashnTryOn = dependencies.fashnTryOn ?? false;
   const mannequins = dependencies.mannequins ?? defaultMannequinOnly;
   // The body a look is dressed on is named in its key.
   const mannequinOf = (key: string) => mannequins(bodyIdOfKey(key));
@@ -253,11 +261,13 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
             measurements: garment.measurements,
           }]
         : [];
-    }), side, { id: body });
+    }), side, { id: body }, { fashn: fashnTryOn });
   }
 
-  // ADR 0026's steps start from the darker-backed mannequin, on which IDM-VTON finds a person (ADR 0053).
-  const baseFor = (side: TryOnSide, mannequin: BodyMannequin) => (side === "back" ? mannequin.back : mannequin.classic);
+  // ADR 0026's steps start from the darker-backed mannequin, on which IDM-VTON finds a person (ADR 0053);
+  // FASHN's from the light one, like a laid-on look (ADR 0057).
+  const baseFor = (side: TryOnSide, mannequin: BodyMannequin) =>
+    side === "back" ? mannequin.back : fashnTryOn ? mannequin.front : mannequin.classic;
   const sideOf = (lookKey: string): TryOnSide => (isBackKey(lookKey) ? "back" : "front");
 
   // The finished front picture of these pieces, which the back view is matched to.
@@ -399,6 +409,20 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
           aspect_ratio: "match_input_image",
           ...(step.strong ? { resolution: "1K" } : {}),
           output_format: "jpg",
+        },
+      });
+    }
+    if (fashnTryOn) {
+      return predictions.start({
+        model: FASHN_TRY_ON_MODEL,
+        input: {
+          model_image: toDataUri(current),
+          product_image: garment,
+          prompt: FASHN_TRY_ON_PROMPT,
+          generation_mode: "balanced",
+          resolution: "1k",
+          output_format: "jpeg",
+          seed: 42,
         },
       });
     }
@@ -634,7 +658,10 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
         }
 
         const mannequin = await mannequinOf(plan.key);
-        const picture = await stepPicture(output, { restoreHead: step.kind === "dress" && step.region !== "lower_body", mannequin });
+        // IDM-VTON repaints the head with a top; FASHN keeps it (ADR 0057), and pasting it back would
+        // double the neck wherever FASHN moved the figure a few pixels.
+        const restoreHead = step.kind === "dress" && step.region !== "lower_body" && !fashnTryOn;
+        const picture = await stepPicture(output, { restoreHead, mannequin });
         const key = `${prefix(id)}/step-${record.step}.jpg`;
         await store.write(key, picture, "image/jpeg");
         const nextStep = record.step + 1;

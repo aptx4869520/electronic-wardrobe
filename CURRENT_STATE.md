@@ -1,13 +1,13 @@
 # Current State
 
-Updated: 2026-10-31 · Branch: `feature/midterm-integration` (Vercel Preview builds from it; pushed up to 76a0543)
+Updated: 2026-11-01 · Branch: `feature/midterm-integration` (Vercel Preview builds from it; pushed up to 76a0543)
 Earlier checkpoints and validation evidence: [docs/archive/CURRENT_STATE-until-2026-10-15.md](docs/archive/CURRENT_STATE-until-2026-10-15.md).
 
 ## 目標
 Public midterm release by 2026-10-26 ([PROJECT.md](PROJECT.md)): classmates browse a demo wardrobe without
 signing in, sign in with Google to build their own wardrobe from photos, compose looks, and see them
 in 3D and on a model. Teacher's feedback: a real try-on result (3D, or at least 2D) and clear friend rules.
-Decisions: `docs/adr/` 0007, 0009–0056. Principle (owner, 2026-10-16): generate per garment, assemble per look.
+Decisions: `docs/adr/` 0007, 0009–0057. Principle (owner, 2026-10-16): generate per garment, assemble per look.
 
 ## 目前狀態
 - Preview works end to end (owner-verified 2026-10-15): branch domain
@@ -81,8 +81,9 @@ Decisions: `docs/adr/` 0007, 0009–0056. Principle (owner, 2026-10-16): generat
   resculpted 2026-11-01), drawn by our own rasteriser; everything the placement reads is its generated profile
   (`src/features/try-on/mannequins/anny-neutral-2.ts` and `-images.ts`, from `assets/scripts/mannequins.py`
   + `mannequin_profile.py render|regions|export neutral`). The classic
-  steps start from it on a grey-120 backdrop with profile-drawn IDM-VTON masks (IDM-VTON finds no person
-  on the light floor). Keys carry `anny-fashion-1|`; laid-on looks are `layers2|`. Demo pictures in
+  steps put tops and bottoms on with FASHN Try-On Max from the light mannequin when `FASHN_API_KEY` is set
+  (ADR 0057, keys `classic2|`), else with IDM-VTON on a grey-120 backdrop with profile-drawn masks (IDM-VTON
+  finds no person on the light floor). Not commercial-ready: the shading uses flux-canny-dev (ADR 0052). Keys carry `anny-fashion-1|`; laid-on looks are `layers2|`. Demo pictures in
   `public/tryon/` still show `base.jpg`. A top spreads below the crotch over the trousers under it, and
   is open at the neck where gemini-2.5-flash marked it (two passes as step-0 predictions, masks
   `opening-rough.png`/`opening.png` beside `display.webp`); verified locally with the real models.
@@ -146,6 +147,11 @@ Decisions: `docs/adr/` 0007, 0009–0056. Principle (owner, 2026-10-16): generat
 - Replicate throttles hard (429) while the balance is under US$5; send predictions one at a time.
 
 ## 下一步
+00. FASHN (ADR 0057): the owner adds `FASHN_API_KEY` on Vercel (Production + Preview) → a new Preview
+   deployment → Model → a look with only a top and bottoms whose laying-on is not possible, or any
+   classic look → "Try it on" → about 30 s a piece. Vercel logs "Try-on step will be retried" with
+   "start failed (401)" → wrong key; a picture with a dark backdrop → the key was not read (IDM-VTON ran).
+   Verified 2026-11-01 locally: trousers then shirt through the site's code with the real API.
 0. Body sliders (ADR 0054, 0055) on the Preview: Model → a saved look → "Sizes" → drag Height/Shoulders/Waist/Hips
    → the bare mannequin follows, the look laid flat on letting go → Apply → "Try it on" → about a minute.
    Fails → Vercel logs "Try-on preview failed" / "Try-on failed" (a body model file missing from the
