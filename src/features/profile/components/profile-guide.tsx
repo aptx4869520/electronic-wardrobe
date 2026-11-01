@@ -12,7 +12,7 @@ const GUIDE: readonly GuideGroup[] = [
           <ul>
             <li><Link href="/closet">Closet</Link>: every piece you own. Add one with a photo; the background is removed for you. Wishlist, beside it, keeps friends&rsquo; pieces you saved.</li>
             <li><Link href="/outfits">Compose</Link>: put pieces together in 2D or turn them in 360°, then save the look.</li>
-            <li><Link href="/model">Model</Link>: your saved looks on a mannequin, front and back. Tilt the picture by dragging.</li>
+            <li><Link href="/model">Model</Link>: your saved looks on a mannequin, front and back.</li>
             <li><Link href="/calendar">Calendar</Link>: what you wore each day, and what you plan to wear.</li>
             <li><Link href="/friends">Friends</Link>: your friends, requests, and looks you send each other.</li>
             <li>Profile: your name and bio, settings (privacy, blocks, sign-out), and this guide.</li>

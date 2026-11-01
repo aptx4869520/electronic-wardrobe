@@ -66,3 +66,9 @@ AR module (`src/features/presentation-3d/ar/`) and the vendored model-viewer
 now one row of round icons, each named on hover and to screen readers: save to the Wishlist (a
 friend's piece), copy link, and delete as a bin (a bin, not ×: the panel's own Close sits at its
 top right, and × reads as close). Delete still asks before deleting.
+
+## Addendum (2026-11-01): the look's picture stands still
+
+Owner: "讓MODEL不再可以滑動 而是固定的 避免有重影的問題". Model's picture (and a friend's Looks) no longer
+tilts: its shadow, sliding the other way, read as a second, offset mannequin. The picture keeps the
+shadow it had at rest; `tilt-frame.tsx` was removed.

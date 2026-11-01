@@ -38,6 +38,15 @@
   min-height: 0;
 }
 
+/* The look's picture stands still (owner, 2026-11-01): tilting it slid its shadow the other way, which
+   read as a second, offset mannequin. The shadow stays where the tilt rested it. */
+.frame {
+  position: absolute;
+  inset: 0;
+}
+
+.frame img { filter: drop-shadow(0 24px 26px rgb(25 23 20 / 16%)); }
+
 .photo {
   position: absolute;
   inset: 0;

@@ -18,7 +18,6 @@ import { TryOnView } from "@/features/try-on/components/try-on-view";
 import { useBodyModel } from "@/features/try-on/components/use-body-model";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/model-studio/components/look-showcase.module.css";
-import { TiltFrame } from "@/features/model-studio/components/tilt-frame";
 import { BodyIcon, CalendarIcon, LinkIcon, OpenIcon } from "@/components/icons/action-icons";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { setCalendarDay } from "@/features/calendar/actions/calendar";
@@ -100,7 +99,7 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
             exit={{ opacity: 0 }}
             transition={{ duration: MOTION.duration.state, ease: MOTION.easing.enter }}
           >
-            <TiltFrame>
+            <div className={styles.frame}>
             {!look ? (
               <div className={styles.empty}>
                 <p>{mode === "friend" ? "No looks shared yet." : "No saved looks yet."}</p>
@@ -120,7 +119,7 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
             ) : (
               <DemoPicture garmentIds={look.garmentIds} />
             )}
-            </TiltFrame>
+            </div>
           </motion.div>
           </AnimatePresence>
 
