@@ -77,9 +77,9 @@ Decisions: `docs/adr/` 0007, 0009–0056. Principle (owner, 2026-10-16): generat
   A top hides what is under it from its collar to its hem (`contain` in `look.ts`). Experiment scripts:
   `~/Git/electronic-wardrobe-assets/scripts/real_experiment.py` (pictures in `out/experiments/real/`).
   The placement does not judge shapes: a wrong cut-out (a skirt filed as trousers) is still laid on.
-- Mannequin (ADR 0053, 0055): one neutral mannequin `anny-neutral-1` (the owner's reference proportions,
-  chest flat), drawn by our own rasteriser; everything the placement reads is its generated profile
-  (`src/features/try-on/mannequins/anny-neutral-1.ts` and `-images.ts`, from `assets/scripts/mannequins.py`
+- Mannequin (ADR 0053, 0055): one neutral mannequin `anny-neutral-2` (slender, neutral, chest flat;
+  resculpted 2026-11-01), drawn by our own rasteriser; everything the placement reads is its generated profile
+  (`src/features/try-on/mannequins/anny-neutral-2.ts` and `-images.ts`, from `assets/scripts/mannequins.py`
   + `mannequin_profile.py render|regions|export neutral`). The classic
   steps start from it on a grey-120 backdrop with profile-drawn IDM-VTON masks (IDM-VTON finds no person
   on the light floor). Keys carry `anny-fashion-1|`; laid-on looks are `layers2|`. Demo pictures in
@@ -87,10 +87,10 @@ Decisions: `docs/adr/` 0007, 0009–0056. Principle (owner, 2026-10-16): generat
   is open at the neck where gemini-2.5-flash marked it (two passes as step-0 predictions, masks
   `opening-rough.png`/`opening.png` beside `display.webp`); verified locally with the real models.
 - Body sliders (ADR 0054, 0055): height 150–185 cm (a uniform scale), shoulders/waist/hips from a linear
-  model of Anny (`public/body/anny-neutral-1.bin`, from `assets/scripts/body_basis.py export|check`); the
+  model of Anny (`public/body/anny-neutral-2.bin`, from `assets/scripts/body_basis.py export|check`); the
   browser previews with three.js, the server draws and measures with `src/features/try-on/body/`. The
-  body is in the key (`anny-neutral-1~160-39-66-92`) and the address (`body=`), never stored. Waist tops
-  out at 76 cm (at 175 cm). Pictures on the neutral mannequin not yet made with the real models.
+  body is in the key (`anny-neutral-2~160-38-62-80`) and the address (`body=`), never stored. Ranges at
+  175 cm: shoulders 37–46, waist 58–81, hips 75–97. Pictures on the neutral mannequin not yet made with the real models.
 - Try-on shoe step shortens floor-length trousers to show the boots (ADR 0026 addendum); "Try on again" redoes a picture.
 - Layer steps (shoes, bags, accessories; dresses and outerwear in ADR 0026's steps) use
   google/nano-banana-2-lite; a sleeveless piece of outerwear uses nano-banana-pro (ADR 0056). Dress looks

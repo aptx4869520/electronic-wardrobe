@@ -1,6 +1,6 @@
 import sharp from "sharp";
 
-import { PROFILE } from "@/features/try-on/mannequins/anny-neutral-1";
+import { PROFILE } from "@/features/try-on/mannequins/anny-neutral-2";
 import type { Mask } from "@/features/try-on/layering/raster";
 
 // The mannequin a look is laid on (ADR 0053), as the placement knows it: a profile measured off its

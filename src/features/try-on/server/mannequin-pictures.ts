@@ -7,7 +7,7 @@ import {
   LOWER_BODY_MASK_PNG_BASE64,
   NECK_ROW,
   UPPER_BODY_MASK_PNG_BASE64,
-} from "@/features/try-on/mannequins/anny-neutral-1-images";
+} from "@/features/try-on/mannequins/anny-neutral-2-images";
 
 // The mannequin of one body (ADR 0054): everything the try-on starts from and reads. The default body's
 // is generated (ADR 0053); any other the sliders make is drawn by body-mannequin.ts.

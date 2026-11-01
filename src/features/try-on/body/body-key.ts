@@ -2,7 +2,7 @@ import type { BodySpec } from "@/features/try-on/body/body-model";
 import { BODY_RANGES, DEFAULT_BODY } from "@/features/try-on/body/body-defaults";
 
 // A body as the try-on names it (ADR 0054): the mannequin's id, and for any other body its height,
-// shoulders, waist and hips in whole centimetres, as in "anny-neutral-1~160-39-66-92". The default body is
+// shoulders, waist and hips in whole centimetres, as in "anny-neutral-2~160-38-62-80". The default body is
 // the mannequin's id alone, so pictures made before the sliders are still its own.
 
 export const DEFAULT_BODY_ID = DEFAULT_BODY.id;
