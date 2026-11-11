@@ -244,3 +244,8 @@ page and soft-navigation modal must reuse the current access service and detail 
 
 Request release approval before committing or tagging the locally accepted assignment demo; leave
 Vercel deployment for its separately approved milestone.
+
+
+## Database health — 2026-11-11
+
+Owner authorized publishing isolated health files and a manual read-only database test. Automatic checks remain disabled (SUPABASE_HEALTH_ENABLED=false). No UI, schema, billing or credential changes. Native offline tests: 3 passed. Live result pending execution; see tools/ops/README.md.

@@ -161,3 +161,8 @@ CSV, Excel, and Notion-export import remain intentionally deferred to the next m
 ## Next recommended task
 
 Decide whether to preserve the locally accepted assignment demo in a release commit/tag. Keep Vercel deployment deferred until separately approved.
+
+
+## Database health — 2026-11-11
+
+Owner authorized publishing isolated health files and a manual read-only database test. Automatic checks remain disabled (SUPABASE_HEALTH_ENABLED=false). No UI, schema, billing or credential changes. Native offline tests: 3 passed. Live result pending execution; see tools/ops/README.md.
