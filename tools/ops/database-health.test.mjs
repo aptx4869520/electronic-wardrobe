@@ -30,7 +30,7 @@ test("invalid or missing config refuses before connecting", () => {
 test("process failures are sanitized and clean up CA", () => {
  for (const r of [{ status: 1, stderr: "private-password" }, { status: null, error: { code: "ETIMEDOUT" } }, { status: 0, stdout: "unexpected" }]) {
   let ca;
-  assert.deepEqual(checkDatabaseHealth(env, (_cmd, _args, opts) => { ca = opts.env.PGSSLROOTCERT; return r; }), { ok: false, reason: "database-check-failed" });
+  assert.deepEqual(checkDatabaseHealth(env, (_cmd, _args, opts) => { ca = opts.env.PGSSLROOTCERT; return r; }), { ok: false, reason: "database-check-failed", category: "unclassified", processExit: r.status, processError: Boolean(r.error) });
   assert.equal(existsSync(ca), false);
  }
  assert.deepEqual(checkDatabaseHealth(env, () => ({ error: { code: "ENOENT" } })), { ok: false, reason: "psql-not-installed" });
@@ -46,6 +46,8 @@ test("known connection errors return only a safe category", () => {
  for (const [stderr, category] of [
   ["FATAL: Tenant or user not found", "pooler-user-not-found"],
   ['FATAL: password authentication failed for user "secret-user"', "authentication-failed"],
+  ['FATAL: Authentication error, reason: private-details', "authentication-failed"],
+  ['FATAL: Circuit breaker open: Too many authentication errors', "authentication-failed"],
   ["SSL error: certificate verify failed", "tls-certificate-failed"],
   ['could not translate host name "secret-host" to address', "dns-resolution-failed"],
   ["connection refused", "connection-unavailable"],
