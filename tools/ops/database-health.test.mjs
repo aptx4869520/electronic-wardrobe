@@ -35,3 +35,9 @@ test("process failures are sanitized and clean up CA", () => {
  }
  assert.deepEqual(checkDatabaseHealth(env, () => ({ error: { code: "ENOENT" } })), { ok: false, reason: "psql-not-installed" });
 });
+
+test("target diagnostics expose booleans without connection details", () => {
+ const bad = { ...env, SUPABASE_HEALTH_DATABASE_URL: env.SUPABASE_HEALTH_DATABASE_URL.replace(ref, "foreignprojectref0000") };
+ assert.deepEqual(checkDatabaseHealth(bad), { ok: false, reason: "project-target-mismatch", targetChecks: { directHostMatchesProject: false, poolerHostRecognized: true, poolerUsernameMatchesProject: false } });
+ assert.equal(JSON.stringify(checkDatabaseHealth(bad)).includes("test-password"), false);
+});

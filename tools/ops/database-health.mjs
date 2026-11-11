@@ -24,8 +24,11 @@ export function checkDatabaseHealth(environment = process.env, run = spawnSync) 
   let user;
   try { user = decodeURIComponent(url.username); } catch { return { ok: false, reason: "invalid-tls-configuration" }; }
   const direct = url.hostname === `db.${ref}.supabase.co`;
-  const pooler = /(?:^|\.)pooler\.supabase\.(?:com|net)$/.test(url.hostname) && user.endsWith(`.${ref}`);
-  if (!direct && !pooler) return { ok: false, reason: "project-target-mismatch" };
+  const poolerHost = /(?:^|\.)pooler\.supabase\.(?:com|net)$/.test(url.hostname);
+  const poolerUser = user.endsWith(`.${ref}`);
+  const pooler = poolerHost && poolerUser;
+  if (!direct && !pooler) return { ok: false, reason: "project-target-mismatch",
+    targetChecks: { directHostMatchesProject: direct, poolerHostRecognized: poolerHost, poolerUsernameMatchesProject: poolerUser } };
   if ([...url.searchParams].length) return { ok: false, reason: "unsupported-connection-options" };
   let directory;
   try {
