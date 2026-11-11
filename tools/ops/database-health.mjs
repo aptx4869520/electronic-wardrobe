@@ -46,7 +46,20 @@ export function checkDatabaseHealth(environment = process.env, run = spawnSync) 
       stdio: ["pipe", "pipe", "pipe"],
     });
     if (result.error?.code === "ENOENT") return { ok: false, reason: "psql-not-installed" };
-    if (result.error || result.status !== 0 || result.stdout?.trim() !== "1") return { ok: false, reason: "database-check-failed" };
+    if (result.error || result.status !== 0 || result.stdout?.trim() !== "1") {
+      // Classify known messages locally; never return provider diagnostics or credentials.
+      const diagnostic = result.stderr ?? "";
+      const categories = [
+        ["pooler-user-not-found", /tenant or user not found/i],
+        ["authentication-failed", /password authentication failed|no password supplied|SASL authentication failed/i],
+        ["tls-certificate-failed", /certificate verify failed|root certificate|server certificate|SSL error|could not read certificate|could not load SSL/i],
+        ["dns-resolution-failed", /could not translate host name|name or service not known/i],
+        ["connection-unavailable", /connection refused|connection timed out|timeout expired|network is unreachable/i],
+        ["database-access-denied", /permission denied|no pg_hba.conf entry/i],
+      ];
+      const category = categories.find(([, pattern]) => pattern.test(diagnostic))?.[0];
+      return { ok: false, reason: "database-check-failed", ...(category ? { category } : {}) };
+    }
     return { ok: true, query: "read-only-select-1" };
   } catch { return { ok: false, reason: "database-check-failed" }; }
   finally { if (directory) rmSync(directory, { recursive: true, force: true }); }

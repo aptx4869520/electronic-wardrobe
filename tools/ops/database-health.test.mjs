@@ -41,3 +41,18 @@ test("target diagnostics expose booleans without connection details", () => {
  assert.deepEqual(checkDatabaseHealth(bad), { ok: false, reason: "project-target-mismatch", targetChecks: { directHostMatchesProject: false, poolerHostRecognized: true, poolerUsernameMatchesProject: false } });
  assert.equal(JSON.stringify(checkDatabaseHealth(bad)).includes("test-password"), false);
 });
+
+test("known connection errors return only a safe category", () => {
+ for (const [stderr, category] of [
+  ["FATAL: Tenant or user not found", "pooler-user-not-found"],
+  ['FATAL: password authentication failed for user "secret-user"', "authentication-failed"],
+  ["SSL error: certificate verify failed", "tls-certificate-failed"],
+  ['could not translate host name "secret-host" to address', "dns-resolution-failed"],
+  ["connection refused", "connection-unavailable"],
+  ["permission denied for database secret-db", "database-access-denied"],
+ ]) {
+  const result = checkDatabaseHealth(env, () => ({ status: 2, stderr }));
+  assert.deepEqual(result, { ok: false, reason: "database-check-failed", category });
+  assert.equal(JSON.stringify(result).includes("secret-"), false);
+ }
+});
