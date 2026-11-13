@@ -23,6 +23,7 @@ const DRAG_TURN = 0.006; // radians per pixel
 const CLICK_SLOP = 6; // pixels a press may move and still count as a click
 const WHEEL_ZOOM = 0.0012;
 const PINCH_ZOOM = 0.004;
+const NAME_OFFSET = 16; // pixels between the pointer and the hovered piece's name
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 // The Closet's cloud view (ADR 0073): drag to turn it, scroll or pinch to come closer, click a piece
@@ -30,6 +31,8 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 // through it, the focused piece grows in the cloud, Enter opens it.
 export function GarmentCloudView({ garments, selectedId, onSelect, onOpen, interactionDisabled = false }: GarmentCloudViewProps) {
   const stage = useRef<HTMLDivElement>(null);
+  // The hovered piece's name follows the pointer; it is moved directly, without a render per move.
+  const nameTag = useRef<HTMLParagraphElement>(null);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const view = useRef<CloudView>({ yaw: 0, pitch: -0.12, zoom: 0.08, dragged: false, touchedAt: 0 });
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -76,7 +79,22 @@ export function GarmentCloudView({ garments, selectedId, onSelect, onOpen, inter
     touch();
   }
 
+  // Keeps the name beside the pointer, on the side with room, inside the stage.
+  function placeName(event: PointerEvent<HTMLDivElement>) {
+    const tag = nameTag.current;
+    const box = stage.current?.getBoundingClientRect();
+    if (!tag || !box) return;
+    const x = event.clientX - box.left;
+    const y = event.clientY - box.top;
+    const width = tag.offsetWidth;
+    const left = x + NAME_OFFSET + width > box.width - 8 ? x - NAME_OFFSET - width : x + NAME_OFFSET;
+    const top = Math.min(Math.max(y + NAME_OFFSET, 8), box.height - tag.offsetHeight - 8);
+    tag.style.setProperty("--name-x", `${Math.max(8, left)}px`);
+    tag.style.setProperty("--name-y", `${top}px`);
+  }
+
   function move(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType === "mouse") placeName(event);
     const last = pointers.current.get(event.pointerId);
     if (!last || interactionDisabled) return;
     const next = { x: event.clientX, y: event.clientY };
@@ -118,7 +136,16 @@ export function GarmentCloudView({ garments, selectedId, onSelect, onOpen, inter
       <div className={styles.cloudCanvas} data-pointer={hoveredId ? "piece" : undefined}>
         <GarmentCloudScene garments={garments} view={view} highlightedId={highlightedId} onHover={setHoveredId} onPick={pick} />
       </div>
-      <p className={styles.cloudName} aria-hidden="true" data-shown={named ? true : undefined}>{named?.name ?? ""}</p>
+      {/* Beside the pointer while hovering; at the top while a piece is chosen by keyboard. */}
+      <p
+        ref={nameTag}
+        className={styles.cloudName}
+        aria-hidden="true"
+        data-shown={named ? true : undefined}
+        data-place={focusedId ? "top" : "pointer"}
+      >
+        {named?.name ?? ""}
+      </p>
       <ol className={styles.cloudList} aria-label="Pieces">
         {garments.map((garment) => (
           <li key={garment.id}>

@@ -187,8 +187,11 @@
 .cloudView:active { cursor: grabbing; }
 .cloudCanvas { position: absolute; inset: 0; }
 .cloudCanvas[data-pointer] { cursor: pointer; }
-.cloudName { position: absolute; left: 50%; bottom: 80px; margin: 0; padding: 6px 12px; border-radius: 999px; color: var(--color-ink); background: color-mix(in srgb, var(--color-canvas) 86%, transparent); backdrop-filter: blur(8px); font-size: .75rem; white-space: nowrap; opacity: 0; transform: translate(-50%, 4px); transition: opacity 160ms ease, transform 160ms ease; pointer-events: none; }
-.cloudName[data-shown] { opacity: 1; transform: translate(-50%, 0); }
+/* The hovered piece's name, beside the pointer (its position set from the view), on a solid pill so
+   the pieces behind it cannot show through. Chosen by keyboard, it sits at the top centre. */
+.cloudName { position: absolute; top: 0; left: 0; z-index: 2; margin: 0; padding: 6px 12px; border: 1px solid var(--color-line); border-radius: 999px; color: var(--color-ink); background: var(--color-surface); box-shadow: 0 8px 22px rgb(25 23 20 / 10%); font-size: .75rem; white-space: nowrap; opacity: 0; transform: translate(var(--name-x, 0), var(--name-y, 0)); transition: opacity 140ms ease; pointer-events: none; }
+.cloudName[data-place="top"] { left: 50%; top: 20px; transform: translateX(-50%); }
+.cloudName[data-shown] { opacity: 1; }
 .cloudList { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; list-style: none; }
 
 
