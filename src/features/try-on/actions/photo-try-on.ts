@@ -2,7 +2,7 @@
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import { PHOTO_INPUT_MAX_BYTES, PHOTO_MAX_PRODUCTS, type PhotoTryOnResult } from "@/features/try-on/photo-try-on-types";
 import { photoTryOnServiceFor } from "@/features/try-on/server/photo-try-on-service-for";
-import type { PhotoTryOnService } from "@/features/try-on/services/photo-try-on-service";
+import { describeError, type PhotoTryOnService } from "@/features/try-on/services/photo-try-on-service";
 import { limitsFor } from "@/features/try-on/services/try-on-service";
 
 async function asMember(act: (service: PhotoTryOnService) => Promise<PhotoTryOnResult>): Promise<PhotoTryOnResult> {
@@ -11,7 +11,10 @@ async function asMember(act: (service: PhotoTryOnService) => Promise<PhotoTryOnR
   if (session.kind !== "authenticated") return { status: "unavailable" };
   const service = photoTryOnServiceFor(session.context, limitsFor(session.viewer));
   if (!service) return { status: "unavailable" };
-  try { return await act(service); } catch { return { status: "unavailable" }; }
+  try { return await act(service); } catch (e) {
+    console.error(`Photo try-on action failed: ${describeError(e)}`);
+    return { status: "unavailable" };
+  }
 }
 
 export async function photoTryOnAllowance(): Promise<PhotoTryOnResult> {

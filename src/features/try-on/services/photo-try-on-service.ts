@@ -19,6 +19,15 @@ type Kind = keyof typeof KINDS;
 const PROMPT = "Put the referenced product on the person. Preserve the person's face, identity, body, pose, background and framing. Keep other clothing unchanged unless this product replaces it. Match the product's colour, fabric and shape.";
 const ORDER: Record<string, number> = { bottoms: 0, tops: 1, dresses: 1, outerwear: 2, shoes: 3, bags: 4, accessories: 5 };
 export class PhotoInputError extends Error {}
+// A short, secret-free account of an error for the server log: names, messages and HTTP statuses only.
+export function describeError(error: unknown): string {
+  const parts: string[] = [];
+  for (let e: unknown = error, depth = 0; e && depth < 4; e = (e as { cause?: unknown }).cause, depth++) {
+    const o = e as { name?: unknown; message?: unknown; status?: unknown; statusCode?: unknown };
+    parts.push([o.name, o.status ?? o.statusCode, o.message].filter(v => v !== undefined && v !== "").map(String).join(" ").slice(0, 200));
+  }
+  return parts.join(" <- ") || String(error).slice(0, 200);
+}
 
 export async function normalizeTryOnPhoto(bytes: Uint8Array, maxBytes = PHOTO_INPUT_MAX_BYTES): Promise<Uint8Array> {
   if (!bytes.length || bytes.length > maxBytes) throw new PhotoInputError("Choose a photo under 2 MB after preparation.");
@@ -108,7 +117,10 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
       } });
       await d.tryOns.advance(r.id, marker, { step: r.step, predictionId, storageKey: currentKey });
       return view((await d.tryOns.getById(r.id)) ?? r, m.prompts.length);
-    } catch { return fail({ ...r, predictionId: marker }); }
+    } catch (e) {
+      console.warn(`Photo try-on ${r.id} step ${r.step} could not start: ${describeError(e)}`);
+      return fail({ ...r, predictionId: marker });
+    }
   }
 
   return {
@@ -150,13 +162,16 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
         // Written last: a poll waits for it, so it never starts from a half-uploaded job.
         await d.store.write(`${root(r.id)}/person.jpg`, person, "image/jpeg");
         return launch(r, await manifest(r));
-      } catch { return fail(r); }
+      } catch (e) {
+        console.warn(`Photo try-on ${r.id} inputs could not be saved: ${describeError(e)}`);
+        return fail(r);
+      }
     },
     async advance(id: string): Promise<PhotoTryOnResult> {
       const r = await d.tryOns.getById(id);
       if (!isPhoto(r)) return { status: "unavailable" };
       if (r.status !== "processing") return view(r);
-      if (now().getTime() - r.updatedAt.getTime() > 20 * 60_000) return fail(r);
+      if (now().getTime() - r.updatedAt.getTime() > 20 * 60_000) { console.warn(`Photo try-on ${id} step ${r.step} timed out`); return fail(r); }
       let m: Manifest;
       try { m = await manifest(r); } catch { return view(r); }
       if (!r.predictionId) {
@@ -168,7 +183,7 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
       try {
         const state = await d.predictions.check(r.predictionId);
         if (state.status === "running") return view(r, m.prompts.length);
-        if (state.status === "failed") return fail(r);
+        if (state.status === "failed") { console.warn(`Photo try-on ${id} step ${r.step}: the provider failed`); return fail(r); }
         const bytes = await normalizeTryOnPhoto(await d.predictions.download(state.output), 30 * 1024 * 1024);
         const last = r.step + 1 === m.prompts.length;
         const key = `${root(id)}/${last ? "result" : `step-${r.step}`}.jpg`;
@@ -176,7 +191,10 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
         const moved = await d.tryOns.advance(id, r.predictionId, { expectedStep: r.step, step: r.step + 1, predictionId: null, storageKey: key, ...(last ? { status: "ready" as const } : {}) });
         if (moved && last) await cleanup(id);
         return view((await d.tryOns.getById(id)) ?? r, m.prompts.length);
-      } catch { return view(r, m.prompts.length); } // Retry transient provider/storage failures without a second start.
+      } catch (e) { // Retry transient provider/storage failures without a second start.
+        console.warn(`Photo try-on ${id} step ${r.step} will retry: ${describeError(e)}`);
+        return view(r, m.prompts.length);
+      }
     },
   };
 }
