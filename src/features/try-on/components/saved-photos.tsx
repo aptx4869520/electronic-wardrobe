@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CloseIcon, DownloadIcon, TrashIcon } from "@/components/icons/action-icons";
-import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { deleteSavedPhoto, listSavedPhotos } from "@/features/try-on/actions/photo-try-on";
 import type { SavedPhoto } from "@/features/try-on/photo-try-on-types";
 import styles from "@/features/try-on/components/saved-photos.module.css";
@@ -14,7 +13,7 @@ const DATE = new Intl.DateTimeFormat("en", { year: "numeric", month: "short", da
 // new pieces on one starts from Model → Your photo try-on → Saved photos.
 export function SavedPhotos({ photos: initial, names }: { readonly photos: readonly SavedPhoto[]; readonly names: Readonly<Record<string, string>> }) {
   // What a photo wore (ADR 0072), or nothing when it was not recorded.
-  const worn = (photo: SavedPhoto) => photo.garmentIds === null ? null
+  const worn = (photo: SavedPhoto) => photo.garmentIds === null ? "Pieces not recorded"
     : photo.garmentIds.length === 0 ? "Uploaded product"
     : photo.garmentIds.flatMap(id => names[id] ?? []).join(" · ") || null;
   const [photos, setPhotos] = useState(initial);
@@ -64,7 +63,7 @@ export function SavedPhotos({ photos: initial, names }: { readonly photos: reado
           {photos.map(photo => (
             <li key={photo.id} className={styles.card}>
               {/* Signed private images bypass image optimization. */}
-              <button type="button" className={styles.thumb} onClick={() => setOpen(photo)} aria-label={`Open the photo from ${DATE.format(new Date(photo.createdAt))} larger${worn(photo) ? `, wearing ${worn(photo)}` : ""}`}>
+              <button type="button" className={styles.thumb} onClick={() => setOpen(photo)} aria-label={`Open the photo from ${DATE.format(new Date(photo.createdAt))} larger${photo.garmentIds !== null && worn(photo) ? `, wearing ${worn(photo)}` : ""}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={photo.imageUrl} alt={`Photo try-on from ${DATE.format(new Date(photo.createdAt))}`} loading="lazy" />
                 {worn(photo) ? <span className={styles.worn} aria-hidden="true">{worn(photo)}</span> : null}
@@ -79,8 +78,9 @@ export function SavedPhotos({ photos: initial, names }: { readonly photos: reado
                   </span>
                 ) : (
                   <span className={styles.actions}>
-                    <button type="button" className={reveal.reveal} onClick={() => void download(photo.id)}><span className={reveal.label}>Download</span><DownloadIcon /></button>
-                    <button type="button" className={reveal.reveal} onClick={() => setConfirming(photo.id)}><span className={reveal.label}>Delete</span><TrashIcon /></button>
+                    {/* Labels float above the icons, so the row never shifts under the pointer. */}
+                    <button type="button" aria-label="Download" data-tip="Download" onClick={() => void download(photo.id)}><DownloadIcon /></button>
+                    <button type="button" aria-label="Delete" data-tip="Delete" onClick={() => setConfirming(photo.id)}><TrashIcon /></button>
                   </span>
                 )}
               </div>

@@ -22,7 +22,13 @@
 .viewerClose { position: fixed; top: max(16px, env(safe-area-inset-top)); right: 16px; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 999px; color: var(--color-ink); background: var(--color-canvas); cursor: pointer; }
 .meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; font-size: .75rem; color: var(--color-muted); }
 .actions, .confirm { display: flex; align-items: center; gap: 4px; }
-.actions a, .actions button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 8px; border: 0; border-radius: 10px; color: var(--color-ink); background: transparent; font: inherit; text-decoration: none; cursor: pointer; }
+.actions button { position: relative; display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px; color: var(--color-ink); background: transparent; font: inherit; cursor: pointer; }
+.actions button:hover, .actions button:focus-visible { background: color-mix(in srgb, var(--color-ink) 7%, transparent); }
+.actions button svg { width: 14px; height: 14px; }
+/* The name of an icon, above it on hover or keyboard focus; it takes no room in the row. */
+.actions button::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; padding: 4px 8px; border-radius: 6px; color: var(--color-canvas); background: var(--color-ink); font-size: .68rem; white-space: nowrap; opacity: 0; transform: translate(-50%, 3px); transition: opacity 150ms ease, transform 150ms ease; pointer-events: none; }
+.actions button:hover::after, .actions button:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+@media not ((hover: hover) and (pointer: fine)) { .actions button::after { display: none; } }
 .confirm button { min-height: 32px; padding: 0 10px; border: 1px solid var(--color-line); border-radius: 999px; color: var(--color-ink); background: transparent; font: inherit; cursor: pointer; }
 .confirm .danger { border-color: var(--color-danger); color: var(--color-danger); }
 .confirm button:disabled { opacity: .4; cursor: default; }
