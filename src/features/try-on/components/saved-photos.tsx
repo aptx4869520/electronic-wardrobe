@@ -98,11 +98,14 @@ export function SavedPhotos({ photos: initial, names }: { readonly photos: reado
         {open ? (
           <>
             <figure className={styles.viewerFigure}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={open.imageUrl} alt={`Photo try-on from ${DATE.format(new Date(open.createdAt))}`} />
+              {/* The cross sits in the photo's own corner, next to what it closes. */}
+              <span className={styles.viewerFrame}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={open.imageUrl} alt={`Photo try-on from ${DATE.format(new Date(open.createdAt))}`} />
+                <button type="button" className={styles.viewerClose} aria-label="Close photo" onClick={() => setOpen(null)}><CloseIcon /></button>
+              </span>
               {worn(open) ? <figcaption>{worn(open)}</figcaption> : null}
             </figure>
-            <button type="button" className={styles.viewerClose} aria-label="Close photo" onClick={() => setOpen(null)}><CloseIcon /></button>
           </>
         ) : null}
       </dialog>
