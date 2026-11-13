@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { MorphSelect } from "@/components/morph-select/morph-select";
 import { BodyIcon, HangerIcon, CloseIcon, CheckIcon, PhotoUploadIcon, PhotoGalleryIcon, DownloadIcon, PencilIcon, ResetIcon } from "@/components/icons/action-icons";
-import { ProgressMeter } from "@/components/progress/progress-meter";
+import { estimate, ProgressMeter, useTicker } from "@/components/progress/progress-meter";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import type { Garment } from "@/features/garments/types";
@@ -16,6 +16,11 @@ import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/model-studio/components/personal-photo-studio.module.css";
 
 type Slot = "person" | "product";
+// FASHN's usual times (measured 2026-11-13): the first piece also makes the full-length portrait from
+// the face, so it takes far longer than each later piece. The bar moves by time between updates.
+const FIRST_STEP_MS = 75_000;
+const LATER_STEP_MS = 25_000;
+const stepMs = (step: number) => step === 0 ? FIRST_STEP_MS : LATER_STEP_MS;
 interface LocalPhoto { readonly blob: Blob; readonly url: string }
 const STATUS: Record<string, string> = {
   "sign-in-required": "Sign in to use your own photo.", unavailable: "Photo try-on is unavailable right now. Try again shortly.",
@@ -37,6 +42,7 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
   const [result, setResult] = useState<PhotoTryOnResult | null>(null);
   const [submitted, setSubmitted] = useState("");
   const [starting, setStarting] = useState(false);
+  const [stepStart, setStepStart] = useState({ step: 0, since: 0 });
   const [gallery, setGallery] = useState(false);
   const [search, setSearch] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
@@ -44,6 +50,7 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
   const run = useRef(0);
   const versions = useRef({ person: 0, product: 0 });
   const busy = starting || result?.status === "processing";
+  const now = useTicker(busy);
   const selectedIds = source === "look" ? [...(look?.garmentIds ?? [])] : source === "wardrobe" ? ids : [];
   const pieces = selectedIds.flatMap(id => garments.find(g => g.id === id) ?? []);
   const fingerprint = `${person?.url ?? ""}|${source}|${source === "upload" ? product?.url ?? "" : selectedIds.join(",")}`;
@@ -85,19 +92,22 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
   async function generate() {
     if (!person || !hasProducts || busy || !eligible) return;
     const current = ++run.current;
-    setStarting(true); setMessage(""); setResult(null); setSubmitted(fingerprint);
+    setStarting(true); setMessage(""); setResult(null); setSubmitted(fingerprint); setStepStart({ step: 0, since: Date.now() });
     const form = new FormData(); form.set("person", person.blob, "person.jpg");
     form.set("garmentIds", JSON.stringify(selectedIds));
     if (source === "upload" && product) form.set("product", product.blob, "product.jpg");
     try {
       let next = await startPhotoTryOn(form);
       if (current !== run.current) return;
+      if (next.status === "processing" && next.step > 0) setStepStart({ step: next.step, since: Date.now() });
       setStarting(false); setResult(next);
       while (next.status === "processing" && current === run.current) {
         await new Promise(resolve => setTimeout(resolve, 3000));
         if (current !== run.current) return;
         next = await advancePhotoTryOn(next.id);
         if (current !== run.current) return;
+        const reached = next.status === "processing" ? next.step : null;
+        if (reached !== null) setStepStart(s => s.step === reached ? s : { step: reached, since: Date.now() });
         setResult(next);
       }
       if (current === run.current) setAllowance(await photoTryOnAllowance());
@@ -158,7 +168,7 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
         )}
       </AnimatePresence>
       <div className={styles.footer}>
-        {busy ? <ProgressMeter value={result?.status === "processing" ? result.step / result.steps * 100 : 0} detail={result?.status === "processing" ? `Trying on piece ${Math.min(result.step + 1, result.steps)} of ${result.steps}` : "Preparing your try-on"} /> : !ready ? (
+        {busy ? <ProgressMeter value={photoPercent(result?.status === "processing" ? result.steps : Math.max(1, selectedIds.length), stepStart.step, now - stepStart.since)} detail={result?.status === "processing" ? `Trying on piece ${Math.min(result.step + 1, result.steps)} of ${result.steps}` : "Preparing your try-on"} /> : !ready ? (
           <>
             <button type="button" className={`${styles.generate} ${reveal.reveal}`} disabled={!person || !hasProducts || !eligible || !!preparing} onClick={() => void generate()}><span className={reveal.label}>Try it on</span><HangerIcon /></button>
             <p>{quotaText}</p>
@@ -208,4 +218,12 @@ function ImportZone({ label, children, disabled, preparing, onFile, onClear, ext
     </div>
     <p className={styles.dropHint}>{preparing ? "Preparing photo…" : "or drop an image here"}</p>
   </section>;
+}
+
+// Done pieces plus the current piece's estimated share, each piece weighted by how long it usually takes.
+function photoPercent(steps: number, step: number, elapsedMs: number): number {
+  const total = Array.from({ length: steps }, (_, i) => stepMs(i)).reduce((a, b) => a + b, 0);
+  const done = Array.from({ length: Math.min(step, steps) }, (_, i) => stepMs(i)).reduce((a, b) => a + b, 0);
+  const current = step < steps ? stepMs(step) * estimate(0, 0.95, Math.max(0, elapsedMs), stepMs(step)) : 0;
+  return (done + current) / total * 100;
 }
