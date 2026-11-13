@@ -11,6 +11,8 @@
   --color-success: #2f6b3b;
   --layout-max: 1600px;
   --header-height: 64px;
+  /* The phone's bottom tab bar (ADR 0071); nothing on wider screens. */
+  --tab-bar-height: 0px;
   --page-gutter: clamp(20px, 3vw, 48px);
   --radius-sm: 2px;
   /* Type scale: only the Landing hero uses display sizes; every other heading uses these. */
@@ -68,5 +70,5 @@ select:focus-visible {
 :target { scroll-margin-top: calc(var(--header-height) + 16px); }
 
 @media (max-width: 720px) {
-  :root { --header-height: 56px; }
+  :root { --header-height: 56px; --tab-bar-height: calc(58px + env(safe-area-inset-bottom)); }
 }

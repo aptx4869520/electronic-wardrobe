@@ -19,3 +19,5 @@ Project decisions are maintained in the append-only [ADR directory](docs/adr/).
 - 2026-11-06: [External read-only database health (ADR 0069)](docs/adr/0069-external-read-only-database-health.md): six-hour GitHub Actions schedule with manual opt-in, dedicated TLS credentials, no writes/public endpoint and no guaranteed pausing exemption.
 
 - 2026-11-13: [Photos page and saved-photo try-ons (ADR 0070)](docs/adr/0070-saved-photos-page.md): finished photo try-ons listed on a top-navigation page with download/delete; any of them can start the next try-on with Try-On Max only (no new face portrait); no schema change.
+
+- 2026-11-13: [Phone bottom tab bar (ADR 0071)](docs/adr/0071-phone-bottom-tab-bar.md): five main pages in a fixed bottom bar at ≤720 px; `--tab-bar-height` offsets content and fixed bottom elements; wide screens unchanged.

@@ -8,13 +8,15 @@ import styles from "@/components/app-shell/app-shell.module.css";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { WardrobeMark } from "@/components/app-shell/wardrobe-mark";
 import { AuthNavAction } from "@/features/auth/components/auth-nav-action";
+import { CalendarTabIcon, ClosetTabIcon, ComposeTabIcon, ModelTabIcon, PhotosTabIcon } from "@/components/app-shell/tab-icons";
 
+// On a phone the same pages move to a tab bar at the bottom of the screen (ADR 0071).
 const navigation = [
-  { href: "/closet", label: "Closet" },
-  { href: "/outfits", label: "Compose" },
-  { href: "/model", label: "Model" },
-  { href: "/photos", label: "Photos" },
-  { href: "/calendar", label: "Calendar" },
+  { href: "/closet", label: "Closet", Icon: ClosetTabIcon },
+  { href: "/outfits", label: "Compose", Icon: ComposeTabIcon },
+  { href: "/model", label: "Model", Icon: ModelTabIcon },
+  { href: "/photos", label: "Photos", Icon: PhotosTabIcon },
+  { href: "/calendar", label: "Calendar", Icon: CalendarTabIcon },
 ] as const;
 
 function subscribeToHash(onStoreChange: () => void) {
@@ -45,6 +47,8 @@ export function SiteHeader() {
       ? "outfits"
       : pathname === "/model"
         ? "model"
+        : pathname === "/photos"
+        ? "photos"
         : pathname === "/calendar"
         ? "calendar"
         : pathname === "/profile"
@@ -70,6 +74,7 @@ export function SiteHeader() {
   }, []);
 
   return (
+    <>
     <header className={styles.header} data-page={page} data-tone={tone}>
       <Link
         // The site's name stays on the home page; elsewhere the logo alone, named on hover.
@@ -116,5 +121,19 @@ export function SiteHeader() {
         <AuthNavAction />
       </div>
     </header>
+    {/* Phones only (hidden by CSS elsewhere): one tap to any main page, within thumb's reach. */}
+    <nav className={styles.tabBar} aria-label="Primary navigation">
+      {navigation.map(({ href, label, Icon }) => (
+        <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}
+          onClick={(event) => { setNavigationIntent(null); if (event.detail > 0) event.currentTarget.blur(); }}>
+          {pathname === href ? (
+            <motion.span className={styles.tabActive} layoutId="tab-active" transition={{ type: "spring", stiffness: 420, damping: 36 }} />
+          ) : null}
+          <Icon />
+          <span>{label}</span>
+        </Link>
+      ))}
+    </nav>
+    </>
   );
 }
