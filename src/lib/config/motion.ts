@@ -57,6 +57,20 @@ export const MOTION = {
     // Share of the Film section that must be visible before the title film autoplays.
     visibleThreshold: 0.5,
   },
+  // A piece's 3D view (owner, 2026-11-13): the photo tilts towards the pointer and flips to its back,
+  // instead of turning a full circle, which showed it as a flat card.
+  tilt: {
+    // Largest tilt in degrees: around the vertical axis (left and right) and the horizontal one.
+    maxTurn: 18,
+    maxLean: 10,
+    // Perspective distance in pixels; smaller looks deeper.
+    perspective: 1100,
+    // How far the floor shadow slides against the tilt, in pixels at the largest tilt.
+    shadowShift: 26,
+    // Springs for following the pointer and for the flip.
+    follow: { stiffness: 170, damping: 20, mass: 0.6 },
+    flip: { stiffness: 120, damping: 17, mass: 0.9 },
+  },
   turntable: {
     // Idle sway: the garment turns gently either side of the side facing the viewer, like a piece
     // on a hanger. Radians each way (0.6 ≈ 35°) and full sways per second.

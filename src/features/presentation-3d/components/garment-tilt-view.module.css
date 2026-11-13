@@ -1,0 +1,40 @@
+/* A piece's 3D view: the photo tilts and flips in CSS 3D (garment-tilt-view.tsx). */
+.stage {
+  position: absolute;
+  inset: 0;
+  touch-action: pan-y;
+  cursor: pointer;
+}
+
+.card {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+}
+
+.face img {
+  object-fit: contain;
+}
+
+.back {
+  transform: rotateY(180deg);
+}
+
+/* A soft floor shadow that slides against the tilt. */
+.shadow {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: -4%;
+  height: 7%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(25 23 20 / 22%), transparent);
+  filter: blur(2px);
+  pointer-events: none;
+}

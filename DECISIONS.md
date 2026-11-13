@@ -31,3 +31,5 @@ Project decisions are maintained in the append-only [ADR directory](docs/adr/).
 - 2026-11-13: [Shape notes and packshot touch-up (ADR 0075)](docs/adr/0075-shape-note-and-packshot-touch-up.md): optional shape note at upload; Touch up redraws the packshot from the original with a note, checks its outline, and keeps the photo cutout beside it.
 
 - 2026-11-13: The home page's Kyoto shop film (ADR 0034/0035) is set aside until its scroll animation is finished; the hero now leads straight to the wardrobe section. `LandingFilm` and its video files stay in the project.
+
+- 2026-11-13: [A piece's 3D view tilts and flips (ADR 0076)](docs/adr/0076-piece-3d-tilt-and-flip.md): the record's "360°" card turntable becomes a CSS 3D tilt towards the pointer with a flip to the back; Compose's look turntable and AR are unchanged.

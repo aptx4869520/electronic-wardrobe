@@ -13,7 +13,7 @@ import { BrandSelect, ColorSelect, MaterialSelect } from "@/features/garments/co
 import { PriceInput } from "@/components/price-input/price-input";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import { garmentBackImageUrl } from "@/features/garments/garment-images";
-import { GarmentTurntableLoader } from "@/features/presentation-3d/components/garment-turntable-loader";
+import { GarmentTiltView } from "@/features/presentation-3d/components/garment-tilt-view";
 import { PhotoVersionButton, PhotoVersionMessage, usePhotoVersion } from "@/features/garments/components/photo-version-control";
 import { TouchUpActions, TouchUpButton, TouchUpMessage, TouchUpStage, useTouchUp } from "@/features/garments/components/touch-up-control";
 import type { Garment, GarmentCategory, GarmentStyle } from "@/features/garments/types";
@@ -602,14 +602,6 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
   const activeImage = images[activeImageIndex] ?? images[0];
   // While a touch-up is running or offered, the photo area belongs to it.
   const touchingUp = touchUp.state.kind !== "idle";
-  const frontImage = (
-    <GarmentImage
-      src={images[0].src}
-      alt={`${garment.name} — ${images[0].label}`}
-      fill
-      sizes="(max-width: 800px) 82vw, 54vw"
-    />
-  );
   const kinds = subcategoriesOf(garment.category);
   // Tops, outerwear and trousers keep their flat sizes (ADR 0052).
   const layering = layeringKindOf(garment.category, garment.subcategory);
@@ -666,6 +658,7 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
             <AnimatePresence initial={false} mode="wait">
               <motion.div
                 className={styles.detailImage}
+                // The 3D view stays mounted while it flips between sides.
                 key={show3d ? "3d" : activeImage.src}
                 initial={{ opacity: 0, scale: 0.985 }}
                 animate={{ opacity: 1, scale: 1 }}
@@ -673,11 +666,13 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
                 transition={{ duration: 0.24, ease: MOTION.easing.enter }}
               >
                 {show3d ? (
-                  <GarmentTurntableLoader
+                  <GarmentTiltView
                     frontSrc={images[0].src}
-                    backSrc={images[1]?.src ?? images[0].src}
+                    backSrc={images[1]?.src}
                     label={garment.name}
-                    fallback={frontImage}
+                    sizes="(max-width: 800px) 82vw, 54vw"
+                    side={activeImageIndex === 1 ? "back" : "front"}
+                    onSideChange={(side) => setActiveImageIndex(side === "back" ? 1 : 0)}
                   />
                 ) : (
                   <GarmentImage
@@ -706,13 +701,11 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
               <button
                 type="button"
                 className={styles.detailThumbnail}
-                data-active={!show3d && index === activeImageIndex}
+                data-active={index === activeImageIndex}
                 aria-label={`Show ${image.label.toLowerCase()} image`}
-                aria-pressed={!show3d && index === activeImageIndex}
-                onClick={() => {
-                  setShow3d(false);
-                  setActiveImageIndex(index);
-                }}
+                aria-pressed={index === activeImageIndex}
+                // In 3D the thumbnails flip the piece to that side and stay in 3D.
+                onClick={() => setActiveImageIndex(index)}
                 key={image.label}
               >
                 <GarmentImage src={image.src} alt="" fill sizes="72px" />
@@ -726,7 +719,7 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
 
         {/* A view mode, not another image: placed like Compose's switch, apart from the photos. */}
         <div className={styles.detailViewSwitch} role="group" aria-label="Garment view">
-          {([[false, "2D", "Show photo"], [true, "360°", "Show 360° view"]] as const).map(([is3d, text, label]) => (
+          {([[false, "2D", "Show photo"], [true, "3D", "Show 3D view"]] as const).map(([is3d, text, label]) => (
             <button key={text} type="button" aria-label={label} aria-pressed={show3d === is3d} onClick={() => setShow3d(is3d)}>
               {show3d === is3d ? (
                 <motion.span className={styles.detailViewActive} layoutId="detail-view" transition={{ type: "spring", stiffness: 420, damping: 36 }} />
