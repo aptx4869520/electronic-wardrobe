@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { readPhotoTools, switchPhotoVersion } from "@/features/media/actions/photo-version";
 import type { PhotoVersion } from "@/features/media/services/garment-image-upload";
+import reveal from "@/components/reveal-label/reveal-label.module.css";
 import styles from "@/features/garments/components/closet.module.css";
 
 type Role = "front" | "back";
@@ -84,15 +85,18 @@ export function PhotoVersionButton({ version }: { readonly version: PhotoVersion
   return (
     <button
       type="button"
-      className={styles.touchUpButton}
+      className={`${styles.touchUpButton} ${reveal.reveal}`}
       onClick={version.switchVersion}
       disabled={version.working}
       aria-describedby="photo-version-tip"
     >
-      <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
-        <path d="M3 5.5h8.5L9 3M13 10.5H4.5L7 13" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+      {/* Scissors: a version cut from a photo. */}
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round">
+        <circle cx="4.2" cy="4.6" r="2" />
+        <circle cx="4.2" cy="11.4" r="2" />
+        <path d="M5.9 5.7 13.5 12.2M5.9 10.3 13.5 3.8" />
       </svg>
-      {version.working ? "Switching…" : LABEL[version.available]}
+      <span className={`${reveal.label} ${reveal.labelAfter}`}>{version.working ? "Switching…" : LABEL[version.available]}</span>
       <span className={styles.touchUpTip} id="photo-version-tip" role="tooltip">{TIP[version.available]}</span>
     </button>
   );

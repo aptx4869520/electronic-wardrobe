@@ -6,6 +6,7 @@ import { estimate, ProgressMeter, useTicker } from "@/components/progress/progre
 import { advanceTouchUp, discardTouchUp, keepTouchUp, startTouchUp, type TouchUpResult } from "@/features/media/actions/touch-up";
 import { SHAPE_NOTE_MAX_LENGTH } from "@/features/media/shape-note";
 import { SILHOUETTE_MIN_AGREEMENT } from "@/features/media/silhouette-threshold";
+import reveal from "@/components/reveal-label/reveal-label.module.css";
 import styles from "@/features/garments/components/closet.module.css";
 
 const POLL_MS = 3000;
@@ -119,6 +120,8 @@ type TouchUp = ReturnType<typeof useTouchUp>;
 // Over the photo: the two versions side by side once the touch-up is ready.
 export function TouchUpStage({ touchUp }: { readonly touchUp: TouchUp }) {
   const { state } = touchUp;
+  // The shape note sits over the photo: the row under it is too short for a text box.
+  if (state.kind === "note") return <ShapeNoteForm touchUp={touchUp} />;
   if (state.kind !== "ready" && state.kind !== "saving") return null;
   return (
     <div className={styles.touchUpCompare}>
@@ -137,7 +140,6 @@ export function TouchUpStage({ touchUp }: { readonly touchUp: TouchUp }) {
 // Under the piece, once Touch up is pressed: the progress, then the choice.
 export function TouchUpActions({ touchUp }: { readonly touchUp: TouchUp }) {
   const { state, percent } = touchUp;
-  if (state.kind === "note") return <ShapeNoteForm touchUp={touchUp} />;
   if (state.kind === "working") {
     return (
       <div className={styles.touchUpProgress}>
@@ -173,6 +175,7 @@ function ShapeNoteForm({ touchUp }: { readonly touchUp: TouchUp }) {
   return (
     <form
       className={styles.touchUpNote}
+      aria-label="Redo the packshot"
       onSubmit={(event) => {
         event.preventDefault();
         void touchUp.begin(true, note);
@@ -184,7 +187,7 @@ function ShapeNoteForm({ touchUp }: { readonly touchUp: TouchUp }) {
           value={note}
           onChange={(event) => setNote(event.target.value)}
           maxLength={SHAPE_NOTE_MAX_LENGTH}
-          rows={3}
+          rows={2}
           autoFocus
           placeholder="e.g. Asymmetric coat: a long panel of the same fabric hangs below one side of the hem to the knee."
         />
@@ -204,14 +207,14 @@ export function TouchUpButton({ touchUp, role, redo = false }: { readonly touchU
   return (
     <button
       type="button"
-      className={styles.touchUpButton}
+      className={`${styles.touchUpButton} ${reveal.reveal}`}
       onClick={() => (redo ? touchUp.askNote() : void touchUp.begin())}
       aria-describedby="touch-up-tip"
     >
       <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
         <path d="M8 1.5l1.4 4.1 4.1 1.4-4.1 1.4L8 12.5 6.6 8.4 2.5 7l4.1-1.4z" fill="currentColor" />
       </svg>
-      Touch up
+      <span className={`${reveal.label} ${reveal.labelAfter}`}>Touch up</span>
       <span className={styles.touchUpTip} id="touch-up-tip" role="tooltip">
         {redo
           ? `AI redraws the packshot from your original ${role} photo. If a part went missing or changed, such as an asymmetric hem, describe it in a shape note so it is kept. You compare both before choosing.`
