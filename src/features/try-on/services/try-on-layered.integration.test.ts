@@ -241,12 +241,17 @@ describeFlow("laid-on try-on (local database and Storage)", () => {
     expect(done.status).toBe("ready");
     const record = await clientPool.query<{ look_key: string }>("select look_key from public.try_on_looks where id = $1", [(done as { id: string }).id]);
     expect(record.rows[0].look_key).toContain("|studio-neutral-v15~160-38-88-62-86|");
-    // The 160 cm mannequin's crown is about 39 px lower than the 175 cm one's: its head is not at y 100.
+    // The 160 cm mannequin stands lower in the frame than the 175 cm one. Measured on the studio-neutral
+    // v15 mannequin (2026-11-13): the 175 cm crown is near y 193, the 160 cm one near y 258. The crown is
+    // found, not read at a fixed pixel, so a new mannequin's shading does not break the check.
     const shade = fake.started.slice(before).find((target) => target.model === SHADE_MODEL)!.input;
     const composite = await sharp(Buffer.from(String(shade.control_image).split(",")[1], "base64")).greyscale().raw().toBuffer({ resolveWithObject: true });
     const lit = (y: number) => composite.data[(y * 768 + 384) * composite.info.channels];
-    expect(lit(100)).toBeLessThan(226); // background
-    expect(lit(180)).toBeGreaterThan(226); // its egg head
+    const backdrop = lit(100);
+    const crown = Array.from({ length: 400 }, (_, i) => 60 + i).find((y) => lit(y) > backdrop + 8);
+    expect(crown).toBeDefined(); // its egg head, lighter than the backdrop
+    expect(crown!).toBeGreaterThan(225); // well below the 175 cm crown
+    expect(crown!).toBeLessThan(320);
     // The default body's picture of the same pieces is another one.
     const peeked = await service().peek([ids.shirt, ids.trousers], "front", null);
     expect(peeked.status).not.toBe("ready");
