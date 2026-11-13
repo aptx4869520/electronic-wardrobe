@@ -18,7 +18,9 @@ async function CurrentPhotos() {
   if (wardrobe.kind === "demo") redirect(`/login?next=${encodeURIComponent("/photos")}&reason=session`);
   const photos = await listSavedPhotos();
   if (photos === null) return <WardrobeUnavailable reason="unavailable" />;
-  return <SavedPhotos photos={photos} />;
+  // Names are looked up now, so a renamed piece shows its new name and a deleted one is left out.
+  const names = Object.fromEntries(wardrobe.garments.map(g => [g.id, g.name]));
+  return <SavedPhotos photos={photos} names={names} />;
 }
 
 export default function PhotosRoute() {

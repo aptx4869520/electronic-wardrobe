@@ -12,7 +12,11 @@ const DATE = new Intl.DateTimeFormat("en", { year: "numeric", month: "short", da
 
 // The member's kept full-length pictures (ADR 0070): open one large, download it or delete it. Wearing
 // new pieces on one starts from Model → Your photo try-on → Saved photos.
-export function SavedPhotos({ photos: initial }: { readonly photos: readonly SavedPhoto[] }) {
+export function SavedPhotos({ photos: initial, names }: { readonly photos: readonly SavedPhoto[]; readonly names: Readonly<Record<string, string>> }) {
+  // What a photo wore (ADR 0072), or nothing when it was not recorded.
+  const worn = (photo: SavedPhoto) => photo.garmentIds === null ? null
+    : photo.garmentIds.length === 0 ? "Uploaded product"
+    : photo.garmentIds.flatMap(id => names[id] ?? []).join(" · ") || null;
   const [photos, setPhotos] = useState(initial);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -60,9 +64,10 @@ export function SavedPhotos({ photos: initial }: { readonly photos: readonly Sav
           {photos.map(photo => (
             <li key={photo.id} className={styles.card}>
               {/* Signed private images bypass image optimization. */}
-              <button type="button" className={styles.thumb} onClick={() => setOpen(photo)} aria-label={`Open the photo from ${DATE.format(new Date(photo.createdAt))} larger`}>
+              <button type="button" className={styles.thumb} onClick={() => setOpen(photo)} aria-label={`Open the photo from ${DATE.format(new Date(photo.createdAt))} larger${worn(photo) ? `, wearing ${worn(photo)}` : ""}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={photo.imageUrl} alt={`Photo try-on from ${DATE.format(new Date(photo.createdAt))}`} loading="lazy" />
+                {worn(photo) ? <span className={styles.worn} aria-hidden="true">{worn(photo)}</span> : null}
               </button>
               <div className={styles.meta}>
                 <time dateTime={photo.createdAt}>{DATE.format(new Date(photo.createdAt))}</time>
@@ -91,8 +96,11 @@ export function SavedPhotos({ photos: initial }: { readonly photos: readonly Sav
       <dialog ref={viewer} className={styles.viewer} onCancel={() => setOpen(null)} onClick={() => setOpen(null)} aria-label="Photo">
         {open ? (
           <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={open.imageUrl} alt={`Photo try-on from ${DATE.format(new Date(open.createdAt))}`} />
+            <figure className={styles.viewerFigure}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={open.imageUrl} alt={`Photo try-on from ${DATE.format(new Date(open.createdAt))}`} />
+              {worn(open) ? <figcaption>{worn(open)}</figcaption> : null}
+            </figure>
             <button type="button" className={styles.viewerClose} aria-label="Close photo" onClick={() => setOpen(null)}><CloseIcon /></button>
           </>
         ) : null}

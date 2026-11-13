@@ -15,6 +15,12 @@ Updated: 2026-11-13 · `feature/midterm-integration` at 7e7904c · Production de
   saved photo use `photo3-saved|` keys and Try-On Max only. Delete retires the row (still counts) and removes
   the file. No migration. Verified: unit tests, local SQL, visitor redirect, layout via a temporary preview
   route (desktop + 375px). NOT verified signed-in: real list/delete/Try on with Production data.
+- 2026-11-13 PIECES (ADR 0072, committed locally, NOT pushed): migration 20261113090000 adds
+  try_on_looks.garment_ids; applied to LOCAL only. Cloud migration needs owner approval and must run
+  before pushing (push = Production deploy, and the code selects the new column).
+  Pre-existing failure, not caused by this: try-on-layered.integration.test.ts expects the mannequin head
+  brighter than 226 at y=180 and gets 218 (same on the previous commit).
+- 2026-11-13 Photos page: no Try on button; click opens the photo full size (16cb990, deployed).
 - 2026-11-13 TAB BAR (ADR 0071): phones (≤720px) navigate by a fixed bottom tab bar; checked at 375px on
   /, /closet, /outfits, /model (scrolled to the end), /calendar and /photos→login; 800px unchanged.
   New fixed bottom controls must add `var(--tab-bar-height)`.

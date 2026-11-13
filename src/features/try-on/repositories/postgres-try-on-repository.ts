@@ -12,6 +12,9 @@ export interface TryOnRecord {
   readonly predictionId: string | null;
   readonly storageKey: string | null;
   readonly updatedAt: Date;
+  // The wardrobe pieces a photo try-on wore (ADR 0072): null when not recorded, [] for an uploaded
+  // product photo.
+  readonly garmentIds?: readonly string[] | null;
 }
 
 export type ClaimResult =
@@ -41,7 +44,7 @@ export interface TryOnRepository {
   // Records a new request for this look (or restarts a failed one) unless the member already has
   // `limits.member` requests from the past day that did not fail, or the whole site has `limits.site`.
   // A look already processing or ready is returned as is.
-  claim(lookKey: string, limits: ClaimLimits, since: Date): Promise<ClaimResult>;
+  claim(lookKey: string, limits: ClaimLimits, since: Date, garmentIds?: readonly string[] | null): Promise<ClaimResult>;
   // Moves a look on from the prediction it was waiting for; false if another request already did.
   advance(id: string, fromPredictionId: string | null, next: {
     readonly step: number;
@@ -64,9 +67,10 @@ interface Row {
   readonly prediction_id: string | null;
   readonly storage_key: string | null;
   readonly updated_at: Date;
+  readonly garment_ids: string[] | null;
 }
 
-const COLUMNS = "id, look_key, status, step, prediction_id, storage_key, updated_at";
+const COLUMNS = "id, look_key, status, step, prediction_id, storage_key, updated_at, garment_ids";
 const toRecord = (row: Row): TryOnRecord => ({
   id: row.id,
   lookKey: row.look_key,
@@ -75,6 +79,7 @@ const toRecord = (row: Row): TryOnRecord => ({
   predictionId: row.prediction_id,
   storageKey: row.storage_key,
   updatedAt: row.updated_at,
+  garmentIds: row.garment_ids,
 });
 
 export function createPostgresTryOnRepository(run: TransactionRunner, workspaceId: string): TryOnRepository {
@@ -145,7 +150,7 @@ export function createPostgresTryOnRepository(run: TransactionRunner, workspaceI
       });
     },
 
-    async claim(lookKey, limits, since) {
+    async claim(lookKey, limits, since, garmentIds = null) {
       return run(async (transaction) => {
         // While the site has a limit, every claim takes one site-wide lock first (always before the
         // member's, so two claims never wait on each other in turn): two members pressing at once
@@ -181,16 +186,16 @@ export function createPostgresTryOnRepository(run: TransactionRunner, workspaceI
           ? await transaction.query<Row>(
               `update public.try_on_looks
                   set status = 'processing', step = 0, prediction_id = null, storage_key = null,
-                      created_at = now(), updated_at = now()
+                      garment_ids = $3, created_at = now(), updated_at = now()
                 where id = $1 and workspace_id = $2
             returning ${COLUMNS}`,
-              [found.id, workspaceId],
+              [found.id, workspaceId, garmentIds === null ? null : [...garmentIds]],
             )
           : await transaction.query<Row>(
-              `insert into public.try_on_looks (id, workspace_id, look_key)
-               values ($1, $2, $3)
+              `insert into public.try_on_looks (id, workspace_id, look_key, garment_ids)
+               values ($1, $2, $3, $4)
             returning ${COLUMNS}`,
-              [`tryon_${randomUUID()}`, workspaceId, lookKey],
+              [`tryon_${randomUUID()}`, workspaceId, lookKey, garmentIds === null ? null : [...garmentIds]],
             );
         return { kind: "claimed" as const, record: toRecord(result.rows[0]) };
       });

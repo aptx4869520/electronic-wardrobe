@@ -21,3 +21,5 @@ Project decisions are maintained in the append-only [ADR directory](docs/adr/).
 - 2026-11-13: [Photos page and saved-photo try-ons (ADR 0070)](docs/adr/0070-saved-photos-page.md): finished photo try-ons listed on a top-navigation page with download/delete; any of them can start the next try-on with Try-On Max only (no new face portrait); no schema change.
 
 - 2026-11-13: [Phone bottom tab bar (ADR 0071)](docs/adr/0071-phone-bottom-tab-bar.md): five main pages in a fixed bottom bar at ≤720 px; `--tab-bar-height` offsets content and fixed bottom elements; wide screens unchanged.
+
+- 2026-11-13: [Record photo try-on pieces (ADR 0072)](docs/adr/0072-photo-try-on-garment-ids.md): nullable `try_on_looks.garment_ids` written at claim; Photos names them on hover and in the enlarged view; migration before deploy.

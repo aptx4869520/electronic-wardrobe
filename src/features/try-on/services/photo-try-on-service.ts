@@ -137,7 +137,7 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
     },
     // `person` is a face photo; `savedId` instead starts from a kept full-length picture.
     async start(input: { person?: Uint8Array; savedId?: string; product?: Uint8Array; garmentIds?: readonly string[] }): Promise<PhotoTryOnResult> {
-      let person: Uint8Array; const products: Product[] = [];
+      let person: Uint8Array; const products: Product[] = []; let worn: string[] = [];
       const prefix = input.savedId ? SAVED_PREFIX : PREFIX;
       try {
         if (input.savedId) {
@@ -155,6 +155,7 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
           if (garments.some(g => !g)) return invalid("A selected piece is unavailable in your wardrobe.");
           const images = await d.media.listGarmentImages(ids);
           const ordered = garments.filter(g => g !== null).sort((a, b) => (ORDER[a.category] ?? 6) - (ORDER[b.category] ?? 6) || a.id.localeCompare(b.id));
+          worn = ordered.map(g => g.id);
           for (const g of ordered) {
             const key = images.get(g.id)?.front?.storageKey;
             if (!owned(key)) return invalid("A selected piece has no usable front photo.");
@@ -169,7 +170,7 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
       for (const p of products) hash.update(createHash("sha256").update(p.bytes).update(PROMPT + KINDS[p.kind]).digest());
       const claim = await d.tryOns.claim(`${prefix}${hash.digest("hex")}|${products.map(p => p.kind).join("")}`, {
         member: d.dailyLimit ?? Infinity, site: d.siteDailyLimit ?? Infinity,
-      }, since());
+      }, since(), worn);
       if (claim.kind === "quota-exceeded" || claim.kind === "site-closed") return { status: claim.kind };
       const r = claim.record;
       if (claim.kind === "existing") return view(r, products.length);
@@ -187,7 +188,7 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
       const records = (await d.tryOns.listReadyByPrefix(PHOTO_PREFIXES, SAVED_PHOTOS_LIMIT)).filter(r => owned(r.storageKey));
       const urls = await d.store.createSignedReadUrls(records.map(r => r.storageKey as string), 3600);
       return records.flatMap(r => { const imageUrl = urls.get(r.storageKey as string);
-        return imageUrl ? [{ id: r.id, imageUrl, createdAt: r.updatedAt.toISOString() }] : []; });
+        return imageUrl ? [{ id: r.id, imageUrl, createdAt: r.updatedAt.toISOString(), garmentIds: r.garmentIds ?? null }] : []; });
     },
     // Sets the picture aside (it still counts toward the day's limit) and deletes its file.
     async remove(id: string): Promise<boolean> {

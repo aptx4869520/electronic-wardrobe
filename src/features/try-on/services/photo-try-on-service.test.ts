@@ -19,13 +19,13 @@ async function fixture(limits = { daily: 3 as number | null, site: 40 as number 
     findReadyByKeys: async keys => [...rows.values()].filter(r => r.status === "ready" && keys.includes(r.lookKey)),
     countSince: async () => [...rows.values()].filter(r => r.status !== "failed").length,
     countAllSince: async () => [...rows.values()].filter(r => r.status !== "failed").length,
-    claim: async (key, limit) => {
+    claim: async (key, limit, _since, garmentIds = null) => {
       const existing = [...rows.values()].find(r => r.lookKey === key);
       if (existing && existing.status !== "failed") return { kind: "existing", record: existing };
       const count = [...rows.values()].filter(r => r.status !== "failed").length;
       if (count >= limit.member) return { kind: "quota-exceeded" };
       if (count >= limit.site) return { kind: "site-closed" };
-      const r: TryOnRecord = { id: existing?.id ?? `tryon_${randomUUID()}`, lookKey: key, status: "processing", step: 0, predictionId: null, storageKey: null, updatedAt: new Date() };
+      const r: TryOnRecord = { id: existing?.id ?? `tryon_${randomUUID()}`, lookKey: key, status: "processing", step: 0, predictionId: null, storageKey: null, updatedAt: new Date(), garmentIds };
       rows.set(r.id, r); return { kind: "claimed", record: r };
     },
     advance: async (id, from, next) => {
@@ -201,6 +201,7 @@ describe("private personal-photo try-on", () => {
     expect((await f.service.advance(first.id)).status).toBe("ready");
     const saved = await f.service.list();
     expect(saved.map(p => p.id)).toEqual([first.id]);
+    expect(saved[0].garmentIds).toEqual(["top"]);
 
     const next = await f.service.start({ savedId: first.id, garmentIds: ["outer"] });
     if (next.status !== "processing") throw new Error("expected job");

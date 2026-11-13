@@ -8,5 +8,9 @@ export type PhotoTryOnResult =
   | { readonly status: "quota-exceeded" | "site-closed" | "sign-in-required" | "unavailable" }
   | { readonly status: "invalid-input"; readonly message: string };
 // A finished photo try-on kept on the Photos page; it can be the starting picture of the next one.
-export interface SavedPhoto { readonly id: string; readonly imageUrl: string; readonly createdAt: string }
+export interface SavedPhoto {
+  readonly id: string; readonly imageUrl: string; readonly createdAt: string;
+  // The pieces it wore (ADR 0072): null when not recorded (older pictures), [] for an uploaded product.
+  readonly garmentIds: readonly string[] | null;
+}
 export const SAVED_PHOTOS_LIMIT = 120;
