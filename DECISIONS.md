@@ -29,3 +29,5 @@ Project decisions are maintained in the append-only [ADR directory](docs/adr/).
 - 2026-11-13: [Packshot outline check and two photo versions (ADR 0074)](docs/adr/0074-packshot-outline-check-and-photo-versions.md): new uploads also get the photo's own cutout; a packshot whose outline differs (IoU < 0.65) is set aside; the owner can switch versions per photo.
 
 - 2026-11-13: [Shape notes and packshot touch-up (ADR 0075)](docs/adr/0075-shape-note-and-packshot-touch-up.md): optional shape note at upload; Touch up redraws the packshot from the original with a note, checks its outline, and keeps the photo cutout beside it.
+
+- 2026-11-13: The home page's Kyoto shop film (ADR 0034/0035) is set aside until its scroll animation is finished; the hero now leads straight to the wardrobe section. `LandingFilm` and its video files stay in the project.
