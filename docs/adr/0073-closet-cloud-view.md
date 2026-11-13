@@ -13,3 +13,16 @@ The toggle shows "Cloud"; the stored value stays `circle`, so older links keep w
 Limits: a small wardrobe (the ten-piece demo) makes a sparse cloud; pieces whose image fails to load are left out; WebGL is required (no fallback beyond the Grid view).
 
 Addendum 2026-11-13 (owner): the cloud fills from the centre outwards. A piece's distance from the middle comes from its rank, oldest first (1.5 × cube root of the rank), its direction from its id; a small wardrobe is a tight cluster and each new piece is added on the outside without moving the others. The cloud is shallower (0.7) than wide. On opening, every piece drifts out from the centre to its place, and a new filter moves pieces the same way.
+
+## Addendum, 2026-11-13: clear of the Add button, and spread evenly
+
+The owner saw pieces under the Add button and small wardrobes in clumps. Now:
+
+1. The view measures the Add button (or the demo notice) and keeps the strip from its top edge (plus
+   16 px) to the stage's foot clear: the scene draws the top of a taller frame
+   (`camera.setViewOffset`), so the cloud is centred above the strip and framed to fit the width and
+   the height above it. Zooming in still fills the screen, by choice.
+2. Directions come from the rank through the R2 low-discrepancy sequence (with a tiny nudge from the
+   id) instead of random draws from the id, so neighbouring pieces point well apart.
+3. Spacing is up to 30 % wider with few pieces, easing to the full density by 40 pieces
+   (`cloudSpacing`). Pieces still fill from the centre outwards by age.

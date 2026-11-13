@@ -1,7 +1,7 @@
 import type { GarmentCategory } from "@/features/garments/types";
 
-// Where each piece floats in the Closet's cloud (ADR 0073). Positions come from the piece's id, so a
-// piece keeps its place between visits and when others are added or filtered out.
+// Where each piece floats in the Closet's cloud (ADR 0073). Positions come from the piece's rank (oldest
+// first) and id, so a piece keeps its place between visits; adding pieces puts them on the outside.
 
 export interface CloudPoint {
   readonly x: number;
@@ -34,29 +34,46 @@ function random(seed: number) {
   };
 }
 
-// The gap between neighbouring pieces, in scene units.
+// The gap between neighbouring pieces, in scene units, for a full cloud.
 const SPACING = 1.5;
+// A small wardrobe spreads out more (owner, 2026-11-13): up to this much wider spacing with only a few
+// pieces, easing to SPACING by FULL_FROM pieces. The camera frames the whole cloud either way, so a
+// wider spacing reads as more air between pieces.
+const SPARSE_EXTRA = 0.3;
+const FULL_FROM = 40;
+
+export function cloudSpacing(count: number): number {
+  const sparse = Math.min(1, Math.max(0, (FULL_FROM - count) / (FULL_FROM - 5)));
+  return SPACING * (1 + SPARSE_EXTRA * sparse);
+}
 
 // How far out the n-th piece sits, counting from 0 at the centre: the cloud fills from the middle
-// outwards at an even density (volume ∝ count), so a small wardrobe is a tight cluster and each new
-// piece is added on the outside.
-export function shellDistance(rank: number): number {
-  return SPACING * Math.cbrt(rank);
+// outwards at an even density (volume ∝ count), so a small wardrobe is a cluster and each new piece
+// is added on the outside.
+export function shellDistance(rank: number, spacing = SPACING): number {
+  return spacing * Math.cbrt(rank);
 }
 
 // The cloud's outer radius for this many pieces (used to frame the camera).
 export function cloudRadius(count: number): number {
-  return Math.max(SPACING * 1.4, shellDistance(Math.max(0, count - 1)) + SPACING * 0.6);
+  const spacing = cloudSpacing(count);
+  return Math.max(spacing * 1.4, shellDistance(Math.max(0, count - 1), spacing) + spacing * 0.6);
 }
 
-// The piece's place: its distance from the centre comes from its rank (oldest first), its direction
-// from its id, so it does not jump about between visits. The cloud is a little wider than tall.
-export function cloudPoint(id: string, rank: number): CloudPoint {
+// Directions from a two-dimensional low-discrepancy sequence (R2, Roberts 2018) mapped evenly onto a
+// sphere: pieces next to each other in rank point well apart, where random directions clumped.
+const R2_A = 0.7548776662466927;
+const R2_B = 0.5698402909980532;
+const fraction = (value: number) => value - Math.floor(value);
+
+// The piece's place: its distance and direction come from its rank (oldest first), with a small
+// nudge from its id so the cloud does not look regular. The cloud is a little wider than tall.
+export function cloudPoint(id: string, rank: number, count = rank + 1): CloudPoint {
   const draw = random(hash(id));
-  const u = draw() * 2 - 1;
-  const angle = draw() * Math.PI * 2;
+  const u = fraction(0.5 + rank * R2_A) * 2 - 1;
+  const angle = (fraction(0.5 + rank * R2_B) + (draw() - 0.5) * 0.04) * Math.PI * 2;
   const along = Math.sqrt(1 - u * u);
-  const distance = shellDistance(rank) * (0.92 + draw() * 0.16);
+  const distance = shellDistance(rank, cloudSpacing(count)) * (0.94 + draw() * 0.12);
   return {
     x: along * Math.cos(angle) * distance * 1.2,
     y: u * distance * 0.9,

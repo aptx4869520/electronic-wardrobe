@@ -20,6 +20,8 @@ export interface CloudView {
   dragged: boolean;
   // Last input time; the cloud drifts slowly after a few idle seconds.
   touchedAt: number;
+  // Pixels at the bottom of the stage kept clear of the cloud: the Add button or the demo notice.
+  reserve: number;
 }
 
 interface SceneProps {
@@ -37,15 +39,15 @@ function damp(current: number, target: number, rate: number, delta: number) {
   return THREE.MathUtils.damp(current, target, rate, delta);
 }
 
-function Piece({ garment, rank, facing, highlighted, onHover, onPick, view }: {
-  readonly garment: Garment; readonly rank: number; readonly facing: THREE.Quaternion;
+function Piece({ garment, rank, count, facing, highlighted, onHover, onPick, view }: {
+  readonly garment: Garment; readonly rank: number; readonly count: number; readonly facing: THREE.Quaternion;
   readonly highlighted: boolean; readonly onHover: (id: string | null) => void;
   readonly onPick: (id: string) => void; readonly view: MutableRefObject<CloudView>;
 }) {
   const mesh = useRef<THREE.Mesh>(null);
   const [texture, setTexture] = useState<THREE.Texture | null>(null);
   const [hovered, setHovered] = useState(false);
-  const point = useMemo(() => cloudPoint(garment.id, rank), [garment.id, rank]);
+  const point = useMemo(() => cloudPoint(garment.id, rank, count), [garment.id, rank, count]);
   const size = cloudSize(garment.category);
 
   useEffect(() => {
@@ -116,11 +118,23 @@ function Cloud({ garments, view, highlightedId, onHover, onPick }: SceneProps) {
     // Coming closer also loosens the cloud, so the pieces open up around the viewer.
     cloud.scale.setScalar(1 + now.zoom * 0.35);
     cloud.rotation.set(now.pitch, now.yaw, 0, "YXZ");
-    // Far enough that the whole cloud, which is wider than tall, fits a narrow (portrait) screen too.
+    // The picture is drawn as the top of a taller frame, so the cloud's centre sits in the middle of the
+    // space above the reserved strip and the strip (the Add button) stays clear.
     const camera3d = state.camera as THREE.PerspectiveCamera;
-    const halfHeight = Math.tan(THREE.MathUtils.degToRad(camera3d.fov) / 2);
-    const fitWidth = (radius * 1.05) / (halfHeight * Math.max(0.3, state.size.width / state.size.height)) + radius * 0.3;
-    const far = Math.max(radius * 2.7, fitWidth);
+    const { width, height } = state.size;
+    const reserve = Math.min(Math.max(0, wanted.reserve), height * 0.4);
+    const fullHeight = height + reserve;
+    if (camera3d.view?.offsetY !== reserve || camera3d.view?.fullHeight !== fullHeight || camera3d.view?.width !== width) {
+      camera3d.aspect = width / fullHeight;
+      camera3d.setViewOffset(width, fullHeight, 0, reserve, width, height);
+      camera3d.updateProjectionMatrix();
+    }
+    // Far enough that the whole cloud (pieces' own size included) fits the width and the space above
+    // the strip; nearer pieces look larger, hence the extra depth margin.
+    const halfTan = Math.tan(THREE.MathUtils.degToRad(camera3d.fov) / 2);
+    const fitWidth = ((radius * 1.1 + 0.5) * fullHeight) / (Math.max(1, width) * halfTan) + radius * 0.3;
+    const fitHeight = ((radius * 0.8 + 0.5) * fullHeight) / (Math.max(1, height - reserve) * halfTan) + radius * 0.3;
+    const far = Math.max(radius * 2.4, fitWidth, fitHeight);
     const distance = THREE.MathUtils.lerp(far, far * 0.56, now.zoom);
     state.camera.position.set(0, 0, distance);
     state.camera.lookAt(0, 0, 0);
@@ -140,7 +154,7 @@ function Cloud({ garments, view, highlightedId, onHover, onPick }: SceneProps) {
     <fog ref={fog} attach="fog" args={[fogColor, 1, 10]} />
     <group ref={group}>
       {garments.map((garment) => (
-        <Piece key={garment.id} garment={garment} rank={ranks.get(garment.id) ?? 0} facing={facing}
+        <Piece key={garment.id} garment={garment} rank={ranks.get(garment.id) ?? 0} count={garments.length} facing={facing}
           highlighted={garment.id === highlightedId} onHover={onHover} onPick={onPick} view={view} />
       ))}
     </group>

@@ -24,6 +24,7 @@ const CLICK_SLOP = 6; // pixels a press may move and still count as a click
 const WHEEL_ZOOM = 0.0012;
 const PINCH_ZOOM = 0.004;
 const NAME_OFFSET = 16; // pixels between the pointer and the hovered piece's name
+const RESERVE_MARGIN = 16; // pixels kept between the cloud and the Add button
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 // The Closet's cloud view (ADR 0073): drag to turn it, scroll or pinch to come closer, click a piece
@@ -34,7 +35,7 @@ export function GarmentCloudView({ garments, selectedId, onSelect, onOpen, inter
   // The hovered piece's name follows the pointer; it is moved directly, without a render per move.
   const nameTag = useRef<HTMLParagraphElement>(null);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
-  const view = useRef<CloudView>({ yaw: 0, pitch: -0.12, zoom: 0.08, dragged: false, touchedAt: 0 });
+  const view = useRef<CloudView>({ yaw: 0, pitch: -0.12, zoom: 0.08, dragged: false, touchedAt: 0, reserve: 0 });
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const start = useRef({ x: 0, y: 0, pinch: 0 });
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -51,6 +52,29 @@ export function GarmentCloudView({ garments, selectedId, onSelect, onOpen, inter
     onSelect(id);
     onOpen(garment, trigger);
   }, [garments, interactionDisabled, onOpen, onSelect]);
+
+  // The cloud keeps clear of what floats over its foot (the Add button, or the demo notice): the
+  // strip from their top edge, with a margin, to the stage's bottom. Measured again on resize.
+  useEffect(() => {
+    const element = stage.current;
+    if (!element) return;
+    const measure = () => {
+      const box = element.getBoundingClientRect();
+      const tops = [styles.addPiece, styles.demoNotice]
+        .flatMap((name) => [...document.querySelectorAll<HTMLElement>(`.${CSS.escape(name)}`)])
+        .map((item) => item.getBoundingClientRect().top)
+        .filter((top) => top < box.bottom && top > box.top);
+      view.current.reserve = tops.length ? box.bottom - Math.min(...tops) + RESERVE_MARGIN : 0;
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
 
   // The wheel moves closer or further instead of scrolling the page while over the cloud.
   useEffect(() => {

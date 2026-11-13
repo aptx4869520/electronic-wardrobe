@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cloudPoint, cloudRadius, cloudRanks, cloudSize, shellDistance } from "@/features/garments/cloud-layout";
+import { cloudPoint, cloudRadius, cloudRanks, cloudSize, cloudSpacing, shellDistance } from "@/features/garments/cloud-layout";
 
 const length = (p: { x: number; y: number; z: number }) => Math.hypot(p.x, p.y, p.z);
 
@@ -18,7 +18,25 @@ describe("closet cloud layout", () => {
 
   it("keeps a small wardrobe tight and lets a large one spread, every piece inside the frame", () => {
     expect(cloudRadius(5)).toBeLessThan(cloudRadius(80));
-    for (let rank = 0; rank < 80; rank += 1) expect(length(cloudPoint(`garment_${rank}`, rank))).toBeLessThanOrEqual(cloudRadius(80) * 1.2);
+    for (let rank = 0; rank < 80; rank += 1) expect(length(cloudPoint(`garment_${rank}`, rank, 80))).toBeLessThanOrEqual(cloudRadius(80) * 1.2);
+  });
+
+  it("spreads a small wardrobe out more, easing to the full density", () => {
+    expect(cloudSpacing(5)).toBeGreaterThan(cloudSpacing(20));
+    expect(cloudSpacing(20)).toBeGreaterThan(cloudSpacing(40));
+    expect(cloudSpacing(40)).toBe(cloudSpacing(120));
+  });
+
+  it("keeps neighbouring pieces apart instead of letting them clump", () => {
+    // 20 pieces: no two closer than about one piece's size (scene units; a coat is about 1.15 tall).
+    const points = Array.from({ length: 20 }, (_, rank) => cloudPoint(`garment_${rank}`, rank, 20));
+    let nearest = Infinity;
+    for (let a = 0; a < points.length; a += 1) {
+      for (let b = a + 1; b < points.length; b += 1) {
+        nearest = Math.min(nearest, Math.hypot(points[a].x - points[b].x, points[a].y - points[b].y, points[a].z - points[b].z));
+      }
+    }
+    expect(nearest).toBeGreaterThan(1.1);
   });
 
   it("ranks the oldest piece first", () => {
