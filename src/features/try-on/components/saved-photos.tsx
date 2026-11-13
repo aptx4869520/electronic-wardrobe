@@ -23,10 +23,18 @@ export function SavedPhotos({ photos: initial, names }: { readonly photos: reado
   const [message, setMessage] = useState("");
   const [open, setOpen] = useState<SavedPhoto | null>(null);
   const viewer = useRef<HTMLDialogElement>(null);
+  // Closed by a click: the photo it returns focus to should look untouched, not keyboard-selected.
+  // Closed by Escape: focus stays on the photo, for whoever is moving by keyboard.
+  const closedByPointer = useRef(false);
+  const close = (byPointer: boolean) => { closedByPointer.current = byPointer; setOpen(null); };
   useEffect(() => {
     const box = viewer.current;
     if (open) box?.showModal();
-    return () => { box?.close(); };
+    return () => {
+      if (!box?.open) return;
+      box.close();
+      if (closedByPointer.current && document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    };
   }, [open]);
 
   async function remove(id: string) {
@@ -94,7 +102,7 @@ export function SavedPhotos({ photos: initial, names }: { readonly photos: reado
           <Link href="/model?photo=new" className={styles.start}>Make a photo try-on</Link>
         </div>
       )}
-      <dialog ref={viewer} className={styles.viewer} onCancel={() => setOpen(null)} onClick={() => setOpen(null)} aria-label="Photo">
+      <dialog ref={viewer} className={styles.viewer} onCancel={() => close(false)} onClick={() => close(true)} aria-label="Photo">
         {open ? (
           <>
             <figure className={styles.viewerFigure}>
@@ -102,7 +110,7 @@ export function SavedPhotos({ photos: initial, names }: { readonly photos: reado
               <span className={styles.viewerFrame}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={open.imageUrl} alt={`Photo try-on from ${DATE.format(new Date(open.createdAt))}`} />
-                <button type="button" className={styles.viewerClose} aria-label="Close photo" onClick={() => setOpen(null)}><CloseIcon /></button>
+                <button type="button" className={styles.viewerClose} aria-label="Close photo" onClick={event => { event.stopPropagation(); close(event.detail > 0); }}><CloseIcon /></button>
               </span>
               {worn(open) ? <figcaption>{worn(open)}</figcaption> : null}
             </figure>
