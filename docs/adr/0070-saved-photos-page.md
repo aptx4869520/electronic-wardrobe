@@ -11,3 +11,5 @@ Only generated full-length pictures are kept, never the uploaded face photo (sti
 No schema change or migration: the listing filters existing `try_on_looks` rows by key prefix (`starts_with`).
 
 Known limit, accepted by the owner: pieces already worn in a saved photo can remain when a new look does not replace them (e.g. a jacket stays if the new look has no outer layer). The page tells the member and suggests photos with simple clothes. A separate clean base portrait (extra 5 credits) was considered and deferred.
+
+Addendum 2026-11-13 (owner): the Photos page drops its Try on button; clicking a photo opens it full size (closed by Escape, the close button or any click). Wearing new pieces on a kept photo starts from Model → Your photo try-on → Saved photos; `/model?photo=<id>` still works.

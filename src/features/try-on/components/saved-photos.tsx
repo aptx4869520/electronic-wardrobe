@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { DownloadIcon, HangerIcon, TrashIcon } from "@/components/icons/action-icons";
+import { useEffect, useRef, useState } from "react";
+import { CloseIcon, DownloadIcon, TrashIcon } from "@/components/icons/action-icons";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { deleteSavedPhoto, listSavedPhotos } from "@/features/try-on/actions/photo-try-on";
 import type { SavedPhoto } from "@/features/try-on/photo-try-on-types";
@@ -10,13 +10,20 @@ import styles from "@/features/try-on/components/saved-photos.module.css";
 
 const DATE = new Intl.DateTimeFormat("en", { year: "numeric", month: "short", day: "numeric" });
 
-// The member's kept full-length pictures (ADR 0070): download one, delete one, or wear new pieces
-// on it (Model → Your photo try-on, starting from this picture instead of a face photo).
+// The member's kept full-length pictures (ADR 0070): open one large, download it or delete it. Wearing
+// new pieces on one starts from Model → Your photo try-on → Saved photos.
 export function SavedPhotos({ photos: initial }: { readonly photos: readonly SavedPhoto[] }) {
   const [photos, setPhotos] = useState(initial);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState("");
+  const [open, setOpen] = useState<SavedPhoto | null>(null);
+  const viewer = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const box = viewer.current;
+    if (open) box?.showModal();
+    return () => { box?.close(); };
+  }, [open]);
 
   async function remove(id: string) {
     setBusy(id); setMessage("");
@@ -45,7 +52,7 @@ export function SavedPhotos({ photos: initial }: { readonly photos: readonly Sav
     <div className={styles.page}>
       <header className={styles.head}>
         <h1>Photos</h1>
-        <p>Your full-length photo try-ons, private to your account. Wear new pieces on one without uploading your face again.</p>
+        <p>Your full-length photo try-ons, private to your account. To wear new pieces on one, choose Saved photos in Model’s photo try-on.</p>
       </header>
       {message ? <p role="alert" className={styles.error}>{message}</p> : null}
       {photos.length ? (
@@ -53,8 +60,10 @@ export function SavedPhotos({ photos: initial }: { readonly photos: readonly Sav
           {photos.map(photo => (
             <li key={photo.id} className={styles.card}>
               {/* Signed private images bypass image optimization. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={photo.imageUrl} alt={`Photo try-on from ${DATE.format(new Date(photo.createdAt))}`} loading="lazy" />
+              <button type="button" className={styles.thumb} onClick={() => setOpen(photo)} aria-label={`Open the photo from ${DATE.format(new Date(photo.createdAt))} larger`}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={photo.imageUrl} alt={`Photo try-on from ${DATE.format(new Date(photo.createdAt))}`} loading="lazy" />
+              </button>
               <div className={styles.meta}>
                 <time dateTime={photo.createdAt}>{DATE.format(new Date(photo.createdAt))}</time>
                 {confirming === photo.id ? (
@@ -65,7 +74,6 @@ export function SavedPhotos({ photos: initial }: { readonly photos: readonly Sav
                   </span>
                 ) : (
                   <span className={styles.actions}>
-                    <Link href={`/model?photo=${encodeURIComponent(photo.id)}`} className={reveal.reveal}><span className={reveal.label}>Try on</span><HangerIcon /></Link>
                     <button type="button" className={reveal.reveal} onClick={() => void download(photo.id)}><span className={reveal.label}>Download</span><DownloadIcon /></button>
                     <button type="button" className={reveal.reveal} onClick={() => setConfirming(photo.id)}><span className={reveal.label}>Delete</span><TrashIcon /></button>
                   </span>
@@ -80,6 +88,15 @@ export function SavedPhotos({ photos: initial }: { readonly photos: readonly Sav
           <Link href="/model?photo=new" className={styles.start}>Make a photo try-on</Link>
         </div>
       )}
+      <dialog ref={viewer} className={styles.viewer} onCancel={() => setOpen(null)} onClick={() => setOpen(null)} aria-label="Photo">
+        {open ? (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={open.imageUrl} alt={`Photo try-on from ${DATE.format(new Date(open.createdAt))}`} />
+            <button type="button" className={styles.viewerClose} aria-label="Close photo" onClick={() => setOpen(null)}><CloseIcon /></button>
+          </>
+        ) : null}
+      </dialog>
     </div>
   );
 }

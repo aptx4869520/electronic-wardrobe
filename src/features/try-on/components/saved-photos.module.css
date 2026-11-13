@@ -5,7 +5,15 @@
 .error { margin: 0 0 16px; color: var(--color-danger); font-size: .8rem; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 28px 20px; margin: 0; padding: 0; list-style: none; }
 .card { display: grid; gap: 10px; min-width: 0; }
-.card img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 16px; background: #fff; }
+.thumb { display: block; width: 100%; padding: 0; border: 0; border-radius: 16px; background: none; cursor: zoom-in; }
+.thumb:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+.card img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 16px; background: #fff; }
+/* Click a photo to see it whole; Escape, the close button or a click outside it closes. */
+.viewer { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); border: 0; background: transparent; }
+.viewer[open] { display: grid; place-items: center; }
+.viewer::backdrop { background: rgb(25 23 20 / 72%); backdrop-filter: blur(6px); }
+.viewer img { max-width: 100%; max-height: calc(100dvh - 32px); object-fit: contain; border-radius: 12px; background: #fff; cursor: zoom-out; }
+.viewerClose { position: fixed; top: max(16px, env(safe-area-inset-top)); right: 16px; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 999px; color: var(--color-ink); background: var(--color-canvas); cursor: pointer; }
 .meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; font-size: .75rem; color: var(--color-muted); }
 .actions, .confirm { display: flex; align-items: center; gap: 4px; }
 .actions a, .actions button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 8px; border: 0; border-radius: 10px; color: var(--color-ink); background: transparent; font: inherit; text-decoration: none; cursor: pointer; }
