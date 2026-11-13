@@ -1,0 +1,52 @@
+# Current State
+
+Updated: 2026-11-03 · `feature/midterm-integration` · local only, not deployed.
+
+## 目標
+精簡試穿按鈕與尺寸面板：共用圖示文字展開、短標籤、常駐且預設收合的 Sizes 列。
+未開始試穿時顯示目前尺寸的人台，Try it on 與剩餘次數在人台下方；保留現有試穿操作。
+保留原始人台、體型選擇與五個尺寸拉桿；四種體型改為從原始人台風格塑形，再量測預設尺寸與微調。
+
+## 目前狀態
+- Sizes polish: summary/slider/Shape controls have no focus outline or box-shadow. Shape reuses the Season field’s shared MorphSelect, including spring/stagger/portal and keyboard behavior. Apply/Reset/Collapse share icon-label reveal with Check/Reset/Up-arrow icons. Display names shortened to Original/Straight/Upper/Abdomen/Lower; IDs, assets, geometry and presets unchanged.
+- Try it on reuses shared reveal-label styling: icon at rest, label on hover/focus; touch keeps the existing readable label behavior. Sizes is always present for members as a collapsed disclosure. Header or existing Sizes shortcut expands it; collapsing preserves the draft, Apply collapses; the up-arrow Collapse only folds the panel and retains pending edits. Visible labels shortened; detailed measurement descriptions remain accessible.
+- Idle try-on now displays BodyStage at the applied body/shape; its own footer holds the start button/quota. Only an explicit click starts generation; ready/processing/error states remain unchanged. Front/back camera and lights follow the selected side.
+- Four style-first v2 sculptures replace the newly selected v1 targets. Direct original-source authoring includes continuous torso depth/width, abdomen/seat volume and arm/thigh/calf transitions; Blender front/side/three-quarter reviewed. Approved original is unchanged.
+- Presets (height/shoulder/chest/waist/hip cm): original 175/36/72/44/72; straight 175/38/79/60/75; upper 175/41/92/50/75; abdomen 175/38/83/75/88; lower 175/36/73/48/92. Calibration moves reviewed sculpture by at most 0.53–1.00 mm.
+- Combined `studio-neutral-v15-types-v2.bin`: 9,862,504 bytes, root v15 arrays unchanged and v1 targets preserved. Forty original generated assets verified SHA-256 unchanged.
+- New selection sets `templateRevision: 2`, uses `-t2-<id>` identity. Existing omitted revision / `-t1-<id>` retains v1 geometry and is marked saved shape; selecting a normal preset explicitly upgrades. Original/default identity and Apply/Reset/Close remain intact.
+- Browser/server share versioned target loading and measurement calibration. No dependency, DB/schema/cloud change, paid inference, commit/push or deployment. Previous checkpoint: `docs/archive/CURRENT_STATE-before-body-types-v2-2026-11-03.md`.
+
+## 已知問題
+- Style-first display approximations, not population scans, unique personal reconstruction or cloth-fit simulation. Large changes far from a selected template and extreme cross-combinations may still stretch its form.
+- Combined download retains legacy data and is larger than v1; physical-device performance unmeasured. Signed-in paid try-on not rerun. Existing pre-made demo pictures unchanged; existing THREE.Clock warning remains.
+
+## 試過但放棄的做法與原因
+- V1 first fitted slider sizes then added modest corrections; owner found it tubular and unlike original. V2 authors whole shape before measuring presets.
+- Early reference calibration exit gave a two-row shoulder/neck-mask mismatch near half-pixel rounding; fixed-iteration convergence resolved it without weakening mask checks.
+
+## 關鍵檔案
+- `components/try-on-idle.tsx`, `try-on-view.tsx`, `try-on-view.module.css`: idle body and footer; `body-stage.tsx`: optional side, original front unchanged.
+- `docs/adr/0065-style-first-body-sculptures.md`: current decision and compatibility contract; ADR 0064 retained historically.
+- `tools/mannequin/body-type-sculptures-v2.json`, `sculpt_body_templates_v2.py`, `export_body_templates_v2.py`: source-relative form, generation and measured calibration. README has absolute rebuild steps.
+- `src/features/try-on/body/body-templates.json` / `.ts`: generated labels/presets, active asset and revision.
+- `body/body-model.ts`, `body-key.ts`, `body-surface.ts`: version-aware target lookup, identity and baseline pose clearance; Python equivalent in `surface_reference.py`.
+- `components/body-panel.tsx`: preset selection, saved-version label and existing controls; `body/body-templates.test.ts`, fixtures `templates/` and `templates-v2/`: v1 compatibility and independent v2 references.
+
+## 注意事項
+Keep original v15 and legacy v1 assets/keys intact. Omitted template revision means v1, never current. New geometry after release requires another version. Authoring blueprint is tooling JSON; website catalog is generated output. Preserve unrelated dirty work and sensitive configuration. Temporary QA route removed before build. The separate Blender study is saved as a copy, not over the approved original.
+
+## 下一步
+Owner reviews local member `/model` → expect icon reveal and collapsed Sizes row, expand to edit and Apply → if a draft appears lost, expect both header and up-arrow collapse to retain pending input; verify the header itself stays unframed while focused.
+
+## 驗證方式
+- Up-arrow checkpoint: actual mouse and keyboard repeated expansion with focus left on header gives outline none / shadow none / border 0; no click-away required. Height 175→176 retained after footer Collapse/reopen. 390px viewport/document and no console errors. Temporary route removed; final `npm run check` passed: lint/types, 236 tests, 82 skipped, 18-route build.
+- Shape motion: actual shared popup visually checked; End/Enter selects Lower with revision 2 intact, Escape closes. Computed summary/Shape/range focus outline and shadow are none; slider arrow key still works. Mobile popup stays inside 390px viewport. No console/runtime errors; temporary route removed. Final `npm run check` passed: lint/types, 236 tests, 82 skipped, 18-route build.
+- Polish UI (previous checkpoint): keyboard expansion and icon reveal checked; Apply label reveals (33px) while other labels stay 0px; Reset returns original, Apply collapses. Five short option names verified. 390px viewport/document and no console errors. Temporary route removed; final `npm run check` passed: lint/types, 236 tests, 82 skipped, 18-route build.
+- Compact UI checked in actual component harness: icon label width 0→50px on hover/focus, disclosure 52px collapsed, keyboard Enter toggle, shape + waist change retained after collapse, Apply collapses; 390px viewport/document, no console/runtime errors. Temporary route removed; final `npm run check` passed (lint/typecheck, 236 tests, 82 skipped, 18-route build).
+- Idle UI: actual component harness checked at 1440px and 390px; human above action, custom body/back, quota exhausted and explicit click callback. No paid request; member-authenticated end-to-end not run. Temporary route removed. Final `npm run check` passed: lint/typecheck, 236 tests, 82 skipped, 18-route production build.
+- Final `npm run check` passed: lint, typecheck, 236 tests and production build (18 routes, no temporary QA route). 82 tests gated/skipped; no paid/DB test claimed.
+- Focused 42 body/template tests passed: exact original and v1 compatibility, presets/slider measurements, protected geometry, finite/nondegenerate triangles, state/cache keys, server rendering, four independent Python image/body/arm/neck masks and <2 mm sculpture preservation.
+- Actual BodyPanel/BodyStage: five choices, old v1 saved label → explicit v2 selection, Apply/reload, keyboard waist 75→76 with other girths/type/revision retained, Reset to original. 390px viewport/document/body all 390px; console and Next runtime no errors.
+- Actual browser render comparison: workspace `output/body-types-v2/body-shapes-v2-browser.png`; crops assembled without appearance retouching. Editable Blender copy: `output/body-types-v2/body-types-v2-style-studies.blend`.
+- Evidence/backups/hash and calibration reports: `/Users/cieloyu/.codex/.chatgpt-projects/g-p-6ac345d834708191bd85fb433feb03e6/output/body-types-v2/`. Original asset hash check passed; `git diff --check` passed.

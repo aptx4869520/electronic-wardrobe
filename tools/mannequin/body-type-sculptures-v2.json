@@ -1,0 +1,162 @@
+{
+  "version": 2,
+  "asset": "studio-neutral-v15-types-v2.bin",
+  "profileHeights": [
+    0.25,
+    0.36,
+    0.46,
+    0.555,
+    0.62,
+    0.68,
+    0.735,
+    0.79,
+    0.835,
+    0.87
+  ],
+  "entries": {
+    "straight": {
+      "label": "Straight",
+      "help": "A gentler waist curve with balanced upper and lower body.",
+      "sculpt": {
+        "shoulders": 38,
+        "width": [
+          0,
+          0,
+          0.002,
+          0.004,
+          0.022,
+          0.036,
+          0.022,
+          0.008,
+          0.004,
+          0
+        ],
+        "depth": [
+          0,
+          0,
+          0.001,
+          0.003,
+          0.009,
+          0.015,
+          0.01,
+          0.006,
+          0.002,
+          0
+        ],
+        "belly": 0.002,
+        "seat": 0.003,
+        "arm": 0.08,
+        "thigh": 0.08,
+        "calf": 0.05
+      }
+    },
+    "upper": {
+      "label": "Fuller upper body",
+      "help": "More volume across the chest and upper back.",
+      "sculpt": {
+        "shoulders": 41,
+        "width": [
+          0,
+          0,
+          0.001,
+          0.003,
+          0.008,
+          0.012,
+          0.022,
+          0.031,
+          0.009,
+          0
+        ],
+        "depth": [
+          0,
+          0,
+          0.001,
+          0.003,
+          0.004,
+          0.005,
+          0.009,
+          0.011,
+          0.003,
+          0
+        ],
+        "belly": 0,
+        "seat": 0.003,
+        "arm": 0.18,
+        "thigh": 0.06,
+        "calf": 0.04
+      }
+    },
+    "abdomen": {
+      "label": "Fuller abdomen",
+      "help": "More abdominal depth with a softer waist curve.",
+      "sculpt": {
+        "shoulders": 38,
+        "width": [
+          0,
+          0,
+          0.008,
+          0.018,
+          0.038,
+          0.045,
+          0.025,
+          0.016,
+          0.004,
+          0
+        ],
+        "depth": [
+          0,
+          0,
+          0.007,
+          0.018,
+          0.04,
+          0.044,
+          0.024,
+          0.012,
+          0.003,
+          0
+        ],
+        "belly": 0.03,
+        "seat": 0.006,
+        "arm": 0.2,
+        "thigh": 0.25,
+        "calf": 0.12
+      }
+    },
+    "lower": {
+      "label": "Fuller lower body",
+      "help": "More volume through the seat, hips and upper thighs.",
+      "sculpt": {
+        "shoulders": 36,
+        "width": [
+          0,
+          0.002,
+          0.011,
+          0.028,
+          0.02,
+          0.009,
+          0.006,
+          0.003,
+          0.001,
+          0
+        ],
+        "depth": [
+          0,
+          0.001,
+          0.009,
+          0.02,
+          0.012,
+          0.003,
+          0.002,
+          0.002,
+          0.001,
+          0
+        ],
+        "belly": 0,
+        "seat": 0.018,
+        "arm": 0.05,
+        "thigh": 0.34,
+        "calf": 0.1
+      }
+    }
+  }
+}

@@ -3,10 +3,12 @@
 export interface BackgroundRemover {
   // Recorded in assets.processor_version for images this remover produced.
   readonly version: string;
+  // Packshots may reposition the product, so source-aligned masks/hook trims cannot be reused.
+  readonly reframesSubject?: boolean;
   // `source` is a URL the provider can read for a few minutes (a signed read URL) or, when the
   // storage is not reachable from the internet (local development), a data URI under 1 MB.
   // Resolves to PNG bytes with an alpha channel.
-  removeBackground(source: string): Promise<Uint8Array>;
+  removeBackground(source: string, context?: { readonly role: "front" | "back" }): Promise<Uint8Array>;
 }
 
 // The provider could not produce a cutout right now (throttled, out of credit, timed out, or

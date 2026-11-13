@@ -597,7 +597,7 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
     // Checks the running step; when it is done, keeps its picture and starts the next one.
     async advance(id: string): Promise<TryOnView | null> {
       const record = await tryOns.getById(id);
-      if (!record) return null;
+      if (!record || /^photo(?:1|2-white-studio)\|/.test(record.lookKey)) return null;
       const side = sideOf(record.lookKey);
       const ids = lookKeyBody(record.lookKey)
         .split("+").map((part) => LOOK_PART.exec(part)?.[1]).filter((value): value is string => Boolean(value));

@@ -143,3 +143,22 @@ See `docs/adr/` for decisions and revisit conditions. ADR 0004 records temporary
 ADR 0005 records Firebase Google identity, session-cookie, Profile authorization, and the demo-owner
 bridge. ADR 0006 supersedes only their future Firebase/Firestore data-adapter assumptions and records
 the PostgreSQL identity, workspace, and authorization direction.
+
+
+## Personal-photo try-on (ADR 0066)
+
+MODEL switches between the existing mannequin workspace and a separate member-only photo studio.
+
+```text
+Local person + product files / owned wardrobe selection
+  → local JPEG preview (no upload)
+  → explicit Try it on → authenticated server action
+  → verified workspace repositories + bounded image normalization
+  → existing atomic member/site quota claim (photo1 content key)
+  → private temporary inputs + manifest → reserved FASHN steps
+  → owner-only signed result → local download
+```
+
+The photo pipeline does not apply mannequin sizing, placement, cutout or head restoration. Both modes share quota records but distinct result identities. No schema changes. Temporary source/step objects are removed on observed completion/failure; abandoned jobs need a later poll to time out and clean up. Personal-photo results are excluded from public outfit lookup and automatic sharing. See [ADR 0066](docs/adr/0066-personal-photo-try-on-mode.md) for lifecycle and limits.
+
+Personal-photo new-job update (2026-11-04): [ADR 0067](docs/adr/0067-face-reference-white-studio.md) replaces the first step with Product to Model using a face and fixed white-studio reference. Later steps keep Try-On Max. New photo2-white-studio identities include backdrop/prompt; existing photo1 jobs resume as before. The generated body is not a reconstruction of the uploader's measurements.

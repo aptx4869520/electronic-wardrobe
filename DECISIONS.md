@@ -1,0 +1,19 @@
+# Decisions
+
+Project decisions are maintained in the append-only [ADR directory](docs/adr/).
+
+- 2026-11-02: [Restore approved mannequin and protect its junctions (ADR 0062)](docs/adr/0062-restore-approved-native-mannequin.md), superseding the rejected v13 surface choices.
+
+- 2026-11-02: [Source proportions and curved sizing (ADR 0063)](docs/adr/0063-source-proportions-and-curved-size-deformation.md), superseding v14 default rebasing, tape planes and hip plateau.
+
+- 2026-11-02: [Additive body-template selection (ADR 0064)](docs/adr/0064-additive-body-template-selection.md): preserve v15 original, select a baked shape and its preset sizes, then refine using existing controls.
+
+- 2026-11-03: [Style-first body sculptures (ADR 0065)](docs/adr/0065-style-first-body-sculptures.md): author four shapes directly from the original, then measure/calibrate; new revision 2 preserves revision-1 saved shapes and the existing workflow.
+
+- 2026-11-03: [Personal-photo MODEL mode (ADR 0066)](docs/adr/0066-personal-photo-try-on-mode.md): explicit own-photo scope, private inputs/results, shared quota/records and separate FASHN pipeline without schema changes.
+
+- 2026-11-04: [Face reference and white studio (ADR 0067)](docs/adr/0067-face-reference-white-studio.md): owner-approved Product to Model first piece, fixed white backdrop, subsequent Try-On Max and legacy photo1 compatibility.
+
+- 2026-11-04: [Default Packshot uploads and hidden photo examples (ADR 0068)](docs/adr/0068-packshot-uploads-and-photo-guidance.md): owner-approved FASHN Packshot + alpha removal for new uploads, private source retention and contextual guidance.
+
+- 2026-11-06: [External read-only database health (ADR 0069)](docs/adr/0069-external-read-only-database-health.md): six-hour GitHub Actions schedule with manual opt-in, dedicated TLS credentials, no writes/public endpoint and no guaranteed pausing exemption.

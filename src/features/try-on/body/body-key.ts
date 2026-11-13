@@ -1,66 +1,64 @@
-import type { BodySpec } from "@/features/try-on/body/body-model";
+import { BODY_TEMPLATE_IDS, isBodyTemplateId } from "@/features/try-on/body/body-templates";
+import type { BodyMeasurementKey, BodySpec } from "@/features/try-on/body/body-model";
+import { BODY_SLIDERS } from "@/features/try-on/body/body-model";
 import { BODY_RANGES, DEFAULT_BODY } from "@/features/try-on/body/body-defaults";
 
-// A body as the try-on names it (ADR 0054): the mannequin's id, and for any other body its height,
-// shoulders, waist and hips in whole centimetres, as in "anny-neutral-2~160-38-62-80". The default body is
-// the mannequin's id alone, so pictures made before the sliders are still its own.
-
+// ADR 0059: actual centimetres, independent of height. Chest is part of every cache identity.
 export const DEFAULT_BODY_ID = DEFAULT_BODY.id;
-const BODY_ID = new RegExp(`^${DEFAULT_BODY.id}(?:~(\\d{3})-(\\d{2,3})-(\\d{2,3})-(\\d{2,3}))?$`);
+const BODY_ID = new RegExp(String.raw`^${DEFAULT_BODY.id}(?:~(\d{3})-(\d{2,3})-(\d{2,3})-(\d{2,3})-(\d{2,3})(?:-t([12])-(${BODY_TEMPLATE_IDS.join("|")}))?)?$`);
 
 export const defaultBodySpec = (): BodySpec => ({
-  height: DEFAULT_BODY.height, shoulders: DEFAULT_BODY.shoulders, waist: DEFAULT_BODY.waist, hips: DEFAULT_BODY.hips,
+  height: DEFAULT_BODY.height, shoulders: DEFAULT_BODY.shoulders, chest: DEFAULT_BODY.chest,
+  waist: DEFAULT_BODY.waist, hips: DEFAULT_BODY.hips,
 });
+const isDefault = (body: BodySpec) => !body.template && body.height === DEFAULT_BODY.height && BODY_SLIDERS.every((name) => body[name] === DEFAULT_BODY[name]);
 
-const isDefault = (body: BodySpec) =>
-  body.height === DEFAULT_BODY.height && body.shoulders === DEFAULT_BODY.shoulders && body.waist === DEFAULT_BODY.waist && body.hips === DEFAULT_BODY.hips;
-
-// What each slider offers at a height, in whole centimetres: the girths' ranges are at 175 cm and
-// scale with the body.
-export function rangesAt(height: number): Record<keyof BodySpec, readonly [number, number]> {
-  const scale = height / DEFAULT_BODY.height;
-  const at = (name: "shoulders" | "waist" | "hips") => [Math.ceil(BODY_RANGES[name][0] * scale), Math.floor(BODY_RANGES[name][1] * scale)] as const;
-  return { height: BODY_RANGES.height, shoulders: at("shoulders"), waist: at("waist"), hips: at("hips") };
+// A short person can have a large girth. Bounds describe tested model inputs, not a height-derived body type.
+export function rangesAt(_height: number): Record<BodyMeasurementKey, readonly [number, number]> {
+  void _height;
+  return BODY_RANGES;
 }
-
-// A body held to the sliders' ranges, in whole centimetres.
 export function holdBody(body: BodySpec): BodySpec {
-  const finite = (value: number, fallback: number) => (Number.isFinite(value) ? value : fallback);
-  const clamp = (value: number, [lo, hi]: readonly [number, number]) => Math.round(Math.min(Math.max(value, lo), hi));
-  const height = clamp(finite(body.height, DEFAULT_BODY.height), BODY_RANGES.height);
-  const ranges = rangesAt(height);
-  const hold = (name: "shoulders" | "waist" | "hips") => clamp(finite(body[name], DEFAULT_BODY[name]), ranges[name]);
-  return { height, shoulders: hold("shoulders"), waist: hold("waist"), hips: hold("hips") };
+  const clamp = (value: number, name: BodyMeasurementKey) => {
+    const [lo, hi] = BODY_RANGES[name];
+    return Math.round(Math.min(Math.max(Number.isFinite(value) ? value : DEFAULT_BODY[name], lo), hi));
+  };
+  return { ...(isBodyTemplateId(body.template) ? { template: body.template, ...(body.templateRevision === 2 ? { templateRevision: 2 as const } : {}) } : {}), height: clamp(body.height, "height"), shoulders: clamp(body.shoulders, "shoulders"),
+    chest: clamp(body.chest, "chest"), waist: clamp(body.waist, "waist"), hips: clamp(body.hips, "hips") };
 }
-
 export function bodyId(body: BodySpec | null | undefined): string {
   if (!body) return DEFAULT_BODY_ID;
-  const held = holdBody(body);
-  return isDefault(held) ? DEFAULT_BODY_ID : `${DEFAULT_BODY_ID}~${held.height}-${held.shoulders}-${held.waist}-${held.hips}`;
+  const b = holdBody(body);
+  return isDefault(b) ? DEFAULT_BODY_ID : `${DEFAULT_BODY_ID}~${b.height}-${b.shoulders}-${b.chest}-${b.waist}-${b.hips}${b.template ? `-t${b.templateRevision ?? 1}-${b.template}` : ""}`;
 }
-
-// The body a body id names; null for an id that is not one.
 export function bodyFromId(id: string): BodySpec | null {
   const match = BODY_ID.exec(id);
-  if (!match) return null;
+  if (!match) {
+    const prefix = `${DEFAULT_BODY_ID}~`;
+    if (!id.startsWith(prefix)) return null;
+    const legacy = id.slice(prefix.length).split("-");
+    if (legacy.length !== 4 || !legacy.every((n) => /^\d{2,3}$/.test(n))) return null;
+    const [height, shoulders, waist, hips] = legacy.map(Number);
+    return readBody({ height, shoulders, waist, hips });
+  }
   if (!match[1]) return defaultBodySpec();
-  const [height, shoulders, waist, hips] = match.slice(1).map(Number);
-  return { height, shoulders, waist, hips };
+  const [height, shoulders, chest, waist, hips] = match.slice(1, 6).map(Number);
+  return holdBody({ height, shoulders, chest, waist, hips, ...(isBodyTemplateId(match[7]) ? { template: match[7], ...(match[6] === "2" ? { templateRevision: 2 as const } : {}) } : {}) });
 }
-
-// The body id inside a try-on key ("back4|layers2|<body id>|pieces"); the default for keys made before
-// bodies were named.
 export function bodyIdOfKey(key: string): string {
   return key.split("|").find((part) => BODY_ID.test(part)) ?? DEFAULT_BODY_ID;
 }
-
-// A body as the browser sends it (the page's address): any shape, held to the ranges; null when it is
-// not a body at all.
 export function readBody(value: unknown): BodySpec | null {
   if (!value || typeof value !== "object") return null;
   const record = value as Record<string, unknown>;
+  if (record.template !== undefined && !isBodyTemplateId(record.template)) return null;
+  if (record.templateRevision !== undefined && record.templateRevision !== 1 && record.templateRevision !== 2) return null;
+  if (record.templateRevision !== undefined && !isBodyTemplateId(record.template)) return null;
   const numbers = ["height", "shoulders", "waist", "hips"].map((key) => record[key]);
   if (!numbers.every((n) => typeof n === "number" && Number.isFinite(n))) return null;
+  // Pre-chest bookmarked URLs keep their measurements, with the current neutral chest as fallback.
+  if (record.chest !== undefined && (typeof record.chest !== "number" || !Number.isFinite(record.chest))) return null;
   const [height, shoulders, waist, hips] = numbers as number[];
-  return holdBody({ height, shoulders, waist, hips });
+  const chest = record.chest === undefined ? DEFAULT_BODY.chest * height / DEFAULT_BODY.height : record.chest as number;
+  return holdBody({ height, shoulders, chest, waist, hips, ...(isBodyTemplateId(record.template) ? { template: record.template, ...(record.templateRevision === 2 ? { templateRevision: 2 as const } : {}) } : {}) });
 }

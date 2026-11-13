@@ -45,7 +45,8 @@ export interface TryOnRepository {
     readonly step: number;
     readonly predictionId: string | null;
     readonly storageKey: string | null;
-    readonly status?: "ready";
+    readonly status?: "ready" | "failed";
+    readonly expectedStep?: number;
   }): Promise<boolean>;
   fail(id: string): Promise<void>;
   // Sets a finished (or failed) picture aside so the look can be made again. The row stays, under a
@@ -185,8 +186,9 @@ export function createPostgresTryOnRepository(run: TransactionRunner, workspaceI
           `update public.try_on_looks
               set step = $4, prediction_id = $5, storage_key = $6, status = $7, updated_at = now()
             where id = $1 and workspace_id = $2 and status = 'processing'
-              and prediction_id is not distinct from $3`,
-          [id, workspaceId, fromPredictionId, next.step, next.predictionId, next.storageKey, next.status ?? "processing"],
+              and prediction_id is not distinct from $3
+              and ($8::integer is null or step = $8)`,
+          [id, workspaceId, fromPredictionId, next.step, next.predictionId, next.storageKey, next.status ?? "processing", next.expectedStep ?? null],
         );
         return (result.rowCount ?? 0) > 0;
       });

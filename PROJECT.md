@@ -83,7 +83,7 @@ product; everything after is bonus.
 ## Explicitly out of scope
 
 - Chat and realtime messaging.
-- AI virtual try-on on a user's own body photo.
+- AI virtual try-on on a user's own body photo — this original exclusion was superseded by owner approval on 2026-11-03; see [ADR 0066](docs/adr/0066-personal-photo-try-on-mode.md) for the bounded MODEL photo mode.
 - Cloth physics and automatic garment fitting onto a body.
 - A full social feed before collaborative styling works.
 - Generative editing that changes a garment's real shape, color, or material.

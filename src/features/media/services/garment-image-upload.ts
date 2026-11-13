@@ -27,7 +27,7 @@ import type { MediaObjectStore } from "@/lib/server/media/media-object-store";
 export const MEDIA_POLICY = {
   sourceMimeTypes: ["image/jpeg", "image/png", "image/webp"] as const,
   maxSourceBytes: 10 * 1024 * 1024,
-  // Background removals per member per rolling day (ADR 0011 cost guard).
+  // Photo-processing attempts per member per rolling day (ADR 0011 cost guard).
   dailyUploadLimit: 60,
   readUrlSeconds: 60 * 60,
   removalSourceUrlSeconds: 10 * 60,
@@ -91,8 +91,12 @@ function withDepthKeys(keys: readonly string[]): string[] {
 
 // An image's key with everything kept beside it (also where its front is open, found when it is first
 // tried on, ADR 0053 addendum), to remove together.
+export function originalSourceKeyOf(displayKey: string): string | null {
+  return displayKey.endsWith("/display.webp") ? displayKey.replace(/display\.webp$/, "original-source") : null;
+}
+
 function withSidecarKeys(keys: readonly string[]): string[] {
-  return keys.flatMap((key) => [key, depthKeyOf(key), openingKeyOf(key), roughOpeningKeyOf(key)].filter((value): value is string => Boolean(value)));
+  return keys.flatMap((key) => [key, depthKeyOf(key), originalSourceKeyOf(key), openingKeyOf(key), roughOpeningKeyOf(key)].filter((value): value is string => Boolean(value)));
 }
 
 function isPrivateHost(url: string): boolean {
@@ -152,18 +156,19 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
     sourceKey: string,
     source: Uint8Array,
     category: GarmentCategory | null,
+    role: GarmentImageRole,
   ): Promise<{ image: ProcessedImage; processorVersion: string }> {
     if (remover) {
       try {
         const removalInput = await removalSource(sourceKey, source);
         if (removalInput) {
-          // Both models read the same source, so they run side by side.
+          // Legacy masks share the source; reframed packshots must not use that source mask.
           const [cutout, mask] = await Promise.all([
-            remover.removeBackground(removalInput),
-            garmentMask(removalInput, category),
+            remover.removeBackground(removalInput, { role }),
+            remover.reframesSubject ? undefined : garmentMask(removalInput, category),
           ]);
           // Hung pieces may still show a hook when the mask model was too slow to answer.
-          const image = await processCutout(cutout, mask, { trimHook: category !== null && HUNG_CATEGORIES.has(category) });
+          const image = await processCutout(cutout, mask, { trimHook: !remover.reframesSubject && category !== null && HUNG_CATEGORIES.has(category) });
           const processorVersion = image.maskApplied && masker ? `${remover.version}+${masker.version}` : remover.version;
           return { image, processorVersion };
         }
@@ -250,9 +255,12 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
       }
 
       const garment = dependencies.garments ? await dependencies.garments.getById(target.garmentId) : null;
-      const { image, processorVersion } = await produceDisplayImage(pending.storageKey, source, garment?.category ?? null);
+      const { image, processorVersion } = await produceDisplayImage(pending.storageKey, source, garment?.category ?? null, target.role);
       const displayKey = `${assetPrefix(context.workspaceId, target.garmentId, target.role, input.assetId)}/display.webp`;
       await store.write(displayKey, image.bytes, image.mimeType);
+      // A generative packshot can change details: preserve the original privately beside its asset.
+      const originalKey = remover?.reframesSubject ? originalSourceKeyOf(displayKey) : null;
+      if (originalKey) await store.write(originalKey, source, pending.mimeType);
       // Only a cutout has an outline to build a relief from.
       if (processorVersion !== MEDIA_POLICY.photoProcessorVersion) await storeDepthMap(displayKey, image.bytes);
       const { replaced } = await media.completeUpload({
@@ -268,7 +276,7 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
         processorVersion,
       });
 
-      // Best-effort cleanup: the source photo is not kept, and a replaced image's object is
+      // Best-effort cleanup: remove the transient upload (generative originals have a sidecar). A replaced image is
       // removed now or later from the `deleting` queue.
       await store.remove([pending.storageKey]).catch(() => undefined);
       if (replaced) {

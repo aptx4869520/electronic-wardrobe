@@ -1,0 +1,170 @@
+import { whiteStudioReference } from "@/features/try-on/services/white-studio-reference";
+import { createHash, randomUUID } from "node:crypto";
+import sharp from "sharp";
+import type { CurrentMemberGarmentRepository } from "@/features/garments/repositories/current-member-garment-repository";
+import type { CurrentMemberGarmentMediaRepository } from "@/features/media/repositories/current-member-garment-media-repository";
+import type { TryOnRecord, TryOnRepository } from "@/features/try-on/repositories/postgres-try-on-repository";
+import { PHOTO_INPUT_MAX_BYTES, PHOTO_MAX_PRODUCTS, type PhotoTryOnResult } from "@/features/try-on/photo-try-on-types";
+import type { MediaObjectStore } from "@/lib/server/media/media-object-store";
+import type { ReplicatePredictions } from "@/lib/server/media/replicate-predictions";
+
+const PREFIX = "photo2-white-studio|";
+const LEGACY_PREFIX = "photo1|";
+const STUDIO_PROMPT = "Create a realistic full-length fashion photograph of the person identified by face_reference, wearing the referenced product. Match the face identity, skin tone and hair from the reference; do not copy its background or crop. Show the entire person, head and feet, in a natural relaxed front-facing standing pose with arms slightly clear of the torso. The person is fully dressed. Use a bright white seamless cyclorama studio wall curving continuously into a white floor, soft diffused lighting and subtle natural contact shadows. No hard horizon, visible corners, props, text or frames. Use background_reference for the empty studio setting. Match the product's colour, fabric, details and shape.";
+const STARTING = "photo-starting:";
+const PROMPT = "Put the referenced product on the person. Preserve the person's face, identity, body, pose, background and framing. Keep other clothing unchanged unless this product replaces it. Match the product's colour, fabric and shape.";
+const ORDER: Record<string, number> = { bottoms: 0, tops: 1, dresses: 1, outerwear: 2, shoes: 3, bags: 4, accessories: 5 };
+export class PhotoInputError extends Error {}
+
+export async function normalizeTryOnPhoto(bytes: Uint8Array, maxBytes = PHOTO_INPUT_MAX_BYTES): Promise<Uint8Array> {
+  if (!bytes.length || bytes.length > maxBytes) throw new PhotoInputError("Choose a photo under 2 MB after preparation.");
+  const b = Buffer.from(bytes);
+  const raster = b.subarray(0, 3).equals(Buffer.from([255, 216, 255]))
+    || b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+    || (b.toString("ascii", 0, 4) === "RIFF" && b.toString("ascii", 8, 12) === "WEBP");
+  if (!raster) throw new PhotoInputError("Choose a JPEG, PNG or WebP photo.");
+  try {
+    const image = sharp(b, { limitInputPixels: 20_000_000, animated: false });
+    const meta = await image.metadata();
+    if (!meta.width || !meta.height || meta.width < 128 || meta.height < 128) throw new Error("small");
+    return new Uint8Array(await image.rotate().resize({ width: 2048, height: 2048, fit: "inside", withoutEnlargement: true })
+      .flatten({ background: "#ffffff" }).jpeg({ quality: 88 }).toBuffer());
+  } catch { throw new PhotoInputError("This photo could not be read. Use a clear photo at least 128 pixels wide and tall."); }
+}
+
+interface Product { readonly bytes: Uint8Array; readonly prompt: string }
+interface Manifest { readonly prompts: readonly string[] }
+export interface PhotoTryOnDependencies {
+  readonly workspaceId: string;
+  readonly tryOns: TryOnRepository;
+  readonly garments: Pick<CurrentMemberGarmentRepository, "getById">;
+  readonly media: Pick<CurrentMemberGarmentMediaRepository, "listGarmentImages">;
+  readonly store: MediaObjectStore;
+  readonly predictions: ReplicatePredictions;
+  readonly dailyLimit: number | null;
+  readonly siteDailyLimit: number | null;
+  readonly now?: () => Date;
+}
+
+export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
+  const now = d.now ?? (() => new Date());
+  const since = () => new Date(now().getTime() - 86_400_000);
+  const root = (id: string) => `workspaces/${d.workspaceId}/try-on/${id}/photo`;
+  const uri = (bytes: Uint8Array) => `data:image/jpeg;base64,${Buffer.from(bytes).toString("base64")}`;
+  const invalid = (message: string): PhotoTryOnResult => ({ status: "invalid-input", message });
+  const isPhoto = (r: TryOnRecord | null): r is TryOnRecord => Boolean(r && (r.lookKey.startsWith(PREFIX) || r.lookKey.startsWith(LEGACY_PREFIX)));
+
+  async function view(r: TryOnRecord, steps = 1): Promise<PhotoTryOnResult> {
+    if (r.status === "failed") return { status: "failed", id: r.id };
+    if (r.status === "ready" && r.storageKey) {
+      const urls = await d.store.createSignedReadUrls([r.storageKey], 900);
+      const imageUrl = urls.get(r.storageKey);
+      return imageUrl ? { status: "ready", id: r.id, imageUrl } : { status: "unavailable" };
+    }
+    return { status: "processing", id: r.id, step: r.step, steps };
+  }
+  async function cleanup(id: string) {
+    await d.store.remove([`${root(id)}/person.jpg`, `${root(id)}/manifest.json`,
+      ...Array.from({ length: PHOTO_MAX_PRODUCTS }, (_, i) => `${root(id)}/product-${i}.jpg`),
+      ...Array.from({ length: PHOTO_MAX_PRODUCTS }, (_, i) => `${root(id)}/step-${i}.jpg`)]).catch(() => undefined);
+  }
+  async function fail(r: TryOnRecord): Promise<PhotoTryOnResult> {
+    const moved = await d.tryOns.advance(r.id, r.predictionId, { expectedStep: r.step, step: r.step, predictionId: null, storageKey: null, status: "failed" });
+    if (moved) await cleanup(r.id);
+    return view((await d.tryOns.getById(r.id)) ?? { ...r, status: "failed" });
+  }
+  async function manifest(id: string): Promise<Manifest> {
+    const m = JSON.parse(Buffer.from(await d.store.read(`${root(id)}/manifest.json`)).toString("utf8")) as Manifest;
+    if (!Array.isArray(m.prompts) || !m.prompts.length || m.prompts.length > PHOTO_MAX_PRODUCTS || !m.prompts.every(p => typeof p === "string" && p.length < 1500)) throw new Error("Invalid manifest");
+    return m;
+  }
+  async function launch(r: TryOnRecord, m: Manifest): Promise<PhotoTryOnResult> {
+    const currentKey = r.storageKey ?? `${root(r.id)}/person.jpg`;
+    const marker = `${STARTING}${randomUUID()}`;
+    // Reserve the provider start before awaiting network I/O. Concurrent polls cannot start twice.
+    if (!(await d.tryOns.advance(r.id, null, { expectedStep: r.step, step: r.step, predictionId: marker, storageKey: currentKey }))) {
+      return view((await d.tryOns.getById(r.id)) ?? r, m.prompts.length);
+    }
+    try {
+      const [person, product] = await Promise.all([d.store.read(currentKey), d.store.read(`${root(r.id)}/product-${r.step}.jpg`)]);
+      const createPortrait = r.lookKey.startsWith(PREFIX) && r.step === 0;
+      const predictionId = await d.predictions.start({ model: createPortrait ? "fashn/product-to-model" : "fashn/tryon-max", input: {
+        ...(createPortrait ? {
+          face_reference: uri(person), face_reference_mode: "match_reference",
+          background_reference: uri(await whiteStudioReference()), aspect_ratio: "3:4",
+        } : { model_image: uri(person) }),
+        product_image: uri(product), prompt: createPortrait ? STUDIO_PROMPT : m.prompts[r.step],
+        generation_mode: "balanced", resolution: "1k", output_format: "jpeg", seed: 42,
+      } });
+      await d.tryOns.advance(r.id, marker, { step: r.step, predictionId, storageKey: currentKey });
+      return view((await d.tryOns.getById(r.id)) ?? r, m.prompts.length);
+    } catch { return fail({ ...r, predictionId: marker }); }
+  }
+
+  return {
+    async allowance(): Promise<PhotoTryOnResult> {
+      const remaining = d.dailyLimit === null ? null : Math.max(0, d.dailyLimit - await d.tryOns.countSince(since()));
+      if (remaining !== 0 && d.siteDailyLimit !== null && await d.tryOns.countAllSince(since()) >= d.siteDailyLimit) return { status: "site-closed" };
+      return { status: "not-started", remaining, limit: d.dailyLimit };
+    },
+    async start(input: { person: Uint8Array; product?: Uint8Array; garmentIds?: readonly string[] }): Promise<PhotoTryOnResult> {
+      let person: Uint8Array; const products: Product[] = [];
+      try {
+        person = await normalizeTryOnPhoto(input.person);
+        const ids = input.garmentIds ?? [];
+        if ((input.product && ids.length) || (!input.product && !ids.length) || ids.length > PHOTO_MAX_PRODUCTS || new Set(ids).size !== ids.length) return invalid("Choose a product photo or up to eight wardrobe pieces.");
+        if (input.product) products.push({ bytes: await normalizeTryOnPhoto(input.product), prompt: PROMPT });
+        else {
+          const garments = await Promise.all(ids.map(id => d.garments.getById(id)));
+          if (garments.some(g => !g)) return invalid("A selected piece is unavailable in your wardrobe.");
+          const images = await d.media.listGarmentImages(ids);
+          const ordered = garments.filter(g => g !== null).sort((a, b) => (ORDER[a.category] ?? 6) - (ORDER[b.category] ?? 6) || a.id.localeCompare(b.id));
+          for (const g of ordered) {
+            const key = images.get(g.id)?.front?.storageKey;
+            if (!key?.startsWith(`workspaces/${d.workspaceId}/`)) return invalid("A selected piece has no usable front photo.");
+            products.push({ bytes: await normalizeTryOnPhoto(await d.store.read(key), 20 * 1024 * 1024),
+              prompt: g.category === "outerwear" ? `${PROMPT} Wear this outer layer over the existing outfit, open at the front.` : PROMPT });
+          }
+        }
+      } catch (e) { return invalid(e instanceof PhotoInputError ? e.message : "The photos could not be prepared."); }
+      const hash = createHash("sha256").update(PREFIX).update(STUDIO_PROMPT).update(await whiteStudioReference()).update(person);
+      for (const p of products) hash.update(createHash("sha256").update(p.bytes).update(p.prompt).digest());
+      const claim = await d.tryOns.claim(`${PREFIX}${hash.digest("hex")}`, {
+        member: d.dailyLimit ?? Infinity, site: d.siteDailyLimit ?? Infinity,
+      }, since());
+      if (claim.kind === "quota-exceeded" || claim.kind === "site-closed") return { status: claim.kind };
+      const r = claim.record;
+      if (claim.kind === "existing") return view(r, products.length);
+      try {
+        await d.store.write(`${root(r.id)}/person.jpg`, person, "image/jpeg");
+        for (let i = 0; i < products.length; i++) await d.store.write(`${root(r.id)}/product-${i}.jpg`, products[i].bytes, "image/jpeg");
+        const m: Manifest = { prompts: products.map(p => p.prompt) };
+        await d.store.write(`${root(r.id)}/manifest.json`, Buffer.from(JSON.stringify(m)), "application/json");
+        return launch(r, m);
+      } catch { return fail(r); }
+    },
+    async advance(id: string): Promise<PhotoTryOnResult> {
+      const r = await d.tryOns.getById(id);
+      if (!isPhoto(r)) return { status: "unavailable" };
+      if (r.status !== "processing") return view(r);
+      if (now().getTime() - r.updatedAt.getTime() > 20 * 60_000) return fail(r);
+      let m: Manifest;
+      try { m = await manifest(id); } catch { return view(r); } // An initial upload may still be committing.
+      if (!r.predictionId) return launch(r, m);
+      if (r.predictionId.startsWith(STARTING)) return view(r, m.prompts.length);
+      try {
+        const state = await d.predictions.check(r.predictionId);
+        if (state.status === "running") return view(r, m.prompts.length);
+        if (state.status === "failed") return fail(r);
+        const bytes = await normalizeTryOnPhoto(await d.predictions.download(state.output), 30 * 1024 * 1024);
+        const last = r.step + 1 === m.prompts.length;
+        const key = `${root(id)}/${last ? "result" : `step-${r.step}`}.jpg`;
+        await d.store.write(key, bytes, "image/jpeg");
+        const moved = await d.tryOns.advance(id, r.predictionId, { expectedStep: r.step, step: r.step + 1, predictionId: null, storageKey: key, ...(last ? { status: "ready" as const } : {}) });
+        if (moved && last) await cleanup(id);
+        return view((await d.tryOns.getById(id)) ?? r, m.prompts.length);
+      } catch { return view(r, m.prompts.length); } // Retry transient provider/storage failures without a second start.
+    },
+  };
+}
+export type PhotoTryOnService = ReturnType<typeof createPhotoTryOnService>;

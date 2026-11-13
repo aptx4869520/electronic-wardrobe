@@ -3,13 +3,13 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-import { DEFAULT_BODY_ID } from "@/features/try-on/body/body-key";
+import { BODY_MODEL_ASSET } from "@/features/try-on/body/body-templates";
 import { parseBodyModel, type BodyModel } from "@/features/try-on/body/body-model";
 import { bodyMannequinsFrom } from "@/features/try-on/server/draw-body-mannequin";
 
 // The sliders' model as the server reads it: the file the browser downloads too, bundled with the
 // /model route's functions (next.config.ts).
-const MODEL_FILE = path.join(process.cwd(), "public", "body", `${DEFAULT_BODY_ID}.bin`);
+const MODEL_FILE = path.join(process.cwd(), "public", "body", BODY_MODEL_ASSET);
 
 let model: Promise<BodyModel> | null = null;
 function bodyModel(): Promise<BodyModel> {

@@ -8,7 +8,10 @@ import { setGarmentMeasurements } from "@/features/garments/actions/garment-acti
 import styles from "@/features/garments/components/closet.module.css";
 import {
   hasRequiredSizes,
+  sizesSummary,
   MEASUREMENT_FIELDS,
+  MEASUREMENT_ABBREVIATIONS,
+  MEASUREMENT_DISPLAY_ORDER,
   SIZES_OF,
   type GarmentMeasurements,
   type LayeringKind,
@@ -18,12 +21,6 @@ import {
 // A piece's flat sizes on its record (ADR 0052): as quiet text like the other fields, pressed to open
 // a field for each size this kind has, the two the try-on needs first and the rest folded below.
 // Without the two, the piece is still tried on, by the image models.
-
-export function sizesSummary(kind: LayeringKind, measurements: GarmentMeasurements | undefined): string {
-  const { required, optional } = SIZES_OF[kind];
-  const given = [...required, ...optional].filter((key) => measurements?.[key] != null);
-  return given.map((key) => `${MEASUREMENT_FIELDS[key].label} ${measurements![key]}`).join(" · ") + (given.length ? " cm" : "");
-}
 
 export function GarmentSizesControl({ garmentId, kind, initial, canEdit }: {
   readonly garmentId: string;
@@ -39,9 +36,16 @@ export function GarmentSizesControl({ garmentId, kind, initial, canEdit }: {
   const [message, setMessage] = useState("");
   const { required, optional } = SIZES_OF[kind];
   const summary = sizesSummary(kind, saved);
+  const fullSummary = sizesSummary(kind, saved, "full");
   const complete = hasRequiredSizes(kind, saved);
+  const summaryItems = MEASUREMENT_DISPLAY_ORDER[kind].filter((key) => saved[key] != null).map((key) => (
+    <span key={key} className={styles.detailSizeToken}>
+      <span className={styles.detailSizeCode}>{MEASUREMENT_ABBREVIATIONS[key]}</span>
+      <span>{saved[key]}</span>
+    </span>
+  ));
 
-  if (!canEdit) return <>{summary || "Not recorded"}</>;
+  if (!canEdit) return <span className={styles.detailSizesSummary} title={fullSummary || undefined} aria-label={fullSummary || undefined}>{summary ? summaryItems : "Not recorded"}</span>;
 
   function start() {
     setDraft(Object.fromEntries(Object.entries(saved).map(([key, value]) => [key, String(value)])));
@@ -67,7 +71,7 @@ export function GarmentSizesControl({ garmentId, kind, initial, canEdit }: {
 
   const field = (key: MeasurementKey) => (
     <label key={key} className={styles.detailSizeField}>
-      <span>{MEASUREMENT_FIELDS[key].label} <small>{MEASUREMENT_FIELDS[key].hint}</small></span>
+      <span title={MEASUREMENT_FIELDS[key].hint}>{MEASUREMENT_FIELDS[key].label}</span>
       <input
         type="text"
         inputMode="decimal"
@@ -83,8 +87,11 @@ export function GarmentSizesControl({ garmentId, kind, initial, canEdit }: {
           }
         }}
         aria-label={`${MEASUREMENT_FIELDS[key].label} in cm`}
+        aria-describedby={`size-help-${garmentId}-${key}`}
+        title={MEASUREMENT_FIELDS[key].hint}
         disabled={busy}
       />
+      <small className={styles.detailSizeHint} id={`size-help-${garmentId}-${key}`}>{MEASUREMENT_FIELDS[key].hint}</small>
     </label>
   );
 
@@ -99,12 +106,12 @@ export function GarmentSizesControl({ garmentId, kind, initial, canEdit }: {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, transition: { duration: 0.1 } }}
           >
-            <p>In cm, laid flat, as the shop lists them. These two let the try-on show your piece at its own size:</p>
+            <p>Measurements · cm</p>
             {required.map(field)}
             <details open={optional.some((key) => saved[key] != null)}>
-              <summary>More sizes (optional)</summary>
-              {optional.map(field)}
-              {kind === "trousers" ? <p>Without the total length, rise and inseam together will do.</p> : null}
+              <summary>More sizes</summary>
+              <div className={styles.detailSizeOptionalFields}>{optional.map(field)}</div>
+              {kind === "trousers" ? <p>Or use rise + inseam.</p> : null}
             </details>
             <div className={styles.detailSizesActions}>
               <button type="button" onClick={() => void save()} disabled={busy}>{busy ? "Saving…" : "Save"}</button>
@@ -115,19 +122,20 @@ export function GarmentSizesControl({ garmentId, kind, initial, canEdit }: {
           <motion.button
             key="show"
             type="button"
-            className={styles.detailPriceShow}
-            data-wrap
+            className={`${styles.detailPriceShow} ${styles.detailSizesSummary}`}
+            title={fullSummary || undefined}
+            aria-label={fullSummary ? `Edit sizes: ${fullSummary}` : "Add sizes"}
             data-empty={summary === "" || undefined}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             onClick={start}
           >
-            {summary || "Add sizes for a truer fit"}
+            {summary ? summaryItems : "Add sizes"}
           </motion.button>
         )}
       </AnimatePresence>
       {!editing && summary && !complete ? (
-        <small>{kind === "trousers" ? "Add the waist and total length" : "Add the shoulder and length"} to try it on at its own size.</small>
+        <small>{kind === "trousers" ? "Add waist + length" : "Add shoulder + length"} for size-based try-on.</small>
       ) : null}
       {message ? <small role="alert">{message}</small> : null}
     </>

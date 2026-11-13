@@ -1,0 +1,51 @@
+{
+  "version": 2,
+  "asset": "studio-neutral-v15-types-v2.bin",
+  "generatedFrom": "tools/mannequin/body-type-sculptures-v2.json",
+  "entries": {
+    "straight": {
+      "label": "Straight",
+      "help": "A gentler waist curve with balanced upper and lower body.",
+      "measurements": {
+        "height": 175,
+        "shoulders": 38,
+        "waist": 60,
+        "hips": 75,
+        "chest": 79
+      }
+    },
+    "upper": {
+      "label": "Fuller upper body",
+      "help": "More volume across the chest and upper back.",
+      "measurements": {
+        "height": 175,
+        "shoulders": 41,
+        "waist": 50,
+        "hips": 75,
+        "chest": 92
+      }
+    },
+    "abdomen": {
+      "label": "Fuller abdomen",
+      "help": "More abdominal depth with a softer waist curve.",
+      "measurements": {
+        "height": 175,
+        "shoulders": 38,
+        "waist": 75,
+        "hips": 88,
+        "chest": 83
+      }
+    },
+    "lower": {
+      "label": "Fuller lower body",
+      "help": "More volume through the seat, hips and upper thighs.",
+      "measurements": {
+        "height": 175,
+        "shoulders": 36,
+        "waist": 48,
+        "hips": 92,
+        "chest": 73
+      }
+    }
+  }
+}

@@ -1,5 +1,7 @@
 "use client";
 
+import { bodyId } from "@/features/try-on/body/body-key";
+
 import { useEffect, useState } from "react";
 import { previewTryOn } from "@/features/try-on/actions/try-on";
 import type { BodyModel, BodySpec } from "@/features/try-on/body/body-model";
@@ -11,18 +13,19 @@ const SETTLE_MS = 300;
 
 // A body the sliders are setting (ADR 0054): the bare mannequin, drawn by the GPU while a slider moves,
 // then the look laid flat on it (no shading; Apply makes the picture), in the same frame.
-export function BodyPreview({ model, garmentIds, body, dragging, onMeasured }: {
+export function BodyPreview({ model, garmentIds, body, dragging, onMeasured, side = "front" }: {
   readonly model: BodyModel;
   readonly garmentIds: readonly string[];
   readonly body: BodySpec;
   readonly dragging: boolean;
+  readonly side?: "front" | "back";
   readonly onMeasured: (measured: BodySpec) => void;
 }) {
   const [laid, setLaid] = useState<{ readonly picture: string | null; readonly note: string | null; readonly for: string } | null>(null);
-  const bodyKey = `${body.height}-${body.shoulders}-${body.waist}-${body.hips}`;
+  const bodyKey = bodyId(body);
 
   useEffect(() => {
-    if (dragging) return;
+    if (dragging || side === "back") return;
     let live = true;
     const timer = setTimeout(async () => {
       const result = await previewTryOn([...garmentIds], body);
@@ -36,13 +39,13 @@ export function BodyPreview({ model, garmentIds, body, dragging, onMeasured }: {
       live = false;
       clearTimeout(timer);
     };
-  }, [garmentIds, body, bodyKey, dragging]);
+  }, [garmentIds, body, bodyKey, dragging, side]);
 
-  const current = laid?.for === bodyKey && !dragging ? laid : null;
+  const current = side === "front" && laid?.for === bodyKey && !dragging ? laid : null;
   return (
-    <figure className={styles.preview} aria-label="The mannequin at these sizes">
+    <figure className={styles.preview} aria-label={side === "back" ? "The mannequin at these sizes, seen from behind" : "The mannequin at these sizes"}>
       <div className={styles.frame}>
-        <BodyStage model={model} body={body} settled={!dragging} onMeasured={onMeasured} className={styles.stage} />
+        <BodyStage model={model} body={body} side={side} settled={!dragging} onMeasured={onMeasured} className={styles.stage} />
         {current?.picture ? (
           // A data URL made on request; next/image would only pass it through.
           // eslint-disable-next-line @next/next/no-img-element
@@ -50,7 +53,7 @@ export function BodyPreview({ model, garmentIds, body, dragging, onMeasured }: {
         ) : null}
       </div>
       <figcaption className={styles.previewNote} aria-live="polite">
-        {dragging ? "" : current ? (current.note ?? "A preview, not shaded · Apply to make the picture") : "Laying the look on…"}
+        {side === "back" ? "Back view · Apply to use these sizes" : dragging ? "" : current ? (current.note ?? "A preview, not shaded · Apply to make the picture") : "Laying the look on…"}
       </figcaption>
     </figure>
   );

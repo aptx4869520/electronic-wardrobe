@@ -7,7 +7,7 @@ import { preparePhoto } from "@/features/media/client/prepare-photo";
 export type UploadStage = "preparing" | "uploading" | "processing";
 
 // Prepares a photo, uploads it straight to Storage with a single-use URL, then asks the server
-// to verify it and remove the background. Resolves to whether the background was removed.
+// to verify it and prepare its display image. Resolves to whether the background was removed.
 export async function uploadGarmentPhoto(
   garmentId: string,
   role: "front" | "back",

@@ -31,7 +31,6 @@ export interface Drawn {
 
 const KEY = normalise([-0.3, -0.8, 0.52]);
 const FILL = normalise([0.55, -0.75, 0.15]);
-const HALF = normalise([KEY[0], KEY[1] - 1, KEY[2]]);
 
 function normalise(v: readonly number[]): [number, number, number] {
   const n = Math.hypot(v[0], v[1], v[2]);
@@ -167,8 +166,8 @@ export function drawMesh(vertices: ArrayLike<number>, faces: ArrayLike<number>, 
         const sky = Math.min(Math.max(0.5 + 0.5 * nz, 0), 1);
         const dot = (l: readonly number[]) => Math.min(Math.max(nx * l[0] + ny * l[1] + nz * l[2], 0), 1);
         const lam = 0.55 * dot(KEY) + 0.18 * dot(FILL) + 0.27 * sky;
-        const spec = dot(HALF) ** 28;
-        value = (186 + 62 * lam + 16 * spec) * (1 - 0.2 * occl[p]);
+        // Diffuse-only response matches the offline rasterizer with SPEC=0.
+        value = (186 + 62 * lam) * (1 - 0.2 * occl[p]);
         value = Math.min(Math.max(value, 0), 248);
       } else if (options.backdrop !== undefined && options.backdrop !== null) {
         value = options.backdrop;

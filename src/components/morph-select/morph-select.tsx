@@ -22,10 +22,12 @@ interface MorphSelectProps {
   readonly disabled?: boolean;
   // Needed when no <label> wraps the select.
   readonly ariaLabel?: string;
+  readonly ariaDescribedBy?: string;
   // Classes for the closed box; each place styles it like its other fields.
   readonly className?: string;
   // "dark" on dark panels (a piece's record).
   readonly tone?: "light" | "dark";
+  readonly singleLine?: boolean;
 }
 
 interface Placement {
@@ -52,7 +54,7 @@ const POP = { type: "spring", stiffness: 520, damping: 19, mass: 0.7 } as const;
 // from the box's edge with a slight overshoot, the options follow one after another, and the chosen
 // one carries a check. It keeps a native select's manners: arrows, Home/End, Enter/Space, Escape, Tab
 // and typing a letter, and listbox semantics.
-export function MorphSelect({ value, options, onChange, placeholder = "Choose", disabled, ariaLabel, className, tone = "light" }: MorphSelectProps) {
+export function MorphSelect({ value, options, onChange, placeholder = "Choose", disabled, ariaLabel, ariaDescribedBy, className, tone = "light", singleLine = true }: MorphSelectProps) {
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -75,8 +77,8 @@ export function MorphSelect({ value, options, onChange, placeholder = "Choose", 
     const above = box.top - GAP;
     const growUp = below < Math.min(MIN_ROOM_BELOW, options.length * 40 + 16) && above > below;
     setPlacement({
-      left: Math.max(8, Math.min(box.left, window.innerWidth - Math.max(box.width, MIN_WIDTH) - 8)),
-      width: Math.max(box.width, MIN_WIDTH),
+      left: Math.max(8, Math.min(box.left, window.innerWidth - Math.min(window.innerWidth - 16, Math.max(box.width, singleLine ? 320 : MIN_WIDTH)) - 8)),
+      width: Math.min(window.innerWidth - 16, Math.max(box.width, singleLine ? 320 : MIN_WIDTH)),
       ...(growUp ? { bottom: window.innerHeight - box.top + GAP } : { top: box.bottom + GAP }),
       maxHeight: Math.min(PANEL_MAX, (growUp ? above : below) - 8),
     });
@@ -182,6 +184,7 @@ export function MorphSelect({ value, options, onChange, placeholder = "Choose", 
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         aria-label={ariaLabel}
+        aria-describedby={ariaDescribedBy}
         disabled={disabled}
         onClick={() => (open ? hide(false) : show())}
         onKeyDown={(event) => {
@@ -204,6 +207,7 @@ export function MorphSelect({ value, options, onChange, placeholder = "Choose", 
               key="panel"
               className={styles.panel}
               data-tone={tone}
+              data-single-line={singleLine || undefined}
               data-up={placement.bottom !== undefined || undefined}
               style={{
                 left: placement.left,
@@ -243,9 +247,9 @@ export function MorphSelect({ value, options, onChange, placeholder = "Choose", 
                     onPointerMove={() => !option.disabled && setActive(index)}
                     onClick={() => choose(index)}
                   >
-                    <span className={styles.optionLabel}>
+                    <span className={styles.optionLabel} title={singleLine ? option.label : undefined}>
                       {option.swatch ? <Swatch color={option.swatch} /> : null}
-                      {option.label}
+                      <span className={styles.optionText}>{option.label}</span>
                     </span>
                     {option.value === value ? <Check /> : null}
                   </motion.li>

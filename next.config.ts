@@ -21,6 +21,7 @@ const nextConfig: NextConfig = {
     // The body sliders' model, read by the server to draw a body (ADR 0054).
     "/model": ["./public/body/**/*"],
   },
+  experimental: { serverActions: { bodySizeLimit: "6mb" } },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

@@ -4,6 +4,8 @@ import { createPostgresCurrentMemberGarmentMediaRepository } from "@/features/me
 import { createGarmentImageService, type GarmentImageService } from "@/features/media/services/garment-image-upload";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
 import { createPostgresCurrentMemberGarmentRepository } from "@/features/garments/repositories/postgres-current-member-garment-repository";
+import { createFashnPackshotRemover } from "@/lib/server/media/fashn-packshot-remover";
+import { fashnApiKey } from "@/lib/server/media/fashn-predictions";
 import { createReplicateBackgroundRemover } from "@/lib/server/media/replicate-background-remover";
 import { createReplicateDepthEstimator } from "@/lib/server/media/replicate-depth-estimator";
 import { createReplicateGarmentMasker } from "@/lib/server/media/replicate-garment-masker";
@@ -17,15 +19,16 @@ export function isGarmentImageStorageConfigured(): boolean {
 }
 
 // Wires the image service for one verified member. Throws MediaStoreNotConfiguredError when
-// Storage is not configured; without a Replicate token, uploads keep the photo (ADR 0011).
+// Storage is not configured. FASHN is preferred; legacy Replicate or photo-only remains available.
 export function garmentImageServiceFor(context: AuthorizedPersonalWorkspaceContext): GarmentImageService {
   const token = process.env.REPLICATE_API_TOKEN?.trim();
+  const fashn = fashnApiKey();
   return createGarmentImageService({
     context,
     media: createPostgresCurrentMemberGarmentMediaRepository(runPostgresTransaction, context),
     store: createSupabaseMediaObjectStore(readSupabaseStorageConfig()),
-    remover: token ? createReplicateBackgroundRemover({ token }) : null,
-    masker: token ? createReplicateGarmentMasker({ token }) : null,
+    remover: fashn ? createFashnPackshotRemover({ apiKey: fashn }) : token ? createReplicateBackgroundRemover({ token }) : null,
+    masker: !fashn && token ? createReplicateGarmentMasker({ token }) : null,
     depth: token ? createReplicateDepthEstimator({ token }) : null,
     garments: createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context),
   });
@@ -38,7 +41,7 @@ let lastWarmUpAt = 0;
 // first upload after an idle period, without paying for a warm-up on every page view.
 export async function warmUpGarmentPhotoModels(): Promise<void> {
   const token = process.env.REPLICATE_API_TOKEN?.trim();
-  if (!token || Date.now() - lastWarmUpAt < WARM_UP_INTERVAL_MS) return;
+  if (fashnApiKey() || !token || Date.now() - lastWarmUpAt < WARM_UP_INTERVAL_MS) return;
   lastWarmUpAt = Date.now();
   await createReplicateGarmentMasker({ token }).warmUp();
 }

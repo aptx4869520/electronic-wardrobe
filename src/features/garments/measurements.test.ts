@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { hasRequiredSizes, layeringKindOf, parseMeasurements } from "@/features/garments/measurements";
+import { hasRequiredSizes, layeringKindOf, parseMeasurements, sizesSummary } from "@/features/garments/measurements";
 
 describe("a piece's flat sizes (ADR 0052)", () => {
   it("lays tops, outerwear and trousers on by code, everything else by the image models", () => {
@@ -36,4 +36,18 @@ describe("a piece's flat sizes (ADR 0052)", () => {
     expect(hasRequiredSizes("trousers", { waist: 92, rise: 31 })).toBe(false);
     expect(hasRequiredSizes("trousers", null)).toBe(false);
   });
+  it("shows compact top and sleeveless sizes while retaining full names and units", () => {
+    expect(sizesSummary("top", { shoulder: 49, length: 141, sleeve: 66 })).toBe("Sh 49 Sl 66 L 141");
+    expect(sizesSummary("top", { shoulder: 49, length: 141, sleeve: 66, chest: 52 })).toBe("C 52 Sh 49 Sl 66 L 141");
+    expect(sizesSummary("sleeveless", { shoulder: 42, length: 70, chest: 52.5, sleeve: 66 })).toBe("C 52.5 Sh 42 L 70");
+    expect(sizesSummary("top", { shoulder: 49, length: 141, sleeve: 66 }, "full")).toBe("Shoulder 49 · Sleeve 66 · Length 141 cm");
+  });
+
+  it("covers every trousers measurement and omits missing or unrelated sizes", () => {
+    expect(sizesSummary("trousers", { waist: 80, total: 105, rise: 30, inseam: 75, hem: 22, thigh: 32, shoulder: 49 })).toBe("W 80 R 30 T 32 I 75 H 22 L 105");
+    expect(sizesSummary("trousers", { waist: 80, inseam: 75.5 })).toBe("W 80 I 75.5");
+    expect(sizesSummary("top", undefined)).toBe("");
+    expect(sizesSummary("trousers", {})).toBe("");
+  });
+
 });

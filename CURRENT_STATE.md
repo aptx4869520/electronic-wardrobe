@@ -1,189 +1,61 @@
 # Current State
 
-Updated: 2026-11-01 · Branch: `feature/midterm-integration` (Vercel Preview builds from it; pushed up to 76a0543)
-Earlier checkpoints and validation evidence: [docs/archive/CURRENT_STATE-until-2026-10-15.md](docs/archive/CURRENT_STATE-until-2026-10-15.md).
+Updated: 2026-11-11 · `feature/midterm-integration` working tree · latest Preview deployed; Production unchanged.
 
 ## 目標
-Public midterm release by 2026-10-26 ([PROJECT.md](PROJECT.md)): classmates browse a demo wardrobe without
-signing in, sign in with Google to build their own wardrobe from photos, compose looks, and see them
-in 3D and on a model. Teacher's feedback: a real try-on result (3D, or at least 2D) and clear friend rules.
-Decisions: `docs/adr/` 0007, 0009–0057. Principle (owner, 2026-10-16): generate per garment, assemble per look.
+Supabase 外部唯讀健康檢查已啟用每 6 小時排程；手動查詢成功，待確認首筆自動執行。
+MODEL 保留人台與原有尺寸操作，新增 My photo 個人照片試穿；雙區匯入參考使用者提供畫面。
 
 ## 目前狀態
-- Preview works end to end (owner-verified 2026-10-15): branch domain
-  `electronic-wardrobe-git-featu-faf08d-aptx4869520-8417s-projects.vercel.app` (Vercel protection on).
-- Cloud: Supabase `ieadpsrroowrjdlgnszz` (migrations applied incl. friendships); Vercel `bom1`; Firebase `ew-01-8fa9a`.
-- `/model` (ADR 0027): saved looks worn by the barefoot mannequin, shoes included; demo looks use
-  pre-made pictures, members' looks are dressed on request (counts toward 3 a day).
-- Compose `/outfits` 2D / 360° (try-on moved to Model, ADR 0038): in 360° every clothing piece is a photo relief built in the
-  browser from cutouts + depth maps (demo pieces at real lengths, ADR 0028; members' via upload, ADR 0025);
-  demo shoes and bag keep generated models. Paired top/outer are spaced by width; dragging to the limit flips.
-- Member try-on on Model ("Try it on" on a saved look, ADR 0026, 0038): step-by-step on the server, kept per look, 3 new a
-  day; picked shoes go on the bare feet. Verified locally (fake models; real runs ≈60 s). Cloud migration `20261017090000` applied 2026-10-16 (RLS on, no API grants).
-- Home: hero, full-screen film (a Kyoto-style shop drawn into a monitor, ADR 0034, 0035), then a scroll-driven wardrobe (doors open, rail of 3D reliefs on hangers, ADR 0029).
-- Friends (ADR 0023, 0030): invite link (+ new link), accept/decline, per-friend sharing, header inbox,
-  friend's Closet / Looks / Suggest a look, per-piece "hide from friends", blocks. Cloud migration
-  `20261017120000` applied 2026-10-18 (RLS on, no API grants); verified locally (DB tests), not with two real accounts.
-- Sign-in (ADR 0032): Google, GitHub and email link on /login. GitHub configured by the owner
-  2026-10-18; email link must be switched on in the Firebase console before it works.
-- Profile `/profile?section=` (ADR 0031): side menu with Overview, Profile (name/@username/bio), Friends,
-  Suggestions, Privacy, Account. Layout checked with fake data; not yet signed in on the Preview.
-- Outfit calendar `/calendar` (ADR 0043): one saved look a day, worn or planned; Model's "Wear today".
-  Migration `20261022090000_outfit_days` applied to the cloud 2026-10-22 (RLS on, 0 API grants). Cloud
-  history repaired the same day: 20261017090000 and 20261017120000 had been run in the SQL editor and
-  are now recorded as applied, so `supabase db push --linked` works again.
-- Sample pieces (ADR 0044): a new account gets 4 neutral pieces + "Sample look" at first sign-in
-  (`welcomeNewAccount` in `POST /api/auth/session`), labelled "Sample", hidden from friends. Migration
-  `20261022120000_garment_samples` applied to the cloud 2026-10-22. Profile → Account "Add all demo
-  pieces" copies the 10 demo pieces + 3 looks (skips samples already there); shown only where
-  `DEMO_IMPORT_ENABLED=1` (to be set on Vercel Preview by the owner). Verified locally (DB + Storage tests).
-- Wishlist (ADR 0045): Save on a friend's piece; Closet → Mine | Wishlist. Migration
-  `20261022150000_saved_pieces` applied to the cloud 2026-10-22 (RLS on, 0 API grants).
-- `/friends` page and Profile = Overview / Settings / Guide (ADR 0046); old `section=` links redirect.
-  /friends is a hub with capped sections and whole lists at `?list=friends|inbox` (ADR 0046 addenda); friend
-  codes are 8 characters (ADR 0023 addendum), migration `20261024150000_short_friend_codes`. Scanning a QR
-  code (10-minute pass) makes friends at once; a typed code does only when its owner turns on Settings →
-  Privacy → "Add by code without asking" (migration `20261024170000_friend_code_auto_accept_and_qr_pass`).
-- Bags category and kinds of bags/accessories, worn by kind in try-on (ADR 0047). Migration
-  `20261023090000_bags_and_subcategories` applied to the cloud 2026-10-23 (1 bag-named accessory moved).
-- Profile → Overview is a wardrobe dashboard (wears from the calendar, prices, styles; ADR 0048). Migration
-  `20261023120000_garment_price_and_styles` applied to the cloud 2026-10-23.
-- Loading outlines (`loading.tsx` on each signed-in route) and a top bar from the first press of any
-  link (`NavigationProgress`); functions already run in bom1 beside the database (`vercel.json`).
-- Email and password sign-in and an always-shown Turnstile box (ADR 0051 addendum); needs the
-  Email/Password provider on in Firebase. A password account must confirm its email before it may sign
-  in (ADR 0032 addendum, 2026-10-31): login page waits with "I've confirmed it" / "Send the link again";
-  server refuses `AUTH_EMAIL_UNVERIFIED` for new sign-ins only (sessions made before stay, owner's
-  choice). Unit-tested; not yet tried with a real inbox. One style per piece, own words allowed (ADR 0048 addendum):
-  migration `20261024120000_garment_custom_style` applied to the cloud 2026-10-24.
-- Members can replace their profile picture (ADR 0049; no migration, served by `/api/avatar/[userId]`).
-- Selects are `MorphSelect` (no native `<select>` left); Guide focuses one answer at a time (ADR 0050).
-- Sign-up limit per address and Cloudflare Turnstile at sign-in (ADR 0051 + addendum). Migration `20261024090000_sign_up_events`
-  applied to the cloud 2026-10-24 (RLS on, 0 API grants). Turnstile is off until its keys and `TURNSTILE_MODE` are set.
-- Production (`electronic-wardrobe-01.vercel.app`) serves `feature/midterm-integration` since 2026-10-24
-  (deployed by API from `095b568`); Vercel's Production Branch setting still names `feature/closet-grid`.
+- Latest-version PREVIEW deployed READY: https://electronic-wardrobe-733c70vr5-aptx4869520-8417s-projects.vercel.app (dpl_3HqKe8Vv9vsLdPokTtSKbJhGNdHH), existing electronic-wardrobe project prj_rCplfSeIXPVPyiVJqTelsmcds6xA, CLI inspect independently confirmed target preview/Ready. Based on current dirty working tree at fa9f45f plus all accepted app changes; no Git push/commit of app work. Full npm run check passed: lint/types, 261 tests/82 gated skipped, 18-route build. Safe snapshot `/private/tmp/electronic-wardrobe-deploy-20261111` has 565 source files with SHA256 manifest alongside; excludes local env/MCP/Git/build caches. Initial missing tools/ops typecheck dependency fixed in snapshot, 5 native tests passed. User completed official CLI authorization. Existing Preview env names confirmed; no credentials changed. Vercel authentication protection retained; signed-in app data/paid FASHN runtime not verified after deployment. Production unchanged.
+- Local wardrobe-unavailable issue diagnosed: app log showed ECONNREFUSED 127.0.0.1:54322; Colima was stopped. Started existing Colima instance; original Supabase DB/Storage/gateway containers auto-restored healthy. Docker psql read-only SELECT 1 passed. No credentials/config/schema/app-code change or data reset. Owner must refresh their authenticated page; authenticated UI recovery remains unverified because available browser profile has no signed-in tab. On future local startup start Colima before Next.js.
+- Health check LIVE SUCCESS: owner created the dedicated account and updated Secrets for original wardrobe project ieadpsrroowrjdlgnszz. GitHub manual run https://github.com/aptx4869520/electronic-wardrobe/actions/runs/43008292997 passed 5 native tests and real TLS-verified read-only SELECT 1 at 2026-11-11 11:00:25 UTC (19:00:25 Asia/Taipei). Owner explicitly approved automatic activation; SUPABASE_HEALTH_ENABLED=true read back at 2026-11-11 11:03:40 UTC, workflow state active and target ieadpsrroowrjdlgnszz verified. First actual scheduled run still pending; cron next nominal Taiwan time 2026-11-11 20:23 (may delay). No secret contents read or logged.
+- Photo guide imagery updated at owner request: flat-lay uses the supplied dress-on-wood photograph as a single larger example; final front/back pair uses a dark coat instead of the white shirt. Hover/focus/touch behavior retained. Actual 390px browser confirmed the wood-floor photo and dark-coat front/back pair load; larger flat-lay card stays within the viewport. Temporary route removed; focused lint/type checks passed.
+- New garment uploads now default to FASHN Packshot + transparent background removal when FASHN is configured, per owner approval (ADR 0068). Existing images and optional Nano Touch up are unchanged. Server-recovered side is preserved; source masks/hook trimming skipped for reframed output. Private original-source sidecars follow replacement/deletion cleanup. Legacy remover remains only when no FASHN key is configured.
+- New-piece photo guide adds six hidden image examples, hover/focus/tap reveal and Escape/outside/blur/scroll dismissal. Existing local images reused; no paid generation.
+- Removed the photo footer sentence about FASHN/Closet at owner request, plus its unused CSS. Dedicated Paste buttons and their clipboard-read helper removed at owner request; keyboard paste on both focusable import areas remains intact.
+- Member MODEL adds Mannequin try-on / Your photo try-on switch, with descriptions distinguishing adjustable 3D display from personal-photo generation. Original mannequin geometry, dimensions, front/back and generation remain intact; photo inputs survive switching modes during the current visit.
+- Product: upload/paste/drop a product image, select an owned saved look, or search/pick up to eight wardrobe pieces. Person: upload/paste/drop, preview/remove locally. Uploads do not create Closet records. No persistent person-photo gallery.
+- Only explicit Try it on submits files. Existing preparation strips metadata, caps edges and adds a white JPEG background; server independently verifies raster bytes, dimensions/limits, session/workspace and owned garment media.
+- Owner-approved face-first pipeline: Product to Model creates the first full-length 3:4 portrait from face_reference + fixed white seamless studio reference; later garments use Try-On Max preserving that portrait/background. New photo2-white-studio keys hash portrait prompt/background; legacy photo1 jobs retain their original pipeline. Shared quotas/ownership/cleanup/concurrency remain intact. See ADR 0067 for authorization and provider cost.
+- Private job inputs/manifest support polling. Provider starts are reserved and compare both prediction and step, preventing duplicate/stale starts. Observed completion/failure attempts source/step cleanup. Results use owner-only signed reads and download; no public sharing/profile/calendar integration.
+- No schema, dependency, credentials, cloud configuration, deployment, commit or push changes. Earlier mannequin/UI state and its validation are preserved in [the previous checkpoint](docs/archive/CURRENT_STATE-before-personal-photo-2026-11-03.md).
 
 ## 已知問題
-- Not yet confirmed on the Preview: background removal after the token rotation, depth maps on a new
-  upload, and the relief loading signed Storage images (CORS `*` seen locally).
-- Laid-on try-on (ADR 0052 + addenda): tops, outerwear and trousers with their two required sizes are
-  placed by code from the stored cut-out (`src/features/try-on/layering/`), shaded by flux-canny-dev
-  (seeds 42/7/99, alignment ≥ 0.6), then shoes/bags/accessories and the cutout as before; anything
-  else, or a shading that never lines up, uses ADR 0026's steps in the same record. Phases 1–4 done
-  2026-10-31 (placement parity IoU ≥ 0.97 on the experiment's 13 pieces; shading parity within 0.15/255;
-  `try-on-layered.integration.test.ts` with fake models). Cloud migration `20261030090000_garment_measurements`
-  applied 2026-10-31. Record row "Sizes" verified in the browser locally (save, reload, range error).
-  Phase 5 run locally 2026-10-31 with the real flux-canny-dev (coat + shirt + trousers, front and back).
-  A top hides what is under it from its collar to its hem (`contain` in `look.ts`). Experiment scripts:
-  `~/Git/electronic-wardrobe-assets/scripts/real_experiment.py` (pictures in `out/experiments/real/`).
-  The placement does not judge shapes: a wrong cut-out (a skirt filed as trousers) is still laid on.
-- Mannequin (ADR 0053, 0055): one neutral mannequin `anny-neutral-2` (slender, neutral, chest flat;
-  resculpted 2026-11-01), drawn by our own rasteriser; everything the placement reads is its generated profile
-  (`src/features/try-on/mannequins/anny-neutral-2.ts` and `-images.ts`, from `assets/scripts/mannequins.py`
-  + `mannequin_profile.py render|regions|export neutral`). The classic
-  steps put tops and bottoms on with FASHN Try-On Max from the light mannequin when `FASHN_API_KEY` is set
-  (ADR 0057, keys `classic2|`), else with IDM-VTON on a grey-120 backdrop with profile-drawn masks (IDM-VTON
-  finds no person on the light floor). Not commercial-ready: the shading uses flux-canny-dev (ADR 0052). Keys carry `anny-fashion-1|`; laid-on looks are `layers2|`. Demo pictures in
-  `public/tryon/` still show `base.jpg`. A top spreads below the crotch over the trousers under it, and
-  is open at the neck where gemini-2.5-flash marked it (two passes as step-0 predictions, masks
-  `opening-rough.png`/`opening.png` beside `display.webp`); verified locally with the real models.
-- Body sliders (ADR 0054, 0055): height 150–185 cm (a uniform scale), shoulders/waist/hips from a linear
-  model of Anny (`public/body/anny-neutral-2.bin`, from `assets/scripts/body_basis.py export|check`); the
-  browser previews with three.js, the server draws and measures with `src/features/try-on/body/`. The
-  body is in the key (`anny-neutral-2~160-38-62-80`) and the address (`body=`), never stored. Ranges at
-  175 cm: shoulders 37–46, waist 58–81, hips 75–97. Pictures on the neutral mannequin not yet made with the real models.
-- Try-on shoe step shortens floor-length trousers to show the boots (ADR 0026 addendum); "Try on again" redoes a picture.
-- Layer steps (shoes, bags, accessories; dresses and outerwear in ADR 0026's steps) use
-  google/nano-banana-2-lite; a sleeveless piece of outerwear uses nano-banana-pro (ADR 0056). Dress looks
-  are keyed `dress4|`. Compared offline only (8 pieces), not yet run from the site. Next.js 16.4.2 (16.4.0 had a critical advisory).
-- Relief sizes are per category (a long coat shows as long as a blazer); no back photo → mirrored front.
-- Garments uploaded before 2026-10-16 have no depth map (rounded relief only) until the photo is replaced.
-- Hanger mask model cold-starts (30–83 s); hooks are now also trimmed without it (ADR 0036). Pieces added before 2026-10-19 keep the hook until re-photographed.
-- Not yet tested on a physical phone or Safari; HEIC uploads untested on iPhone.
-- Opening film (ADR 0035): owner finds the generated result not good enough; deferred until after the
-  midterm. Phones show it whole (16:9 with bands).
-- Friend rules are explained in Profile → Guide (first version, ADR 0030 addendum); finish it with the friend features.
-- Not yet checked: link preview (OG image), Replicate balance for demo day (throttles under US$5).
+- Packshot API price is not independently listed in the reviewed API price table; additional background removal is 1 credit/output, as accepted by owner. Generative product fidelity and actual paid processing remain unverified. New-piece route requests 120s hosting budget; production support not verified. Original sidecar has no restore UI.
+- Face-only input cannot reconstruct actual body proportions; generated identity, white-studio consistency and clothing fidelity require live review.
+- No real paid FASHN generation or authenticated cloud/DB end-to-end test performed. Generated appearance, result/download browser flow and actual multi-piece quality remain unverified against the live provider. Mock tests do not establish these results.
+- Abandoned processing jobs clean temporary objects only on a later timeout poll; no scheduled cleanup installed. Object deletion is best effort. Page reload loses local selections; an in-progress job may be recovered by resubmitting the same inputs, subject to current allowance UI.
+- Browser import handlers were checked with non-person test images. The native file chooser tool denied local paths, so file-input events used same-origin fixture Files instead. Clipboard/drop handlers were exercised synthetically; OS clipboard permission/native drag affordance remains unverified.
+- Existing body templates are visual approximations, not personal scans or cloth-fit simulation; large changes far from presets can still distort. Physical-device performance and existing THREE.Clock warning are unchanged.
 
 ## 試過但放棄的做法與原因
-- Reshaping 3D garments onto a mannequin (tore meshes, ADR 0015); 360° orbit of worn outfits (ADR 0018).
-- TRELLIS models for members: shards and blotches; Hunyuan 3D 3.1 failed on the provider.
-- Rodin whole-outfit 3D: cost grows with every combination; replaced by per-garment reliefs (ADR 0025).
-- Browser background removal (AGPL / 115 MB, ADR 0011); Firestore trial (superseded by ADR 0007/0009).
+- Reusing mannequin generation would place/cut out a supplied person incorrectly. Personal-photo jobs therefore reuse storage/quota infrastructure with a separate pipeline. No fake person gallery or automatic generation on import.
 
 ## 關鍵檔案
-- `src/features/presentation-3d/relief/` — relief algorithm (port of `build_relief.py`), loader, category sizes.
-- `src/features/model-studio/components/model-stage.tsx` — 3D stage (pieces: GLB or relief); `model-garments.ts`.
-- `src/features/media/services/garment-image-upload.ts` — upload, removal, hanger mask, depth map.
-- `src/features/try-on/` — plan, repository, step-by-step service, actions, Compose view; embedded mannequin.
-- `src/features/friends/` — friendships repository, actions, panel, friend closet.
-- Assets pipeline: `~/Git/electronic-wardrobe-assets/scripts` (`tryon.py`, `publish_tryon.py`, `build_relief.py`).
+- `src/features/model-studio/components/look-showcase.tsx`: mode integration; `personal-photo-studio.tsx` / `.module.css`: imports, wardrobe picker, preview, polling and download.
+- `src/features/try-on/actions/photo-try-on.ts` / `.test.ts`: authenticated action boundary and request validation.
+- `src/features/try-on/services/photo-try-on-service.ts` / `.test.ts` and `white-studio-reference.ts`: content cache, ownership, quota, step reservations, FASHN progression and cleanup.
+- `src/features/try-on/server/photo-try-on-service-for.ts`: verified workspace wiring with existing private store and FASHN adapter.
+- `next.config.ts`: 6 MB server-action ceiling; prepared photo limit is 2 MB each. `prepare-photo.ts`: optional white background without changing existing callers.
+- [ADR 0066](docs/adr/0066-personal-photo-try-on-mode.md), ARCHITECTURE.md and docs/UI_TUNING.md: scope/lifecycle and layout controls. Original/v1/v2 compatibility remains ADR 0065.
 
 ## 注意事項
-- CI (`.github/workflows/ci.yml`, 2026-10-27) runs four jobs on every push and pull request: lint + types +
-  unit tests + build; database tests on a local Supabase (CLI 2.122.0); `npm audit --omit=dev --audit-level=high`;
-  gitleaks over the pushed commits (false positives in `.gitleaksignore`). `npm run typecheck` runs
-  `next typegen` first: a fresh checkout has no `.next`, so `LayoutProps` was missing and CI's typecheck failed.
-  To block merging on it, the owner sets branch protection on GitHub (required status checks).
-- Signing in leads to `/closet` unless `next` names a page (`AFTER_SIGN_IN`, 2026-10-27); the header's
-  Log in from `/` also goes there. A piece's record edits each written field in place (`setGarmentDetail`).
-- MorphSelect panels open inside the `<dialog>` they sit in: a modal dialog is drawn above `<body>`, so a
-  panel portalled there opened unseen (the record's Style and Kind lists before 2026-10-27).
-- `app_users_invite_code_format` still allows the old long codes. Production now runs 3672b4a (deployed
-  2026-10-25, Vercel `dpl_Cm1JVu9F8UERnifqEyBTm8oNFys5`), so a migration allowing only
-  `^[2-9A-HJ-NP-Z]{8}$` can follow (cloud migrations need the owner's approval).
-- Try-on daily limit is 3 per member by default (2026-10-25); `TRY_ON_DAILY_LIMIT` overrides it (anything
-  unreadable keeps 3). Accounts in `TRY_ON_UNLIMITED_EMAILS` (comma-separated, set on Vercel, never in the
-  repo) have no limit, and only with an address Firebase has verified. Never set the limit off on Production.
-  The whole site makes at most 40 new pictures per rolling day (`TRY_ON_SITE_DAILY_LIMIT`), checked under one
-  site-wide advisory lock; listed accounts pass it but still count toward it.
-- Values exported from a "use client" file are client references on the server; shared constants
-  live in plain modules (the /profile crash of 2026-10-20 came from this).
-- Depth maps have no DB row: `depth.png` lives beside `display.webp` and is signed/removed with it (`depthKeyOf`).
-- Only Depth Anything V2 **Small** may be used (Base/Large are non-commercial licences).
-- Never paste multi-line or secret values into `NEXT_PUBLIC_*`; env changes on Vercel need a redeploy.
-- Do not run `next build` while `next dev` runs (stale header until restart).
-- The in-app browser throttles WebGL while hidden; a blank 3D screenshot is not proof of a bug.
-- Replicate throttles hard (429) while the balance is under US$5; send predictions one at a time.
+Preserve unrelated dirty mannequin/UI work and legacy asset identities. Sources and results must remain private; do not add raw photos to URLs or public look caches. Paid inference was not run by this checkpoint. Temporary QA route removed before production build. New SQL step comparison is optional, so existing mannequin callers retain their behavior.
 
 ## 下一步
-00. FASHN (ADR 0057): the owner adds `FASHN_API_KEY` on Vercel (Production + Preview) → a new Preview
-   deployment → Model → a look with only a top and bottoms whose laying-on is not possible, or any
-   classic look → "Try it on" → about 30 s a piece. Vercel logs "Try-on step will be retried" with
-   "start failed (401)" → wrong key; a picture with a dark backdrop → the key was not read (IDM-VTON ran).
-   Verified 2026-11-01 locally: trousers then shirt through the site's code with the real API.
-0. Body sliders (ADR 0054, 0055) on the Preview: Model → a saved look → "Sizes" → drag Height/Shoulders/Waist/Hips
-   → the bare mannequin follows, the look laid flat on letting go → Apply → "Try it on" → about a minute.
-   Fails → Vercel logs "Try-on preview failed" / "Try-on failed" (a body model file missing from the
-   /model function: check next.config.ts outputFileTracingIncludes). Classic fallback with the new
-   mannequin was tested model by model (IDM-VTON shirt and trousers), not through the site end to end.
-A. ADR 0052 phase 5 (needs a push → Preview): sign in on the Preview → give the owner's hung pieces
-   their sizes (Kind = Trousers for trousers) → Compose a look → Model → "Try it on" → about 30–60 s
-   → compare with `out/experiments/real/*-final.jpg`. Then: with shoes; the back view; a look whose
-   shading fell back (Vercel logs "Try-on shading did not line up"); the day's count goes up by one.
-   Fails → Vercel logs "Try-on laying on failed" / "Try-on failed". Phase 6 (production) needs approval.
-B. Email confirmation: sign out → Create an account with a new address → "Confirm your email" →
-   open the link → "I've confirmed it" → closet. Unconfirmed sign-in shows the same screen.
-Older cloud test on the Preview (started 2026-10-18). Each step:
-0. Sample pieces: sign in with a NEW account on the Preview → closet shows 4 "Sample" pieces and
-   Model a "Sample look". Empty → Vercel logs "Sample pieces skipped". Demo import: set
-   `DEMO_IMPORT_ENABLED=1` (Preview) → redeploy → Profile → Account → "Add all demo pieces" → 10 pieces,
-   3 looks; pressing again says nothing to add. Fails → logs "Demo import failed".
-1. Try-on: sign in → Compose → top + bottoms (+ shoes) → Save look → "See it on the model" →
-   "Try it on" → picture in about a minute; reopening the look shows the kept picture. Fails → Vercel logs "Try-on failed" / "request failed".
-2. Upload one garment (owner did 2026-10-19: hook, offset, form fixed in ADR 0036; re-test) → cutout, then Compose 360° relief with folds. Flat → logs "Depth map skipped";
-   missing → browser console CORS errors on Storage URLs.
-3. Friends with two accounts: invite → accept → view closet/looks → suggest a look → unshare → block.
-4. Sign-in: finish linking GitHub (Google sign-in on the same page); switch on Email link in Firebase.
-5. AI touch-up (ADR 0040): open a hung piece → "AI touch-up" → about 30 s → compare → Keep → the
-   photo and its 360° update. Fails → logs "Touch-up could not start" / "Touch-up step failed".
-   Add friend-rule copy if missing.
-6. Phone/Safari check on production (limit 3 is set; the owner's address is unlimited).
-7. After the midterm: redo the opening film and its 9:16 cut (ADR 0035).
+- Owner opens the new Preview URL and signs in → verify personal Closet/Compose/MODEL → if unavailable check Preview cloud DB/Storage configuration, not local Colima or health-only GitHub Secrets. No paid generation was run.
+- Check the next actual Database health run with event=schedule → expect success against original wardrobe project → if absent inspect GitHub schedule status. Activation and manual real-query success are verified; first scheduled execution is pending.
+- Owner opens MODEL → Your photo try-on, chooses a clear front-facing face portrait and one product → local previews should appear before submission → if unavailable, check verified session/FASHN/storage configuration without printing credentials.
+- With owner-authorized paid usage, generate one piece → inspect person identity/framing and download → if it fails, first distinguish action/session failure from FASHN processing/storage failure; then test multiple owned pieces.
+- Before a broader launch, decide a scheduled cleanup/retention policy → abandoned job objects should expire predictably → inspect private storage lifecycle rather than assuming client polling always completes.
 
 ## 驗證方式
-- `npm run check` — passed 2026-10-18 (73 unit tests, build OK).
-- `npm run check` — passed 2026-10-31 (190 unit tests, build OK).
-- `npm run test:db` with `TEST_DATABASE_URL`/`TEST_SUPABASE_URL`/`TEST_SUPABASE_SERVICE_ROLE_KEY` on local Supabase
-  (values from `npx supabase status -o env`) — 81/81 on 2026-10-31.
-- Browser (local): Compose 360° with demo garments forced through reliefs + depth maps rendered correctly.
+- Health check: 3 offline tests passed for read-only SQL/TLS/target binding/credential placement/CA cleanup/failure results; lint and typecheck passed. Full test suite: 261 passed / 82 gated tests skipped. Actual CLI without Secrets correctly exits 1 with missing-health-configuration and no connection. Real psql/TLS/SELECT 1 success verified by run 43008292997; automatic schedule enabled with owner approval; first scheduled execution still pending.
+- Packshot: 5 focused fake HTTP/storage tests passed (request schema, side, transparency, failure/timeout/no repeated starts, mask skip and source cleanup). Desktop 1440px hover and 390px tap/Escape/Tab focus checked: panel within viewport, no console errors after using the actual Suspense boundary; temporary route removed. Final npm run check passed: lint/types, 258 tests passed / 82 gated tests skipped, 18-route production build. No paid API/DB/cloud run.
+- Face-first/white studio: 15 focused action/service tests passed using fake providers, including actual first-step reference fields, bounded bright backdrop, later-step model_image chaining and legacy job resumption. Full check passed: lint/types, 253 tests passed / 82 gated tests skipped, 18-route production build; desktop 1440px and mobile 390px UI checked without console errors. Temporary UI route removed; no paid generation.
+- 2026-11-04 menu fix: MorphSelect now defaults to single-line options; separate bounded text span retains swatches/checks. Grid columns use minmax(0,1fr), preventing long-label min-content overflow. Actual 390px browser: normal and extra-long options both 38px high, right edge 338px; long name visibly ellipsizes. Temporary harness removed; lint, typecheck and git diff --check passed.
+- Import polish: menu moved to its own row; 26px measured menu-to-actions separation, smaller image fan and wider action/drop-hint spacing. Buttons reuse icon-label reveal (44px at rest, Paste 83px on hover); touch labels retained. Saved-look options opt into single-line 320px viewport-bounded popup with ellipsis/full-name title. Actual desktop 1440×1000 and mobile 390×844 visually checked, no horizontal overflow; long Coat, shirt and trousers option stays 38px high. UI polish final check passed: lint/types, 252 tests and 18-route build; 82 gated tests skipped.
+- Browser actual components in temporary member-shaped mock harness: desktop 1440×1000 and mobile 390×844. Upload change handlers, synthetic paste/drop, two local previews, mode persistence, wardrobe search/selection and saved-look keyboard End/Enter checked. Mobile document width 390; image and preview heights both 250 after overflow fix. No console errors observed. Anonymous allowance disables generation.
+- Focused backend/action tests: 14 passing, fake provider/store/repository only. Covers metadata/bytes, dimensions, session and file boundaries, scoped wiring, foreign IDs/keys, shared quotas, content caches, ordered outputs, concurrent/stale polls, cleanup and failure retry allowance.
+- Final `npm run check` passed after the step-aware regression: lint, typecheck, 252 tests passed / 82 skipped, and 18-route production build. Temporary QA route absent; `git diff --check` passed. No live generation inferred.

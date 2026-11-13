@@ -239,3 +239,8 @@ deployment with real phones.
    ([IMAGE_IMPORT_CONSISTENCY.md](./IMAGE_IMPORT_CONSISTENCY.md)).
 5. **Real-browser evidence**, then the Closet cutover from mocks.
 6. **Optional presentations** (360-degree, then GLB) only after the 2D path is complete.
+
+
+## Packshot upload revision (2026-11-04)
+
+[ADR 0068](adr/0068-packshot-uploads-and-photo-guidance.md) supersedes automatic 851-labs/SAM processing when FASHN is configured. Packshot creates the flat-lay, then FASHN background-remove provides alpha. Source-aligned masks/hook trimming are skipped for reframed output; depth is estimated from the final cutout. Existing quota/scoping/fallback behavior is retained. Original uploaded bytes for new generative assets are privately retained at the asset prefix /original-source and removed with asset replacement/deletion, while the transient source upload is deleted. The sidecar has no public display URL or restoration interface. Optional Nano Touch up is a separate unchanged feature. New-piece maxDuration is 120s; confirm host support before deployment.

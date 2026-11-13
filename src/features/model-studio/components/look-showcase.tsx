@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -18,10 +19,12 @@ import { TryOnView } from "@/features/try-on/components/try-on-view";
 import { useBodyModel } from "@/features/try-on/components/use-body-model";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/model-studio/components/look-showcase.module.css";
-import { BodyIcon, CalendarIcon, LinkIcon, OpenIcon } from "@/components/icons/action-icons";
+import { CalendarIcon, LinkIcon, OpenIcon } from "@/components/icons/action-icons";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { setCalendarDay } from "@/features/calendar/actions/calendar";
 import { localDay } from "@/features/calendar/calendar-day";
+
+const PersonalPhotoStudio = dynamic(() => import("@/features/model-studio/components/personal-photo-studio").then(module => module.PersonalPhotoStudio), { ssr: false });
 
 interface LookShowcaseProps {
   readonly mode: "demo" | "member" | "friend";
@@ -43,13 +46,16 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
     const asked = params.get("look");
     return looks.some((look) => look.id === asked) ? asked : looks[0]?.id ?? null;
   });
+  const [target, setTarget] = useState<"mannequin" | "photo">("mannequin");
+  const [photoOpened, setPhotoOpened] = useState(false);
   const [copied, setCopied] = useState(false);
   // Members' looks can be seen from the back too (ADR 0041): its own picture, made on request.
   const [side, setSide] = useState<"front" | "back">("front");
   // The mannequin's sizes (ADR 0054): the applied body (its own pictures; in the address as
-  // body=160-88-74-100) and, while the sliders are open, the one being set.
+  // body=160-38-88-74-100) and, while the sliders are open, the one being set.
   const [applied, setApplied] = useState<BodySpec>(() => holdBody(bodyFromId(`${bodyId(null)}~${params.get("body") ?? ""}`) ?? defaultBodySpec()));
   const [draft, setDraft] = useState<{ readonly body: BodySpec; readonly dragging: boolean } | null>(null);
+  const [sizesOpen, setSizesOpen] = useState(false);
   const [measured, setMeasured] = useState<BodySpec | null>(null);
   const previewing = draft !== null && bodyId(draft.body) !== bodyId(applied);
   // After a look is deleted the list refreshes without it; the first remaining look shows instead.
@@ -74,9 +80,19 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
   }
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-mode-switch={mode === "member" || undefined}>
       <h1 className={styles.srOnly}>Model</h1>
-      <div className={styles.workspace}>
+      {mode === "member" ? <div className={styles.modeSwitch} role="group" aria-label="Try-on target">
+        {(["mannequin", "photo"] as const).map(value => <button type="button" key={value} aria-pressed={target === value} title={value === "mannequin" ? "Try clothes on an adjustable 3D mannequin" : "Generate a full-length white-studio portrait using your face and clothes"}
+          onClick={() => { setTarget(value); if (value === "photo") setPhotoOpened(true); }}>
+          {target === value ? <motion.span className={styles.modeActive} layoutId="try-on-target" transition={{ type: "spring", stiffness: 420, damping: 36 }} /> : null}
+          <span className={styles.modeLabel}>{value === "mannequin" ? "Mannequin try-on" : "Your photo try-on"}</span>
+        </button>)}
+      </div> : null}
+      {mode === "member" && photoOpened ? <div className={styles.photoWorkspace} hidden={target !== "photo"}>
+        <PersonalPhotoStudio active={target === "photo"} garments={garments} looks={looks} look={look} onSelectLook={setLookId} />
+      </div> : null}
+      <div className={styles.workspace} style={target === "photo" ? { display: "none" } : undefined}>
         <section className={styles.stage} aria-label="Look on the mannequin">
           {look && mode === "member" ? (
             <div className={styles.sideSwitch} role="group" aria-label="Side">
@@ -105,11 +121,12 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
                 <p>{mode === "friend" ? "No looks shared yet." : "No saved looks yet."}</p>
                 {mode !== "friend" ? <Link href="/outfits">Compose a look</Link> : null}
               </div>
-            ) : mode === "member" && previewing && side === "front" ? (
+            ) : mode === "member" && previewing ? (
               <BodyPreviewLoader
                 garmentIds={look.garmentIds}
                 body={draft.body}
                 dragging={draft.dragging}
+                side={side}
                 onMeasured={setMeasured}
               />
             ) : mode === "member" ? (
@@ -137,20 +154,6 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
                   </Link>
                 ) : null}
                 {mode === "member" ? <WearToday key={look.id} lookId={look.id} /> : null}
-                {mode === "member" ? (
-                  <button
-                    type="button"
-                    className={reveal.reveal}
-                    aria-expanded={draft !== null}
-                    onClick={() => {
-                      setDraft(draft ? null : { body: applied, dragging: false });
-                      setMeasured(null);
-                      setSide("front");
-                    }}
-                  >
-                    <span className={reveal.label}>Sizes</span><BodyIcon />
-                  </button>
-                ) : null}
                 <button type="button" className={reveal.reveal} onClick={copyLink}>
                   <span className={reveal.label}>{copied ? "Copied" : "Copy link"}</span><LinkIcon />
                 </button>
@@ -160,26 +163,41 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
         </section>
 
         <aside className={styles.looks} aria-labelledby="saved-looks-title">
-          {mode === "member" && draft ? (
+          {mode === "member" ? (
             <BodyPanel
-              draft={draft.body}
+              draft={draft?.body ?? applied}
               applied={applied}
               measured={measured}
-              isDefault={bodyId(draft.body) === bodyId(null)}
+              isDefault={bodyId(draft?.body ?? applied) === bodyId(null)}
+              expanded={sizesOpen}
+              onExpandedChange={(open) => {
+                setSizesOpen(open);
+                if (open) {
+                  if (!draft) setMeasured(null);
+                  setDraft(draft ?? { body: applied, dragging: false });
+                  setSide("front");
+                }
+              }}
               onChange={(body, dragging) => {
                 setDraft({ body, dragging });
-                if (dragging) setMeasured(null);
+                setMeasured(null);
               }}
               onApply={() => {
+                if (!draft) return;
                 // What the body measures, not what was asked out of its reach: one body, one picture.
                 const reached = measured && !draft.dragging
-                  ? { ...draft.body, shoulders: measured.shoulders, waist: measured.waist, hips: measured.hips }
+                  ? { ...draft.body, shoulders: measured.shoulders, chest: measured.chest, waist: measured.waist, hips: measured.hips }
                   : draft.body;
                 setApplied(holdBody(reached));
+                setMeasured(null);
                 setDraft(null);
+                setSizesOpen(false);
               }}
-              onReset={() => setDraft({ body: defaultBodySpec(), dragging: false })}
-              onClose={() => setDraft(null)}
+              onReset={() => {
+                setMeasured(null);
+                setDraft({ body: defaultBodySpec(), dragging: false });
+              }}
+              onCollapse={() => setSizesOpen(false)}
             />
           ) : null}
           <p className={styles.eyebrow} id="saved-looks-title">Saved looks</p>

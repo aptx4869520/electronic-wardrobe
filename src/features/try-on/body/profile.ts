@@ -8,7 +8,7 @@ import { roundHalfEven, squareFilter, type Mask } from "@/features/try-on/layeri
 
 export const FRAME_WIDTH = 768;
 export const FRAME_HEIGHT = 1024;
-export const PX_PER_METRE = 520; // 5.2 px per cm, whatever the body's height
+export const PX_PER_METRE = 450; // 4.5 px per cm, fits heights through 205 cm; whatever the body's height
 export const SOLE_Y = 975;
 export const SS = 2;
 const TORSO_RATIO = 1.35;
@@ -189,14 +189,15 @@ export function measureBody(model: BodyModel, vertices: ArrayLike<number>, front
       collar[x] = roundHalfEven(collar[edge] + Math.max(slope, 0) * Math.abs(x - edge));
     }
   }
-  // The classic try-on's neck row: the narrowest row between the head's widest and the shoulders.
+  // The classic try-on's neck row: the narrowest row between the head's widest and the shoulders, below
+  // the chin (a head tapering to its chin is narrower there than its neck).
   const widths = new Int32Array(FRAME_HEIGHT);
   for (let p = 0; p < body.length; p += 1) widths[Math.floor(p / FRAME_WIDTH)] += body[p];
   let headWidest = crown;
   for (let y = crown; y < crown + 120; y += 1) if (widths[y] > widths[headWidest]) headWidest = y;
-  let neckRow = headWidest;
+  let neckRow = Math.max(headWidest, neckTop);
   let narrowest = Infinity;
-  for (let y = headWidest; y < Math.min(headWidest + 160, FRAME_HEIGHT); y += 1) {
+  for (let y = neckRow; y < Math.min(headWidest + 160, FRAME_HEIGHT); y += 1) {
     const width = widths[y] > 0 ? widths[y] : 10 ** 6;
     if (width < narrowest) {
       narrowest = width;

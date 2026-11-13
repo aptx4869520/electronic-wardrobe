@@ -12,6 +12,7 @@ import { BrandSelect, ColorSelect, MaterialSelect } from "@/features/garments/co
 import { PriceInput } from "@/components/price-input/price-input";
 import { uploadGarmentPhoto, type UploadStage } from "@/features/media/client/upload-garment-photo";
 import styles from "@/features/garments/components/garment-create-form.module.css";
+import { PhotoGuideExample } from "@/features/garments/components/photo-guide-example";
 import { MorphSelect } from "@/components/morph-select/morph-select";
 import { estimate, ProgressMeter, useTicker } from "@/components/progress/progress-meter";
 
@@ -26,7 +27,7 @@ interface ChosenPhoto {
 const STAGE_LABELS: Record<UploadStage, string> = {
   preparing: "Preparing",
   uploading: "Uploading",
-  processing: "Removing background",
+  processing: "Preparing your piece",
 };
 
 // Each stage's share of a photo's progress bar and how long it usually takes. The server does not
@@ -34,7 +35,7 @@ const STAGE_LABELS: Record<UploadStage, string> = {
 const STAGE_PROGRESS: Record<UploadStage, readonly [from: number, to: number, expectedMs: number]> = {
   preparing: [0, 10, 1500],
   uploading: [10, 30, 4000],
-  processing: [30, 96, 35000],
+  processing: [30, 96, 45000],
 };
 
 type PhotoProgress = { readonly stage: UploadStage | "done"; readonly since: number };
@@ -224,7 +225,7 @@ export function GarmentCreateForm() {
         <p className={styles.eyebrow}>New piece</p>
         <h1>Add to your wardrobe</h1>
         <p>
-          Take one photo of the front and, if you like, one of the back. The background is removed
+          Take one photo of the front and, if you like, one of the back. Your photos are prepared
           automatically so the piece can stand in your closet and turn around in 3D.
         </p>
       </header>
@@ -233,22 +234,22 @@ export function GarmentCreateForm() {
         <h2 id="photo-guide-title">How to photograph a piece</h2>
         <ul>
           <li>
-            <strong>Lay it flat if you can.</strong> A bed, table, or clean floor gives the cleanest
+            <strong>Lay it flat if you can.</strong><PhotoGuideExample kind="flat" /> A bed, table, or clean floor gives the cleanest
             result. Hanging it on a wall also works: hangers, clips, and hooks are removed
             automatically, but a clip that covers the fabric can leave a small gap.
           </li>
           <li>
-            <strong>Front facing up, smoothed out.</strong> Spread the sleeves and legs straight, with
+            <strong>Front facing up, smoothed out.</strong><PhotoGuideExample kind="straight" /> Spread the sleeves and legs straight, with
             nothing folded under or shot at an angle. Try it on dresses the mannequin from this photo,
             so a folded or crumpled piece comes out the wrong shape.
           </li>
-          <li><strong>Keep the whole piece in the frame.</strong> Nothing cut off at the edges, no close-ups.</li>
+          <li><strong>Keep the whole piece in the frame.</strong><PhotoGuideExample kind="frame" /> Nothing cut off at the edges, no close-ups.</li>
           <li>
-            <strong>Use a plain background that contrasts with it.</strong> Dark clothes on a light
+            <strong>Use a plain background that contrasts with it.</strong><PhotoGuideExample kind="contrast" /> Dark clothes on a light
             surface, light clothes on a dark one. Avoid patterned bedding or busy walls.
           </li>
-          <li><strong>Shoot straight on in soft daylight.</strong> Avoid flash and strong shadows.</li>
-          <li><strong>One piece per photo.</strong> For the back, turn the same piece over and shoot again from the same spot.</li>
+          <li><strong>Shoot straight on in soft daylight.</strong><PhotoGuideExample kind="light" /> Avoid flash and strong shadows.</li>
+          <li><strong>One piece per photo.</strong><PhotoGuideExample kind="sides" /> For the back, turn the same piece over and shoot again from the same spot.</li>
           <li>Without a back photo, the 3D view shows the front on both sides.</li>
         </ul>
       </section>

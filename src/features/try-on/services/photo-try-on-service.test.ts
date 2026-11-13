@@ -1,0 +1,192 @@
+import { randomUUID } from "node:crypto";
+import sharp from "sharp";
+import { describe, expect, it, vi } from "vitest";
+import type { CurrentMemberGarment } from "@/features/garments/repositories/current-member-garment-repository";
+import type { TryOnRecord, TryOnRepository } from "@/features/try-on/repositories/postgres-try-on-repository";
+import type { MediaObjectStore } from "@/lib/server/media/media-object-store";
+import type { PredictionTarget, ReplicatePredictions } from "@/lib/server/media/replicate-predictions";
+import { createPhotoTryOnService, normalizeTryOnPhoto } from "@/features/try-on/services/photo-try-on-service";
+
+const photo = async (color = "#bca987") => new Uint8Array(await sharp({ create: { width: 256, height: 384, channels: 3, background: color } }).jpeg().toBuffer());
+async function fixture(limits = { daily: 3 as number | null, site: 40 as number | null }) {
+  const rows = new Map<string, TryOnRecord>(); const objects = new Map<string, Uint8Array>();
+  const targets: PredictionTarget[] = []; const garments = new Map<string, CurrentMemberGarment>();
+  let failure = false; let startGate: Promise<void> | null = null;
+  const output = await photo("#667788");
+  const tryOns: TryOnRepository = {
+    findByKey: async key => [...rows.values()].find(r => r.lookKey === key) ?? null,
+    getById: async id => rows.get(id) ?? null,
+    findReadyByKeys: async keys => [...rows.values()].filter(r => r.status === "ready" && keys.includes(r.lookKey)),
+    countSince: async () => [...rows.values()].filter(r => r.status !== "failed").length,
+    countAllSince: async () => [...rows.values()].filter(r => r.status !== "failed").length,
+    claim: async (key, limit) => {
+      const existing = [...rows.values()].find(r => r.lookKey === key);
+      if (existing && existing.status !== "failed") return { kind: "existing", record: existing };
+      const count = [...rows.values()].filter(r => r.status !== "failed").length;
+      if (count >= limit.member) return { kind: "quota-exceeded" };
+      if (count >= limit.site) return { kind: "site-closed" };
+      const r: TryOnRecord = { id: existing?.id ?? `tryon_${randomUUID()}`, lookKey: key, status: "processing", step: 0, predictionId: null, storageKey: null, updatedAt: new Date() };
+      rows.set(r.id, r); return { kind: "claimed", record: r };
+    },
+    advance: async (id, from, next) => {
+      const r = rows.get(id);
+      if (!r || r.status !== "processing" || r.predictionId !== from || (next.expectedStep !== undefined && r.step !== next.expectedStep)) return false;
+      rows.set(id, { ...r, ...next, status: next.status ?? "processing", updatedAt: new Date() }); return true;
+    },
+    fail: async id => { const r = rows.get(id); if (r) rows.set(id, { ...r, status: "failed" }); },
+    retire: async () => null,
+  };
+  const store: MediaObjectStore = {
+    provider: "memory", createSignedUpload: async () => ({ url: "unused" }), stat: async () => null,
+    createSignedReadUrls: async keys => new Map(keys.filter(k => objects.has(k)).map(k => [k, `https://private.test/${encodeURIComponent(k)}`])),
+    read: vi.fn(async key => { const value = objects.get(key); if (!value) throw new Error("missing"); return value; }),
+    write: async (key, bytes) => { objects.set(key, bytes); }, remove: async keys => { keys.forEach(k => objects.delete(k)); },
+  };
+  const predictions: ReplicatePredictions = {
+    start: async t => { targets.push(t); if (startGate) await startGate; return `prediction-${targets.length}`; },
+    check: async () => failure ? { status: "failed" } : { status: "succeeded", output: "https://provider.test/result" },
+    download: async () => output,
+  };
+  const images = new Map<string, { front: { assetId: string; storageProvider: string; storageKey: string } }>();
+  const service = createPhotoTryOnService({ workspaceId: "owner", tryOns, store, predictions,
+    garments: { getById: async id => garments.get(id) ?? null }, media: { listGarmentImages: async () => images },
+    dailyLimit: limits.daily, siteDailyLimit: limits.site,
+  });
+  async function add(id: string, category = "tops", key = `workspaces/owner/garments/${id}.jpg`) {
+    garments.set(id, { id, category } as CurrentMemberGarment);
+    images.set(id, { front: { assetId: id, storageProvider: "memory", storageKey: key } }); objects.set(key, await photo(category === "tops" ? "#ff0000" : "#0000ff"));
+  }
+  return { service, rows, objects, targets, store, add, output,
+    failProvider: () => { failure = true; }, gateStart: (p: Promise<void>) => { startGate = p; } };
+}
+
+describe("private personal-photo try-on", () => {
+  it("validates image bytes and dimensions, strips metadata and retains the photo aspect ratio", async () => {
+    await expect(normalizeTryOnPhoto(new TextEncoder().encode('<svg width="500" height="500"/>'))).rejects.toThrow();
+    await expect(normalizeTryOnPhoto(new Uint8Array(2 * 1024 * 1024 + 1))).rejects.toThrow();
+    const tiny = await sharp({ create: { width: 10, height: 10, channels: 3, background: "red" } }).jpeg().toBuffer();
+    await expect(normalizeTryOnPhoto(tiny)).rejects.toThrow();
+    const source = await sharp(await photo()).withMetadata().jpeg().toBuffer();
+    const meta = await sharp(await normalizeTryOnPhoto(source)).metadata();
+    expect([meta.width, meta.height]).toEqual([256, 384]); expect(meta.exif).toBeUndefined();
+  });
+
+  it("starts only FASHN with the normalized person and product, then cleans private inputs", async () => {
+    const f = await fixture(); const person = await photo(); const product = await photo("#aa1122");
+    const r = await f.service.start({ person, product }); expect(r.status).toBe("processing");
+    expect(f.targets).toHaveLength(1); expect(f.targets[0].model).toBe("fashn/product-to-model");
+    expect(f.targets[0].input.face_reference).toBe(`data:image/jpeg;base64,${Buffer.from(await normalizeTryOnPhoto(person)).toString("base64")}`);
+    expect(f.targets[0].input.model_image).toBeUndefined();
+    expect(f.targets[0].input).toMatchObject({ aspect_ratio: "3:4", face_reference_mode: "match_reference", generation_mode: "balanced", resolution: "1k" });
+    const backdrop = Buffer.from(String(f.targets[0].input.background_reference).split(",")[1], "base64");
+    const backdropMeta = await sharp(backdrop).metadata(); expect([backdropMeta.width, backdropMeta.height]).toEqual([768, 1024]);
+    const { channels } = await sharp(backdrop).stats(); expect(channels.every(c => c.min >= 230)).toBe(true);
+    expect(f.targets[0].input.prompt).toContain("white seamless cyclorama");
+    expect(f.targets[0].input.prompt).toContain("person"); expect(f.targets[0].input.prompt).not.toContain("mannequin");
+    if (r.status !== "processing") throw new Error("expected job");
+    const ready = await f.service.advance(r.id); expect(ready.status).toBe("ready");
+    expect([...f.objects.keys()].filter(k => k.includes("/try-on/"))).toEqual([`workspaces/owner/try-on/${r.id}/photo/result.jpg`]);
+    const meta = await sharp(f.objects.get(`workspaces/owner/try-on/${r.id}/photo/result.jpg`)!).metadata();
+    expect([meta.width, meta.height]).toEqual([256, 384]);
+  });
+
+  it("reuses only equal content and distinguishes another person/product from mannequin keys", async () => {
+    const f = await fixture(); const person = await photo(); const product = await photo("red");
+    const first = await f.service.start({ person, product });
+    if (first.status !== "processing") throw new Error("expected job");
+    await f.service.advance(first.id);
+    expect((await f.service.start({ person, product })).status).toBe("ready"); expect(f.targets).toHaveLength(1);
+    await f.service.start({ person: await photo("green"), product });
+    await f.service.start({ person, product: await photo("blue") });
+    expect(f.targets).toHaveLength(3); expect(new Set([...f.rows.values()].map(r => r.lookKey)).size).toBe(3);
+    expect([...f.rows.values()].every(r => /^photo2-white-studio\|[a-f0-9]{64}$/.test(r.lookKey))).toBe(true);
+  });
+
+  it("resumes legacy photo jobs with their original try-on model and keeps their results separate", async () => {
+    const f = await fixture(); const id = `tryon_${randomUUID()}`;
+    const root = `workspaces/owner/try-on/${id}/photo`;
+    f.rows.set(id, { id, lookKey: "photo1|legacy", status: "processing", step: 0, predictionId: null, storageKey: null, updatedAt: new Date() });
+    f.objects.set(`${root}/person.jpg`, await photo()); f.objects.set(`${root}/product-0.jpg`, await photo("red"));
+    f.objects.set(`${root}/manifest.json`, Buffer.from(JSON.stringify({ prompts: ["Preserve the original pose and background."] })));
+    await f.service.advance(id);
+    expect(f.targets[0].model).toBe("fashn/tryon-max"); expect(f.targets[0].input.face_reference).toBeUndefined();
+    expect(f.targets[0].input.background_reference).toBeUndefined(); expect(f.targets[0].input.prompt).toBe("Preserve the original pose and background.");
+    expect((await f.service.advance(id)).status).toBe("ready");
+    const fresh = await f.service.start({ person: await photo(), product: await photo("red") });
+    expect(fresh).toMatchObject({ status: "processing" }); expect(f.targets[1].model).toBe("fashn/product-to-model");
+    expect(f.rows.get(id)?.lookKey).toBe("photo1|legacy");
+  });
+
+  it("rejects foreign garment IDs and foreign storage keys before generation", async () => {
+    const f = await fixture(); const person = await photo();
+    expect((await f.service.start({ person, garmentIds: ["foreign"] })).status).toBe("invalid-input");
+    await f.add("garment-a", "tops", "workspaces/someone-else/garment.jpg");
+    expect((await f.service.start({ person, garmentIds: ["garment-a"] })).status).toBe("invalid-input");
+    expect(f.targets).toHaveLength(0); expect(f.rows.size).toBe(0);
+  });
+
+  it("uses the same atomic member/site claim before writing inputs or starting a provider", async () => {
+    for (const limits of [{ daily: 0, site: 40 }, { daily: 3, site: 0 }]) {
+      const f = await fixture(limits); const r = await f.service.start({ person: await photo(), product: await photo("red") });
+      expect(r.status).toBe(limits.daily === 0 ? "quota-exceeded" : "site-closed");
+      expect(f.targets).toHaveLength(0); expect(f.objects.size).toBe(0);
+    }
+  });
+
+  it("sequences owned pieces bottom/top/outer and reuses each output as the next model image", async () => {
+    const f = await fixture(); await f.add("top", "tops"); await f.add("bottom", "bottoms"); await f.add("outer", "outerwear");
+    const r = await f.service.start({ person: await photo(), garmentIds: ["outer", "top", "bottom"] });
+    if (r.status !== "processing") throw new Error("expected job");
+    expect(r.steps).toBe(3);
+    await f.service.advance(r.id); await f.service.advance(r.id);
+    expect(f.targets).toHaveLength(2);
+    expect(f.targets[1].model).toBe("fashn/tryon-max");
+    expect(f.targets[1].input.face_reference).toBeUndefined();
+    expect(f.targets[1].input.prompt).toContain("background and framing");
+    expect(f.targets[1].input.model_image).toBe(`data:image/jpeg;base64,${Buffer.from(await normalizeTryOnPhoto(f.output)).toString("base64")}`);
+    await f.service.advance(r.id); await f.service.advance(r.id);
+    expect(f.targets[2].input.prompt).toContain("outer layer");
+    expect((await f.service.advance(r.id)).status).toBe("ready");
+  });
+
+  it("reserves each paid start against concurrent polling", async () => {
+    const f = await fixture(); let release!: () => void;
+    f.gateStart(new Promise<void>(resolve => { release = resolve; }));
+    const starting = f.service.start({ person: await photo(), product: await photo("red") });
+    await vi.waitFor(() => expect(f.targets).toHaveLength(1));
+    const record = [...f.rows.values()][0];
+    await Promise.all([f.service.advance(record.id), f.service.advance(record.id)]);
+    expect(f.targets).toHaveLength(1); release(); await starting;
+  });
+
+  it("does not restart an old step when a delayed poll sees a later null prediction", async () => {
+    const f = await fixture(); await f.add("top", "tops"); await f.add("bottom", "bottoms"); await f.add("outer", "outerwear");
+    const r = await f.service.start({ person: await photo(), garmentIds: ["top", "bottom", "outer"] });
+    if (r.status !== "processing") throw new Error("expected job");
+    await f.service.advance(r.id); // step 1, no prediction yet
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    vi.mocked(f.store.read).mockImplementationOnce(async key => { await gate; const bytes = f.objects.get(key); if (!bytes) throw new Error("missing"); return bytes; });
+    const stale = f.service.advance(r.id); // holds a step-1 snapshot while reading its manifest
+    await f.service.advance(r.id); await f.service.advance(r.id); // finish step 1, advance to step 2
+    expect([...f.rows.values()][0].step).toBe(2);
+    release(); await stale;
+    expect([...f.rows.values()][0].step).toBe(2); expect(f.targets).toHaveLength(2);
+    await f.service.advance(r.id); expect(f.targets).toHaveLength(3);
+  });
+
+  it("fails a refused prediction, cleans temporary inputs and leaves retryable quota", async () => {
+    const f = await fixture(); const r = await f.service.start({ person: await photo(), product: await photo("red") });
+    if (r.status !== "processing") throw new Error("expected job");
+    f.failProvider(); expect((await f.service.advance(r.id)).status).toBe("failed");
+    expect(f.objects.size).toBe(0); expect(await f.service.allowance()).toMatchObject({ remaining: 3 });
+  });
+
+  it("does not read or mutate another workspace's job or a mannequin job", async () => {
+    const f = await fixture();
+    expect(await f.service.advance("foreign-id")).toEqual({ status: "unavailable" });
+    const id = `tryon_${randomUUID()}`;
+    f.rows.set(id, { id, lookKey: "classic2|mannequin", status: "processing", step: 0, predictionId: null, storageKey: null, updatedAt: new Date() });
+    expect(await f.service.advance(id)).toEqual({ status: "unavailable" }); expect(f.store.read).not.toHaveBeenCalled();
+  });
+});

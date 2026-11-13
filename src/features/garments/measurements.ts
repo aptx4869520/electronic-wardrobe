@@ -39,6 +39,26 @@ export const SIZES_OF: Record<LayeringKind, { readonly required: readonly Measur
   trousers: { required: ["waist", "total"], optional: ["rise", "inseam", "hem", "thigh"] },
 };
 
+// Shared display abbreviations: L is garment length or trousers' total length, by kind.
+export const MEASUREMENT_ABBREVIATIONS: Record<MeasurementKey, string> = {
+  shoulder: "Sh", length: "L", sleeve: "Sl", chest: "C", waist: "W",
+  total: "L", rise: "R", inseam: "I", hem: "H", thigh: "T",
+};
+
+// Summary order follows the body from upper areas to the hem, with overall length last.
+// Keep required/optional editing and validation order independent of this display order.
+export const MEASUREMENT_DISPLAY_ORDER: Record<LayeringKind, readonly MeasurementKey[]> = {
+  top: ["chest", "shoulder", "sleeve", "length"],
+  sleeveless: ["chest", "shoulder", "length"],
+  trousers: ["waist", "rise", "thigh", "inseam", "hem", "total"],
+};
+
+export function sizesSummary(kind: LayeringKind, measurements: GarmentMeasurements | undefined, format: "compact" | "full" = "compact"): string {
+  const given = MEASUREMENT_DISPLAY_ORDER[kind].filter((key) => measurements?.[key] != null);
+  if (format === "full") return given.map((key) => `${MEASUREMENT_FIELDS[key].label} ${measurements![key]}`).join(" · ") + (given.length ? " cm" : "");
+  return given.map((key) => `${MEASUREMENT_ABBREVIATIONS[key]} ${measurements![key]}`).join(" ");
+}
+
 // The sizes a member typed, checked: only this kind's keys, each a number in range with at most one
 // decimal. Empty values are dropped; nothing left is null. Returns an error message for anything else.
 export function parseMeasurements(kind: LayeringKind, input: unknown): { readonly measurements: GarmentMeasurements | null } | { readonly error: string } {

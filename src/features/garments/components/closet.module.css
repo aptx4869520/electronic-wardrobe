@@ -1273,15 +1273,16 @@
    try-on needs first and the rest folded below. */
 .detailSizesEdit {
   display: grid;
-  gap: 8px;
+  gap: 12px;
   width: 100%;
 }
 
 .detailSizesEdit p,
 .detailSizesEdit summary { margin: 0; color: rgb(244 242 237 / 70%); font-size: 0.85em; }
 .detailSizesEdit summary { cursor: pointer; }
-.detailSizesEdit details { display: grid; gap: 8px; }
-.detailSizesEdit details[open] > summary { margin-bottom: 8px; }
+.detailSizesEdit details { min-width: 0; }
+.detailSizeOptionalFields { display: grid; gap: 12px; margin-top: 12px; }
+.detailSizeHint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .detailSizeField {
   display: grid;
@@ -1293,14 +1294,43 @@
 .detailSizeField small { color: rgb(244 242 237 / 55%); }
 .detailSizeField .detailTextField { margin-left: 0; text-align: right; font-variant-numeric: tabular-nums; }
 
-.detailSizesActions { display: flex; gap: 8px; }
+.detailSizesActions { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
 .detailSizesActions button {
-  padding: 4px 12px;
-  border: 1px solid rgb(244 242 237 / 45%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 72px;
+  min-height: 32px;
+  padding: 0 14px;
+  border: 1px solid rgb(244 242 237 / 28%);
   border-radius: 999px;
   background: transparent;
   color: inherit;
   font: inherit;
+  font-size: 0.76rem;
+  line-height: 1;
   cursor: pointer;
 }
 .detailSizesActions button:first-child { background: rgb(244 242 237); color: rgb(20 20 20); }
+
+/* Compact measurement codes stay on one line; full names/units are in the title and accessible name. */
+.detailSizesSummary {
+  display: block;
+  font-size: 0.82rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A tight label/value pair, then a wider pause before the next measurement. */
+.detailSizeToken {
+  display: inline;
+  margin-inline-end: 12px;
+}
+.detailSizeToken > span + span { margin-inline-start: 4px; }
+.detailSizeToken:last-child { margin-inline-end: 0; }
+.detailSizeCode { opacity: 0.7; }

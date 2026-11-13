@@ -4,10 +4,12 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { advanceTryOn, peekTryOn, redoTryOn, startTryOn, type TryOnActionResult } from "@/features/try-on/actions/try-on";
 import type { BodySpec } from "@/features/try-on/body/body-model";
-import { HangerIcon, ResetIcon } from "@/components/icons/action-icons";
+import { ResetIcon } from "@/components/icons/action-icons";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import styles from "@/features/try-on/components/try-on-view.module.css";
 import { estimate, ProgressMeter, useTicker } from "@/components/progress/progress-meter";
+
+import { TryOnIdle } from "@/features/try-on/components/try-on-idle";
 
 const POLL_MS = 3000;
 // A whole try-on takes about a minute; each step's share of it is estimated between updates.
@@ -119,32 +121,17 @@ export function TryOnView({ garmentIds, onRequest = false, side = "front", body 
     ? ((result.step + estimate(0, 0.95, now - stepSince, EXPECTED_MS / result.steps)) / result.steps) * 100
     : estimate(0, 4, now - stepSince, 1500);
 
+  if (result?.status === "front-first") {
+    return <TryOnIdle body={body} side={side} notice="Try on the front first to create a matching back view." />;
+  }
+
   if (result?.status === "not-started") {
     return (
-      // The button leads; the wait (and what is left today) sits under it, small, on every device.
-      <div className={styles.status} aria-live="polite">
-        {result.remaining === null || result.remaining > 0 ? (
-          <>
-            <button
-              type="button"
-              className={styles.tryOn}
-              onClick={() => {
-                setTracked({ result: null, since: Date.now(), dressing: true });
-                void begin("start");
-              }}
-            >
-              {side === "back" ? "Try on the back" : "Try it on"} <HangerIcon />
-            </button>
-            <p className={`${styles.oneLine} ${styles.hint}`}>
-              {result.remaining === null
-                ? "Takes about a minute"
-                : `Takes about a minute · ${result.remaining} of ${result.limit} left today`}
-            </p>
-          </>
-        ) : (
-          <p className={styles.oneLine}>{`Today's ${result.limit} try-ons are used · back tomorrow`}</p>
-        )}
-      </div>
+      <TryOnIdle body={body} side={side} remaining={result.remaining} limit={result.limit}
+        onStart={() => {
+          setTracked({ result: null, since: Date.now(), dressing: true });
+          void begin("start");
+        }} />
     );
   }
 

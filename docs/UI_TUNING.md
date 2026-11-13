@@ -170,3 +170,82 @@ other heading uses the tokens in `src/app/globals.css`:
 Change the tokens to retune every page at once. Do not reintroduce `clamp()` display sizes outside
 the hero; the owner prefers restrained type on working screens.
 
+
+## Model body controls (2026-11-02, ADR 0059)
+
+| Detail | Location | Behavior |
+| --- | --- | --- |
+| Height / shoulder / chest / waist / hip limits | `tools/mannequin/export_studio_body_v11.py`, generated `body/body-defaults.ts` | Independent cm limits: 140–205 / 30–55 / 65–140 / 50–130 / 70–145; 1 cm steps; regenerate binary and references when changing them |
+| Measurement labels and help | `src/features/try-on/components/body-panel.tsx` | Body measurements, not garment sizes; preserve per-input descriptions and reached-value feedback |
+| Regional smoothing and chest/arm clearance | `tools/mannequin/export_studio_body_v11.py` | Keep broad continuous transitions, regenerate profile/masks and four shape references |
+| Full-body framing | `src/features/try-on/body/profile.ts` and generator `P.SCALE` | Both 450 px/m; the GPU camera uses the shared value; max-height head and feet must remain in frame |
+
+The body is an approximation; do not label these controls as fit prediction or derive cup size from chest circumference.
+
+## Deformation repair (2026-11-02, ADR 0060)
+
+Active generator is `tools/mannequin/export_studio_body_v12.py`. Harmonic shoulder weights, explicit hand protection, joined chest/waist/seat support and per-thigh axes must be validated as a set. The waist tape can change without moving the hip tape region; their connecting contour must still vary continuously. Keep the existing 450 px/m frame and five control limits. Do not infer mesh quality from girth parity alone.
+
+## Connected body surface (2026-11-02, ADR 0061)
+
+Active build: `tools/mannequin/export_studio_body_v13.py`; shared client/server surface: `src/features/try-on/body/body-surface.ts`. Height/shoulder-point/chest/waist/hip limits: 145–200 / 32–46 / 72–124 / 56–112 / 78–126 cm. Shoulder points are straight bone landmarks, not outer-arm breadth. `surface.poseGap` controls the separate reference-pose clearance (0.015 m); resizing shoulders must not eliminate the arm gap. `surface.pelvisBackShift` and lower cage control pelvic volume distribution. Update Python reference, generated arrays, images/masks and regressions together. The head uses a rounded ellipsoid with a non-collapsed crown.
+
+## Current mannequin restoration (ADR 0062)
+
+Active generator: `tools/mannequin/export_studio_body_v14.py`; active defaults: 175 / 36 / 82 / 60 / 86 cm. Adult ranges remain unchanged. `body-surface.ts` native mode preserves original pelvis topology and source depth centering; mid-trunk rounding must not be extended across the groin. `body-stage.tsx` hemisphere intensity 2.0, ground color #e4e4e4 and directional intensities 0.8 / 0.55 control interactive brightness. Regenerate binary/profile/images/masks and references together after geometry changes. V11–V13 sections above are historical settings.
+
+## Current source-proportion mannequin (ADR 0063)
+
+Active generator: `tools/mannequin/export_studio_body_v15.py`. Reference source at 175 cm is approximately 36 / 72 / 44 / 72 cm for shoulder points / chest / waist / hip; waist/hip lower limits include the stylized reference. Source tape heights .555 / .68 / .79 must track original hip maximum, waist minimum and chest. Target-minus-source circumference interpolation preserves the zero-control silhouette and curved hips; head/neck influence fades at .84–.875. Surface fairing timestep is 1.6e-5 m² for three implicit steps; protect hands/feet/head. Shoulder field smoothing is .0005 m². Browser Lambert and offline/server zero specular remove highlights; diffuse lighting remains adjustable in body-stage.tsx. Earlier V11–V14 settings are historical.
+
+## Additive body-shape selection (ADR 0064)
+
+BodyPanel's **Body shape** selector sets one of four baked templates and its five preset measurements; Original mannequin preserves v15. Shape blueprints live in `tools/mannequin/body-type-sculptures-v2.json`; sculpt directly from the original with `sculpt_body_templates_v2.py`, then measure/calibrate with `export_body_templates_v2.py`. Labels and measured preset dimensions are generated into `src/features/try-on/body/body-templates.json`. Regenerate binary and independent template references together. New selections use revision 2; retain revision 1 for saved links (ADR 0065). Selector layout/focus styles live in `components/body-panel.module.css` (`.template`, `.templateHelp`). Existing sliders and Apply/Reset/Close are retained. Body shape is part of the share/preview/try-on identity; never remove it while propagating BodySpec.
+
+## Idle try-on mannequin
+
+`src/features/try-on/components/try-on-view.module.css`: `.idle` owns the body/action grid, 12px gap and 16px/20px padding; `.idleBody` / `.mannequinFrame` preserve 3:4 proportions within available space. `.idleActions` places Try it on and quota below the body and wraps hints on narrow screens. The applied body/shape uses existing BodyStage on demand; optional `side` turns camera and key/fill together for the back. Original front lighting and model geometry stay unchanged.
+
+## Compact sizes and try-on action
+
+`try-on-idle.tsx` shares `components/reveal-label/reveal-label.module.css` with lower action icons (hover/focus reveal, readable labels on touch). `body-panel.module.css`: `.head` is the 52px collapsed Sizes row; `.controls` uses 12px gaps, `.summaryShape` shows current shape. Native details/summary supplies keyboard semantics; supported browsers animate `::details-content` over 220ms. Detailed measure help uses `.srOnly`; visible labels are Height / Shoulders / Chest / Waist / Hips. `look-showcase.tsx` owns expansion and draft separately: collapse retains pending input, Apply collapses, Close discards.
+
+Sizes polish: `.head:focus-visible` and `.template select:focus-visible` in `body-panel.module.css` use a 1px inset line instead of an outward outline; keyboard focus stays visible without clipping panel edges. Apply/Reset/Close use shared reveal labels and existing action icons. Short visible template labels are in `body-templates.ts` (UI mapping); generated catalogs, template IDs and presets are unchanged.
+
+Latest shape menu: `BodyPanel` reuses the Season field’s `MorphSelect` directly; animation constants remain owned by that shared component. Local `.shapeSelect`, `.head`, and slider focus styles remove outline/box-shadow; trigger background/chevron and popup active row carry state. Prior inset-focus notes are superseded. Static field/panel borders remain the existing design. Shared `ariaDescribedBy` is optional and only associates measurement help; other consumers are unchanged.
+
+Up-arrow footer: BodyPanel `onCollapse` only sets expansion false; it preserves pending body edits. `CollapseIcon` in action-icons.tsx is the upward arrow; hover label is Collapse. Header base and scoped focused/open rules explicitly set border 0, outline 0 and box-shadow none, with tap highlight disabled. This supersedes the old Close/discard behavior.
+
+Single sizing entry: `body-panel.tsx` renders BodyIcon inside the Sizes summary, using existing header spacing. `look-showcase.tsx` no longer renders the duplicate lower Sizes icon button. The entire header toggles the same panel; existing draft/Apply/Collapse behavior is unchanged.
+
+Back display: `TryOnView` renders `TryOnIdle` with a notice for front-first, keeping the back mesh visible without a start button. `BodyPreview` accepts side and skips overlay requests for Back; LookShowcase passes draft sizes and selected side. Geometry/lighting are unchanged. Back image generation still requires a ready front.
+
+## Piece size editor spacing
+
+`garment-sizes-control.tsx` owns the compact Measurements · cm / More sizes copy. Measurement hints remain as titles and `aria-describedby` text. In `closet.module.css`, `.detailSizesEdit` and `.detailSizeOptionalFields` use 12px gaps; `.detailSizesActions` adds 12px margin above the grid gap (24px total from last field), 10px between equal 72×32px buttons, font .76rem and a quieter Cancel border. Only this editor uses these rules; measurement data/validation/save remain unchanged.
+
+## Compact garment size summaries
+
+`features/garments/measurements.ts` owns `MEASUREMENT_ABBREVIATIONS` and `sizesSummary` (compact/full): SH shoulder, L garment/total length, SL sleeve, CH flat chest, W waist, R rise, IN inseam, H flat hem, TH flat thigh. Codes follow each kind’s required/optional order and omit missing values. `garment-sizes-control.tsx` uses compact display with full-name/cm titles and accessible names; editor labels and stored values remain unchanged. `.detailSizesSummary` in closet.module.css uses .82rem, nowrap and ellipsis for unusually narrow columns, scoped to size summaries only. Both member and read-only records share it.
+
+Summary convention update: single initials C/W/R/I/H/T/L, Sh and Sl disambiguate shoulder/sleeve. `MEASUREMENT_DISPLAY_ORDER` owns top C/Sh/Sl/L, sleeveless C/Sh/L, trousers W/R/T/I/H/L; overall length is last. Space-separated compact values; full tooltip follows the same order. This supersedes uppercase codes and required-first summary ordering above; editing order and data remain unchanged.
+
+Summary spacing: `.detailSizeToken > span + span` sets 4px code/value spacing; `.detailSizeToken` sets 12px margin between groups (last has none), `.detailSizeCode` opacity .7. Inline spans preserve the parent’s nowrap/ellipsis. Both editable/read-only rendering uses the same tokens; compact string formatter also inserts a normal label/value space.
+
+
+## MODEL personal-photo mode
+
+`src/features/model-studio/components/look-showcase.tsx` owns Mannequin / My photo selection; `.modeSwitch` in its CSS module controls the compact switch. `personal-photo-studio.module.css`: `.inputs` sets the two-column composition and changes to one column below 720px; `.preview` controls image height; `.localImage` must retain min-size zero/max-size bounds to prevent grid overflow over import actions. `.fan` controls wardrobe image overlap, `.importActions` button spacing, `.footer` the separated generation/privacy area. `personal-photo-studio.tsx` reuses MorphSelect and reveal-label motion. Source photos are temporary local object URLs until explicit generation; do not add a persistent person gallery or start from import events.
+
+Photo import spacing: `.selection` is a separate 40px row below `.preview`, with 24px separation before `.importActions` (20px on mobile); the menu is no longer absolutely positioned over the images. `.fan` uses 78% preview height. Imports, picker confirmation, result edit/download and retry share reveal-label; mouse/keyboard reveals words, touch retains them. Saved-look MorphSelect opts into `singleLine`: 320px minimum popup capped by viewport, nowrap/ellipsis options with full names retained as titles. Shared MorphSelect now defaults to single-line labels; an explicit singleLine=false remains available when multiline content is required. A separate optionText span and minmax(0,1fr) list track keep swatches/checks outside ellipsis and prevent intrinsic text width from expanding the popup. Mode captions are Mannequin try-on / Your photo try-on with descriptions clarifying adjustable 3D versus personal-photo generation.
+
+2026-11-04: Photo import areas no longer show dedicated Paste buttons. Keep their focusable section onPaste handler for ⌘V/Ctrl+V; Product actions are Upload/Wardrobe, Your photo action is Upload. No clipboard-read permission is requested by a button.
+
+Face-reference mode (ADR 0067): personal-photo-studio now labels the right import Your face, requests a front-facing portrait, and states the full-length white-studio output and generated body proportions. White background is part of generation via white-studio-reference.ts, not CSS applied behind the output image.
+
+
+## Photography examples on new-piece form
+
+`photo-guide-example.tsx` defines the six example pairs next to each tip. Reuses project garment photos/cutouts; no generated Packshot result is implied. `photo-guide-example.module.css`: `.trigger` is the quiet inline icon (28px / 34px touch); `.panel` is a fixed 324px card bounded by viewport padding of 12px, with 160ms reveal and delayed pointer dismissal. `.picture` controls illustrative crop/angle/contrast examples. Hover and visible keyboard focus reveal it; tap toggles; Escape/outside/blur/scroll/resize dismiss. `garment-create-form.tsx` owns tip placement and the neutral Preparing your piece progress label.
+
+2026-11-04 photo refresh: flat-lay is one larger 220px example using the owner-supplied dress-on-wood photo at public/photo-guides/flat-lay-on-wood.png (copied unaltered). The sides pair uses black-wool-coat front/back assets. The taller flat-lay placement reserves 410px; two-image examples keep the existing 270px placement allowance.

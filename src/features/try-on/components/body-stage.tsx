@@ -3,7 +3,7 @@
 import { Canvas, useThree } from "@react-three/fiber";
 import { useLayoutEffect, useMemo } from "react";
 import { BufferAttribute, BufferGeometry, Color, OrthographicCamera } from "three";
-import { bodyParams, buildBody, shapeBody, type BodyModel, type BodySpec } from "@/features/try-on/body/body-model";
+import { shapeBody, type BodyModel, type BodySpec } from "@/features/try-on/body/body-model";
 import { FRAME_HEIGHT, FRAME_WIDTH, PX_PER_METRE, SOLE_Y } from "@/features/try-on/body/profile";
 
 // The mannequin at a body's sizes, drawn by the GPU while a slider moves (ADR 0054 addendum): the
@@ -26,17 +26,17 @@ function toThree(model: BodyModel, vertices: ArrayLike<number>, out: Float32Arra
   }
 }
 
-function FrameCamera() {
+function FrameCamera({ side }: { readonly side: "front" | "back" }) {
   const set = useThree((state) => state.set);
   const camera = useMemo(() => {
     // The view stays the try-on's frame however the canvas is sized (its box is 3:4 too).
     const ortho = new OrthographicCamera(-HALF_WIDTH, HALF_WIDTH, ABOVE_FLOOR, -BELOW_FLOOR, 0.01, 10);
-    ortho.position.set(0, 0, 3);
+    ortho.position.set(0, 0, side === "back" ? -3 : 3);
     ortho.lookAt(0, 0, 0);
     // Kept as set: react-three-fiber otherwise sizes an orthographic view to the canvas in pixels.
     Object.assign(ortho, { manual: true });
     return ortho;
-  }, []);
+  }, [side]);
   useLayoutEffect(() => {
     set({ camera });
   }, [camera, set]);
@@ -65,7 +65,7 @@ function Mannequin({ model, body, settled, onMeasured }: {
       vertices = shaped.vertices;
       onMeasured?.(shaped.measured);
     } else {
-      vertices = buildBody(model, bodyParams(model, body)).map((v) => (v * body.height) / model.heightCm);
+      vertices = shapeBody(model, body, { refine: false }).vertices;
     }
     const position = geometry.getAttribute("position") as BufferAttribute;
     toThree(model, vertices, position.array as Float32Array);
@@ -77,27 +77,29 @@ function Mannequin({ model, body, settled, onMeasured }: {
 
   return (
     <mesh geometry={geometry}>
-      <meshPhysicalMaterial color={new Color("#f1f1f1")} roughness={0.55} clearcoat={0.35} clearcoatRoughness={0.45} />
+      {/* Diffuse-only plaster: no specular highlights on the legs. Geometry is faired separately. */}
+      <meshLambertMaterial color={new Color("#f1f1f1")} />
     </mesh>
   );
 }
 
-export function BodyStage({ model, body, settled, onMeasured, className }: {
+export function BodyStage({ model, body, settled, onMeasured, className, side = "front" }: {
   readonly model: BodyModel;
   readonly body: BodySpec;
   readonly settled: boolean;
   // What the body measures once let go (a girth out of reach is the nearest it gets).
   readonly onMeasured?: (measured: BodySpec) => void;
   readonly className?: string;
+  readonly side?: "front" | "back";
 }) {
   return (
     // `flat`: no tone mapping, which greyed the white mannequin; it is lit to the server's brightness.
     <Canvas className={className} dpr={[1, 2]} gl={{ alpha: true, antialias: true }} frameloop="demand" flat>
-      <FrameCamera />
+      <FrameCamera side={side} />
       {/* As the server's drawing: a key from the front-left above, a fill from the right, light from above. */}
-      <hemisphereLight args={["#ffffff", "#b4b4b4", 1.35]} />
-      <directionalLight position={[-0.3, 0.52, 0.8]} intensity={1.25} />
-      <directionalLight position={[0.55, 0.15, 0.75]} intensity={0.4} />
+      <hemisphereLight args={["#ffffff", "#e4e4e4", 2.0]} />
+      <directionalLight position={[-0.3, 0.52, side === "back" ? -0.8 : 0.8]} intensity={0.8} />
+      <directionalLight position={[0.55, 0.15, side === "back" ? -0.75 : 0.75]} intensity={0.55} />
       <Mannequin model={model} body={body} settled={settled} onMeasured={onMeasured} />
     </Canvas>
   );

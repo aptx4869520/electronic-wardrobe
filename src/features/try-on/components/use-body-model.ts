@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { DEFAULT_BODY_ID } from "@/features/try-on/body/body-key";
+import { BODY_MODEL_ASSET } from "@/features/try-on/body/body-templates";
 import { parseBodyModel, type BodyModel } from "@/features/try-on/body/body-model";
 
 // The body sliders' model (ADR 0054), fetched the first time the sliders open and kept for the visit.
 let loading: Promise<BodyModel> | null = null;
 
 function load(): Promise<BodyModel> {
-  loading ??= fetch(`/body/${DEFAULT_BODY_ID}.bin`)
+  loading ??= fetch(`/body/${BODY_MODEL_ASSET}`)
     .then((response) => {
       if (!response.ok) throw new Error(`Body model: ${response.status}`);
       return response.arrayBuffer();

@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 };
 
 export const instant = false;
-// Finalizing an upload waits for background removal (up to about 45 s, ADR 0011).
-export const maxDuration = 60;
+// Packshot, transparent removal and optional depth run within this request budget.
+export const maxDuration = 120;
 
 export default async function NewGarmentRoute() {
   const session = await getPersonalWorkspaceSession();

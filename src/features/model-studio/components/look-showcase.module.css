@@ -344,3 +344,12 @@
 .sideSwitch button:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px var(--color-ink); }
 .sideActive { position: absolute; inset: 0; border-radius: 999px; background: var(--color-ink); }
 .sideLabel { position: relative; }
+
+.page[data-mode-switch] { display: grid; grid-template-rows: auto minmax(0,1fr); gap: 12px; }
+.modeSwitch { display: flex; justify-content: center; gap: 6px; }
+.modeSwitch button { position: relative; min-height: 34px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--color-muted); font: inherit; font-size: .75rem; white-space: nowrap; cursor: pointer; }
+.modeSwitch button[aria-pressed=true] { color: var(--color-inverse); }
+.modeActive { position: absolute; inset: 0; background: var(--color-ink); border-radius: 999px; }
+.modeLabel { position: relative; }
+.photoWorkspace { min-height: 0; height: 100%; overflow-y: auto; }
+@media(max-width:720px) { .page[data-mode-switch] { display: block; } .modeSwitch { margin-bottom: 18px; } .photoWorkspace { height: auto; overflow: visible; } }

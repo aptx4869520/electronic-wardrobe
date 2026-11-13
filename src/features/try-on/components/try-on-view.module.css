@@ -93,3 +93,38 @@
   background: var(--color-ink);
   color: var(--color-inverse);
 }
+
+/* The bare body occupies the picture area; the action has its own row below its feet. */
+.idle {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 16px 16px 20px;
+}
+
+.idleBody {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+}
+
+.mannequinFrame {
+  position: relative;
+  width: min(100cqw, 75cqh);
+  height: min(100cqh, 133.3333cqw);
+}
+
+.status.idleActions {
+  position: static;
+  padding: 0;
+}
+
+.idleActions .oneLine {
+  white-space: normal;
+  text-wrap: balance;
+}
