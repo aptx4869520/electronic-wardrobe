@@ -9,6 +9,10 @@ import { getWishlist } from "@/features/wishlist/server/wishlist";
 import wishlistStyles from "@/features/wishlist/components/wishlist.module.css";
 import styles from "@/features/garments/components/closet.module.css";
 
+// Switching a packshot to the photo's own cutout (ADR 0074) may cut the photo out on request:
+// background removal and the garment mask, up to about a minute when a model starts cold.
+export const maxDuration = 120;
+
 export const metadata: Metadata = {
   title: "Closet — Electronic Wardrobe",
   description: "A quiet, filterable archive of the garments you own.",

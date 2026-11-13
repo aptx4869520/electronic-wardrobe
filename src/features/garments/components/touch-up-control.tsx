@@ -32,7 +32,7 @@ export function useTouchUp(garmentId: string, role: "front" | "back") {
   const router = useRouter();
   const [state, setState] = useState<TouchUpState>({ kind: "idle" });
   // The photo just kept, shown at once while the page refreshes its own copy.
-  const [kept, setKept] = useState<{ readonly role: "front" | "back"; readonly url: string } | null>(null);
+  const [kept, setKept] = useState<{ readonly role: "front" | "back"; readonly url: string; readonly at: number } | null>(null);
   const run = useRef(0);
   const now = useTicker(state.kind === "working");
   // A note after a touch-up shows for a moment, then goes.
@@ -76,7 +76,7 @@ export function useTouchUp(garmentId: string, role: "front" | "back") {
     const { ok, imageUrl } = await keepTouchUp(state.token);
     setState({ kind: "idle", message: ok ? "Touched-up photo in use." : "The touched-up photo could not be saved. Try again." });
     if (!ok) return;
-    if (imageUrl) setKept({ role, url: imageUrl });
+    if (imageUrl) setKept({ role, url: imageUrl, at: Date.now() });
     router.refresh();
   }
 

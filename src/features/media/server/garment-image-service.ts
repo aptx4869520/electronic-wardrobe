@@ -28,7 +28,9 @@ export function garmentImageServiceFor(context: AuthorizedPersonalWorkspaceConte
     media: createPostgresCurrentMemberGarmentMediaRepository(runPostgresTransaction, context),
     store: createSupabaseMediaObjectStore(readSupabaseStorageConfig()),
     remover: fashn ? createFashnPackshotRemover({ apiKey: fashn }) : token ? createReplicateBackgroundRemover({ token }) : null,
-    masker: !fashn && token ? createReplicateGarmentMasker({ token }) : null,
+    // Beside a packshot, the photo's own cutout is made too, to check the packshot's outline (ADR 0074).
+    photoRemover: fashn && token ? createReplicateBackgroundRemover({ token }) : null,
+    masker: token ? createReplicateGarmentMasker({ token }) : null,
     depth: token ? createReplicateDepthEstimator({ token }) : null,
     garments: createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context),
   });
@@ -41,7 +43,8 @@ let lastWarmUpAt = 0;
 // first upload after an idle period, without paying for a warm-up on every page view.
 export async function warmUpGarmentPhotoModels(): Promise<void> {
   const token = process.env.REPLICATE_API_TOKEN?.trim();
-  if (fashnApiKey() || !token || Date.now() - lastWarmUpAt < WARM_UP_INTERVAL_MS) return;
+  // The masker also serves the photo's own cutout made beside a packshot (ADR 0074).
+  if (!token || Date.now() - lastWarmUpAt < WARM_UP_INTERVAL_MS) return;
   lastWarmUpAt = Date.now();
   await createReplicateGarmentMasker({ token }).warmUp();
 }

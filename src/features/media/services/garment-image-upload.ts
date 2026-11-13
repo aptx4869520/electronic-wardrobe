@@ -22,6 +22,7 @@ import {
   type ProcessedImage,
 } from "@/lib/server/media/garment-image-processing";
 import type { MediaObjectStore } from "@/lib/server/media/media-object-store";
+import { SILHOUETTE_MIN_AGREEMENT, silhouetteAgreement } from "@/lib/server/media/silhouette";
 
 // One place for the upload limits (docs/MEDIA_ARCHITECTURE.md "Image preprocessing policy").
 export const MEDIA_POLICY = {
@@ -54,6 +55,10 @@ export interface GarmentImageServiceDependencies {
   readonly store: MediaObjectStore;
   // Null when no provider is configured; uploads then keep the photo.
   readonly remover: BackgroundRemover | null;
+  // A remover that only cuts the photo out (ADR 0074). Beside a generative packshot remover it makes
+  // the faithful version too: kept as the image when the packshot changed the piece's outline,
+  // otherwise kept beside it so the member can switch.
+  readonly photoRemover?: BackgroundRemover | null;
   // Removes hangers and clips (ADR 0011 addendum). Null skips that step.
   readonly masker?: GarmentMasker | null;
   // Depth map for the 3D relief (ADR 0025). Null or absent skips that step.
@@ -95,8 +100,24 @@ export function originalSourceKeyOf(displayKey: string): string | null {
   return displayKey.endsWith("/display.webp") ? displayKey.replace(/display\.webp$/, "original-source") : null;
 }
 
+// The two versions of a photo (ADR 0074): the generated packshot, and the photo's own cutout. The
+// one not in use is kept beside the image, named after its kind.
+export type PhotoVersion = "packshot" | "photo";
+export const PHOTO_VERSIONS: readonly PhotoVersion[] = ["packshot", "photo"];
+export function alternateKeyOf(displayKey: string, version: PhotoVersion): string | null {
+  return displayKey.endsWith("/display.webp") ? displayKey.replace(/display\.webp$/, `alternate-${version}.webp`) : null;
+}
+
 function withSidecarKeys(keys: readonly string[]): string[] {
-  return keys.flatMap((key) => [key, depthKeyOf(key), originalSourceKeyOf(key), openingKeyOf(key), roughOpeningKeyOf(key)].filter((value): value is string => Boolean(value)));
+  return keys.flatMap((key) => [
+    key, depthKeyOf(key), originalSourceKeyOf(key), openingKeyOf(key), roughOpeningKeyOf(key),
+    ...PHOTO_VERSIONS.map((version) => alternateKeyOf(key, version)),
+  ].filter((value): value is string => Boolean(value)));
+}
+
+interface MadeImage {
+  readonly image: ProcessedImage;
+  readonly processorVersion: string;
 }
 
 function isPrivateHost(url: string): boolean {
@@ -117,6 +138,7 @@ function parseSourceKey(workspaceId: string, key: string) {
 
 export function createGarmentImageService(dependencies: GarmentImageServiceDependencies) {
   const { context, media, store, remover } = dependencies;
+  const photoRemover = dependencies.photoRemover ?? null;
   const masker = dependencies.masker ?? null;
   const depth = dependencies.depth ?? null;
   const now = dependencies.now ?? (() => new Date());
@@ -152,25 +174,48 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
     }
   }
 
+  // A cutout made by one remover, cleaned and framed. Hook trimming and the garment mask need the
+  // cutout to sit where the photo had it, which a reframed packshot does not.
+  async function cutOut(remover: BackgroundRemover, input: string, category: GarmentCategory | null, role: GarmentImageRole): Promise<MadeImage> {
+    const [cutout, mask] = await Promise.all([
+      remover.removeBackground(input, { role }),
+      remover.reframesSubject ? undefined : garmentMask(input, category),
+    ]);
+    // Hung pieces may still show a hook when the mask model was too slow to answer.
+    const image = await processCutout(cutout, mask, { trimHook: !remover.reframesSubject && category !== null && HUNG_CATEGORIES.has(category) });
+    return { image, processorVersion: image.maskApplied && masker ? `${remover.version}+${masker.version}` : remover.version };
+  }
+
   async function produceDisplayImage(
     sourceKey: string,
     source: Uint8Array,
     category: GarmentCategory | null,
     role: GarmentImageRole,
-  ): Promise<{ image: ProcessedImage; processorVersion: string }> {
+  ): Promise<MadeImage & { readonly alternate?: MadeImage & { readonly version: PhotoVersion } }> {
     if (remover) {
       try {
         const removalInput = await removalSource(sourceKey, source);
         if (removalInput) {
-          // Legacy masks share the source; reframed packshots must not use that source mask.
-          const [cutout, mask] = await Promise.all([
-            remover.removeBackground(removalInput, { role }),
-            remover.reframesSubject ? undefined : garmentMask(removalInput, category),
-          ]);
-          // Hung pieces may still show a hook when the mask model was too slow to answer.
-          const image = await processCutout(cutout, mask, { trimHook: !remover.reframesSubject && category !== null && HUNG_CATEGORIES.has(category) });
-          const processorVersion = image.maskApplied && masker ? `${remover.version}+${masker.version}` : remover.version;
-          return { image, processorVersion };
+          // A packshot is redrawn, so the photo's own cutout is made beside it to check its outline.
+          if (remover.reframesSubject && photoRemover) {
+            const [packshot, photo] = await Promise.allSettled([
+              cutOut(remover, removalInput, category, role),
+              cutOut(photoRemover, removalInput, category, role),
+            ]);
+            if (packshot.status === "fulfilled" && photo.status === "fulfilled") {
+              const agreement = await silhouetteAgreement(packshot.value.image.bytes, photo.value.image.bytes);
+              const kept = agreement >= SILHOUETTE_MIN_AGREEMENT;
+              // The score is logged so the threshold can be tuned from real uploads; no image data.
+              console.info("Packshot outline check:", { role, category, agreement: Number(agreement.toFixed(3)), kept: kept ? "packshot" : "photo" });
+              return kept
+                ? { ...packshot.value, alternate: { ...photo.value, version: "photo" } }
+                : { ...photo.value, alternate: { ...packshot.value, version: "packshot" } };
+            }
+            if (packshot.status === "fulfilled") return packshot.value;
+            if (photo.status === "fulfilled") return photo.value;
+            throw packshot.reason;
+          }
+          return await cutOut(remover, removalInput, category, role);
         }
       } catch (error) {
         // Logged so fallbacks are visible in server logs; no keys or image data are included.
@@ -179,6 +224,72 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
       }
     }
     return { image: await processPhoto(source), processorVersion: MEDIA_POLICY.photoProcessorVersion };
+  }
+
+  // Makes an image processed on the server (an AI touch-up, ADR 0040, or a sample piece, ADR
+  // 0044) the garment's image for this side, through the same records as an upload, depth map
+  // included. A depth map given with the image is stored as it is instead of being estimated.
+  async function adoptImage(input: {
+    garmentId: string;
+    role: GarmentImageRole;
+    image: ProcessedImage;
+    processorVersion: string;
+    depthMap?: Uint8Array;
+    // Files to keep beside the new image, by where they go relative to its display key.
+    sidecars?: readonly { readonly keyOf: (displayKey: string) => string | null; readonly bytes: Uint8Array; readonly mimeType: string }[];
+  }) {
+    const assetId = `asset_${randomUUID()}`;
+    const displayKey = `${assetPrefix(context.workspaceId, input.garmentId, input.role, assetId)}/display.webp`;
+    await media.beginUpload({
+      assetId,
+      garmentId: input.garmentId,
+      storageProvider: store.provider,
+      sourceKey: displayKey,
+      mimeType: input.image.mimeType,
+      byteSize: input.image.bytes.byteLength,
+    });
+    await store.write(displayKey, input.image.bytes, input.image.mimeType);
+    for (const sidecar of input.sidecars ?? []) {
+      const key = sidecar.keyOf(displayKey);
+      if (key) await store.write(key, sidecar.bytes, sidecar.mimeType);
+    }
+    const depthKey = depthKeyOf(displayKey);
+    if (input.depthMap && depthKey) await store.write(depthKey, input.depthMap, "image/png");
+    else await storeDepthMap(displayKey, input.image.bytes);
+    const { replaced } = await media.completeUpload({
+      assetId,
+      garmentId: input.garmentId,
+      role: input.role,
+      storageKey: displayKey,
+      mimeType: input.image.mimeType,
+      byteSize: input.image.bytes.byteLength,
+      checksum: input.image.checksum,
+      width: input.image.width,
+      height: input.image.height,
+      processorVersion: input.processorVersion,
+    });
+    if (replaced) {
+      try {
+        await store.remove(withSidecarKeys([replaced.storageKey]));
+        await media.forgetDeleted(replaced.assetId);
+      } catch {
+        // Left in `deleting` for a later cleanup pass.
+      }
+    }
+    return { displayKey };
+  }
+
+  async function switchableVersion(displayKey: string): Promise<
+    { readonly version: PhotoVersion; readonly from: "alternate" | "original"; readonly key: string } | null
+  > {
+    for (const version of PHOTO_VERSIONS) {
+      const key = alternateKeyOf(displayKey, version);
+      if (key && await store.stat(key)) return { version, from: "alternate", key };
+    }
+    // Only a generated packshot keeps its original, so the image in use is the packshot.
+    const original = originalSourceKeyOf(displayKey);
+    if (photoRemover && original && await store.stat(original)) return { version: "photo", from: "original", key: original };
+    return null;
   }
 
   return {
@@ -255,11 +366,14 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
       }
 
       const garment = dependencies.garments ? await dependencies.garments.getById(target.garmentId) : null;
-      const { image, processorVersion } = await produceDisplayImage(pending.storageKey, source, garment?.category ?? null, target.role);
+      const { image, processorVersion, alternate } = await produceDisplayImage(pending.storageKey, source, garment?.category ?? null, target.role);
       const displayKey = `${assetPrefix(context.workspaceId, target.garmentId, target.role, input.assetId)}/display.webp`;
       await store.write(displayKey, image.bytes, image.mimeType);
+      const alternateKey = alternate ? alternateKeyOf(displayKey, alternate.version) : null;
+      if (alternate && alternateKey) await store.write(alternateKey, alternate.image.bytes, alternate.image.mimeType);
       // A generative packshot can change details: preserve the original privately beside its asset.
-      const originalKey = remover?.reframesSubject ? originalSourceKeyOf(displayKey) : null;
+      const generated = remover?.reframesSubject && (processorVersion === remover.version || alternate !== undefined);
+      const originalKey = generated ? originalSourceKeyOf(displayKey) : null;
       if (originalKey) await store.write(originalKey, source, pending.mimeType);
       // Only a cutout has an outline to build a relief from.
       if (processorVersion !== MEDIA_POLICY.photoProcessorVersion) await storeDepthMap(displayKey, image.bytes);
@@ -292,54 +406,68 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
         garmentId: target.garmentId,
         role: target.role,
         backgroundRemoved: processorVersion !== MEDIA_POLICY.photoProcessorVersion,
+        // The packshot changed the piece's outline, so the photo's own cutout is in use (ADR 0074).
+        packshotSetAside: alternate?.version === "packshot",
       };
     },
 
-    // Makes an image processed on the server (an AI touch-up, ADR 0040, or a sample piece, ADR
-    // 0044) the garment's image for this side, through the same records as an upload, depth map
-    // included. A depth map given with the image is stored as it is instead of being estimated.
-    async adoptImage(input: {
-      garmentId: string;
-      role: GarmentImageRole;
-      image: ProcessedImage;
-      processorVersion: string;
-      depthMap?: Uint8Array;
-    }) {
-      const assetId = `asset_${randomUUID()}`;
-      const displayKey = `${assetPrefix(context.workspaceId, input.garmentId, input.role, assetId)}/display.webp`;
-      await media.beginUpload({
-        assetId,
-        garmentId: input.garmentId,
-        storageProvider: store.provider,
-        sourceKey: displayKey,
-        mimeType: input.image.mimeType,
-        byteSize: input.image.bytes.byteLength,
-      });
-      await store.write(displayKey, input.image.bytes, input.image.mimeType);
-      const depthKey = depthKeyOf(displayKey);
-      if (input.depthMap && depthKey) await store.write(depthKey, input.depthMap, "image/png");
-      else await storeDepthMap(displayKey, input.image.bytes);
-      const { replaced } = await media.completeUpload({
-        assetId,
+    adoptImage,
+
+    // Which version each side could switch to (ADR 0074): the one kept beside it, or the photo's own
+    // cutout, made on request from the private original of a packshot uploaded before both were kept.
+    async photoVersions(garmentId: string): Promise<Partial<Record<GarmentImageRole, PhotoVersion>>> {
+      const set = (await media.listGarmentImages([garmentId])).get(garmentId);
+      const result: Partial<Record<GarmentImageRole, PhotoVersion>> = {};
+      for (const role of GARMENT_IMAGE_ROLES) {
+        const key = set?.[role]?.storageKey;
+        const other = key ? await switchableVersion(key) : null;
+        if (other) result[role] = other.version;
+      }
+      return result;
+    },
+
+    // Makes the other version this side's image; the one in use is kept beside it, so switching back
+    // costs nothing. Null when there is nothing to switch to.
+    async switchPhotoVersion(input: { garmentId: string; role: GarmentImageRole }): Promise<{ readonly imageUrl: string | null; readonly version: PhotoVersion } | null> {
+      const set = (await media.listGarmentImages([input.garmentId])).get(input.garmentId);
+      const currentKey = set?.[input.role]?.storageKey;
+      const other = currentKey ? await switchableVersion(currentKey) : null;
+      if (!currentKey || !other) return null;
+      let made: MadeImage;
+      if (other.from === "alternate") {
+        made = {
+          image: await processCutout(await store.read(other.key), undefined, { trimHook: false }),
+          processorVersion: (other.version === "packshot" ? remover?.version : photoRemover?.version) ?? `alternate-${other.version}`,
+        };
+      } else {
+        if (!photoRemover) return null;
+        const since = new Date(now().getTime() - 24 * 60 * 60 * 1000);
+        if (await media.countUploadsSince(since) >= MEDIA_POLICY.dailyUploadLimit) {
+          throw new GarmentImageUploadError("quota-exceeded", "You have reached today's photo limit. Try again tomorrow.");
+        }
+        const original = await store.read(other.key);
+        const removalInput = await removalSource(other.key, original);
+        if (!removalInput) return null;
+        const garment = dependencies.garments ? await dependencies.garments.getById(input.garmentId) : null;
+        made = await cutOut(photoRemover, removalInput, garment?.category ?? null, input.role);
+      }
+      const current = other.version === "packshot" ? "photo" : "packshot";
+      const originalKey = originalSourceKeyOf(currentKey);
+      const originalInfo = originalKey ? await store.stat(originalKey) : null;
+      const original = originalKey && originalInfo ? await store.read(originalKey) : null;
+      const originalType = originalInfo?.contentType;
+      const { displayKey } = await adoptImage({
         garmentId: input.garmentId,
         role: input.role,
-        storageKey: displayKey,
-        mimeType: input.image.mimeType,
-        byteSize: input.image.bytes.byteLength,
-        checksum: input.image.checksum,
-        width: input.image.width,
-        height: input.image.height,
-        processorVersion: input.processorVersion,
+        image: made.image,
+        processorVersion: made.processorVersion,
+        sidecars: [
+          { keyOf: (key) => alternateKeyOf(key, current), bytes: await store.read(currentKey), mimeType: "image/webp" },
+          ...(original ? [{ keyOf: originalSourceKeyOf, bytes: original, mimeType: originalType ?? "image/jpeg" }] : []),
+        ],
       });
-      if (replaced) {
-        try {
-          await store.remove(withSidecarKeys([replaced.storageKey]));
-          await media.forgetDeleted(replaced.assetId);
-        } catch {
-          // Left in `deleting` for a later cleanup pass.
-        }
-      }
-      return { displayKey };
+      const urls = await store.createSignedReadUrls([displayKey], MEDIA_POLICY.readUrlSeconds);
+      return { imageUrl: urls.get(displayKey) ?? null, version: other.version };
     },
 
     // Signed read URLs for the ready images of these garments (one batch per page).

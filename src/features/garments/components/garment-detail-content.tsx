@@ -14,6 +14,7 @@ import { PriceInput } from "@/components/price-input/price-input";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import { garmentBackImageUrl } from "@/features/garments/garment-images";
 import { GarmentTurntableLoader } from "@/features/presentation-3d/components/garment-turntable-loader";
+import { PhotoVersionButton, PhotoVersionMessage, usePhotoVersion } from "@/features/garments/components/photo-version-control";
 import { TouchUpActions, TouchUpButton, TouchUpMessage, TouchUpStage, useTouchUp } from "@/features/garments/components/touch-up-control";
 import type { Garment, GarmentCategory, GarmentStyle } from "@/features/garments/types";
 import { MorphSelect } from "@/components/morph-select/morph-select";
@@ -589,10 +590,15 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
   const listed = getGarmentImages(garment);
   const role = (listed[activeImageIndex] ?? listed[0]).label === "Back" ? "back" : "front";
   const touchUp = useTouchUp(garment.id, role);
-  // A photo just kept from a touch-up shows at once, before the page's refresh brings it too.
-  const images = listed.map((image) => (
-    touchUp.kept && image.label.toLowerCase() === touchUp.kept.role ? { ...image, src: touchUp.kept.url } : image
-  ));
+  // Only the owner can switch versions; a touch-up replaces the photo and its other version with it.
+  const photoVersion = usePhotoVersion(garment.id, role, canEdit && !garment.isSample, touchUp.kept?.at);
+  // A photo just kept from a touch-up or a switch shows at once, before the page's refresh brings it
+  // too; the latest of the two wins.
+  const kept = [touchUp.kept, photoVersion.kept].filter((item) => item !== null).sort((a, b) => a.at - b.at);
+  const images = listed.map((image) => {
+    const latest = kept.filter((item) => item.role === image.label.toLowerCase()).at(-1);
+    return latest ? { ...image, src: latest.url } : image;
+  });
   const activeImage = images[activeImageIndex] ?? images[0];
   // While a touch-up is running or offered, the photo area belongs to it.
   const touchingUp = touchUp.state.kind !== "idle";
@@ -715,6 +721,7 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
             {canEdit && !show3d ? <TouchUpActions touchUp={touchUp} /> : null}
           </motion.div>
           {canEdit ? <TouchUpMessage touchUp={touchUp} /> : null}
+          {canEdit ? <PhotoVersionMessage version={photoVersion} /> : null}
         </div>
 
         {/* A view mode, not another image: placed like Compose's switch, apart from the photos. */}
@@ -731,6 +738,7 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
         {/* Photo tools sit together: the view switch, and under it touch-up. */}
         <div className={styles.touchUpCorner}>
           {canEdit && !show3d ? <TouchUpButton touchUp={touchUp} role={role} /> : null}
+          {canEdit && !show3d && !touchingUp ? <PhotoVersionButton version={photoVersion} /> : null}
         </div>
       </div>
 

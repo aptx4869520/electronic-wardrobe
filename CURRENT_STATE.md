@@ -2,6 +2,13 @@
 
 Updated: 2026-11-13 · `feature/midterm-integration` at 7e7904c · Production deployed from it.
 
+- 2026-11-13 PHOTO VERSIONS (ADR 0074, local, not deployed): uploads with Packshot also make the photo's own
+  cutout; outline IoU < 0.65 (silhouette.ts) uses the photo cutout instead, and the other version is kept as
+  `alternate-*.webp`. "Use photo cutout" / "Use packshot" under Touch up switches (old packshots cut from
+  `original-source` on request). Verified: unit tests (silhouette + upload/switch fakes), button layout at
+  800px and 375px via a removed temp route. NOT verified: a real upload/switch with Replicate + FASHN, and the
+  owner's asymmetric coat (front should get "Use photo cutout"). Logs: "Packshot outline check".
+- 2026-11-13 CLOUD deployed (bdb45e0 + 89b586e, dpl_5AwxmL4rgEY3YuR92s6v4SGwUYfh READY).
 - 2026-11-13 PRODUCTION: 7e7904c (the 11-02–11-11 working tree, committed; npm run check 261 tests + build passed)
   deployed as dpl_7dmDBLeAsVbXWqbVi6pn3t1DFhmT, READY, aliases electronic-wardrobe-01 / -beta.vercel.app;
   /, /closet, /model, /login return 200. Signed-in flows and paid FASHN runs on Production not yet tried.

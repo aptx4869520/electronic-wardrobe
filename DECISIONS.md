@@ -25,3 +25,5 @@ Project decisions are maintained in the append-only [ADR directory](docs/adr/).
 - 2026-11-13: [Record photo try-on pieces (ADR 0072)](docs/adr/0072-photo-try-on-garment-ids.md): nullable `try_on_looks.garment_ids` written at claim; Photos names them on hover and in the enlarged view; migration before deploy.
 
 - 2026-11-13: [Closet cloud view (ADR 0073)](docs/adr/0073-closet-cloud-view.md): the circle becomes a WebGL cloud of floating cut-outs with drag, zoom and depth fog; hidden list for keyboards; stored view value unchanged.
+
+- 2026-11-13: [Packshot outline check and two photo versions (ADR 0074)](docs/adr/0074-packshot-outline-check-and-photo-versions.md): new uploads also get the photo's own cutout; a packshot whose outline differs (IoU < 0.65) is set aside; the owner can switch versions per photo.
