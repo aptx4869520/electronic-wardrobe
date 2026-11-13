@@ -3,7 +3,7 @@
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import * as THREE from "three";
-import { cloudPoint, cloudRadius, cloudSize } from "@/features/garments/cloud-layout";
+import { cloudPoint, cloudRadius, cloudRanks, cloudSize } from "@/features/garments/cloud-layout";
 import type { Garment } from "@/features/garments/types";
 import { MOTION } from "@/lib/config/motion";
 
@@ -37,15 +37,15 @@ function damp(current: number, target: number, rate: number, delta: number) {
   return THREE.MathUtils.damp(current, target, rate, delta);
 }
 
-function Piece({ garment, radius, facing, highlighted, onHover, onPick, view }: {
-  readonly garment: Garment; readonly radius: number; readonly facing: THREE.Quaternion;
+function Piece({ garment, rank, facing, highlighted, onHover, onPick, view }: {
+  readonly garment: Garment; readonly rank: number; readonly facing: THREE.Quaternion;
   readonly highlighted: boolean; readonly onHover: (id: string | null) => void;
   readonly onPick: (id: string) => void; readonly view: MutableRefObject<CloudView>;
 }) {
   const mesh = useRef<THREE.Mesh>(null);
   const [texture, setTexture] = useState<THREE.Texture | null>(null);
   const [hovered, setHovered] = useState(false);
-  const point = useMemo(() => cloudPoint(garment.id, radius), [garment.id, radius]);
+  const point = useMemo(() => cloudPoint(garment.id, rank), [garment.id, rank]);
   const size = cloudSize(garment.category);
 
   useEffect(() => {
@@ -65,6 +65,10 @@ function Piece({ garment, radius, facing, highlighted, onHover, onPick, view }: 
     const item = mesh.current;
     if (!item) return;
     item.quaternion.copy(facing);
+    // Every piece starts at the centre and drifts out to its place; a new filter moves pieces there too.
+    item.position.x = damp(item.position.x, point.x, 2.4, delta);
+    item.position.y = damp(item.position.y, point.y, 2.4, delta);
+    item.position.z = damp(item.position.z, point.z, 2.4, delta);
     const target = hovered || highlighted ? 1.18 : 1;
     const next = damp(item.userData.grow ?? 1, target, 10, delta);
     item.userData.grow = next;
@@ -77,7 +81,6 @@ function Piece({ garment, radius, facing, highlighted, onHover, onPick, view }: 
   return (
     <mesh
       ref={mesh}
-      position={[point.x, point.y, point.z]}
       onPointerOver={(event: ThreeEvent<PointerEvent>) => { event.stopPropagation(); setHovered(true); onHover(garment.id); }}
       onPointerOut={() => { setHovered(false); onHover(null); }}
       onClick={(event: ThreeEvent<MouseEvent>) => { event.stopPropagation(); if (!view.current.dragged) onPick(garment.id); }}
@@ -95,6 +98,7 @@ function Cloud({ garments, view, highlightedId, onHover, onPick }: SceneProps) {
   const fog = useRef<THREE.Fog>(null);
   const [fogColor] = useState(() => (typeof document === "undefined" ? "" : getComputedStyle(document.documentElement).getPropertyValue("--color-canvas").trim()) || "#f1efe9");
   const radius = cloudRadius(garments.length);
+  const ranks = useMemo(() => cloudRanks(garments), [garments]);
   const facing = useMemo(() => new THREE.Quaternion(), []);
   // `drift` is the slow idle turn, added on top of the yaw the viewer chose.
   const eased = useRef({ yaw: 0, pitch: -0.12, zoom: 0, drift: 0 });
@@ -115,8 +119,8 @@ function Cloud({ garments, view, highlightedId, onHover, onPick }: SceneProps) {
     // Far enough that the whole cloud, which is wider than tall, fits a narrow (portrait) screen too.
     const camera3d = state.camera as THREE.PerspectiveCamera;
     const halfHeight = Math.tan(THREE.MathUtils.degToRad(camera3d.fov) / 2);
-    const fitWidth = (radius * 1.3) / (halfHeight * Math.max(0.3, state.size.width / state.size.height)) + radius * 0.8;
-    const far = Math.max(radius * 3.1, fitWidth);
+    const fitWidth = (radius * 1.05) / (halfHeight * Math.max(0.3, state.size.width / state.size.height)) + radius * 0.3;
+    const far = Math.max(radius * 2.7, fitWidth);
     const distance = THREE.MathUtils.lerp(far, far * 0.56, now.zoom);
     state.camera.position.set(0, 0, distance);
     state.camera.lookAt(0, 0, 0);
@@ -136,7 +140,7 @@ function Cloud({ garments, view, highlightedId, onHover, onPick }: SceneProps) {
     <fog ref={fog} attach="fog" args={[fogColor, 1, 10]} />
     <group ref={group}>
       {garments.map((garment) => (
-        <Piece key={garment.id} garment={garment} radius={radius} facing={facing}
+        <Piece key={garment.id} garment={garment} rank={ranks.get(garment.id) ?? 0} facing={facing}
           highlighted={garment.id === highlightedId} onHover={onHover} onPick={onPick} view={view} />
       ))}
     </group>

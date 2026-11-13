@@ -11,3 +11,5 @@ Accessibility: a visually hidden list of the pieces sits in the region; Tab move
 The toggle shows "Cloud"; the stored value stays `circle`, so older links keep working. It shows up to 150 pieces (CLOUD_LIMIT), picked by the existing worn/opened ranking when there are more. The old circle component and its styles are removed.
 
 Limits: a small wardrobe (the ten-piece demo) makes a sparse cloud; pieces whose image fails to load are left out; WebGL is required (no fallback beyond the Grid view).
+
+Addendum 2026-11-13 (owner): the cloud fills from the centre outwards. A piece's distance from the middle comes from its rank, oldest first (1.5 × cube root of the rank), its direction from its id; a small wardrobe is a tight cluster and each new piece is added on the outside without moving the others. The cloud is shallower (0.7) than wide. On opening, every piece drifts out from the centre to its place, and a new filter moves pieces the same way.

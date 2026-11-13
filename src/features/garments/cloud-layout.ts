@@ -34,23 +34,41 @@ function random(seed: number) {
   };
 }
 
-// The cloud grows with the wardrobe so its density stays about the same: radius ∝ cube root of count.
-export function cloudRadius(count: number): number {
-  return 1.25 * Math.cbrt(Math.max(4, count));
+// The gap between neighbouring pieces, in scene units.
+const SPACING = 1.5;
+
+// How far out the n-th piece sits, counting from 0 at the centre: the cloud fills from the middle
+// outwards at an even density (volume ∝ count), so a small wardrobe is a tight cluster and each new
+// piece is added on the outside.
+export function shellDistance(rank: number): number {
+  return SPACING * Math.cbrt(rank);
 }
 
-// A point inside an ellipsoid a little wider than tall, filled evenly (uniform in volume).
-export function cloudPoint(id: string, radius: number): CloudPoint {
+// The cloud's outer radius for this many pieces (used to frame the camera).
+export function cloudRadius(count: number): number {
+  return Math.max(SPACING * 1.4, shellDistance(Math.max(0, count - 1)) + SPACING * 0.6);
+}
+
+// The piece's place: its distance from the centre comes from its rank (oldest first), its direction
+// from its id, so it does not jump about between visits. The cloud is a little wider than tall.
+export function cloudPoint(id: string, rank: number): CloudPoint {
   const draw = random(hash(id));
   const u = draw() * 2 - 1;
   const angle = draw() * Math.PI * 2;
   const along = Math.sqrt(1 - u * u);
-  const distance = radius * Math.cbrt(draw());
+  const distance = shellDistance(rank) * (0.92 + draw() * 0.16);
   return {
-    x: along * Math.cos(angle) * distance * 1.25,
+    x: along * Math.cos(angle) * distance * 1.2,
     y: u * distance * 0.9,
-    z: along * Math.sin(angle) * distance,
+    // A little shallower than wide, so pieces near the middle overlap less from the front.
+    z: along * Math.sin(angle) * distance * 0.7,
   };
+}
+
+// Ranks pieces oldest first (ties by id), so later additions sit further out.
+export function cloudRanks(pieces: readonly { readonly id: string; readonly createdAt: string }[]): ReadonlyMap<string, number> {
+  const ordered = [...pieces].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+  return new Map(ordered.map((piece, rank) => [piece.id, rank]));
 }
 
 // Larger pieces read larger: long coats and dresses over tops, shoes and small things smaller.

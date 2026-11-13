@@ -1,29 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { cloudPoint, cloudRadius, cloudSize } from "@/features/garments/cloud-layout";
+import { cloudPoint, cloudRadius, cloudRanks, cloudSize, shellDistance } from "@/features/garments/cloud-layout";
+
+const length = (p: { x: number; y: number; z: number }) => Math.hypot(p.x, p.y, p.z);
 
 describe("closet cloud layout", () => {
-  const ids = Array.from({ length: 120 }, (_, index) => `garment_${index}`);
-
   it("puts a piece in the same place every time", () => {
-    expect(cloudPoint("garment_a", 4)).toEqual(cloudPoint("garment_a", 4));
-    expect(cloudPoint("garment_a", 4)).not.toEqual(cloudPoint("garment_b", 4));
+    expect(cloudPoint("garment_a", 3)).toEqual(cloudPoint("garment_a", 3));
+    expect(cloudPoint("garment_a", 3)).not.toEqual(cloudPoint("garment_b", 3));
   });
 
-  it("keeps every piece inside the cloud and spreads them around the centre", () => {
-    const radius = cloudRadius(ids.length);
-    const points = ids.map((id) => cloudPoint(id, radius));
-    for (const p of points) {
-      expect((p.x / 1.25) ** 2 + (p.y / 0.9) ** 2 + p.z ** 2).toBeLessThanOrEqual(radius ** 2 + 1e-9);
-    }
-    const mean = (pick: (p: { x: number; y: number; z: number }) => number) => points.reduce((sum, p) => sum + pick(p), 0) / points.length;
-    expect(Math.abs(mean((p) => p.x))).toBeLessThan(radius * 0.25);
-    expect(Math.abs(mean((p) => p.y))).toBeLessThan(radius * 0.25);
-    expect(Math.abs(mean((p) => p.z))).toBeLessThan(radius * 0.25);
+  it("fills from the centre outwards: the first piece sits in the middle, later ones further out", () => {
+    expect(shellDistance(0)).toBe(0);
+    expect(length(cloudPoint("garment_a", 0))).toBe(0);
+    for (let rank = 1; rank < 60; rank += 1) expect(shellDistance(rank)).toBeGreaterThan(shellDistance(rank - 1));
+    expect(length(cloudPoint("garment_x", 40))).toBeGreaterThan(length(cloudPoint("garment_y", 2)));
   });
 
-  it("grows with the wardrobe and sizes pieces by kind", () => {
-    expect(cloudRadius(80)).toBeGreaterThan(cloudRadius(10));
-    expect(cloudRadius(0)).toBe(cloudRadius(4));
+  it("keeps a small wardrobe tight and lets a large one spread, every piece inside the frame", () => {
+    expect(cloudRadius(5)).toBeLessThan(cloudRadius(80));
+    for (let rank = 0; rank < 80; rank += 1) expect(length(cloudPoint(`garment_${rank}`, rank))).toBeLessThanOrEqual(cloudRadius(80) * 1.2);
+  });
+
+  it("ranks the oldest piece first", () => {
+    const ranks = cloudRanks([
+      { id: "b", createdAt: "2026-11-02T00:00:00Z" },
+      { id: "a", createdAt: "2026-11-01T00:00:00Z" },
+      { id: "c", createdAt: "2026-11-02T00:00:00Z" },
+    ]);
+    expect([...ranks.entries()]).toEqual([["a", 0], ["b", 1], ["c", 2]]);
     expect(cloudSize("outerwear")).toBeGreaterThan(cloudSize("footwear"));
   });
 });
