@@ -15,7 +15,7 @@ async function fixture(limits = { daily: 3 as number | null, site: 40 as number 
   const output = await photo("#667788");
   const tryOns: TryOnRepository = {
     findByKey: async key => [...rows.values()].find(r => r.lookKey === key) ?? null,
-    getById: async id => rows.get(id) ?? null,
+    getById: vi.fn(async (id: string) => rows.get(id) ?? null),
     findReadyByKeys: async keys => [...rows.values()].filter(r => r.status === "ready" && keys.includes(r.lookKey)),
     countSince: async () => [...rows.values()].filter(r => r.status !== "failed").length,
     countAllSince: async () => [...rows.values()].filter(r => r.status !== "failed").length,
@@ -37,10 +37,12 @@ async function fixture(limits = { daily: 3 as number | null, site: 40 as number 
     retire: async () => null,
   };
   const store: MediaObjectStore = {
-    provider: "memory", createSignedUpload: async () => ({ url: "unused" }), stat: async () => null,
+    provider: "memory", createSignedUpload: async () => ({ url: "unused" }),
+    stat: async key => objects.has(key) ? { byteSize: objects.get(key)!.length, contentType: "image/jpeg" } : null,
     createSignedReadUrls: async keys => new Map(keys.filter(k => objects.has(k)).map(k => [k, `https://private.test/${encodeURIComponent(k)}`])),
     read: vi.fn(async key => { const value = objects.get(key); if (!value) throw new Error("missing"); return value; }),
-    write: async (key, bytes) => { objects.set(key, bytes); }, remove: async keys => { keys.forEach(k => objects.delete(k)); },
+    // Like the garment-images bucket, which accepts images only (a JSON manifest was refused, 2026-11-13).
+    write: async (key, bytes, contentType) => { if (!/^image\/(jpeg|png|webp)$/.test(contentType)) throw new Error("invalid_mime_type"); objects.set(key, bytes); }, remove: async keys => { keys.forEach(k => objects.delete(k)); },
   };
   const predictions: ReplicatePredictions = {
     start: async t => { targets.push(t); if (startGate) await startGate; return `prediction-${targets.length}`; },
@@ -56,7 +58,7 @@ async function fixture(limits = { daily: 3 as number | null, site: 40 as number 
     garments.set(id, { id, category } as CurrentMemberGarment);
     images.set(id, { front: { assetId: id, storageProvider: "memory", storageKey: key } }); objects.set(key, await photo(category === "tops" ? "#ff0000" : "#0000ff"));
   }
-  return { service, rows, objects, targets, store, add, output,
+  return { service, rows, objects, targets, store, tryOns, add, output,
     failProvider: () => { failure = true; }, gateStart: (p: Promise<void>) => { startGate = p; } };
 }
 
@@ -99,7 +101,7 @@ describe("private personal-photo try-on", () => {
     await f.service.start({ person: await photo("green"), product });
     await f.service.start({ person, product: await photo("blue") });
     expect(f.targets).toHaveLength(3); expect(new Set([...f.rows.values()].map(r => r.lookKey)).size).toBe(3);
-    expect([...f.rows.values()].every(r => /^photo2-white-studio\|[a-f0-9]{64}$/.test(r.lookKey))).toBe(true);
+    expect([...f.rows.values()].every(r => /^photo2-white-studio\|[a-f0-9]{64}\|p$/.test(r.lookKey))).toBe(true);
   });
 
   it("resumes legacy photo jobs with their original try-on model and keeps their results separate", async () => {
@@ -166,8 +168,9 @@ describe("private personal-photo try-on", () => {
     await f.service.advance(r.id); // step 1, no prediction yet
     let release!: () => void;
     const gate = new Promise<void>(resolve => { release = resolve; });
-    vi.mocked(f.store.read).mockImplementationOnce(async key => { await gate; const bytes = f.objects.get(key); if (!bytes) throw new Error("missing"); return bytes; });
-    const stale = f.service.advance(r.id); // holds a step-1 snapshot while reading its manifest
+    const snapshot = f.rows.get(r.id);
+    vi.mocked(f.tryOns.getById).mockImplementationOnce(async () => { await gate; return snapshot ?? null; });
+    const stale = f.service.advance(r.id); // reads a step-1 snapshot that is stale by the time it arrives
     await f.service.advance(r.id); await f.service.advance(r.id); // finish step 1, advance to step 2
     expect([...f.rows.values()][0].step).toBe(2);
     release(); await stale;

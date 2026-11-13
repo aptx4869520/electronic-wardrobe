@@ -12,6 +12,10 @@ const PREFIX = "photo2-white-studio|";
 const LEGACY_PREFIX = "photo1|";
 const STUDIO_PROMPT = "Create a realistic full-length fashion photograph of the person identified by face_reference, wearing the referenced product. Match the face identity, skin tone and hair from the reference; do not copy its background or crop. Show the entire person, head and feet, in a natural relaxed front-facing standing pose with arms slightly clear of the torso. The person is fully dressed. Use a bright white seamless cyclorama studio wall curving continuously into a white floor, soft diffused lighting and subtle natural contact shadows. No hard horizon, visible corners, props, text or frames. Use background_reference for the empty studio setting. Match the product's colour, fabric, details and shape.";
 const STARTING = "photo-starting:";
+// Each step's prompt kind rides on the look key ("|po": plain, then outer layer). The storage bucket
+// accepts images only, so a JSON manifest cannot be stored beside the photos.
+const KINDS = { p: "", o: " Wear this outer layer over the existing outfit, open at the front." } as const;
+type Kind = keyof typeof KINDS;
 const PROMPT = "Put the referenced product on the person. Preserve the person's face, identity, body, pose, background and framing. Keep other clothing unchanged unless this product replaces it. Match the product's colour, fabric and shape.";
 const ORDER: Record<string, number> = { bottoms: 0, tops: 1, dresses: 1, outerwear: 2, shoes: 3, bags: 4, accessories: 5 };
 export class PhotoInputError extends Error {}
@@ -32,7 +36,7 @@ export async function normalizeTryOnPhoto(bytes: Uint8Array, maxBytes = PHOTO_IN
   } catch { throw new PhotoInputError("This photo could not be read. Use a clear photo at least 128 pixels wide and tall."); }
 }
 
-interface Product { readonly bytes: Uint8Array; readonly prompt: string }
+interface Product { readonly bytes: Uint8Array; readonly kind: Kind }
 interface Manifest { readonly prompts: readonly string[] }
 export interface PhotoTryOnDependencies {
   readonly workspaceId: string;
@@ -73,7 +77,13 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
     if (moved) await cleanup(r.id);
     return view((await d.tryOns.getById(r.id)) ?? { ...r, status: "failed" });
   }
-  async function manifest(id: string): Promise<Manifest> {
+  async function manifest(r: TryOnRecord): Promise<Manifest> {
+    const plan = r.lookKey.startsWith(PREFIX) ? r.lookKey.slice(PREFIX.length).split("|")[1] : undefined;
+    if (plan !== undefined) {
+      if (!/^[po]{1,8}$/.test(plan) || plan.length > PHOTO_MAX_PRODUCTS) throw new Error("Invalid plan");
+      return { prompts: [...plan].map(k => PROMPT + KINDS[k as Kind]) };
+    }
+    const id = r.id; // Jobs started before the plan moved onto the key kept a manifest file.
     const m = JSON.parse(Buffer.from(await d.store.read(`${root(id)}/manifest.json`)).toString("utf8")) as Manifest;
     if (!Array.isArray(m.prompts) || !m.prompts.length || m.prompts.length > PHOTO_MAX_PRODUCTS || !m.prompts.every(p => typeof p === "string" && p.length < 1500)) throw new Error("Invalid manifest");
     return m;
@@ -113,7 +123,7 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
         person = await normalizeTryOnPhoto(input.person);
         const ids = input.garmentIds ?? [];
         if ((input.product && ids.length) || (!input.product && !ids.length) || ids.length > PHOTO_MAX_PRODUCTS || new Set(ids).size !== ids.length) return invalid("Choose a product photo or up to eight wardrobe pieces.");
-        if (input.product) products.push({ bytes: await normalizeTryOnPhoto(input.product), prompt: PROMPT });
+        if (input.product) products.push({ bytes: await normalizeTryOnPhoto(input.product), kind: "p" });
         else {
           const garments = await Promise.all(ids.map(id => d.garments.getById(id)));
           if (garments.some(g => !g)) return invalid("A selected piece is unavailable in your wardrobe.");
@@ -123,24 +133,23 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
             const key = images.get(g.id)?.front?.storageKey;
             if (!key?.startsWith(`workspaces/${d.workspaceId}/`)) return invalid("A selected piece has no usable front photo.");
             products.push({ bytes: await normalizeTryOnPhoto(await d.store.read(key), 20 * 1024 * 1024),
-              prompt: g.category === "outerwear" ? `${PROMPT} Wear this outer layer over the existing outfit, open at the front.` : PROMPT });
+              kind: g.category === "outerwear" ? "o" : "p" });
           }
         }
       } catch (e) { return invalid(e instanceof PhotoInputError ? e.message : "The photos could not be prepared."); }
       const hash = createHash("sha256").update(PREFIX).update(STUDIO_PROMPT).update(await whiteStudioReference()).update(person);
-      for (const p of products) hash.update(createHash("sha256").update(p.bytes).update(p.prompt).digest());
-      const claim = await d.tryOns.claim(`${PREFIX}${hash.digest("hex")}`, {
+      for (const p of products) hash.update(createHash("sha256").update(p.bytes).update(PROMPT + KINDS[p.kind]).digest());
+      const claim = await d.tryOns.claim(`${PREFIX}${hash.digest("hex")}|${products.map(p => p.kind).join("")}`, {
         member: d.dailyLimit ?? Infinity, site: d.siteDailyLimit ?? Infinity,
       }, since());
       if (claim.kind === "quota-exceeded" || claim.kind === "site-closed") return { status: claim.kind };
       const r = claim.record;
       if (claim.kind === "existing") return view(r, products.length);
       try {
-        await d.store.write(`${root(r.id)}/person.jpg`, person, "image/jpeg");
         for (let i = 0; i < products.length; i++) await d.store.write(`${root(r.id)}/product-${i}.jpg`, products[i].bytes, "image/jpeg");
-        const m: Manifest = { prompts: products.map(p => p.prompt) };
-        await d.store.write(`${root(r.id)}/manifest.json`, Buffer.from(JSON.stringify(m)), "application/json");
-        return launch(r, m);
+        // Written last: a poll waits for it, so it never starts from a half-uploaded job.
+        await d.store.write(`${root(r.id)}/person.jpg`, person, "image/jpeg");
+        return launch(r, await manifest(r));
       } catch { return fail(r); }
     },
     async advance(id: string): Promise<PhotoTryOnResult> {
@@ -149,8 +158,12 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
       if (r.status !== "processing") return view(r);
       if (now().getTime() - r.updatedAt.getTime() > 20 * 60_000) return fail(r);
       let m: Manifest;
-      try { m = await manifest(id); } catch { return view(r); } // An initial upload may still be committing.
-      if (!r.predictionId) return launch(r, m);
+      try { m = await manifest(r); } catch { return view(r); }
+      if (!r.predictionId) {
+        // An initial upload may still be committing; the person photo is written last.
+        if (!r.storageKey && !(await d.store.stat(`${root(id)}/person.jpg`))) return view(r, m.prompts.length);
+        return launch(r, m);
+      }
       if (r.predictionId.startsWith(STARTING)) return view(r, m.prompts.length);
       try {
         const state = await d.predictions.check(r.predictionId);

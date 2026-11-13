@@ -10,6 +10,12 @@ Updated: 2026-11-13 · `feature/midterm-integration` at 7e7904c · Production de
   `feature/midterm-integration`, or the next push to closet-grid reverts Production. closet-grid's
   `src/lib/server/database/config.ts` pooler-error commits are not in midterm.
 
+- 2026-11-13 FIX (not yet deployed): My photo try-on failed within a second on Production because the
+  garment-images bucket accepts JPEG/PNG/WebP only and the job wrote `manifest.json` (415 invalid_mime_type,
+  reproduced on local Supabase). The step plan now rides on the look key (`photo2-white-studio|<hash>|po`,
+  p plain / o outer layer); person.jpg is written last and polls wait for it. Legacy manifest jobs still read.
+  FASHN itself verified: product-to-model + tryon-max with the site's exact inputs both completed (~7 credits).
+
 ## 目標
 Supabase 外部唯讀健康檢查已啟用每 6 小時排程；手動查詢成功，待確認首筆自動執行。
 MODEL 保留人台與原有尺寸操作，新增 My photo 個人照片試穿；雙區匯入參考使用者提供畫面。
