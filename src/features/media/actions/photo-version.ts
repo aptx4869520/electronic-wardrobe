@@ -15,15 +15,22 @@ async function service() {
   return session.kind === "authenticated" ? garmentImageServiceFor(session.context) : null;
 }
 
-// For each side, the version it could switch to; empty when there is none.
-export async function readPhotoVersions(garmentId: unknown): Promise<{ readonly front?: PhotoVersion; readonly back?: PhotoVersion }> {
+export interface PhotoTools {
+  // For each side, the version it could switch to.
+  readonly switchTo: { readonly front?: PhotoVersion; readonly back?: PhotoVersion };
+  // Sides whose touch-up redraws the packshot from the original, with a shape note (ADR 0075).
+  readonly redo: { readonly front?: boolean; readonly back?: boolean };
+}
+
+export async function readPhotoTools(garmentId: unknown): Promise<PhotoTools> {
   const images = isGarmentId(garmentId) ? await service() : null;
-  if (!images) return {};
+  if (!images) return { switchTo: {}, redo: {} };
   try {
-    return await images.photoVersions(garmentId as string);
+    const [switchTo, redo] = await Promise.all([images.photoVersions(garmentId as string), images.packshotRedo(garmentId as string)]);
+    return { switchTo, redo };
   } catch (error) {
-    console.warn("Photo versions could not be read:", (error as Error)?.name, (error as Error)?.message);
-    return {};
+    console.warn("Photo tools could not be read:", (error as Error)?.name, (error as Error)?.message);
+    return { switchTo: {}, redo: {} };
   }
 }
 

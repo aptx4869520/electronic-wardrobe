@@ -11,6 +11,7 @@ import {
   type TouchUpSigner,
 } from "@/features/media/services/garment-touch-up";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
+import { createFashnPredictions, fashnApiKey, withFashn } from "@/lib/server/media/fashn-predictions";
 import { createReplicatePredictions } from "@/lib/server/media/replicate-predictions";
 import { createSupabaseMediaObjectStore, readSupabaseStorageConfig } from "@/lib/server/media/supabase-media-object-store";
 
@@ -43,12 +44,16 @@ export function garmentTouchUpFor(context: AuthorizedPersonalWorkspaceContext): 
   const token = process.env.REPLICATE_API_TOKEN?.trim();
   const storage = readSupabaseStorageConfig();
   if (!token || !storage) return null;
+  const fashn = fashnApiKey();
+  const replicate = createReplicatePredictions({ token });
   return createGarmentTouchUpService({
     workspaceId: context.workspaceId,
     garments: createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context),
     media: createPostgresCurrentMemberGarmentMediaRepository(runPostgresTransaction, context),
     store: createSupabaseMediaObjectStore(storage),
-    predictions: createReplicatePredictions({ token }),
+    // With FASHN, a piece kept with its original is touched up by redrawing its packshot (ADR 0075).
+    predictions: fashn ? withFashn(replicate, createFashnPredictions({ apiKey: fashn })) : replicate,
+    packshot: fashn !== null,
     images: garmentImageServiceFor(context),
     signer: touchUpSigner(storage.serviceKey),
   });

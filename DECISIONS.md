@@ -27,3 +27,5 @@ Project decisions are maintained in the append-only [ADR directory](docs/adr/).
 - 2026-11-13: [Closet cloud view (ADR 0073)](docs/adr/0073-closet-cloud-view.md): the circle becomes a WebGL cloud of floating cut-outs with drag, zoom and depth fog; hidden list for keyboards; stored view value unchanged.
 
 - 2026-11-13: [Packshot outline check and two photo versions (ADR 0074)](docs/adr/0074-packshot-outline-check-and-photo-versions.md): new uploads also get the photo's own cutout; a packshot whose outline differs (IoU < 0.65) is set aside; the owner can switch versions per photo.
+
+- 2026-11-13: [Shape notes and packshot touch-up (ADR 0075)](docs/adr/0075-shape-note-and-packshot-touch-up.md): optional shape note at upload; Touch up redraws the packshot from the original with a note, checks its outline, and keeps the photo cutout beside it.

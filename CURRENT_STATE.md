@@ -2,6 +2,11 @@
 
 Updated: 2026-11-13 · `feature/midterm-integration` at 7e7904c · Production deployed from it.
 
+- 2026-11-13 SHAPE NOTE (ADR 0075): optional "Add a shape note" on the new-piece form (added to Packshot's
+  prompt); Touch up on a side with `original-source` redraws the packshot (FASHN packshot + background-remove,
+  random seed) with an optional note and warns when its outline differs. Paid test on the owner's coat: 0.525
+  without a note (panel lost), 0.726 with one (panel kept, darker). Verified: unit tests, layout via a removed
+  temp route at 800px. NOT verified: a real Touch up redo / upload with a note on Production.
 - 2026-11-13 PHOTO VERSIONS (ADR 0074, local, not deployed): uploads with Packshot also make the photo's own
   cutout; outline IoU < 0.65 (silhouette.ts) uses the photo cutout instead, and the other version is kept as
   `alternate-*.webp`. "Use photo cutout" / "Use packshot" under Touch up switches (old packshots cut from

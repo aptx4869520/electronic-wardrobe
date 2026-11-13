@@ -737,7 +737,7 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
         </div>
         {/* Photo tools sit together: the view switch, and under it touch-up. */}
         <div className={styles.touchUpCorner}>
-          {canEdit && !show3d ? <TouchUpButton touchUp={touchUp} role={role} /> : null}
+          {canEdit && !show3d ? <TouchUpButton touchUp={touchUp} role={role} redo={photoVersion.redo} /> : null}
           {canEdit && !show3d && !touchingUp ? <PhotoVersionButton version={photoVersion} /> : null}
         </div>
       </div>

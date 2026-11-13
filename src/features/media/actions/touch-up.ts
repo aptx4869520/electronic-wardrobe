@@ -16,13 +16,13 @@ const isToken = (value: unknown): value is string => typeof value === "string" &
 
 // AI touch-up of one side's photo (ADR 0040): start, then ask again until it is ready.
 export async function startTouchUp(input: unknown): Promise<TouchUpResult> {
-  const { garmentId, role } = (input ?? {}) as { garmentId?: unknown; role?: unknown };
+  const { garmentId, role, note } = (input ?? {}) as { garmentId?: unknown; role?: unknown; note?: unknown };
   if (typeof garmentId !== "string" || !/^garment_[0-9a-f-]{36}$/.test(garmentId) || (role !== "front" && role !== "back")) {
     return { status: "not-found" };
   }
   const touchUp = await service();
   if (!touchUp) return { status: "unavailable" };
-  return touchUp.start({ garmentId, role });
+  return touchUp.start({ garmentId, role, note: typeof note === "string" ? note : null });
 }
 
 export async function advanceTouchUp(token: unknown): Promise<TouchUpResult> {

@@ -230,3 +230,47 @@
 /* The price field's frame holds a bare input; the frame shows focus instead (2026-10-24). */
 .field .priceField { padding-right: 8px; }
 .field .priceField input { min-height: 0; padding: 0; border: 0; background: transparent; }
+
+/* The optional shape note (ADR 0075), closed under the photos. */
+.shapeNote {
+  margin-top: -8px;
+}
+
+.shapeNote summary {
+  width: fit-content;
+  color: var(--color-ink);
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.shapeNote summary span {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-ink) 30%, transparent);
+  text-underline-offset: 3px;
+}
+
+.shapeNote summary small {
+  margin-left: 6px;
+  color: var(--color-muted);
+}
+
+.shapeNote .field {
+  margin-top: 12px;
+}
+
+.shapeNote textarea {
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 22%, transparent);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: 400;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.shapeNote textarea:focus-visible {
+  border-color: var(--color-ink);
+  outline: none;
+}

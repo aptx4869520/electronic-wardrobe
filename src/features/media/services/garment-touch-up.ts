@@ -5,7 +5,15 @@ import type {
   CurrentMemberGarmentMediaRepository,
   GarmentImageRole,
 } from "@/features/media/repositories/current-member-garment-media-repository";
-import { MEDIA_POLICY, type GarmentImageService } from "@/features/media/services/garment-image-upload";
+import {
+  alternateKeyOf,
+  MEDIA_POLICY,
+  originalSourceKeyOf,
+  type GarmentImageService,
+} from "@/features/media/services/garment-image-upload";
+import { cleanShapeNote } from "@/features/media/shape-note";
+import { PACKSHOT_REMOVER_VERSION, packshotPrompt } from "@/lib/server/media/fashn-packshot-remover";
+import { silhouetteAgreement } from "@/lib/server/media/silhouette";
 import sharp from "sharp";
 import { onWhiteJpeg, processCutout } from "@/lib/server/media/garment-image-processing";
 import {
@@ -51,7 +59,12 @@ export interface TouchUpJob {
   readonly garmentId: string;
   readonly role: GarmentImageRole;
   readonly category: GarmentCategory;
-  readonly step: "mask" | "paint" | "cutout" | "ready";
+  // A packshot redo (ADR 0075) runs "packshot" then "packshot-cutout"; the repair runs the others.
+  readonly step: "mask" | "paint" | "cutout" | "packshot" | "packshot-cutout" | "ready";
+  readonly mode?: "repair" | "packshot";
+  readonly note?: string | null;
+  // How alike the new packshot's outline is to the photo's own cutout, when one is kept.
+  readonly agreement?: number | null;
   readonly predictionId?: string;
   // The garment mask's URL (hung pieces), kept until the repaint is blended in.
   readonly maskUrl?: string;
@@ -67,7 +80,14 @@ export interface TouchUpSigner {
 
 export type TouchUpView =
   | { readonly status: "working"; readonly token: string; readonly step: number; readonly steps: number }
-  | { readonly status: "ready"; readonly token: string; readonly beforeUrl: string; readonly afterUrl: string }
+  | {
+    readonly status: "ready";
+    readonly token: string;
+    readonly beforeUrl: string;
+    readonly afterUrl: string;
+    readonly mode: "repair" | "packshot";
+    readonly agreement: number | null;
+  }
   | { readonly status: "failed" | "not-found" | "limit-reached" | "nothing-to-fix" };
 
 export interface TouchUpDependencies {
@@ -78,6 +98,9 @@ export interface TouchUpDependencies {
   readonly predictions: ReplicatePredictions;
   readonly images: Pick<GarmentImageService, "adoptImage">;
   readonly signer: TouchUpSigner;
+  // Whether FASHN runs (through `predictions`): a piece kept with its original photo is then touched
+  // up by redrawing the packshot, with the member's shape note (ADR 0075).
+  readonly packshot?: boolean;
   readonly now?: () => number;
 }
 
@@ -99,13 +122,38 @@ export function createGarmentTouchUpService(dependencies: TouchUpDependencies) {
     return job;
   }
 
-  const STEPS = { mask: 1, paint: 2, cutout: 3, ready: 3 } as const;
+  const STEPS = { mask: 1, paint: 2, cutout: 3, packshot: 1, "packshot-cutout": 2, ready: 3 } as const;
   const working = (job: TouchUpJob): TouchUpView => ({
     status: "working",
     token: signer.sign(job),
     step: STEPS[job.step],
-    steps: 3,
+    steps: job.mode === "packshot" ? 2 : 3,
   });
+
+  // The private original kept beside a packshot (ADR 0068), when FASHN can redraw it.
+  async function originalOf(displayKey: string): Promise<string | null> {
+    const key = dependencies.packshot ? originalSourceKeyOf(displayKey) : null;
+    return key && await store.stat(key) ? key : null;
+  }
+
+  // The photo's own cutout, to check a new packshot's outline against: the image in use when it is
+  // that cutout (a packshot is kept beside it), otherwise the cutout kept beside the packshot.
+  async function photoCutoutOf(displayKey: string): Promise<{ readonly bytes: Uint8Array; readonly inUse: boolean } | null> {
+    const asidePackshot = alternateKeyOf(displayKey, "packshot");
+    if (asidePackshot && await store.stat(asidePackshot)) return { bytes: await store.read(displayKey), inUse: true };
+    const asidePhoto = alternateKeyOf(displayKey, "photo");
+    if (asidePhoto && await store.stat(asidePhoto)) return { bytes: await store.read(asidePhoto), inUse: false };
+    return null;
+  }
+
+  // The provider reads a short-lived signed URL; local Storage is unreachable, so it gets the bytes.
+  async function providerSource(key: string): Promise<string> {
+    const url = (await store.createSignedReadUrls([key], 10 * 60)).get(key);
+    const hostname = url ? new URL(url).hostname : "";
+    if (url && !["localhost", "127.0.0.1", "[::1]"].includes(hostname) && !hostname.endsWith(".localhost")) return url;
+    const jpeg = await sharp(await store.read(key)).rotate().resize(2048, 2048, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 86 }).toBuffer();
+    return toDataUri(jpeg, "image/jpeg");
+  }
 
   // The current cutout as RGBA, and the region a repaint may change.
   async function regionFor(job: Pick<TouchUpJob, "garmentId" | "role" | "maskUrl">) {
@@ -143,11 +191,11 @@ export function createGarmentTouchUpService(dependencies: TouchUpDependencies) {
     const beforeUrl = urls.get(before);
     const afterUrl = urls.get(job.candidateKey);
     if (!beforeUrl || !afterUrl) return { status: "not-found" };
-    return { status: "ready", token: signer.sign(job), beforeUrl, afterUrl };
+    return { status: "ready", token: signer.sign(job), beforeUrl, afterUrl, mode: job.mode ?? "repair", agreement: job.agreement ?? null };
   }
 
   return {
-    async start(input: { garmentId: string; role: GarmentImageRole }): Promise<TouchUpView> {
+    async start(input: { garmentId: string; role: GarmentImageRole; note?: string | null }): Promise<TouchUpView> {
       const garment = await garments.getById(input.garmentId);
       const key = garment ? await currentKey(input.garmentId, input.role) : null;
       if (!garment || !key) return { status: "not-found" };
@@ -157,6 +205,22 @@ export function createGarmentTouchUpService(dependencies: TouchUpDependencies) {
       }
       try {
         const base = { workspaceId, garmentId: input.garmentId, role: input.role, category: garment.category };
+        // A piece kept with its original is redrawn as a packshot from it, with the shape note.
+        const original = await originalOf(key);
+        if (original) {
+          const note = cleanShapeNote(input.note);
+          const predictionId = await predictions.start({
+            model: "fashn/packshot",
+            input: {
+              product_image: await providerSource(original),
+              prompt: packshotPrompt(input.role, note),
+              aspect_ratio: "1:1", generation_mode: "balanced", resolution: "1k", num_images: 1, output_format: "png",
+              // A new seed each time, so a second try can come out differently.
+              seed: Math.floor(Math.random() * 1_000_000),
+            },
+          });
+          return working({ ...base, mode: "packshot", note, step: "packshot", predictionId, issuedAt: now() });
+        }
         // Hung pieces first find their hanger with the garment masker; others only have notches.
         if (!HUNG.has(garment.category)) return await startPaint(base);
         const photo = await onWhiteJpeg(await store.read(key), PAINT_EDGE);
@@ -185,11 +249,26 @@ export function createGarmentTouchUpService(dependencies: TouchUpDependencies) {
         const state = await predictions.check(job.predictionId ?? "", job.step === "mask" ? MASK_OUTPUT_INDEX : 0);
         if (state.status === "running") return working(job);
         if (state.status === "failed") return { status: "failed" };
+        if (job.step === "packshot") {
+          // FASHN's background removal reads the packshot from its own output URL.
+          const predictionId = await predictions.start({ model: "fashn/background-remove", input: { image: state.output } });
+          return working({ ...job, step: "packshot-cutout", predictionId });
+        }
         if (job.step === "mask") {
           const { workspaceId: ws, garmentId, role, category } = job;
           return await startPaint({ workspaceId: ws, garmentId, role, category, maskUrl: state.output });
         }
         const output = await predictions.download(state.output);
+        if (job.step === "packshot-cutout") {
+          const image = await processCutout(output, undefined, { trimHook: false });
+          const current = await currentKey(job.garmentId, job.role);
+          const reference = current ? await photoCutoutOf(current) : null;
+          const agreement = reference ? await silhouetteAgreement(image.bytes, reference.bytes) : null;
+          console.info("Packshot redo outline check:", { role: job.role, agreement: agreement === null ? null : Number(agreement.toFixed(3)), note: Boolean(job.note) });
+          const candidateKey = `workspaces/${workspaceId}/touch-up/${randomUUID()}.webp`;
+          await store.write(candidateKey, image.bytes, image.mimeType);
+          return ready({ ...job, step: "ready", predictionId: undefined, candidateKey, agreement });
+        }
         if (job.step === "paint") {
           const predictionId = await predictions.start({
             version: REPLICATE_BACKGROUND_MODEL_VERSION,
@@ -224,8 +303,23 @@ export function createGarmentTouchUpService(dependencies: TouchUpDependencies) {
       if (!job || job.step !== "ready" || !job.candidateKey) return null;
       const bytes = await store.read(job.candidateKey);
       const image = await processCutout(bytes, undefined, { trimHook: false });
+      // A redrawn packshot keeps the original and the photo's own cutout beside it (ADR 0074/0075).
+      const current = job.mode === "packshot" ? await currentKey(job.garmentId, job.role) : null;
+      const originalKey = current ? originalSourceKeyOf(current) : null;
+      const originalInfo = originalKey ? await store.stat(originalKey) : null;
+      const photoCutout = current ? await photoCutoutOf(current) : null;
+      const sidecars = [
+        ...(originalKey && originalInfo
+          ? [{ keyOf: originalSourceKeyOf, bytes: await store.read(originalKey), mimeType: originalInfo.contentType }]
+          : []),
+        ...(photoCutout ? [{ keyOf: (key: string) => alternateKeyOf(key, "photo"), bytes: photoCutout.bytes, mimeType: "image/webp" }] : []),
+      ];
       const { displayKey } = await images.adoptImage({
-        garmentId: job.garmentId, role: job.role, image, processorVersion: TOUCH_UP_PROCESSOR_VERSION,
+        garmentId: job.garmentId,
+        role: job.role,
+        image,
+        processorVersion: job.mode === "packshot" ? PACKSHOT_REMOVER_VERSION : TOUCH_UP_PROCESSOR_VERSION,
+        sidecars,
       });
       await store.remove([job.candidateKey]).catch(() => undefined);
       const urls = await store.createSignedReadUrls([displayKey], READ_URL_SECONDS);

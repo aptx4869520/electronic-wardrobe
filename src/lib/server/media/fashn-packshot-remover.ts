@@ -2,6 +2,17 @@ import sharp from "sharp";
 import { BackgroundRemovalUnavailableError, type BackgroundRemover } from "@/lib/server/media/background-remover";
 
 const API = "https://api.fashn.ai/v1";
+export const PACKSHOT_REMOVER_VERSION = "fashn-packshot-flatlay-1k-balanced-bg-v1";
+
+// The packshot's instructions. A member's shape note (ADR 0075) names what the model would otherwise
+// redraw as the common shape, such as a long panel seen only below the hem; one test on an
+// asymmetric coat kept the panel with a note and lost it without (2026-11-13).
+export function packshotPrompt(role: "front" | "back", note?: string | null): string {
+  const side = role === "back" ? "BACK" : "FRONT";
+  const base = `Create one clean, isolated flat-lay catalog packshot of this single product on plain white. Keep the ${side} view exactly as shown; never turn a back into a front or invent unseen sides. Keep the whole product in frame with a small margin, naturally straight sleeves or legs, no cropping or perspective tilt. Remove people, hangers, clips, hooks and surrounding objects. Preserve the actual silhouette, proportions, colours, prints, logos, lettering, seams, buttons, pockets and fabric; do not redesign or add details. For shoes keep the photographed pair; for bags preserve handles and straps. No floor shadow, props, labels or frames.`;
+  return note ? `${base} Shape note from the owner, which must be kept: ${/[.!?]$/.test(note) ? note : `${note}.`} Every part the note names belongs to the garment, not to the background or a shadow; keep it in full.` : base;
+}
+
 export interface FashnPackshotOptions {
   readonly apiKey: string;
   readonly fetch?: typeof fetch;
@@ -17,7 +28,7 @@ export function createFashnPackshotRemover(options: FashnPackshotOptions): Backg
   const sleep = options.sleep ?? (ms => new Promise(resolve => setTimeout(resolve, ms)));
   const now = options.now ?? Date.now;
   return {
-    version: "fashn-packshot-flatlay-1k-balanced-bg-v1", reframesSubject: true,
+    version: PACKSHOT_REMOVER_VERSION, reframesSubject: true,
     async removeBackground(source, context) {
       const deadline = now() + (options.timeoutMs ?? 75_000);
       const signal = () => {
@@ -47,10 +58,9 @@ export function createFashnPackshotRemover(options: FashnPackshotOptions): Backg
         }
       }
       try {
-        const side = context?.role === "back" ? "BACK" : "FRONT";
         const packshot = await predict("packshot", {
           product_image: source, aspect_ratio: "1:1", generation_mode: "balanced", resolution: "1k", num_images: 1, output_format: "png", seed: 42,
-          prompt: `Create one clean, isolated flat-lay catalog packshot of this single product on plain white. Keep the ${side} view exactly as shown; never turn a back into a front or invent unseen sides. Keep the whole product in frame with a small margin, naturally straight sleeves or legs, no cropping or perspective tilt. Remove people, hangers, clips, hooks and surrounding objects. Preserve the actual silhouette, proportions, colours, prints, logos, lettering, seams, buttons, pockets and fabric; do not redesign or add details. For shoes keep the photographed pair; for bags preserve handles and straps. No floor shadow, props, labels or frames.`,
+          prompt: packshotPrompt(context?.role ?? "front", context?.note),
         });
         const cutout = await predict("background-remove", { image: packshot });
         // An output URL receives no API key. Bound the response before decoding it.

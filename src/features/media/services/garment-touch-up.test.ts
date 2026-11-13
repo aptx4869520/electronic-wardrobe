@@ -22,13 +22,13 @@ const signer = {
     : null),
 };
 
-async function setup(workspaceId = "ws_a") {
+async function setup(workspaceId = "ws_a", packshot = false) {
   const objects = new Map<string, Uint8Array>([["workspaces/ws_a/front/display.webp", await cutoutPng()]]);
   const store: MediaObjectStore = {
     provider: "test",
     createSignedUpload: async () => ({ url: "" }),
     createSignedReadUrls: async (keys) => new Map(keys.filter((key) => objects.has(key)).map((key) => [key, `https://signed/${key}`])),
-    stat: async () => null,
+    stat: async (key) => (objects.has(key) ? { byteSize: objects.get(key)!.byteLength, contentType: key.endsWith("original-source") ? "image/jpeg" : "image/webp" } : null),
     read: async (key) => objects.get(key) ?? new Uint8Array(),
     write: async (key, bytes) => void objects.set(key, bytes),
     remove: async (keys) => keys.forEach((key) => objects.delete(key)),
@@ -57,8 +57,9 @@ async function setup(workspaceId = "ws_a") {
     predictions,
     images: { adoptImage },
     signer,
+    packshot,
   });
-  return { service, objects, started, adoptImage };
+  return { service, objects, started, adoptImage, predictions };
 }
 
 describe("AI touch-up (ADR 0040)", () => {
@@ -101,5 +102,39 @@ describe("AI touch-up (ADR 0040)", () => {
   it("reports a piece without a photo on that side", async () => {
     const { service } = await setup();
     expect(await service.start({ garmentId: GARMENT, role: "back" })).toEqual({ status: "not-found" });
+  });
+});
+
+describe("packshot redo with a shape note (ADR 0075)", () => {
+  it("redraws the packshot from the original with the note, checks its outline, and keeps the original and photo cutout", async () => {
+    const { service, objects, started, adoptImage, predictions } = await setup("ws_a", true);
+    objects.set("workspaces/ws_a/front/original-source", new Uint8Array([9]));
+    objects.set("workspaces/ws_a/front/alternate-photo.webp", await cutoutPng());
+
+    const first = await service.start({ garmentId: GARMENT, role: "front", note: "Long panel below one side" });
+    expect(first).toMatchObject({ status: "working", step: 1, steps: 2 });
+    expect(started).toEqual(["fashn/packshot"]);
+    const input = predictions.start.mock.calls[0][0] as unknown as { input: { product_image: string; prompt: string } };
+    expect(input.input.product_image).toBe("https://signed/workspaces/ws_a/front/original-source");
+    expect(input.input.prompt).toContain("Shape note from the owner, which must be kept: Long panel below one side.");
+
+    const second = await service.advance((first as { token: string }).token);
+    expect(second).toMatchObject({ status: "working", step: 2 });
+    expect(started).toEqual(["fashn/packshot", "fashn/background-remove"]);
+
+    const ready = await service.advance((second as { token: string }).token);
+    // The same outline as the photo cutout kept beside it.
+    expect(ready).toMatchObject({ status: "ready", mode: "packshot", agreement: 1 });
+
+    await service.keep((ready as { token: string }).token);
+    const kept = adoptImage.mock.calls[0] as unknown as [{ processorVersion: string; sidecars: { keyOf: (key: string) => string | null }[] }];
+    expect(kept[0].processorVersion).toMatch(/^fashn-packshot/);
+    expect(kept[0].sidecars.map((sidecar) => sidecar.keyOf("x/display.webp"))).toEqual(["x/original-source", "x/alternate-photo.webp"]);
+  });
+
+  it("repairs as before when the piece has no original", async () => {
+    const { service, started } = await setup("ws_a", true);
+    expect(await service.start({ garmentId: GARMENT, role: "front", note: "ignored" })).toMatchObject({ status: "working", steps: 3 });
+    expect(started).toEqual(["remover"]);
   });
 });

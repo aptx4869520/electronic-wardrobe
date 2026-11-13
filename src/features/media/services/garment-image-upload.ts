@@ -22,6 +22,7 @@ import {
   type ProcessedImage,
 } from "@/lib/server/media/garment-image-processing";
 import type { MediaObjectStore } from "@/lib/server/media/media-object-store";
+import { cleanShapeNote } from "@/features/media/shape-note";
 import { SILHOUETTE_MIN_AGREEMENT, silhouetteAgreement } from "@/lib/server/media/silhouette";
 
 // One place for the upload limits (docs/MEDIA_ARCHITECTURE.md "Image preprocessing policy").
@@ -176,9 +177,11 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
 
   // A cutout made by one remover, cleaned and framed. Hook trimming and the garment mask need the
   // cutout to sit where the photo had it, which a reframed packshot does not.
-  async function cutOut(remover: BackgroundRemover, input: string, category: GarmentCategory | null, role: GarmentImageRole): Promise<MadeImage> {
+  async function cutOut(
+    remover: BackgroundRemover, input: string, category: GarmentCategory | null, role: GarmentImageRole, note: string | null = null,
+  ): Promise<MadeImage> {
     const [cutout, mask] = await Promise.all([
-      remover.removeBackground(input, { role }),
+      remover.removeBackground(input, { role, note }),
       remover.reframesSubject ? undefined : garmentMask(input, category),
     ]);
     // Hung pieces may still show a hook when the mask model was too slow to answer.
@@ -191,6 +194,7 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
     source: Uint8Array,
     category: GarmentCategory | null,
     role: GarmentImageRole,
+    note: string | null,
   ): Promise<MadeImage & { readonly alternate?: MadeImage & { readonly version: PhotoVersion } }> {
     if (remover) {
       try {
@@ -199,7 +203,7 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
           // A packshot is redrawn, so the photo's own cutout is made beside it to check its outline.
           if (remover.reframesSubject && photoRemover) {
             const [packshot, photo] = await Promise.allSettled([
-              cutOut(remover, removalInput, category, role),
+              cutOut(remover, removalInput, category, role, note),
               cutOut(photoRemover, removalInput, category, role),
             ]);
             if (packshot.status === "fulfilled" && photo.status === "fulfilled") {
@@ -215,7 +219,7 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
             if (photo.status === "fulfilled") return photo.value;
             throw packshot.reason;
           }
-          return await cutOut(remover, removalInput, category, role);
+          return await cutOut(remover, removalInput, category, role, note);
         }
       } catch (error) {
         // Logged so fallbacks are visible in server logs; no keys or image data are included.
@@ -336,7 +340,8 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
 
     // Step 2, after the browser upload: verifies the stored bytes, removes the background (or
     // keeps the photo), stores the display image, and makes it the garment's image.
-    async finalize(input: { assetId: string }) {
+    // `note` is the member's optional shape note for a packshot (ADR 0075).
+    async finalize(input: { assetId: string; note?: string | null }) {
       if (!ASSET_ID.test(input.assetId)) {
         throw new GarmentImageUploadError("invalid-request", "This upload could not be found.");
       }
@@ -366,7 +371,7 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
       }
 
       const garment = dependencies.garments ? await dependencies.garments.getById(target.garmentId) : null;
-      const { image, processorVersion, alternate } = await produceDisplayImage(pending.storageKey, source, garment?.category ?? null, target.role);
+      const { image, processorVersion, alternate } = await produceDisplayImage(pending.storageKey, source, garment?.category ?? null, target.role, cleanShapeNote(input.note));
       const displayKey = `${assetPrefix(context.workspaceId, target.garmentId, target.role, input.assetId)}/display.webp`;
       await store.write(displayKey, image.bytes, image.mimeType);
       const alternateKey = alternate ? alternateKeyOf(displayKey, alternate.version) : null;
@@ -412,6 +417,19 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
     },
 
     adoptImage,
+
+    // Which sides can be redrawn as a packshot from their private original (ADR 0075).
+    async packshotRedo(garmentId: string): Promise<Partial<Record<GarmentImageRole, boolean>>> {
+      if (!remover?.reframesSubject) return {};
+      const set = (await media.listGarmentImages([garmentId])).get(garmentId);
+      const result: Partial<Record<GarmentImageRole, boolean>> = {};
+      for (const role of GARMENT_IMAGE_ROLES) {
+        const key = set?.[role]?.storageKey;
+        const original = key ? originalSourceKeyOf(key) : null;
+        if (original && await store.stat(original)) result[role] = true;
+      }
+      return result;
+    },
 
     // Which version each side could switch to (ADR 0074): the one kept beside it, or the photo's own
     // cutout, made on request from the private original of a packshot uploaded before both were kept.

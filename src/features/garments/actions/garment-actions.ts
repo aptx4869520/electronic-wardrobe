@@ -129,7 +129,7 @@ export async function finalizeGarmentImageUpload(
   const context = await memberContext();
   if (!context) return signInRequired();
   try {
-    const result = await garmentImageServiceFor(context).finalize({ assetId: String(request.assetId ?? "") });
+    const result = await garmentImageServiceFor(context).finalize({ assetId: String(request.assetId ?? ""), note: typeof request.note === "string" ? request.note : null });
     revalidatePath("/closet");
     revalidatePath("/outfits");
     return { ok: true, backgroundRemoved: result.backgroundRemoved };

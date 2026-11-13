@@ -11,6 +11,7 @@ import { StyleSelect } from "@/features/garments/components/style-select";
 import { BrandSelect, ColorSelect, MaterialSelect } from "@/features/garments/components/brand-color-select";
 import { PriceInput } from "@/components/price-input/price-input";
 import { uploadGarmentPhoto, type UploadStage } from "@/features/media/client/upload-garment-photo";
+import { SHAPE_NOTE_MAX_LENGTH } from "@/features/media/shape-note";
 import styles from "@/features/garments/components/garment-create-form.module.css";
 import { PhotoGuideExample } from "@/features/garments/components/photo-guide-example";
 import { MorphSelect } from "@/components/morph-select/morph-select";
@@ -98,6 +99,8 @@ export function GarmentCreateForm() {
   const [price, setPrice] = useState("");
   const [pickedStyle, setPickedStyle] = useState<string | null>(null);
   const [photos, setPhotos] = useState<Record<Role, ChosenPhoto | null>>({ front: null, back: null });
+  // Optional, for unusual cuts the packshot could redraw as the common shape (ADR 0075).
+  const [shapeNote, setShapeNote] = useState("");
   const photosRef = useRef(photos);
   // Kept after a partial failure so a retry uploads only what is missing.
   const [garmentId, setGarmentId] = useState<string | null>(null);
@@ -131,6 +134,7 @@ export function GarmentCreateForm() {
   function reset() {
     for (const photo of Object.values(photos)) if (photo) URL.revokeObjectURL(photo.previewUrl);
     setPhotos({ front: null, back: null });
+    setShapeNote("");
     setName("");
     setCategory("");
     setBrand("");
@@ -199,7 +203,7 @@ export function GarmentCreateForm() {
           stages[role] = STAGE_LABELS[stage];
           showStages();
           setProgress((current) => ({ ...current, [role]: { stage, since: Date.now() } }));
-        });
+        }, shapeNote);
         stages[role] = "Done";
         showStages();
         setProgress((current) => ({ ...current, [role]: { stage: "done", since: Date.now() } }));
@@ -272,6 +276,22 @@ export function GarmentCreateForm() {
           onChange={(file) => choosePhoto("back", file)}
         />
       </div>
+
+      {/* Closed by default: most pieces need no note. */}
+      <details className={styles.shapeNote}>
+        <summary><span>Add a shape note</span> <small>for asymmetric or unusual cuts</small></summary>
+        <label className={styles.field}>
+          <span>Shape note <small>Optional. Tells the AI what to keep when it redraws your photo.</small></span>
+          <textarea
+            value={shapeNote}
+            onChange={(event) => setShapeNote(event.target.value)}
+            maxLength={SHAPE_NOTE_MAX_LENGTH}
+            rows={3}
+            disabled={busy}
+            placeholder="e.g. Asymmetric coat: a long panel of the same fabric hangs below one side of the hem to the knee."
+          />
+        </label>
+      </details>
 
       <div className={styles.fields}>
         <label className={styles.field}>

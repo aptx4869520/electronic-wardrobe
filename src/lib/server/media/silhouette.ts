@@ -9,10 +9,7 @@ const GRID = 48;
 const SOLID_FROM = 128;
 const MAX_PIXELS = 40_000_000;
 
-// Measured on one asymmetric coat (2026-11-13): the packshot that dropped its long front panel
-// scored 0.53, the faithful back packshot 0.85. Below this, the packshot is taken to have changed
-// the piece's shape. A wrong call costs one click (the other version is kept beside it).
-export const SILHOUETTE_MIN_AGREEMENT = 0.65;
+export { SILHOUETTE_MIN_AGREEMENT } from "@/features/media/silhouette-threshold";
 
 async function silhouetteGrid(image: Uint8Array): Promise<Uint8Array | null> {
   const { data, info } = await sharp(image, { limitInputPixels: MAX_PIXELS })

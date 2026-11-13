@@ -981,7 +981,60 @@
   border-color: color-mix(in srgb, var(--color-ink) 45%, transparent);
 }
 
-.touchUpChoice { display: flex; gap: 8px; }
+.touchUpChoice { display: flex; justify-content: center; gap: 8px; }
+
+/* After a touch-up: an optional warning above the two choices. */
+.touchUpDecision {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+.touchUpWarning {
+  max-width: 340px;
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 0.72rem;
+  line-height: 1.45;
+  text-align: center;
+}
+
+/* The optional shape note before a packshot redo (ADR 0075). */
+.touchUpNote {
+  display: grid;
+  gap: 10px;
+  width: min(360px, 100%);
+}
+
+.touchUpNote label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 560;
+}
+
+.touchUpNote small {
+  margin-left: 4px;
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+.touchUpNote textarea {
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 22%, transparent);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: 400;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.touchUpNote textarea:focus-visible {
+  border-color: var(--color-ink);
+  outline: none;
+}
 
 .touchUpChoice .touchUpPrimary {
   border-color: var(--color-ink);

@@ -13,6 +13,8 @@ export async function uploadGarmentPhoto(
   role: "front" | "back",
   file: File,
   onStage: (stage: UploadStage) => void,
+  // An optional shape note for the packshot (ADR 0075).
+  note?: string,
 ): Promise<boolean> {
   onStage("preparing");
   const photo = await preparePhoto(file);
@@ -28,7 +30,7 @@ export async function uploadGarmentPhoto(
   if (!response.ok) throw new Error("The photo could not be uploaded. Check your connection and try again.");
 
   onStage("processing");
-  const finalized = await finalizeGarmentImageUpload({ assetId: begun.assetId });
+  const finalized = await finalizeGarmentImageUpload({ assetId: begun.assetId, note });
   if (!finalized.ok) throw new Error(finalized.message);
   return finalized.backgroundRemoved;
 }

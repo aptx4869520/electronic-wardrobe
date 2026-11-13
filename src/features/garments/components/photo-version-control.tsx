@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { readPhotoVersions, switchPhotoVersion } from "@/features/media/actions/photo-version";
+import { readPhotoTools, switchPhotoVersion } from "@/features/media/actions/photo-version";
 import type { PhotoVersion } from "@/features/media/services/garment-image-upload";
 import styles from "@/features/garments/components/closet.module.css";
 
@@ -29,6 +29,8 @@ const DONE: Record<PhotoVersion, string> = { photo: "Photo cutout in use.", pack
 export function usePhotoVersion(garmentId: string, role: Role, enabled: boolean, refreshKey: unknown) {
   const router = useRouter();
   const [versions, setVersions] = useState<Partial<Record<Role, PhotoVersion>>>({});
+  // Sides whose touch-up redraws the packshot with a shape note (ADR 0075).
+  const [redo, setRedo] = useState<Partial<Record<Role, boolean>>>({});
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState<string | undefined>();
   const [kept, setKept] = useState<KeptPhoto | null>(null);
@@ -38,7 +40,11 @@ export function usePhotoVersion(garmentId: string, role: Role, enabled: boolean,
     live.current = true;
     let current = true;
     if (!enabled) return () => { current = false; live.current = false; };
-    void readPhotoVersions(garmentId).then((found) => { if (current) setVersions(found); });
+    void readPhotoTools(garmentId).then((found) => {
+      if (!current) return;
+      setVersions(found.switchTo);
+      setRedo(found.redo);
+    });
     return () => { current = false; live.current = false; };
   }, [enabled, garmentId, refreshKey]);
 
@@ -67,7 +73,7 @@ export function usePhotoVersion(garmentId: string, role: Role, enabled: boolean,
     router.refresh();
   }
 
-  return { available: versions[role], working, message, kept, switchVersion };
+  return { available: versions[role], redo: redo[role] ?? false, working, message, kept, switchVersion };
 }
 
 type PhotoVersionState = ReturnType<typeof usePhotoVersion>;

@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { estimate, ProgressMeter, useTicker } from "@/components/progress/progress-meter";
 import { advanceTouchUp, discardTouchUp, keepTouchUp, startTouchUp, type TouchUpResult } from "@/features/media/actions/touch-up";
+import { SHAPE_NOTE_MAX_LENGTH } from "@/features/media/shape-note";
+import { SILHOUETTE_MIN_AGREEMENT } from "@/features/media/silhouette-threshold";
 import styles from "@/features/garments/components/closet.module.css";
 
 const POLL_MS = 3000;
@@ -19,11 +21,23 @@ const MESSAGES: Partial<Record<TouchUpResult["status"], string>> = {
 };
 
 const STEP_DETAIL = ["Finding the hanger and clips", "Painting out the hanger and clips", "Cutting the piece out again"];
+const PACKSHOT_DETAIL = ["Redrawing the packshot from your photo", "Cutting the packshot out"];
+// A packshot and its cutout take about this long together.
+const PACKSHOT_EXPECTED_MS = 45_000;
 
 export type TouchUpState =
   | { readonly kind: "idle"; readonly message?: string }
-  | { readonly kind: "working"; readonly step: number; readonly steps: number; readonly since: number }
-  | { readonly kind: "ready" | "saving"; readonly token: string; readonly beforeUrl: string; readonly afterUrl: string };
+  // A packshot redo first asks for an optional shape note (ADR 0075).
+  | { readonly kind: "note" }
+  | { readonly kind: "working"; readonly step: number; readonly steps: number; readonly since: number; readonly packshot: boolean }
+  | {
+    readonly kind: "ready" | "saving";
+    readonly token: string;
+    readonly beforeUrl: string;
+    readonly afterUrl: string;
+    readonly packshot: boolean;
+    readonly agreement: number | null;
+  };
 
 // AI touch-up of the photo on screen (ADR 0040). The record panel stays for the piece's details;
 // the touch-up lives with the photo: its button under the photo, its progress and its
@@ -46,14 +60,18 @@ export function useTouchUp(garmentId: string, role: "front" | "back") {
     run.current += 1;
   }, []);
 
-  async function begin() {
+  // `packshot`: the piece is redrawn as a packshot from its original, with `note` (ADR 0075).
+  async function begin(packshot = false, note = "") {
     const current = ++run.current;
-    setState({ kind: "working", step: 1, steps: 3, since: Date.now() });
-    let result = await startTouchUp({ garmentId, role });
+    setState({ kind: "working", step: 1, steps: packshot ? 2 : 3, since: Date.now(), packshot });
+    let result = await startTouchUp({ garmentId, role, note: packshot ? note : undefined });
     let step = 1;
     while (current === run.current) {
       if (result.status === "ready") {
-        setState({ kind: "ready", token: result.token, beforeUrl: result.beforeUrl, afterUrl: result.afterUrl });
+        setState({
+          kind: "ready", token: result.token, beforeUrl: result.beforeUrl, afterUrl: result.afterUrl,
+          packshot: result.mode === "packshot", agreement: result.agreement,
+        });
         return;
       }
       if (result.status !== "working") {
@@ -62,7 +80,7 @@ export function useTouchUp(garmentId: string, role: "front" | "back") {
       }
       if (result.step !== step) {
         step = result.step;
-        setState({ kind: "working", step, steps: result.steps, since: Date.now() });
+        setState({ kind: "working", step, steps: result.steps, since: Date.now(), packshot });
       }
       await new Promise((resolve) => setTimeout(resolve, POLL_MS));
       if (current !== run.current) return;
@@ -87,10 +105,13 @@ export function useTouchUp(garmentId: string, role: "front" | "back") {
   }
 
   const percent = state.kind === "working"
-    ? ((state.step - 1 + estimate(0, 0.95, now - state.since, EXPECTED_MS / state.steps)) / state.steps) * 100
+    ? ((state.step - 1 + estimate(0, 0.95, now - state.since, (state.packshot ? PACKSHOT_EXPECTED_MS : EXPECTED_MS) / state.steps)) / state.steps) * 100
     : 0;
 
-  return { state, begin, chooseTouchedUp, keepOriginal, percent, kept };
+  const askNote = () => setState({ kind: "note" });
+  const cancelNote = () => setState({ kind: "idle" });
+
+  return { state, begin, askNote, cancelNote, chooseTouchedUp, keepOriginal, percent, kept };
 }
 
 type TouchUp = ReturnType<typeof useTouchUp>;
@@ -101,7 +122,7 @@ export function TouchUpStage({ touchUp }: { readonly touchUp: TouchUp }) {
   if (state.kind !== "ready" && state.kind !== "saving") return null;
   return (
     <div className={styles.touchUpCompare}>
-      {([["Original", state.beforeUrl], ["Touched up", state.afterUrl]] as const).map(([label, src]) => (
+      {([["Original", state.beforeUrl], [state.packshot ? "New packshot" : "Touched up", state.afterUrl]] as const).map(([label, src]) => (
         <figure key={label}>
           {/* Short-lived signed URLs of private images; not worth next/image's optimizer. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -116,34 +137,75 @@ export function TouchUpStage({ touchUp }: { readonly touchUp: TouchUp }) {
 // Under the piece, once Touch up is pressed: the progress, then the choice.
 export function TouchUpActions({ touchUp }: { readonly touchUp: TouchUp }) {
   const { state, percent } = touchUp;
+  if (state.kind === "note") return <ShapeNoteForm touchUp={touchUp} />;
   if (state.kind === "working") {
     return (
       <div className={styles.touchUpProgress}>
-        <ProgressMeter value={percent} detail={STEP_DETAIL[state.step - 1] ?? "Working"} compact />
+        <ProgressMeter value={percent} detail={(state.packshot ? PACKSHOT_DETAIL : STEP_DETAIL)[state.step - 1] ?? "Working"} compact />
       </div>
     );
   }
   if (state.kind === "ready" || state.kind === "saving") {
+    // The outline check (ADR 0074): a redrawn packshot that differs from the photo is flagged.
+    const differs = state.packshot && state.agreement !== null && state.agreement < SILHOUETTE_MIN_AGREEMENT;
     return (
-      <div className={styles.touchUpChoice}>
-        <button type="button" className={styles.touchUpPrimary} disabled={state.kind === "saving"} onClick={touchUp.chooseTouchedUp}>
-          {state.kind === "saving" ? "Saving…" : "Use touched-up"}
-        </button>
-        <button type="button" disabled={state.kind === "saving"} onClick={touchUp.keepOriginal}>Keep original</button>
+      <div className={styles.touchUpDecision}>
+        {differs ? (
+          <p className={styles.touchUpWarning} role="status">
+            Its outline differs from your photo. Check the shape before using it, or add a shape note and try again.
+          </p>
+        ) : null}
+        <div className={styles.touchUpChoice}>
+          <button type="button" className={styles.touchUpPrimary} disabled={state.kind === "saving"} onClick={touchUp.chooseTouchedUp}>
+            {state.kind === "saving" ? "Saving…" : state.packshot ? "Use new packshot" : "Use touched-up"}
+          </button>
+          <button type="button" disabled={state.kind === "saving"} onClick={touchUp.keepOriginal}>Keep original</button>
+        </div>
       </div>
     );
   }
   return null;
 }
 
-// With the photo's view switch: the button that starts a touch-up, its note on hover.
-export function TouchUpButton({ touchUp, role }: { readonly touchUp: TouchUp; readonly role: "front" | "back" }) {
-  if (touchUp.state.kind === "working" || touchUp.state.kind === "ready" || touchUp.state.kind === "saving") return null;
+// The optional shape note, then the redo (ADR 0075).
+function ShapeNoteForm({ touchUp }: { readonly touchUp: TouchUp }) {
+  const [note, setNote] = useState("");
+  return (
+    <form
+      className={styles.touchUpNote}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void touchUp.begin(true, note);
+      }}
+    >
+      <label>
+        <span>Shape note <small>Optional</small></span>
+        <textarea
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          maxLength={SHAPE_NOTE_MAX_LENGTH}
+          rows={3}
+          autoFocus
+          placeholder="e.g. Asymmetric coat: a long panel of the same fabric hangs below one side of the hem to the knee."
+        />
+      </label>
+      <div className={styles.touchUpChoice}>
+        <button type="submit" className={styles.touchUpPrimary}>Redo packshot</button>
+        <button type="button" onClick={touchUp.cancelNote}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
+// With the photo's view switch: the button that starts a touch-up, its note on hover. With `redo`,
+// the piece is redrawn as a packshot from its original photo, after an optional shape note.
+export function TouchUpButton({ touchUp, role, redo = false }: { readonly touchUp: TouchUp; readonly role: "front" | "back"; readonly redo?: boolean }) {
+  if (touchUp.state.kind !== "idle") return null;
   return (
     <button
       type="button"
       className={styles.touchUpButton}
-      onClick={touchUp.begin}
+      onClick={() => (redo ? touchUp.askNote() : void touchUp.begin())}
       aria-describedby="touch-up-tip"
     >
       <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
@@ -151,9 +213,9 @@ export function TouchUpButton({ touchUp, role }: { readonly touchUp: TouchUp; re
       </svg>
       Touch up
       <span className={styles.touchUpTip} id="touch-up-tip" role="tooltip">
-        For a piece photographed on a hanger or held by clips: AI removes the hanger (its neck too) and the
-        clips from the {role} photo and fills in only the fabric they covered, such as trousers hung by clips
-        or a collar behind a hanger. You compare both before choosing.
+        {redo
+          ? `AI redraws the packshot from your original ${role} photo. If a part went missing or changed, such as an asymmetric hem, describe it in a shape note so it is kept. You compare both before choosing.`
+          : `For a piece photographed on a hanger or held by clips: AI removes the hanger (its neck too) and the clips from the ${role} photo and fills in only the fabric they covered, such as trousers hung by clips or a collar behind a hanger. You compare both before choosing.`}
       </span>
     </button>
   );
