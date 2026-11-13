@@ -1,6 +1,14 @@
 # Current State
 
-Updated: 2026-11-11 · `feature/midterm-integration` working tree · latest Preview deployed; Production unchanged.
+Updated: 2026-11-13 · `feature/midterm-integration` at 7e7904c · Production deployed from it.
+
+- 2026-11-13 PRODUCTION: 7e7904c (the 11-02–11-11 working tree, committed; npm run check 261 tests + build passed)
+  deployed as dpl_7dmDBLeAsVbXWqbVi6pn3t1DFhmT, READY, aliases electronic-wardrobe-01 / -beta.vercel.app;
+  /, /closet, /model, /login return 200. Signed-in flows and paid FASHN runs on Production not yet tried.
+  Before this, Production ran `feature/closet-grid` (10-11 base + health check), auto-deployed 11-11 because
+  GitHub's default branch is closet-grid. Next: owner sets Vercel Production Branch to
+  `feature/midterm-integration`, or the next push to closet-grid reverts Production. closet-grid's
+  `src/lib/server/database/config.ts` pooler-error commits are not in midterm.
 
 ## 目標
 Supabase 外部唯讀健康檢查已啟用每 6 小時排程；手動查詢成功，待確認首筆自動執行。
