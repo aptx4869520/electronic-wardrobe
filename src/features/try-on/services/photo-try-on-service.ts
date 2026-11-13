@@ -4,12 +4,16 @@ import sharp from "sharp";
 import type { CurrentMemberGarmentRepository } from "@/features/garments/repositories/current-member-garment-repository";
 import type { CurrentMemberGarmentMediaRepository } from "@/features/media/repositories/current-member-garment-media-repository";
 import type { TryOnRecord, TryOnRepository } from "@/features/try-on/repositories/postgres-try-on-repository";
-import { PHOTO_INPUT_MAX_BYTES, PHOTO_MAX_PRODUCTS, type PhotoTryOnResult } from "@/features/try-on/photo-try-on-types";
+import { PHOTO_INPUT_MAX_BYTES, PHOTO_MAX_PRODUCTS, SAVED_PHOTOS_LIMIT, type PhotoTryOnResult, type SavedPhoto } from "@/features/try-on/photo-try-on-types";
 import type { MediaObjectStore } from "@/lib/server/media/media-object-store";
 import type { ReplicatePredictions } from "@/lib/server/media/replicate-predictions";
 
 const PREFIX = "photo2-white-studio|";
 const LEGACY_PREFIX = "photo1|";
+// Jobs that start from a kept full-length picture (Photos page): every step is Try-On Max, so the
+// face-to-portrait step (the slowest and dearest) is not repeated.
+const SAVED_PREFIX = "photo3-saved|";
+const PHOTO_PREFIXES = [PREFIX, SAVED_PREFIX, LEGACY_PREFIX] as const;
 const STUDIO_PROMPT = "Create a realistic full-length fashion photograph of the person identified by face_reference, wearing the referenced product. Match the face identity, skin tone and hair from the reference; do not copy its background or crop. Show the entire person, head and feet, in a natural relaxed front-facing standing pose with arms slightly clear of the torso. The person is fully dressed. Use a bright white seamless cyclorama studio wall curving continuously into a white floor, soft diffused lighting and subtle natural contact shadows. No hard horizon, visible corners, props, text or frames. Use background_reference for the empty studio setting. Match the product's colour, fabric, details and shape.";
 const STARTING = "photo-starting:";
 // Each step's prompt kind rides on the look key ("|po": plain, then outer layer). The storage bucket
@@ -65,7 +69,8 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
   const root = (id: string) => `workspaces/${d.workspaceId}/try-on/${id}/photo`;
   const uri = (bytes: Uint8Array) => `data:image/jpeg;base64,${Buffer.from(bytes).toString("base64")}`;
   const invalid = (message: string): PhotoTryOnResult => ({ status: "invalid-input", message });
-  const isPhoto = (r: TryOnRecord | null): r is TryOnRecord => Boolean(r && (r.lookKey.startsWith(PREFIX) || r.lookKey.startsWith(LEGACY_PREFIX)));
+  const isPhoto = (r: TryOnRecord | null): r is TryOnRecord => Boolean(r && PHOTO_PREFIXES.some(p => r.lookKey.startsWith(p)));
+  const owned = (key: string | null | undefined): key is string => Boolean(key?.startsWith(`workspaces/${d.workspaceId}/`));
 
   async function view(r: TryOnRecord, steps = 1): Promise<PhotoTryOnResult> {
     if (r.status === "failed") return { status: "failed", id: r.id };
@@ -87,7 +92,8 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
     return view((await d.tryOns.getById(r.id)) ?? { ...r, status: "failed" });
   }
   async function manifest(r: TryOnRecord): Promise<Manifest> {
-    const plan = r.lookKey.startsWith(PREFIX) ? r.lookKey.slice(PREFIX.length).split("|")[1] : undefined;
+    const prefix = [PREFIX, SAVED_PREFIX].find(p => r.lookKey.startsWith(p));
+    const plan = prefix ? r.lookKey.slice(prefix.length).split("|")[1] : undefined;
     if (plan !== undefined) {
       if (!/^[po]{1,8}$/.test(plan) || plan.length > PHOTO_MAX_PRODUCTS) throw new Error("Invalid plan");
       return { prompts: [...plan].map(k => PROMPT + KINDS[k as Kind]) };
@@ -129,10 +135,18 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
       if (remaining !== 0 && d.siteDailyLimit !== null && await d.tryOns.countAllSince(since()) >= d.siteDailyLimit) return { status: "site-closed" };
       return { status: "not-started", remaining, limit: d.dailyLimit };
     },
-    async start(input: { person: Uint8Array; product?: Uint8Array; garmentIds?: readonly string[] }): Promise<PhotoTryOnResult> {
+    // `person` is a face photo; `savedId` instead starts from a kept full-length picture.
+    async start(input: { person?: Uint8Array; savedId?: string; product?: Uint8Array; garmentIds?: readonly string[] }): Promise<PhotoTryOnResult> {
       let person: Uint8Array; const products: Product[] = [];
+      const prefix = input.savedId ? SAVED_PREFIX : PREFIX;
       try {
-        person = await normalizeTryOnPhoto(input.person);
+        if (input.savedId) {
+          if (input.person) return invalid("Choose your face photo or a saved photo, not both.");
+          const saved = await d.tryOns.getById(input.savedId);
+          if (!isPhoto(saved) || saved.status !== "ready" || !owned(saved.storageKey)) return invalid("This saved photo is no longer available.");
+          person = await normalizeTryOnPhoto(await d.store.read(saved.storageKey), 30 * 1024 * 1024);
+        } else if (input.person) person = await normalizeTryOnPhoto(input.person);
+        else return invalid("Choose your face photo or a saved photo first.");
         const ids = input.garmentIds ?? [];
         if ((input.product && ids.length) || (!input.product && !ids.length) || ids.length > PHOTO_MAX_PRODUCTS || new Set(ids).size !== ids.length) return invalid("Choose a product photo or up to eight wardrobe pieces.");
         if (input.product) products.push({ bytes: await normalizeTryOnPhoto(input.product), kind: "p" });
@@ -143,15 +157,17 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
           const ordered = garments.filter(g => g !== null).sort((a, b) => (ORDER[a.category] ?? 6) - (ORDER[b.category] ?? 6) || a.id.localeCompare(b.id));
           for (const g of ordered) {
             const key = images.get(g.id)?.front?.storageKey;
-            if (!key?.startsWith(`workspaces/${d.workspaceId}/`)) return invalid("A selected piece has no usable front photo.");
+            if (!owned(key)) return invalid("A selected piece has no usable front photo.");
             products.push({ bytes: await normalizeTryOnPhoto(await d.store.read(key), 20 * 1024 * 1024),
               kind: g.category === "outerwear" ? "o" : "p" });
           }
         }
       } catch (e) { return invalid(e instanceof PhotoInputError ? e.message : "The photos could not be prepared."); }
-      const hash = createHash("sha256").update(PREFIX).update(STUDIO_PROMPT).update(await whiteStudioReference()).update(person);
+      const hash = createHash("sha256").update(prefix);
+      if (prefix === PREFIX) hash.update(STUDIO_PROMPT).update(await whiteStudioReference());
+      hash.update(person);
       for (const p of products) hash.update(createHash("sha256").update(p.bytes).update(PROMPT + KINDS[p.kind]).digest());
-      const claim = await d.tryOns.claim(`${PREFIX}${hash.digest("hex")}|${products.map(p => p.kind).join("")}`, {
+      const claim = await d.tryOns.claim(`${prefix}${hash.digest("hex")}|${products.map(p => p.kind).join("")}`, {
         member: d.dailyLimit ?? Infinity, site: d.siteDailyLimit ?? Infinity,
       }, since());
       if (claim.kind === "quota-exceeded" || claim.kind === "site-closed") return { status: claim.kind };
@@ -166,6 +182,20 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
         console.warn(`Photo try-on ${r.id} inputs could not be saved: ${describeError(e)}`);
         return fail(r);
       }
+    },
+    async list(): Promise<readonly SavedPhoto[]> {
+      const records = (await d.tryOns.listReadyByPrefix(PHOTO_PREFIXES, SAVED_PHOTOS_LIMIT)).filter(r => owned(r.storageKey));
+      const urls = await d.store.createSignedReadUrls(records.map(r => r.storageKey as string), 3600);
+      return records.flatMap(r => { const imageUrl = urls.get(r.storageKey as string);
+        return imageUrl ? [{ id: r.id, imageUrl, createdAt: r.updatedAt.toISOString() }] : []; });
+    },
+    // Sets the picture aside (it still counts toward the day's limit) and deletes its file.
+    async remove(id: string): Promise<boolean> {
+      const r = await d.tryOns.getById(id);
+      if (!isPhoto(r) || r.status !== "ready") return false;
+      const key = await d.tryOns.retire(r.lookKey);
+      if (owned(key)) await d.store.remove([key]);
+      return true;
     },
     async advance(id: string): Promise<PhotoTryOnResult> {
       const r = await d.tryOns.getById(id);

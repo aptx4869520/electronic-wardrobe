@@ -10,7 +10,15 @@ Updated: 2026-11-13 · `feature/midterm-integration` at 7e7904c · Production de
   `feature/midterm-integration`, or the next push to closet-grid reverts Production. closet-grid's
   `src/lib/server/database/config.ts` pooler-error commits are not in midterm.
 
-- 2026-11-13 FIX (not yet deployed): My photo try-on failed within a second on Production because the
+- 2026-11-13 PHOTOS (ADR 0070, local, not yet deployed): top-nav /photos lists finished photo try-ons
+  (download / delete / Try on). Try on opens /model?photo=<id>; My photo also has "Saved photos". Jobs from a
+  saved photo use `photo3-saved|` keys and Try-On Max only. Delete retires the row (still counts) and removes
+  the file. No migration. Verified: unit tests, local SQL, visitor redirect, layout via a temporary preview
+  route (desktop + 375px). NOT verified signed-in: real list/delete/Try on with Production data.
+  Mobile nav now scrolls sideways to reach Calendar (existing overflow behaviour).
+- 2026-11-13 DEPLOYED: manifest fix 7fc6f56, failure logging 0de7c3c, time-based photo progress ea0b179;
+  owner confirmed a successful Production photo try-on. Production Branch is now midterm (push = deploy).
+- 2026-11-13 FIX (deployed 7fc6f56): My photo try-on failed within a second on Production because the
   garment-images bucket accepts JPEG/PNG/WebP only and the job wrote `manifest.json` (415 invalid_mime_type,
   reproduced on local Supabase). The step plan now rides on the look key (`photo2-white-studio|<hash>|po`,
   p plain / o outer layer); person.jpg is written last and polls wait for it. Legacy manifest jobs still read.

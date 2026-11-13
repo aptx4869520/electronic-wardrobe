@@ -17,3 +17,5 @@ Project decisions are maintained in the append-only [ADR directory](docs/adr/).
 - 2026-11-04: [Default Packshot uploads and hidden photo examples (ADR 0068)](docs/adr/0068-packshot-uploads-and-photo-guidance.md): owner-approved FASHN Packshot + alpha removal for new uploads, private source retention and contextual guidance.
 
 - 2026-11-06: [External read-only database health (ADR 0069)](docs/adr/0069-external-read-only-database-health.md): six-hour GitHub Actions schedule with manual opt-in, dedicated TLS credentials, no writes/public endpoint and no guaranteed pausing exemption.
+
+- 2026-11-13: [Photos page and saved-photo try-ons (ADR 0070)](docs/adr/0070-saved-photos-page.md): finished photo try-ons listed on a top-navigation page with download/delete; any of them can start the next try-on with Try-On Max only (no new face portrait); no schema change.

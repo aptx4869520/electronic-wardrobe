@@ -46,8 +46,10 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
     const asked = params.get("look");
     return looks.some((look) => look.id === asked) ? asked : looks[0]?.id ?? null;
   });
-  const [target, setTarget] = useState<"mannequin" | "photo">("mannequin");
-  const [photoOpened, setPhotoOpened] = useState(false);
+  // ?photo=<id> (from the Photos page) opens Your photo try-on, starting from that kept picture.
+  const askedPhoto = mode === "member" ? params.get("photo") : null;
+  const [target, setTarget] = useState<"mannequin" | "photo">(askedPhoto ? "photo" : "mannequin");
+  const [photoOpened, setPhotoOpened] = useState(Boolean(askedPhoto));
   const [copied, setCopied] = useState(false);
   // Members' looks can be seen from the back too (ADR 0041): its own picture, made on request.
   const [side, setSide] = useState<"front" | "back">("front");
@@ -90,7 +92,7 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
         </button>)}
       </div> : null}
       {mode === "member" && photoOpened ? <div className={styles.photoWorkspace} hidden={target !== "photo"}>
-        <PersonalPhotoStudio active={target === "photo"} garments={garments} looks={looks} look={look} onSelectLook={setLookId} />
+        <PersonalPhotoStudio active={target === "photo"} garments={garments} looks={looks} look={look} onSelectLook={setLookId} savedPhotoId={askedPhoto?.startsWith("tryon_") ? askedPhoto : null} />
       </div> : null}
       <div className={styles.workspace} style={target === "photo" ? { display: "none" } : undefined}>
         <section className={styles.stage} aria-label="Look on the mannequin">

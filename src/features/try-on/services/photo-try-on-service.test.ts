@@ -34,7 +34,9 @@ async function fixture(limits = { daily: 3 as number | null, site: 40 as number 
       rows.set(id, { ...r, ...next, status: next.status ?? "processing", updatedAt: new Date() }); return true;
     },
     fail: async id => { const r = rows.get(id); if (r) rows.set(id, { ...r, status: "failed" }); },
-    retire: async () => null,
+    retire: async key => { const r = [...rows.values()].find(x => x.lookKey === key && x.status !== "processing"); if (!r) return null;
+      rows.set(r.id, { ...r, lookKey: `retired:${r.id}|${key}` }); return r.storageKey; },
+    listReadyByPrefix: async (prefixes, limit) => [...rows.values()].filter(r => r.status === "ready" && prefixes.some(p => r.lookKey.startsWith(p))).slice(0, limit),
   };
   const store: MediaObjectStore = {
     provider: "memory", createSignedUpload: async () => ({ url: "unused" }),
@@ -191,5 +193,38 @@ describe("private personal-photo try-on", () => {
     const id = `tryon_${randomUUID()}`;
     f.rows.set(id, { id, lookKey: "classic2|mannequin", status: "processing", step: 0, predictionId: null, storageKey: null, updatedAt: new Date() });
     expect(await f.service.advance(id)).toEqual({ status: "unavailable" }); expect(f.store.read).not.toHaveBeenCalled();
+  });
+  it("keeps finished photos, starts the next try-on from one without remaking the portrait, and deletes them", async () => {
+    const f = await fixture({ daily: null, site: null }); await f.add("top", "tops"); await f.add("outer", "outerwear");
+    const first = await f.service.start({ person: await photo(), garmentIds: ["top"] });
+    if (first.status !== "processing") throw new Error("expected job");
+    expect((await f.service.advance(first.id)).status).toBe("ready");
+    const saved = await f.service.list();
+    expect(saved.map(p => p.id)).toEqual([first.id]);
+
+    const next = await f.service.start({ savedId: first.id, garmentIds: ["outer"] });
+    if (next.status !== "processing") throw new Error("expected job");
+    expect(f.targets[1].model).toBe("fashn/tryon-max");
+    expect(f.targets[1].input.background_reference).toBeUndefined();
+    expect(String(f.targets[1].input.prompt)).toContain("outer layer");
+    expect(f.rows.get(next.id)?.lookKey).toMatch(/^photo3-saved\|[a-f0-9]{64}\|o$/);
+    expect((await f.service.advance(next.id)).status).toBe("ready");
+    expect((await f.service.list()).map(p => p.id).sort()).toEqual([first.id, next.id].sort());
+
+    const key = f.rows.get(first.id)?.storageKey as string;
+    expect(await f.service.remove(first.id)).toBe(true);
+    expect(f.objects.has(key)).toBe(false);
+    expect((await f.service.list()).map(p => p.id)).toEqual([next.id]);
+    expect((await f.service.start({ savedId: first.id, garmentIds: ["top"] })).status).toBe("invalid-input");
+  });
+
+  it("refuses saved photos that are not this member's finished photo try-ons", async () => {
+    const f = await fixture(); await f.add("top", "tops");
+    const id = `tryon_${randomUUID()}`;
+    f.rows.set(id, { id, lookKey: "classic2|mannequin", status: "ready", step: 3, predictionId: null, storageKey: "workspaces/owner/try-on/x.png", updatedAt: new Date() });
+    expect((await f.service.start({ savedId: id, garmentIds: ["top"] })).status).toBe("invalid-input");
+    expect((await f.service.start({ savedId: "missing", garmentIds: ["top"] })).status).toBe("invalid-input");
+    expect(await f.service.remove(id)).toBe(false);
+    expect(await f.service.list()).toEqual([]);
   });
 });

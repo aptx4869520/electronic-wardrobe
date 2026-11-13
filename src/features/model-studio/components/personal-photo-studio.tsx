@@ -10,8 +10,8 @@ import { GarmentImage } from "@/features/garments/components/garment-image";
 import type { Garment } from "@/features/garments/types";
 import type { Outfit } from "@/features/outfits/types";
 import { preparePhoto } from "@/features/media/client/prepare-photo";
-import { advancePhotoTryOn, photoTryOnAllowance, startPhotoTryOn } from "@/features/try-on/actions/photo-try-on";
-import { PHOTO_INPUT_MAX_BYTES, PHOTO_MAX_PRODUCTS, type PhotoTryOnResult } from "@/features/try-on/photo-try-on-types";
+import { advancePhotoTryOn, listSavedPhotos, photoTryOnAllowance, startPhotoTryOn } from "@/features/try-on/actions/photo-try-on";
+import { PHOTO_INPUT_MAX_BYTES, PHOTO_MAX_PRODUCTS, type PhotoTryOnResult, type SavedPhoto } from "@/features/try-on/photo-try-on-types";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/model-studio/components/personal-photo-studio.module.css";
 
@@ -20,19 +20,27 @@ type Slot = "person" | "product";
 // the face, so it takes far longer than each later piece. The bar moves by time between updates.
 const FIRST_STEP_MS = 75_000;
 const LATER_STEP_MS = 25_000;
-const stepMs = (step: number) => step === 0 ? FIRST_STEP_MS : LATER_STEP_MS;
+const stepMs = (step: number, fromSaved: boolean) => step === 0 && !fromSaved ? FIRST_STEP_MS : LATER_STEP_MS;
 interface LocalPhoto { readonly blob: Blob; readonly url: string }
+// A kept full-length picture from the Photos page (ADR 0070), worn instead of a face photo.
+interface SavedPerson { readonly savedId: string; readonly url: string }
+const isSaved = (p: LocalPhoto | SavedPerson | null): p is SavedPerson => Boolean(p && "savedId" in p);
 const STATUS: Record<string, string> = {
   "sign-in-required": "Sign in to use your own photo.", unavailable: "Photo try-on is unavailable right now. Try again shortly.",
   "quota-exceeded": "Your new try-ons are used for today.", "site-closed": "Today's try-ons are used up. Please return tomorrow.",
   failed: "This try-on did not finish. Your inputs are still here to try again.",
 };
 
-export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLook }: {
+export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLook, savedPhotoId = null }: {
   readonly active: boolean; readonly garments: readonly Garment[]; readonly looks: readonly Outfit[];
   readonly look: Outfit | null; readonly onSelectLook: (id: string) => void;
+  // Opened from the Photos page: start from this kept picture.
+  readonly savedPhotoId?: string | null;
 }) {
-  const [person, setPerson] = useState<LocalPhoto | null>(null);
+  const [person, setPerson] = useState<LocalPhoto | SavedPerson | null>(null);
+  const [savedList, setSavedList] = useState<readonly SavedPhoto[] | null>(null);
+  const [savedOpen, setSavedOpen] = useState(false);
+  const savedDialog = useRef<HTMLDialogElement>(null);
   const [product, setProduct] = useState<LocalPhoto | null>(null);
   const [source, setSource] = useState<"look" | "wardrobe" | "upload">(look ? "look" : "upload");
   const [ids, setIds] = useState<string[]>([]);
@@ -58,7 +66,19 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
   const eligible = allowance?.status === "not-started" && (allowance.remaining === null || allowance.remaining > 0);
   const hasProducts = source === "upload" ? !!product : pieces.length > 0 && pieces.length === selectedIds.length;
 
-  useEffect(() => () => { if (person) URL.revokeObjectURL(person.url); }, [person]);
+  useEffect(() => () => { if (person && !isSaved(person)) URL.revokeObjectURL(person.url); }, [person]);
+  useEffect(() => {
+    if (!savedPhotoId) return;
+    let live = true;
+    listSavedPhotos().then(list => { const found = list?.find(p => p.id === savedPhotoId);
+      if (live && found) setPerson({ savedId: found.id, url: found.imageUrl }); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [savedPhotoId]);
+  useEffect(() => {
+    const box = savedDialog.current;
+    if (savedOpen) box?.showModal();
+    return () => { box?.close(); };
+  }, [savedOpen]);
   useEffect(() => () => { if (product) URL.revokeObjectURL(product.url); }, [product]);
   useEffect(() => () => { run.current++; versions.current.person++; versions.current.product++; }, []);
   useEffect(() => {
@@ -93,7 +113,8 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
     if (!person || !hasProducts || busy || !eligible) return;
     const current = ++run.current;
     setStarting(true); setMessage(""); setResult(null); setSubmitted(fingerprint); setStepStart({ step: 0, since: Date.now() });
-    const form = new FormData(); form.set("person", person.blob, "person.jpg");
+    const form = new FormData();
+    if (isSaved(person)) form.set("saved", person.savedId); else form.set("person", person.blob, "person.jpg");
     form.set("garmentIds", JSON.stringify(selectedIds));
     if (source === "upload" && product) form.set("product", product.blob, "product.jpg");
     try {
@@ -159,25 +180,37 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
               {pieces.length > 0 && source !== "upload" ? <p className={styles.piecesNote}>{pieces.length} {pieces.length === 1 ? "piece" : "pieces"}</p> : null}
             </ImportZone>
             <div className={styles.connection} aria-hidden="true"><span /> <HangerIcon /> <span /></div>
-            <ImportZone label="Your face" disabled={busy || !!preparing} preparing={preparing === "person"}
+            <ImportZone label={isSaved(person) ? "Saved photo" : "Your face"} disabled={busy || !!preparing} preparing={preparing === "person"}
               onFile={file => void acceptPhoto("person", file)}
+              extra={<button type="button" className={reveal.reveal} disabled={busy || !!preparing} onClick={() => { setSavedList(null); setSavedOpen(true); void listSavedPhotos().then(list => setSavedList(list ?? [])).catch(() => setSavedList([])); }}><span className={reveal.label}>Saved photos</span><PhotoGalleryIcon /></button>}
               onClear={person ? () => { versions.current.person++; setPerson(null); } : undefined}>
-              {person ? <LocalImage src={person.url} alt="Your face reference preview" /> : <div className={styles.placeholder}><BodyIcon /><p>A clear, front-facing portrait<br />White studio · full-length result</p></div>}
+              {person ? <LocalImage src={person.url} alt={isSaved(person) ? "Saved full-length photo preview" : "Your face reference preview"} /> : <div className={styles.placeholder}><BodyIcon /><p>A clear, front-facing portrait<br />White studio · full-length result</p></div>}
             </ImportZone>
           </motion.div>
         )}
       </AnimatePresence>
       <div className={styles.footer}>
-        {busy ? <ProgressMeter value={photoPercent(result?.status === "processing" ? result.steps : Math.max(1, selectedIds.length), stepStart.step, now - stepStart.since)} detail={result?.status === "processing" ? `Trying on piece ${Math.min(result.step + 1, result.steps)} of ${result.steps}` : "Preparing your try-on"} /> : !ready ? (
+        {busy ? <ProgressMeter value={photoPercent(result?.status === "processing" ? result.steps : Math.max(1, selectedIds.length), stepStart.step, now - stepStart.since, isSaved(person))} detail={result?.status === "processing" ? `Trying on piece ${Math.min(result.step + 1, result.steps)} of ${result.steps}` : "Preparing your try-on"} /> : !ready ? (
           <>
             <button type="button" className={`${styles.generate} ${reveal.reveal}`} disabled={!person || !hasProducts || !eligible || !!preparing} onClick={() => void generate()}><span className={reveal.label}>Try it on</span><HangerIcon /></button>
             <p>{quotaText}</p>
           </>
         ) : <p>Private to your account</p>}
-        {!ready && !busy ? <p className={styles.shapeNote}>Body proportions are AI-generated.</p> : null}
+        {!ready && !busy ? <p className={styles.shapeNote}>{isSaved(person) ? "Pieces already in this photo may stay unless a new piece replaces them. Photos with simple clothes work best." : "Body proportions are AI-generated."}</p> : null}
         {message || error ? <p role="alert" className={styles.error}>{message || error}</p> : null}
         {allowance && ["unavailable", "site-closed"].includes(allowance.status) && !busy ? <button type="button" className={`${styles.retry} ${reveal.reveal}`} onClick={() => void photoTryOnAllowance().then(setAllowance)}><span className={reveal.label}>Check again</span><ResetIcon /></button> : null}
       </div>
+      <dialog ref={savedDialog} className={styles.gallery} onCancel={() => setSavedOpen(false)} aria-labelledby="photo-saved-title">
+        <div className={styles.galleryHead}><h2 id="photo-saved-title">Saved photos</h2><button type="button" aria-label="Close saved photos" onClick={() => setSavedOpen(false)}><CloseIcon /></button></div>
+        <div className={styles.galleryGrid}>{(savedList ?? []).map(p => (
+          <button type="button" key={p.id} aria-pressed={isSaved(person) && person.savedId === p.id} onClick={() => { versions.current.person++; setPerson({ savedId: p.id, url: p.imageUrl }); setSavedOpen(false); }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <span className={styles.galleryImage}><img src={p.imageUrl} alt="Saved full-length photo" className={styles.localImage} /></span>
+          </button>
+        ))}</div>
+        {savedList && !savedList.length ? <p>Finished photo try-ons are kept on the Photos page and appear here.</p> : null}
+        {savedList === null ? <p>Loading your photos…</p> : null}
+      </dialog>
       <dialog ref={dialog} className={styles.gallery} onCancel={() => setGallery(false)} aria-labelledby="photo-wardrobe-title">
         <div className={styles.galleryHead}><h2 id="photo-wardrobe-title">Your wardrobe</h2><button type="button" aria-label="Close wardrobe picker" onClick={() => setGallery(false)}><CloseIcon /></button></div>
         <input type="search" placeholder="Find a piece" aria-label="Find a wardrobe piece" value={search} onChange={e => setSearch(e.target.value)} />
@@ -221,9 +254,10 @@ function ImportZone({ label, children, disabled, preparing, onFile, onClear, ext
 }
 
 // Done pieces plus the current piece's estimated share, each piece weighted by how long it usually takes.
-function photoPercent(steps: number, step: number, elapsedMs: number): number {
-  const total = Array.from({ length: steps }, (_, i) => stepMs(i)).reduce((a, b) => a + b, 0);
-  const done = Array.from({ length: Math.min(step, steps) }, (_, i) => stepMs(i)).reduce((a, b) => a + b, 0);
-  const current = step < steps ? stepMs(step) * estimate(0, 0.95, Math.max(0, elapsedMs), stepMs(step)) : 0;
+function photoPercent(steps: number, step: number, elapsedMs: number, fromSaved: boolean): number {
+  const ms = (i: number) => stepMs(i, fromSaved);
+  const total = Array.from({ length: steps }, (_, i) => ms(i)).reduce((a, b) => a + b, 0);
+  const done = Array.from({ length: Math.min(step, steps) }, (_, i) => ms(i)).reduce((a, b) => a + b, 0);
+  const current = step < steps ? ms(step) * estimate(0, 0.95, Math.max(0, elapsedMs), ms(step)) : 0;
   return (done + current) / total * 100;
 }

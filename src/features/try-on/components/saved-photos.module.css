@@ -1,0 +1,19 @@
+.page { width: min(1240px, 100%); margin: 0 auto; padding: 32px 16px 64px; }
+.head { display: grid; gap: 8px; margin-bottom: 28px; }
+.head h1 { margin: 0; font-size: 1.5rem; font-weight: 500; letter-spacing: -0.01em; }
+.head p { margin: 0; max-width: 60ch; color: var(--color-muted); font-size: .85rem; line-height: 1.55; }
+.error { margin: 0 0 16px; color: var(--color-danger); font-size: .8rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 28px 20px; margin: 0; padding: 0; list-style: none; }
+.card { display: grid; gap: 10px; min-width: 0; }
+.card img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 16px; background: #fff; }
+.meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; font-size: .75rem; color: var(--color-muted); }
+.actions, .confirm { display: flex; align-items: center; gap: 4px; }
+.actions a, .actions button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 8px; border: 0; border-radius: 10px; color: var(--color-ink); background: transparent; font: inherit; text-decoration: none; cursor: pointer; }
+.confirm button { min-height: 32px; padding: 0 10px; border: 1px solid var(--color-line); border-radius: 999px; color: var(--color-ink); background: transparent; font: inherit; cursor: pointer; }
+.confirm .danger { border-color: var(--color-danger); color: var(--color-danger); }
+.confirm button:disabled { opacity: .4; cursor: default; }
+.empty { display: grid; justify-items: start; gap: 14px; padding: 48px 0; color: var(--color-muted); font-size: .85rem; }
+.empty p { margin: 0; }
+.start { padding: 10px 16px; border-radius: 999px; color: var(--color-canvas); background: var(--color-ink); text-decoration: none; }
+/* Touch screens always show the action labels, so a phone gets one photo per row with room for them. */
+@media (max-width: 520px) { .grid { grid-template-columns: minmax(0, 1fr); gap: 28px; } }

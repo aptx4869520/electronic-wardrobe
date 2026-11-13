@@ -13,6 +13,7 @@ const navigation = [
   { href: "/closet", label: "Closet" },
   { href: "/outfits", label: "Compose" },
   { href: "/model", label: "Model" },
+  { href: "/photos", label: "Photos" },
   { href: "/calendar", label: "Calendar" },
 ] as const;
 
