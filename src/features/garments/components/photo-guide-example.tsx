@@ -7,15 +7,16 @@ import { PhotoGalleryIcon } from "@/components/icons/action-icons";
 import styles from "@/features/garments/components/photo-guide-example.module.css";
 
 type Kind = "flat" | "straight" | "frame" | "contrast" | "light" | "sides";
-const COAT = "/mock/garments/black-wool-coat.webp";
-const CUTOUT = "/mock/garments/cutouts/black-wool-coat.png";
+// Everyday phone photos of one dress (2026-11-13): the straight-on shot is a real photo; the
+// tilted, light-on-white, dim and back shots were generated from it, and the cropped one is cut from it.
+const GOOD = "/photo-guides/dress-straight.webp";
 const EXAMPLES = {
-  flat: { title: "Lay it flat", captions: ["Lay flat, with the whole piece visible"], src: ["/photo-guides/flat-lay-on-wood.png"] },
-  straight: { title: "Shoot straight on", captions: ["Straight above", "Avoid tilted angles"], src: [CUTOUT, CUTOUT] },
-  frame: { title: "Keep the whole piece", captions: ["Leave a little space", "Avoid cropped edges"], src: [CUTOUT, CUTOUT] },
-  contrast: { title: "Use a plain, contrasting surface", captions: ["Dark on light", "Avoid low contrast"], src: [CUTOUT, CUTOUT] },
-  light: { title: "Soft, even light", captions: ["Even daylight", "Avoid dark, uneven light"], src: [COAT, COAT] },
-  sides: { title: "One piece, two sides", captions: ["Front", "Back · optional"], src: [CUTOUT, "/mock/garments/backs/black-wool-coat.png"] },
+  flat: { title: "Lay it flat", captions: ["Lay flat, with the whole piece visible"], src: [GOOD] },
+  straight: { title: "Shoot straight on", captions: ["Straight above", "Avoid tilted angles"], src: [GOOD, "/photo-guides/dress-tilted.webp"] },
+  frame: { title: "Keep the whole piece", captions: ["Leave a little space", "Avoid cropped edges"], src: [GOOD, "/photo-guides/dress-cropped.webp"] },
+  contrast: { title: "Use a plain, contrasting surface", captions: ["Light on dark", "Avoid light on light"], src: [GOOD, "/photo-guides/dress-light-on-white.webp"] },
+  light: { title: "Soft, even light", captions: ["Even daylight", "Avoid dim, uneven light"], src: [GOOD, "/photo-guides/dress-dim-light.webp"] },
+  sides: { title: "One piece, two sides", captions: ["Front", "Back · optional"], src: [GOOD, "/photo-guides/dress-back.webp"] },
 } as const;
 
 export function PhotoGuideExample({ kind }: { readonly kind: Kind }) {
@@ -26,7 +27,7 @@ export function PhotoGuideExample({ kind }: { readonly kind: Kind }) {
   function stopClosing() { if (closing.current) clearTimeout(closing.current); }
   function show() {
     stopClosing(); const box = trigger.current?.getBoundingClientRect(); if (!box) return;
-    setPlacement({ left: Math.max(12, Math.min(box.left - 12, innerWidth - Math.min(324, innerWidth - 24) - 12)), top: Math.max(12, Math.min(box.bottom + 8, innerHeight - (kind === "flat" ? 410 : 270))) });
+    setPlacement({ left: Math.max(12, Math.min(box.left - 12, innerWidth - Math.min(324, innerWidth - 24) - 12)), top: Math.max(12, Math.min(box.bottom + 8, innerHeight - (kind === "flat" ? 410 : 300))) });
   }
   useEffect(() => {
     if (!placement) return;

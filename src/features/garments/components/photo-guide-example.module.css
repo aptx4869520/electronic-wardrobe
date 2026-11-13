@@ -7,13 +7,9 @@
 .pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
 .pair[data-single] { grid-template-columns: minmax(0,1fr); }
 .picture[data-kind=flat] { width: 100%; max-width: 220px; justify-self: center; aspect-ratio: 3/4; }
-.picture[data-kind=flat] img { padding: 0; }
 .sample { display: grid; gap: 8px; min-width: 0; }
-.picture { position: relative; display: block; aspect-ratio: 4/5; overflow: hidden; border-radius: 9px; background: #e9e6df; }
-.picture img { object-fit: contain; padding: 10px; }
+/* Real photos, shown whole: the bad examples are photographed that way, not faked with effects. */
+.picture { position: relative; display: block; aspect-ratio: 3/4; overflow: hidden; border-radius: 9px; background: #e9e6df; }
+.picture img { object-fit: cover; }
 .caption { font-size: .68rem; color: var(--color-muted); }
-.picture[data-kind=frame][data-alternate] img { transform: scale(1.6); }
-.picture[data-kind=straight][data-alternate] img { transform: perspective(260px) rotateX(30deg) rotate(-18deg); }
-.picture[data-kind=contrast][data-alternate] { background: #33312e; }
-.picture[data-kind=light][data-alternate] img { filter: brightness(.45) contrast(1.6); }
 @media (hover:none) { .trigger { width: 34px; height: 34px; } }
