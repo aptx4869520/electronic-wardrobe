@@ -1,0 +1,159 @@
+"use client";
+
+import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import * as THREE from "three";
+import { cloudPoint, cloudRadius, cloudSize } from "@/features/garments/cloud-layout";
+import type { Garment } from "@/features/garments/types";
+import { MOTION } from "@/lib/config/motion";
+
+// The Closet's cloud (ADR 0073): every piece's cut-out image floats in space, always facing the
+// viewer. The wrapper owns the input (drag to turn, wheel or pinch to come closer) and writes the
+// wanted view into `view`; this scene eases towards it every frame.
+
+export interface CloudView {
+  yaw: number;
+  pitch: number;
+  // 0 = far away (the whole cloud), 1 = inside it.
+  zoom: number;
+  // Set while the pointer is dragging, so a drag never counts as a click.
+  dragged: boolean;
+  // Last input time; the cloud drifts slowly after a few idle seconds.
+  touchedAt: number;
+}
+
+interface SceneProps {
+  readonly garments: readonly Garment[];
+  readonly view: MutableRefObject<CloudView>;
+  readonly highlightedId: string | null;
+  readonly onHover: (id: string | null) => void;
+  readonly onPick: (id: string) => void;
+}
+
+const DRIFT_DELAY_MS = 2500;
+const DRIFT_SPEED = 0.05; // radians per second
+
+function damp(current: number, target: number, rate: number, delta: number) {
+  return THREE.MathUtils.damp(current, target, rate, delta);
+}
+
+function Piece({ garment, radius, facing, highlighted, onHover, onPick, view }: {
+  readonly garment: Garment; readonly radius: number; readonly facing: THREE.Quaternion;
+  readonly highlighted: boolean; readonly onHover: (id: string | null) => void;
+  readonly onPick: (id: string) => void; readonly view: MutableRefObject<CloudView>;
+}) {
+  const mesh = useRef<THREE.Mesh>(null);
+  const [texture, setTexture] = useState<THREE.Texture | null>(null);
+  const [hovered, setHovered] = useState(false);
+  const point = useMemo(() => cloudPoint(garment.id, radius), [garment.id, radius]);
+  const size = cloudSize(garment.category);
+
+  useEffect(() => {
+    let live = true; let loaded: THREE.Texture | null = null;
+    const loader = new THREE.TextureLoader();
+    loader.setCrossOrigin("anonymous");
+    loader.load(garment.imageUrl, (value) => {
+      value.colorSpace = THREE.SRGBColorSpace;
+      value.anisotropy = 4;
+      loaded = value;
+      if (live) setTexture(value); else value.dispose();
+    }, undefined, () => undefined); // A piece whose image cannot load is simply left out.
+    return () => { live = false; loaded?.dispose(); };
+  }, [garment.imageUrl]);
+
+  useFrame((_, delta) => {
+    const item = mesh.current;
+    if (!item) return;
+    item.quaternion.copy(facing);
+    const target = hovered || highlighted ? 1.18 : 1;
+    const next = damp(item.userData.grow ?? 1, target, 10, delta);
+    item.userData.grow = next;
+    const image = texture?.image as { width?: number; height?: number } | undefined;
+    const aspect = image?.width && image.height ? image.width / image.height : 1;
+    item.scale.set(size * aspect * next, size * next, 1);
+  });
+
+  if (!texture) return null;
+  return (
+    <mesh
+      ref={mesh}
+      position={[point.x, point.y, point.z]}
+      onPointerOver={(event: ThreeEvent<PointerEvent>) => { event.stopPropagation(); setHovered(true); onHover(garment.id); }}
+      onPointerOut={() => { setHovered(false); onHover(null); }}
+      onClick={(event: ThreeEvent<MouseEvent>) => { event.stopPropagation(); if (!view.current.dragged) onPick(garment.id); }}
+    >
+      <planeGeometry args={[1, 1]} />
+      {/* Unlit, so the photo keeps its own colours; alphaTest keeps transparent edges out of depth. */}
+      <meshBasicMaterial map={texture} transparent alphaTest={0.08} toneMapped={false} side={THREE.DoubleSide} />
+    </mesh>
+  );
+}
+
+function Cloud({ garments, view, highlightedId, onHover, onPick }: SceneProps) {
+  const group = useRef<THREE.Group>(null);
+  const { camera } = useThree();
+  const fog = useRef<THREE.Fog>(null);
+  const [fogColor] = useState(() => (typeof document === "undefined" ? "" : getComputedStyle(document.documentElement).getPropertyValue("--color-canvas").trim()) || "#f1efe9");
+  const radius = cloudRadius(garments.length);
+  const facing = useMemo(() => new THREE.Quaternion(), []);
+  // `drift` is the slow idle turn, added on top of the yaw the viewer chose.
+  const eased = useRef({ yaw: 0, pitch: -0.12, zoom: 0, drift: 0 });
+
+  useFrame((state, delta) => {
+    const cloud = group.current;
+    if (!cloud) return;
+    const wanted = view.current;
+    const now = eased.current;
+    if (performance.now() - wanted.touchedAt > DRIFT_DELAY_MS) now.drift += DRIFT_SPEED * delta;
+    now.yaw = damp(now.yaw, wanted.yaw + now.drift, 6, delta);
+    now.pitch = damp(now.pitch, wanted.pitch, 6, delta);
+    now.zoom = damp(now.zoom, wanted.zoom, 5, delta);
+
+    // Coming closer also loosens the cloud, so the pieces open up around the viewer.
+    cloud.scale.setScalar(1 + now.zoom * 0.35);
+    cloud.rotation.set(now.pitch, now.yaw, 0, "YXZ");
+    // Far enough that the whole cloud, which is wider than tall, fits a narrow (portrait) screen too.
+    const camera3d = state.camera as THREE.PerspectiveCamera;
+    const halfHeight = Math.tan(THREE.MathUtils.degToRad(camera3d.fov) / 2);
+    const fitWidth = (radius * 1.3) / (halfHeight * Math.max(0.3, state.size.width / state.size.height)) + radius * 0.8;
+    const far = Math.max(radius * 3.1, fitWidth);
+    const distance = THREE.MathUtils.lerp(far, far * 0.56, now.zoom);
+    state.camera.position.set(0, 0, distance);
+    state.camera.lookAt(0, 0, 0);
+    // The back of the cloud fades into the page; coming closer keeps a little more of it clear.
+    if (fog.current) {
+      fog.current.near = Math.max(0.1, distance - radius * 0.2);
+      fog.current.far = distance + radius * (1.6 + now.zoom * 0.6);
+    }
+
+    // Each piece faces the camera: undo the cloud's turn, then take the camera's.
+    facing.copy(cloud.quaternion).invert().multiply(camera.quaternion);
+  });
+
+  return (
+    <>
+    {/* Far pieces fade into the page's own background, which gives the cloud its depth. */}
+    <fog ref={fog} attach="fog" args={[fogColor, 1, 10]} />
+    <group ref={group}>
+      {garments.map((garment) => (
+        <Piece key={garment.id} garment={garment} radius={radius} facing={facing}
+          highlighted={garment.id === highlightedId} onHover={onHover} onPick={onPick} view={view} />
+      ))}
+    </group>
+    </>
+  );
+}
+
+export default function GarmentCloudScene(props: SceneProps) {
+  return (
+    <Canvas
+      flat
+      dpr={[1, MOTION.media.maxDevicePixelRatio]}
+      gl={{ alpha: true, antialias: true }}
+      camera={{ position: [0, 0, 12], fov: 45, near: 0.05, far: 200 }}
+      onPointerMissed={() => props.onHover(null)}
+    >
+      <Cloud {...props} />
+    </Canvas>
+  );
+}

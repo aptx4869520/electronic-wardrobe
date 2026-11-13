@@ -1,0 +1,13 @@
+# ADR 0073: The Closet's circle becomes a 3D cloud
+
+Date: 2026-11-13 · Status: Accepted (owner chose floating cut-outs, a scattered cloud and WebGL)
+
+The circle held at most ten pieces on one ring. The owner wanted a free, zoomable view with depth, inspired by floating-image galleries.
+
+Decision: the Closet's second view is a WebGL cloud (three.js via @react-three/fiber, already used by the mannequin). Each piece's cut-out image floats as a plane that always faces the viewer; positions come from the piece id (seeded, uniform in an ellipsoid), so they stay put between visits. The cloud's radius grows with the cube root of the count. Far pieces fade into the page colour (linear fog). Drag turns the cloud, the wheel or a pinch brings the camera closer while the cloud loosens; after a few idle seconds it drifts slowly. Hover or keyboard focus grows a piece and names it; a click (not a drag) opens it as before. The camera distance also fits the cloud's width on portrait screens.
+
+Accessibility: a visually hidden list of the pieces sits in the region; Tab moves through it, the focused piece grows in the cloud and Enter opens it, and the list buttons are the focus-return targets for the detail view.
+
+The toggle shows "Cloud"; the stored value stays `circle`, so older links keep working. It shows up to 150 pieces (CLOUD_LIMIT), picked by the existing worn/opened ranking when there are more. The old circle component and its styles are removed.
+
+Limits: a small wardrobe (the ten-piece demo) makes a sparse cloud; pieces whose image fails to load are left out; WebGL is required (no fallback beyond the Grid view).

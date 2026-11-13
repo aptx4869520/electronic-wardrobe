@@ -56,7 +56,8 @@ export function ClosetViewToggle({ value, onChange }: ClosetViewToggleProps) {
                 aria-hidden="true"
               />
             ) : null}
-            <span className={styles.viewToggleLabel}>{mode}</span>
+            {/* "circle" stays the stored value so older links keep working; it is shown as the cloud (ADR 0073). */}
+            <span className={styles.viewToggleLabel}>{mode === "circle" ? "cloud" : mode}</span>
           </button>
         );
       })}

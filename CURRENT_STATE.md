@@ -15,6 +15,10 @@ Updated: 2026-11-13 · `feature/midterm-integration` at 7e7904c · Production de
   saved photo use `photo3-saved|` keys and Try-On Max only. Delete retires the row (still counts) and removes
   the file. No migration. Verified: unit tests, local SQL, visitor redirect, layout via a temporary preview
   route (desktop + 375px). NOT verified signed-in: real list/delete/Try on with Production data.
+- 2026-11-13 CLOUD (ADR 0073, local): Closet circle replaced by a WebGL cloud (garment-cloud-view/-scene,
+  cloud-layout). Checked locally on the demo closet at 800px and 375px: pieces load, depth fade, wheel zoom,
+  click opens the detail. The browser pane was hidden, so animation and drag were seen one frame at a
+  time; real keyboard Tab focus and phone pinch are not verified.
 - 2026-11-13 PIECES (ADR 0072, deployed 4b6a7be): migration 20261113090000 adds try_on_looks.garment_ids;
   applied to local and cloud (ieadpsrroowrjdlgnszz) before the deploy. Photo guide examples: d632d18.
   Fixed 2026-11-13: try-on-layered.integration.test.ts read the 160 cm head at a fixed y=180 (old mannequin);

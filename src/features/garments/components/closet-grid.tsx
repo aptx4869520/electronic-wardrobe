@@ -25,7 +25,8 @@ import {
   type GarmentFilter,
 } from "@/features/garments/filter";
 import { ClosetViewToggle, type ClosetViewMode } from "@/features/garments/components/closet-view-toggle";
-import { GarmentCircleView } from "@/features/garments/components/garment-circle-view";
+import { GarmentCloudView } from "@/features/garments/components/garment-cloud-view";
+import { CLOUD_LIMIT } from "@/features/garments/cloud-layout";
 import { GarmentDetailModal } from "@/features/garments/components/garment-detail-modal";
 import { GarmentGridView } from "@/features/garments/components/garment-grid-view";
 import { resolveGarmentSelection } from "@/features/garments/services/garment-access";
@@ -66,7 +67,8 @@ export function ClosetGrid({ garments, looks, canEdit, initialView = "circle" }:
   // Opens live in this browser only; the server renders without them.
   const openCounts = useSyncExternalStore(subscribeToOpens, openCountsSnapshot, serverOpenCounts);
   const lookCounts = useMemo(() => countLooks(looks), [looks]);
-  const circleGarments = circlePicks(visibleGarments, lookCounts, openCounts);
+  // The cloud (ADR 0073) shows up to CLOUD_LIMIT pieces; past that, the most worn and opened.
+  const circleGarments = circlePicks(visibleGarments, lookCounts, openCounts, CLOUD_LIMIT);
   const visibleSelectedId = visibleDetailId
     ?? (visibleGarments.some((garment) => garment.id === selectedGarmentId)
       ? selectedGarmentId
@@ -158,7 +160,7 @@ export function ClosetGrid({ garments, looks, canEdit, initialView = "circle" }:
           {visibleGarments.length ? (
             <AnimatePresence initial={false} mode="popLayout">
               {viewMode === "circle" ? (
-                <GarmentCircleView
+                <GarmentCloudView
                   key="circle"
                   garments={circleGarments}
                   selectedId={circleGarments.some((garment) => garment.id === visibleSelectedId)

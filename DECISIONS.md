@@ -23,3 +23,5 @@ Project decisions are maintained in the append-only [ADR directory](docs/adr/).
 - 2026-11-13: [Phone bottom tab bar (ADR 0071)](docs/adr/0071-phone-bottom-tab-bar.md): five main pages in a fixed bottom bar at ≤720 px; `--tab-bar-height` offsets content and fixed bottom elements; wide screens unchanged.
 
 - 2026-11-13: [Record photo try-on pieces (ADR 0072)](docs/adr/0072-photo-try-on-garment-ids.md): nullable `try_on_looks.garment_ids` written at claim; Photos names them on hover and in the enlarged view; migration before deploy.
+
+- 2026-11-13: [Closet cloud view (ADR 0073)](docs/adr/0073-closet-cloud-view.md): the circle becomes a WebGL cloud of floating cut-outs with drag, zoom and depth fog; hidden list for keyboards; stored view value unchanged.
