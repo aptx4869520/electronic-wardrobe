@@ -9,6 +9,8 @@
 /* The pieces it wore: shown over the photo on hover or keyboard focus (phones see them when it opens). */
 .worn { position: absolute; inset: auto 8px 8px; padding: 8px 12px; border-radius: 10px; color: var(--color-ink); background: color-mix(in srgb, var(--color-canvas) 90%, transparent); backdrop-filter: blur(8px); font-size: .72rem; line-height: 1.45; text-align: left; opacity: 0; transform: translateY(4px); transition: opacity 180ms ease, transform 180ms ease; pointer-events: none; }
 .thumb:hover .worn, .thumb:focus-visible .worn { opacity: 1; transform: none; }
+/* Two lines at most (the label counts what does not fit); this only guards a single very long name. */
+.worn { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 @media not ((hover: hover) and (pointer: fine)) { .worn { display: none; } }
 .thumb:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 .card img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 16px; background: #fff; }

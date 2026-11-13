@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CloseIcon, DownloadIcon, TrashIcon } from "@/components/icons/action-icons";
 import { deleteSavedPhoto, listSavedPhotos } from "@/features/try-on/actions/photo-try-on";
 import type { SavedPhoto } from "@/features/try-on/photo-try-on-types";
@@ -13,9 +13,10 @@ const DATE = new Intl.DateTimeFormat("en", { year: "numeric", month: "short", da
 // new pieces on one starts from Model → Your photo try-on → Saved photos.
 export function SavedPhotos({ photos: initial, names }: { readonly photos: readonly SavedPhoto[]; readonly names: Readonly<Record<string, string>> }) {
   // What a photo wore (ADR 0072), or nothing when it was not recorded.
-  const worn = (photo: SavedPhoto) => photo.garmentIds === null ? "Pieces not recorded"
-    : photo.garmentIds.length === 0 ? "Uploaded product"
-    : photo.garmentIds.flatMap(id => names[id] ?? []).join(" · ") || null;
+  const pieces = (photo: SavedPhoto): readonly string[] => photo.garmentIds === null ? ["Pieces not recorded"]
+    : photo.garmentIds.length === 0 ? ["Uploaded product"]
+    : photo.garmentIds.flatMap(id => names[id] ?? []);
+  const worn = (photo: SavedPhoto) => pieces(photo).join(" · ") || null;
   const [photos, setPhotos] = useState(initial);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -66,7 +67,7 @@ export function SavedPhotos({ photos: initial, names }: { readonly photos: reado
               <button type="button" className={styles.thumb} onClick={() => setOpen(photo)} aria-label={`Open the photo from ${DATE.format(new Date(photo.createdAt))} larger${photo.garmentIds !== null && worn(photo) ? `, wearing ${worn(photo)}` : ""}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={photo.imageUrl} alt={`Photo try-on from ${DATE.format(new Date(photo.createdAt))}`} loading="lazy" />
-                {worn(photo) ? <span className={styles.worn} aria-hidden="true">{worn(photo)}</span> : null}
+                {pieces(photo).length ? <WornLabel names={pieces(photo)} /> : null}
               </button>
               <div className={styles.meta}>
                 <time dateTime={photo.createdAt}>{DATE.format(new Date(photo.createdAt))}</time>
@@ -107,4 +108,32 @@ export function SavedPhotos({ photos: initial, names }: { readonly photos: reado
       </dialog>
     </div>
   );
+}
+
+// The pieces over a photo on hover, in at most two lines: names that do not fit become "+N more".
+// Measured on a hidden copy, again whenever the card's width changes; the whole list shows when the
+// photo opens.
+function WornLabel({ names }: { readonly names: readonly string[] }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [shown, setShown] = useState(names.length);
+  const text = (count: number) => names.slice(0, count).join(" · ") + (count < names.length ? ` +${names.length - count} more` : "");
+  useLayoutEffect(() => {
+    const label = ref.current; const card = label?.parentElement;
+    if (!label || !card) return;
+    function fit() {
+      const probe = label!.cloneNode() as HTMLSpanElement;
+      // Unclamped, so its real height shows how many lines the text needs.
+      probe.style.visibility = "hidden"; probe.style.display = "block"; probe.style.webkitLineClamp = "unset"; card!.appendChild(probe);
+      const style = getComputedStyle(probe);
+      const limit = 2 * parseFloat(style.lineHeight) + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + 1;
+      let count = names.length;
+      for (; count > 1; count -= 1) { probe.textContent = text(count); if (probe.offsetHeight <= limit) break; }
+      probe.remove(); setShown(count);
+    }
+    fit();
+    const observer = new ResizeObserver(fit); observer.observe(card);
+    return () => observer.disconnect();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [names.join("\u0000")]);
+  return <span ref={ref} className={styles.worn} aria-hidden="true">{text(shown)}</span>;
 }
