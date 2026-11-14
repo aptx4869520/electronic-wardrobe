@@ -274,3 +274,14 @@
   border-color: var(--color-ink);
   outline: none;
 }
+
+/* The optional flat sizes (ADR 0052), closed under the details. */
+.sizes .fields {
+  margin-top: 12px;
+}
+
+.sizesNote {
+  margin: 10px 0 0;
+  color: var(--color-muted);
+  font-size: 0.74rem;
+}

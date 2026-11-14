@@ -283,8 +283,11 @@ export function createPostgresCurrentMemberGarmentRepository(
                                      where i.workspace_id = o.workspace_id and i.outfit_id = o.id)`,
                 [workspaceId, touched],
               );
+              // A picture shared with friends still shows the removed piece (ADR 0078): friends see the
+              // default mannequin's picture of what is left until the member shares again.
               await transaction.query(
-                "update public.outfits set updated_at = now() where workspace_id = $1 and id = any($2::text[])",
+                `update public.outfits set updated_at = now(), friend_try_on_id = null
+                  where workspace_id = $1 and id = any($2::text[])`,
                 [workspaceId, touched],
               );
             }

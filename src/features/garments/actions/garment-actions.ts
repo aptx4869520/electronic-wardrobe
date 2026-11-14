@@ -64,6 +64,14 @@ export async function createGarment(input: unknown): Promise<ActionResult<{ read
   const subcategory = typeof draft.subcategory === "string" && draft.subcategory !== "" ? draft.subcategory : null;
   const purchasePrice = optionalPrice(draft.purchasePrice);
   const styles = styleList(draft.styles);
+  // Flat sizes (ADR 0052), only for the kinds the try-on lays on by code.
+  const sizeKind = GARMENT_CATEGORIES.includes(draft.category as GarmentCategory)
+    ? layeringKindOf(draft.category as GarmentCategory, subcategory)
+    : null;
+  const sizes = draft.measurements === undefined || draft.measurements === null
+    ? { measurements: null }
+    : sizeKind ? parseMeasurements(sizeKind, draft.measurements) : { error: "Sizes are kept for tops, outerwear and trousers." };
+  if ("error" in sizes) return { ok: false, message: sizes.error };
   if (
     !name
     || name.length > MAX_TEXT
@@ -92,6 +100,7 @@ export async function createGarment(input: unknown): Promise<ActionResult<{ read
       color,
       material,
       season: season as GarmentSeason | null,
+      measurements: sizes.measurements,
     });
     return { ok: true, garmentId: garment.id };
   } catch (error) {

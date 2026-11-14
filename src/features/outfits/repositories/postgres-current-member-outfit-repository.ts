@@ -31,6 +31,7 @@ interface OutfitRow {
   readonly id: string;
   readonly name: string;
   readonly garment_ids: string[];
+  readonly friend_try_on_id: string | null;
   readonly created_at: Date;
   readonly updated_at: Date;
   readonly created_at_exact: string;
@@ -38,7 +39,7 @@ interface OutfitRow {
 
 // Every read is scoped by `o.workspace_id = $1`; callers append extra predicates, then GROUP BY.
 const SELECT_OUTFITS = `
-  select o.id, o.name, o.created_at, o.updated_at,
+  select o.id, o.name, o.friend_try_on_id, o.created_at, o.updated_at,
          ${exactCreatedAtSql("o")} as created_at_exact,
          coalesce(
            array_agg(oi.garment_id order by oi.position) filter (where oi.garment_id is not null),
@@ -53,6 +54,7 @@ function toOutfit(row: OutfitRow): CurrentMemberOutfit {
     id: row.id,
     name: row.name,
     garmentIds: row.garment_ids,
+    friendPictureId: row.friend_try_on_id,
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
   };
@@ -212,6 +214,15 @@ export function createPostgresCurrentMemberOutfitRepository(
           );
           if (updated.rowCount === 0) throw new RepositoryEntityNotFoundError("Outfit", id);
 
+          const before = garmentIds ? await selectOne(transaction, workspaceId, id) : null;
+          if (garmentIds && before && !sameGarments(before.garment_ids, garmentIds)) {
+            // A picture shared with friends shows the old pieces (ADR 0078); friends see the default
+            // mannequin's picture of the new ones until the member shares again.
+            await transaction.query(
+              "update public.outfits set friend_try_on_id = null where workspace_id = $1 and id = $2",
+              [workspaceId, id],
+            );
+          }
           if (garmentIds) {
             await transaction.query(
               "delete from public.outfit_items where workspace_id = $1 and outfit_id = $2",

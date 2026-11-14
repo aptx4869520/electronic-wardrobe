@@ -89,6 +89,7 @@ export function toOutfitView(
     ownerId,
     name: outfit.name,
     garmentIds: outfit.garmentIds.filter((id) => visibleGarmentIds.has(id)),
+    friendPictureId: outfit.friendPictureId ?? null,
     createdAt: outfit.createdAt,
     updatedAt: outfit.updatedAt,
   };

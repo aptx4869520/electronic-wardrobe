@@ -353,3 +353,50 @@
 .modeLabel { position: relative; }
 .photoWorkspace { min-height: 0; height: 100%; overflow-y: auto; }
 @media(max-width:720px) { .page[data-mode-switch] { display: block; } .modeSwitch { margin-bottom: 18px; } .photoWorkspace { height: auto; overflow: visible; } }
+
+/* What friends see of the look (ADR 0078), under its caption. */
+.friendShare {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--color-ink) 10%, transparent);
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.friendShare p {
+  margin: 0;
+}
+
+.friendShareActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.friendShareActions button {
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 22%, transparent);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.friendShareActions button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.friendShareActions .friendShareYes {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-surface, #fff);
+}

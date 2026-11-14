@@ -3,6 +3,7 @@ import type { AuthorizedPersonalWorkspaceContext } from "@/features/auth/service
 import type { Garment } from "@/features/garments/types";
 import { createPostgresCurrentMemberGarmentMediaRepository } from "@/features/media/repositories/postgres-current-member-garment-media-repository";
 import type { Outfit } from "@/features/outfits/types";
+import { createPostgresFriendPictureRepository } from "@/features/friends/repositories/postgres-friend-picture-repository";
 import { createPostgresTryOnRepository } from "@/features/try-on/repositories/postgres-try-on-repository";
 import { TRY_ON_POLICY } from "@/features/try-on/services/try-on-service";
 import { planTryOn } from "@/features/try-on/try-on-plan";
@@ -15,6 +16,8 @@ import {
 
 // Signed URLs of the try-on pictures already made for these looks in a workspace (ADR 0026, 0030).
 // Nothing is started: a friend looking at someone's looks never spends that person's try-ons.
+// A look whose owner pinned a picture made on their own body shows that picture (ADR 0078); every
+// other look, or one whose pinned picture is gone, shows the default mannequin's.
 export async function keptTryOnPictures(
   context: Pick<AuthorizedPersonalWorkspaceContext, "appUserId" | "workspaceId" | "role">,
   looks: readonly Outfit[],
@@ -46,15 +49,23 @@ export async function keptTryOnPictures(
     }), "front", undefined, { fashn: Boolean(fashnApiKey()) });
     if (plan) keyOfLook.set(look.id, plan.key);
   }
-  const ready = await createPostgresTryOnRepository(runPostgresTransaction, context.workspaceId)
-    .findReadyByKeys([...new Set(keyOfLook.values())]);
+  const pinnedIds = [...new Set(looks.flatMap((look) => (look.friendPictureId ? [look.friendPictureId] : [])))];
+  const [ready, pinned] = await Promise.all([
+    createPostgresTryOnRepository(runPostgresTransaction, context.workspaceId).findReadyByKeys([...new Set(keyOfLook.values())]),
+    createPostgresFriendPictureRepository(runPostgresTransaction, context.workspaceId).storageKeys(pinnedIds),
+  ]);
   const pictureKeyOf = new Map(ready.flatMap((record) => (record.storageKey ? [[record.lookKey, record.storageKey] as const] : [])));
+  const storageKeyOf = new Map<string, string>();
+  for (const look of looks) {
+    const lookKey = keyOfLook.get(look.id);
+    const storageKey = (look.friendPictureId && pinned.get(look.friendPictureId)) || (lookKey && pictureKeyOf.get(lookKey));
+    if (storageKey) storageKeyOf.set(look.id, storageKey);
+  }
   const urls = await createSupabaseMediaObjectStore(storage)
-    .createSignedReadUrls([...pictureKeyOf.values()], TRY_ON_POLICY.readUrlSeconds);
+    .createSignedReadUrls([...new Set(storageKeyOf.values())], TRY_ON_POLICY.readUrlSeconds);
   const pictures: Record<string, string> = {};
-  for (const [lookId, lookKey] of keyOfLook) {
-    const storageKey = pictureKeyOf.get(lookKey);
-    const url = storageKey && urls.get(storageKey);
+  for (const [lookId, storageKey] of storageKeyOf) {
+    const url = urls.get(storageKey);
     if (url) pictures[lookId] = url;
   }
   return pictures;

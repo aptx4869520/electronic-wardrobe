@@ -33,3 +33,6 @@ Project decisions are maintained in the append-only [ADR directory](docs/adr/).
 - 2026-11-13: The home page's Kyoto shop film (ADR 0034/0035) is set aside until its scroll animation is finished; the hero now leads straight to the wardrobe section. `LandingFilm` and its video files stay in the project.
 
 - 2026-11-13: [A piece's 3D view tilts and flips (ADR 0076)](docs/adr/0076-piece-3d-tilt-and-flip.md): the record's "360°" card turntable becomes a CSS 3D tilt towards the pointer with a flip to the back; Compose's look turntable and AR are unchanged.
+
+- 2026-11-14: [Body in the account, sizes at upload (ADR 0077)](docs/adr/0077-body-in-account-and-sizes-at-upload.md): `workspaces.body` keeps the applied body, saved on Apply; Model opens on it, the address no longer carries it, friends see the default mannequin; the new-piece form takes the flat sizes.
+- 2026-11-14: [Own-body picture shared with friends, pinned (ADR 0078)](docs/adr/0078-share-own-body-picture-with-friends.md): per look, `outfits.friend_try_on_id` pins the picture shown when the member shares; the server finds it from the look and body; amends ADR 0077 decision 4.

@@ -12,6 +12,7 @@ import { BrandSelect, ColorSelect, MaterialSelect } from "@/features/garments/co
 import { PriceInput } from "@/components/price-input/price-input";
 import { uploadGarmentPhoto, type UploadStage } from "@/features/media/client/upload-garment-photo";
 import { SHAPE_NOTE_MAX_LENGTH } from "@/features/media/shape-note";
+import { layeringKindOf, parseMeasurements, MEASUREMENT_FIELDS, SIZES_OF, type LayeringKind, type MeasurementKey } from "@/features/garments/measurements";
 import styles from "@/features/garments/components/garment-create-form.module.css";
 import { PhotoGuideExample } from "@/features/garments/components/photo-guide-example";
 import { MorphSelect } from "@/components/morph-select/morph-select";
@@ -101,6 +102,9 @@ export function GarmentCreateForm() {
   const [photos, setPhotos] = useState<Record<Role, ChosenPhoto | null>>({ front: null, back: null });
   // Optional, for unusual cuts the packshot could redraw as the common shape (ADR 0075).
   const [shapeNote, setShapeNote] = useState("");
+  // Flat sizes (ADR 0052), typed here or later on the record. Only this kind's keys are sent.
+  const [sizes, setSizes] = useState<Record<string, string>>({});
+  const sizeKind = category ? layeringKindOf(category, subcategory || null) : null;
   const photosRef = useRef(photos);
   // Kept after a partial failure so a retry uploads only what is missing.
   const [garmentId, setGarmentId] = useState<string | null>(null);
@@ -135,6 +139,7 @@ export function GarmentCreateForm() {
     for (const photo of Object.values(photos)) if (photo) URL.revokeObjectURL(photo.previewUrl);
     setPhotos({ front: null, back: null });
     setShapeNote("");
+    setSizes({});
     setName("");
     setCategory("");
     setBrand("");
@@ -169,6 +174,16 @@ export function GarmentCreateForm() {
       setError("Choose a category.");
       return;
     }
+    let measurements = null;
+    if (sizeKind && !garmentId) {
+      const allowed = new Set<string>([...SIZES_OF[sizeKind].required, ...SIZES_OF[sizeKind].optional]);
+      const parsed = parseMeasurements(sizeKind, Object.fromEntries(Object.entries(sizes).filter(([key]) => allowed.has(key))));
+      if ("error" in parsed) {
+        setError(parsed.error);
+        return;
+      }
+      measurements = parsed.measurements;
+    }
     setBusy(true);
     setError("");
     setStartedAt(Date.now());
@@ -180,6 +195,7 @@ export function GarmentCreateForm() {
         setStatus("Saving details");
         const created = await createGarment({
           name, category, subcategory, brand, color, material, season, purchasePrice: price.trim(), styles: pickedStyle ? [pickedStyle] : [],
+          measurements,
         });
         if (!created.ok) throw new Error(created.message);
         id = created.garmentId;
@@ -369,6 +385,10 @@ export function GarmentCreateForm() {
         </label>
       </div>
 
+      {sizeKind ? (
+        <SizesFields kind={sizeKind} values={sizes} onChange={setSizes} disabled={detailsLocked} />
+      ) : null}
+
       <div className={styles.actions}>
         <button className={styles.submit} type="submit" disabled={busy}>
           {busy ? "Adding…" : garmentId ? "Retry upload" : "Add to wardrobe"}
@@ -378,5 +398,41 @@ export function GarmentCreateForm() {
       {busy ? <ProgressMeter value={percent} detail={status || "Starting"} /> : null}
       {error ? <p className={styles.error} role="alert">{error}</p> : null}
     </form>
+  );
+}
+
+// The piece's flat sizes, closed by default (ADR 0052): the two the size-based try-on needs first,
+// the rest below. Any left empty can be added later on the piece's record.
+function SizesFields({ kind, values, onChange, disabled }: {
+  readonly kind: LayeringKind;
+  readonly values: Record<string, string>;
+  readonly onChange: (next: Record<string, string>) => void;
+  readonly disabled: boolean;
+}) {
+  const { required, optional } = SIZES_OF[kind];
+  const field = (key: MeasurementKey, needed: boolean) => (
+    <label key={key} className={styles.field}>
+      <span>{MEASUREMENT_FIELDS[key].label} <small>{MEASUREMENT_FIELDS[key].hint}{needed ? "" : " · optional"}</small></span>
+      <input
+        type="text"
+        inputMode="decimal"
+        value={values[key] ?? ""}
+        onChange={(event) => onChange({ ...values, [key]: event.target.value })}
+        aria-label={`${MEASUREMENT_FIELDS[key].label} in cm`}
+        placeholder="cm"
+        disabled={disabled}
+        autoComplete="off"
+      />
+    </label>
+  );
+  return (
+    <details className={`${styles.shapeNote} ${styles.sizes}`}>
+      <summary><span>Add sizes</span> <small>flat measurements in cm, for a true-to-size try-on</small></summary>
+      <div className={styles.fields}>
+        {required.map((key) => field(key, true))}
+        {optional.map((key) => field(key, false))}
+      </div>
+      {kind === "trousers" ? <p className={styles.sizesNote}>Total length, or rise + inseam.</p> : null}
+    </details>
   );
 }

@@ -1,7 +1,16 @@
 # Current State
 
-Updated: 2026-11-13 · `feature/midterm-integration` at 7e7904c · Production deployed from it.
+Updated: 2026-11-14 · `feature/midterm-integration` at 1f89773 (+ ADR 0077, 0078 committed, see git log) · Production deployed from 1f89773.
 
+- 2026-11-14 FRIEND PICTURE (ADR 0078): migration 20261114100000 adds `outfits.friend_try_on_id`
+  (applied local + cloud 2026-11-14). Model shows under each look what friends see, "Show friends this
+  picture" (confirm) / "Stop sharing"; `keptTryOnPictures` prefers the pinned picture, else default body.
+  Deleting a piece or changing a look's pieces clears the pin. NOT verified signed-in.
+- 2026-11-14 BODY + SIZES (ADR 0077): migration 20261114090000 adds `workspaces.body`
+  (applied local + cloud 2026-11-14). Model reads it on the server, Apply
+  saves it (`saveMemberBody`), the address no longer carries `body=`, friends see the default mannequin.
+  New-piece form: closed "Add sizes" for tops/outerwear/vests/trousers, saved by `createGarment`.
+  Verified: repository unit tests, local migration. NOT verified: signed-in Apply → reload on Production.
 - 2026-11-13 SHAPE NOTE (ADR 0075): optional "Add a shape note" on the new-piece form (added to Packshot's
   prompt); Touch up on a side with `original-source` redraws the packshot (FASHN packshot + background-remove,
   random seed) with an optional note and warns when its outline differs. Paid test on the owner's coat: 0.525

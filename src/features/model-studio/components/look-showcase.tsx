@@ -5,14 +5,16 @@ import Image from "next/image";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import type { Garment } from "@/features/garments/types";
 import { demoTryOnUrl } from "@/features/model-studio/model-garments";
+import { shareLookPicture, stopSharingLookPicture } from "@/features/friends/actions/friend-picture";
 import { deleteLook } from "@/features/outfits/actions/save-look";
 import type { Outfit } from "@/features/outfits/types";
 import { bodyFromId, bodyId, defaultBodySpec, holdBody } from "@/features/try-on/body/body-key";
 import type { BodySpec } from "@/features/try-on/body/body-model";
+import { saveMemberBody } from "@/features/try-on/actions/member-body";
 import { BodyPanel } from "@/features/try-on/components/body-panel";
 import { BodyPreview } from "@/features/try-on/components/body-preview";
 import { TryOnView } from "@/features/try-on/components/try-on-view";
@@ -34,12 +36,14 @@ interface LookShowcaseProps {
   readonly pictures?: Readonly<Record<string, string>>;
   // Where the chosen look lives in the address bar; Model by default.
   readonly basePath?: string;
+  // The member's own body (ADR 0077), saved when they last applied the sliders; null for the default.
+  readonly savedBody?: BodySpec | null;
 }
 
 // Model shows finished looks (ADR 0027): the saved looks from Compose, worn by the display
 // mannequin. Visitors see the demo's pre-made pictures; a member's look is dressed when they ask
 // and kept (ADR 0026). Picking and changing garments stays on Compose.
-export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = "/model?" }: LookShowcaseProps) {
+export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = "/model?", savedBody = null }: LookShowcaseProps) {
   const params = useSearchParams();
   const byId = useMemo(() => new Map(garments.map((garment) => [garment.id, garment])), [garments]);
   const [lookId, setLookId] = useState(() => {
@@ -53,9 +57,13 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
   const [copied, setCopied] = useState(false);
   // Members' looks can be seen from the back too (ADR 0041): its own picture, made on request.
   const [side, setSide] = useState<"front" | "back">("front");
-  // The mannequin's sizes (ADR 0054): the applied body (its own pictures; in the address as
-  // body=160-38-88-74-100) and, while the sliders are open, the one being set.
-  const [applied, setApplied] = useState<BodySpec>(() => holdBody(bodyFromId(`${bodyId(null)}~${params.get("body") ?? ""}`) ?? defaultBodySpec()));
+  // The mannequin's sizes (ADR 0054): the applied body (its own pictures) and, while the sliders are
+  // open, the one being set. A member's applied body is kept in their account (ADR 0077); an address
+  // from before that (body=160-38-88-74-100) is still read when nothing is saved.
+  const [applied, setApplied] = useState<BodySpec>(() => savedBody
+    ? holdBody(savedBody)
+    : holdBody(bodyFromId(`${bodyId(null)}~${params.get("body") ?? ""}`) ?? defaultBodySpec()));
+  const [bodyNotice, setBodyNotice] = useState("");
   const [draft, setDraft] = useState<{ readonly body: BodySpec; readonly dragging: boolean } | null>(null);
   const [sizesOpen, setSizesOpen] = useState(false);
   const [measured, setMeasured] = useState<BodySpec | null>(null);
@@ -63,14 +71,22 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
   // After a look is deleted the list refreshes without it; the first remaining look shows instead.
   const look = looks.find((candidate) => candidate.id === lookId) ?? looks[0] ?? null;
   const worn = (look?.garmentIds ?? []).flatMap((id) => byId.get(id) ?? []);
+  // The picture friends see for each look (ADR 0078): changes made here, over what the page loaded.
+  const [pins, setPins] = useState<Readonly<Record<string, string | null>>>({});
+  const pinnedOf = (candidate: Outfit) => (candidate.id in pins ? pins[candidate.id] : candidate.friendPictureId ?? null);
+  // The finished picture on show, for the view it belongs to (look, side and body).
+  const [shown, setShown] = useState<{ readonly view: string; readonly id: string | null } | null>(null);
 
-  // Keep the chosen look, and the body it is shown on, in the address bar so it can be shared.
+  // Keep the chosen look in the address bar so it can be shared. The body stays out of it (ADR 0077):
+  // it is kept in the account, and a shared link shows the default mannequin.
   const appliedId = bodyId(applied);
+  const view = `${look?.id ?? "none"}-${side}-${appliedId}`;
+  const onPicture = useCallback((id: string | null) => setShown({ view, id }), [view]);
+  const shownPicture = shown?.view === view && !previewing && side === "front" ? shown.id : null;
   useEffect(() => {
     if (!lookId) return;
-    const sizes = appliedId === bodyId(null) ? "" : `&body=${appliedId.split("~")[1]}`;
-    window.history.replaceState(window.history.state, "", `${basePath}look=${encodeURIComponent(lookId)}${sizes}`);
-  }, [basePath, lookId, appliedId]);
+    window.history.replaceState(window.history.state, "", `${basePath}look=${encodeURIComponent(lookId)}`);
+  }, [basePath, lookId]);
 
   async function copyLink() {
     try {
@@ -132,7 +148,7 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
                 onMeasured={setMeasured}
               />
             ) : mode === "member" ? (
-              <TryOnView key={`${look.id}-${side}-${appliedId}`} garmentIds={look.garmentIds} onRequest side={side} body={applied} />
+              <TryOnView key={view} garmentIds={look.garmentIds} onRequest side={side} body={applied} onPicture={onPicture} />
             ) : mode === "friend" ? (
               <FriendPicture src={pictures[look.id]} pieces={worn} />
             ) : (
@@ -162,6 +178,17 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
               </div>
             </div>
           ) : null}
+          {look && mode === "member" ? (
+            <FriendShare
+              key={look.id}
+              lookId={look.id}
+              pinned={pinnedOf(look)}
+              shown={shownPicture}
+              ownBody={appliedId !== bodyId(null)}
+              body={applied}
+              onPinned={(id) => setPins((current) => ({ ...current, [look.id]: id }))}
+            />
+          ) : null}
         </section>
 
         <aside className={styles.looks} aria-labelledby="saved-looks-title">
@@ -190,7 +217,13 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
                 const reached = measured && !draft.dragging
                   ? { ...draft.body, shoulders: measured.shoulders, chest: measured.chest, waist: measured.waist, hips: measured.hips }
                   : draft.body;
-                setApplied(holdBody(reached));
+                const next = holdBody(reached);
+                setApplied(next);
+                setBodyNotice("");
+                // Saved to the account so the next visit, on any device, opens on this body.
+                void saveMemberBody(next).then((result) => {
+                  if (!result.ok) setBodyNotice("This body is used now but could not be saved to your account.");
+                }, () => setBodyNotice("This body is used now but could not be saved to your account."));
                 setMeasured(null);
                 setDraft(null);
                 setSizesOpen(false);
@@ -202,6 +235,7 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
               onCollapse={() => setSizesOpen(false)}
             />
           ) : null}
+          {bodyNotice ? <p className={styles.note} role="status">{bodyNotice}</p> : null}
           <p className={styles.eyebrow} id="saved-looks-title">Saved looks</p>
           {looks.length === 0 ? (
             <p className={styles.note}>
@@ -253,6 +287,58 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
           )}
         </aside>
       </div>
+    </div>
+  );
+}
+
+// What friends see of this look (ADR 0078): the default mannequin's picture, unless the member
+// shares the picture on show, made on their own body. Sharing asks first: it shows their shape.
+function FriendShare({ lookId, pinned, shown, ownBody, body, onPinned }: {
+  readonly lookId: string;
+  readonly pinned: string | null;
+  readonly shown: string | null;
+  readonly ownBody: boolean;
+  readonly body: BodySpec;
+  readonly onPinned: (pictureId: string | null) => void;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const canShare = shown !== null && shown !== pinned && (pinned !== null || ownBody);
+
+  async function act(share: boolean) {
+    setBusy(true);
+    setError("");
+    const result = await (share ? shareLookPicture({ lookId, body }) : stopSharingLookPicture({ lookId }))
+      .catch(() => ({ ok: false as const, reason: "failed" as const }));
+    setBusy(false);
+    setConfirming(false);
+    if (result.ok) onPinned(result.pictureId);
+    else setError(result.reason === "no-picture" ? "This picture is not ready to share." : "That did not work. Try again.");
+  }
+
+  const status = pinned === null
+    ? "Friends see this look on the default mannequin."
+    : pinned === shown ? "Friends see this picture." : "Friends see a picture you shared earlier.";
+  return (
+    <div className={styles.friendShare} aria-live="polite">
+      <p>{error || status}</p>
+      {confirming ? (
+        <div className={styles.friendShareActions}>
+          <span>Friends will see this look on your body.</span>
+          <button type="button" className={styles.friendShareYes} disabled={busy} onClick={() => void act(true)}>Share</button>
+          <button type="button" disabled={busy} onClick={() => setConfirming(false)}>Cancel</button>
+        </div>
+      ) : (
+        <div className={styles.friendShareActions}>
+          {canShare ? (
+            <button type="button" disabled={busy} onClick={() => setConfirming(true)}>
+              {pinned === null ? "Show friends this picture" : "Show friends this one instead"}
+            </button>
+          ) : null}
+          {pinned !== null ? <button type="button" disabled={busy} onClick={() => void act(false)}>Stop sharing</button> : null}
+        </div>
+      )}
     </div>
   );
 }

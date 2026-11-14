@@ -10,6 +10,8 @@ export interface CurrentMemberOutfit {
   readonly name: string;
   // In display order.
   readonly garmentIds: readonly string[];
+  // The try-on picture pinned for friends (ADR 0078), null for the default mannequin's.
+  readonly friendPictureId?: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
