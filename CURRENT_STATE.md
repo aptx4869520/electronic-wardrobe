@@ -1,6 +1,11 @@
 # Current State
 
-Updated: 2026-11-14 · `feature/midterm-integration` at 1f89773 (+ ADR 0077, 0078 committed, see git log) · Production deployed from 1f89773.
+Updated: 2026-11-16 · `feature/midterm-integration` at a14fe57 (pushed) · Production deployed from 1f89773.
+
+- 2026-11-16 CLOSET RAIL (a14fe57, Preview only): on a phone the closed filter rail's 18px strip showed each
+  category's count cut in half down the left edge; the list now fades in only as the rail opens. ESLint skips
+  `.ua/` (an analysis tool's ignored files had broken `npm run check`). Verified: 375px and 800px locally, check passed.
+  NOT on Production until a deploy is approved.
 
 - 2026-11-14 FRIEND PICTURE (ADR 0078): migration 20261114100000 adds `outfits.friend_try_on_id`
   (applied local + cloud 2026-11-14). Model shows under each look what friends see, "Show friends this
