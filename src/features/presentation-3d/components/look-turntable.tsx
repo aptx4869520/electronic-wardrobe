@@ -67,7 +67,7 @@ export default function LookTurntable({ garments, fallback }: LookTurntableProps
   const names = garments.map((garment) => garment.name).join(", ");
 
   return (
-    <div className={styles.turntable} role="img" aria-label={`Look with ${names}, 3D view. Drag to turn, tap to see the back.`}>
+    <div className={styles.turntable} role="img" aria-label={`Look with ${names}, 360° view. Drag to turn, tap to see the back.`}>
       <ViewerErrorBoundary fallback={fallback}>
         <Suspense fallback={fallback}>
           <Canvas

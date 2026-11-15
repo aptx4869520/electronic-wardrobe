@@ -274,7 +274,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
           </li>
           <li><strong>Shoot straight on in soft daylight.</strong><PhotoGuideExample kind="light" /> Avoid flash and strong shadows.</li>
           <li><strong>One piece per photo.</strong><PhotoGuideExample kind="sides" /> For the back, turn the same piece over and shoot again from the same spot.</li>
-          <li>Without a back photo, the 3D view shows the front on both sides.</li>
+          <li>Without a back photo, the 360° view shows the front on both sides.</li>
         </ul>
       </section>
 

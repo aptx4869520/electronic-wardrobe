@@ -63,7 +63,7 @@ export function GarmentTiltView({ frontSrc, backSrc, label, sizes, side, onSideC
       className={styles.stage}
       style={{ perspective: TILT.perspective }}
       role="group"
-      aria-label={`${label}, 3D view. Move over it to tilt it${backSrc ? "; tap it to see the other side" : ""}.`}
+      aria-label={`${label}, 360° view. Move over it to tilt it${backSrc ? "; tap it to see the other side" : ""}.`}
       onPointerMove={(event) => {
         if (event.pointerType === "mouse") aim(event);
         else if (press.current) {

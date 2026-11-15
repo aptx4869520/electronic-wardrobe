@@ -1,17 +1,21 @@
 # Current State
 
-Updated: 2026-11-16 · `feature/midterm-integration` (see git log; pushed) · Production deployed from 1f89773.
+Updated: 2026-11-16 · `feature/midterm-integration` at 3b1391c · Production = 3b1391c (dpl_F15RvznYzX1pGzAZ4iUctSGW2Dd8, READY).
 
-- 2026-11-16 BRANDS + PACKSHOT DETAILS (ADR 0075 addendum, Preview only): the Brand list also offers the
+- WARNING (found 2026-11-16): Vercel's Production Branch is now `feature/midterm-integration`. EVERY push
+  to it deploys Production (target production, aliases electronic-wardrobe-01 / -beta). There is no
+  separate Preview for this branch any more: ask before pushing. 86861e2 (closet rail) and 3b1391c went
+  to Production this way; the owner approved 3b1391c after the fact. Smoke check: /closet loads, /closet/new
+  redirects to login.
+- 2026-11-16 BRANDS + PACKSHOT DETAILS (ADR 0075 addendum, on Production): the Brand list also offers the
   member's own brands (from their pieces; Add a piece reads them with `brands()`, a piece's details from
   the loaded closet). The packshot prompt (upload and Touch up) names the piece's colour and material
   as ones to keep. Verified: unit tests (`ownBrands`, `packshotPrompt`, packshot upload), `npm run check`.
   NOT verified: the new DB test (local Supabase was not running), the lists signed-in, a real FASHN run.
 
-- 2026-11-16 CLOSET RAIL (a14fe57, Preview only): on a phone the closed filter rail's 18px strip showed each
+- 2026-11-16 CLOSET RAIL (a14fe57, on Production): on a phone the closed filter rail's 18px strip showed each
   category's count cut in half down the left edge; the list now fades in only as the rail opens. ESLint skips
   `.ua/` (an analysis tool's ignored files had broken `npm run check`). Verified: 375px and 800px locally, check passed.
-  NOT on Production until a deploy is approved.
 
 - 2026-11-14 FRIEND PICTURE (ADR 0078): migration 20261114100000 adds `outfits.friend_try_on_id`
   (applied local + cloud 2026-11-14). Model shows under each look what friends see, "Show friends this
