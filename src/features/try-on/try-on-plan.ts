@@ -56,6 +56,10 @@ export const LAYERS_KEY_PREFIX = "layers2|";
 // Classic looks whose tops and bottoms FASHN put on (ADR 0057); those IDM-VTON put on keep their
 // unprefixed keys, so neither is taken for the other.
 export const CLASSIC_KEY_PREFIX = "classic2|";
+// Classic looks with outerwear, which FASHN puts on too since 2026-11-16 (ADR 0079): the image model
+// hung a jacket over the mannequin like a cape, FASHN wears it on the shoulders. Older pictures of such
+// looks are not reused; those without outerwear keep "classic2".
+export const CLASSIC_OUTERWEAR_KEY_PREFIX = "classic3|";
 // flux-canny-dev's seeds, in order: a picture that does not line up with the composite is redrawn.
 export const SHADE_SEEDS = [42, 7, 99] as const;
 export const isBackKey = (key: string) => /^back\d*\|/.test(key);
@@ -65,7 +69,8 @@ export const lookKeyBody = (key: string) => key.replace(/^(?:[a-z][a-z0-9~-]*\|)
 
 export type TryOnStep =
   | {
-      // A top or bottoms, put on by FASHN Try-On Max (ADR 0057), or IDM-VTON in its body region without a key.
+      // A top or bottoms, put on by FASHN Try-On Max (ADR 0057), or IDM-VTON in its body region without a key;
+      // with FASHN, outerwear too, as an upper-body piece (ADR 0079).
       readonly kind: "dress";
       readonly garmentId: string;
       readonly imageKey: string;
@@ -185,13 +190,18 @@ export function planTryOn(
   // The key names the mannequin too (ADR 0053): another body makes new pictures, and none made on the
   // old one (whose keys named none) is reused.
   const body = `${mannequin.id}|${pieces}`;
+  // With FASHN, outerwear is put on as a top is (ADR 0079), worn on the shoulders over what is under it.
+  const fashnOuterwear = options.fashn === true && !hasDress;
+  const classicPrefix = fashnOuterwear && dressed.some((garment) => garment.category === "outerwear")
+    ? CLASSIC_OUTERWEAR_KEY_PREFIX
+    : CLASSIC_KEY_PREFIX;
   const key = hasDress
     ? `${DRESS_KEY_PREFIX}${body}`
-    : laid ? `${LAYERS_KEY_PREFIX}${body}` : options.fashn ? `${CLASSIC_KEY_PREFIX}${body}` : body;
+    : laid ? `${LAYERS_KEY_PREFIX}${body}` : options.fashn ? `${classicPrefix}${body}` : body;
   if (side === "back") return { key: `${BACK_KEY_PREFIX}${key}`, steps: [{ kind: "turn" }, { kind: "cutout" }] };
 
   const stepFor = (garment: TryOnGarment): TryOnStep => {
-    const region = REGION[garment.category];
+    const region = REGION[garment.category] ?? (fashnOuterwear && garment.category === "outerwear" ? "upper_body" : undefined);
     return region
       ? { kind: "dress", garmentId: garment.id, imageKey: garment.imageKey, region, description: describeGarment(garment) }
       : {

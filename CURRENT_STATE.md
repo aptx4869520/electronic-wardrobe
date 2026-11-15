@@ -1,6 +1,12 @@
 # Current State
 
-Updated: 2026-11-16 · `feature/midterm-integration` at 3b1391c · Production = 3b1391c (dpl_F15RvznYzX1pGzAZ4iUctSGW2Dd8, READY).
+Updated: 2026-11-16 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
+
+- 2026-11-16 OUTERWEAR BY FASHN (ADR 0079): with FASHN's key a jacket or coat is put on by Try-On Max as
+  an upper-body step (was nano-banana-2-lite, worn open, which hung it like a cape); such looks keyed
+  `classic3|`. Two paid comparisons (bare mannequin, over a shirt) in the ADR. Verified: plan unit tests,
+  `npm run check`. NOT verified: a member's real look through the site (owner's Yohji1: "Try on again").
+- 2026-11-16 360° (257bba3, on Production): a piece's 3D switch reads "360°", as Compose's.
 
 - WARNING (found 2026-11-16): Vercel's Production Branch is now `feature/midterm-integration`. EVERY push
   to it deploys Production (target production, aliases electronic-wardrobe-01 / -beta). There is no

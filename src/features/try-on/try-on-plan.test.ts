@@ -109,6 +109,18 @@ describe("try-on plan", () => {
     expect(planTryOn(dress, "front", undefined, { fashn: true })?.key).toBe(planTryOn(dress)?.key);
   });
 
+  it("puts outerwear on with FASHN as an upper-body piece, keyed apart from the image model's (ADR 0079)", () => {
+    const look = [garment("jeans", "bottoms"), garment("shirt", "tops"), garment("coat", "outerwear")];
+    const imageModel = planTryOn(look);
+    const fashn = planTryOn(look, "front", undefined, { fashn: true });
+    expect(fashn?.key).toBe(`classic3|${imageModel?.key}`);
+    expect(fashn?.steps.map((step) => step.kind)).toEqual(["dress", "dress", "dress", "cutout"]);
+    expect(fashn?.steps[2]).toMatchObject({ kind: "dress", region: "upper_body", garmentId: "coat" });
+    // Without FASHN's key the coat is still layered by the image model, worn open.
+    expect(imageModel?.steps[2]).toMatchObject({ kind: "layer", wear: "outerwear", garmentId: "coat" });
+    expect(planTryOn(look, "back", undefined, { fashn: true })?.key).toBe(`back4|classic3|${imageModel?.key}`);
+  });
+
   describe("laid on by code (ADR 0052)", () => {
     const trousers = garment("pair", "bottoms", { subcategory: "trousers", name: "Pleated trousers", measurements: { waist: 38, total: 100 } });
     const shirt = garment("shirt", "tops", { name: "Linen shirt", measurements: { shoulder: 45, length: 74, sleeve: 60 } });
