@@ -38,3 +38,22 @@ side. The noted version came out darker (charcoal towards black).
 - A packshot touch-up costs about one packshot and one background removal on FASHN.
 - A note helps but does not guarantee the shape; colours can shift. The outline check and the
   photo-cutout switch (ADR 0074) remain the safeguard.
+
+## Addendum (2026-11-16): the piece's colour and material in the packshot; own brands in the list
+
+The owner asked that the Color and Material chosen for a piece go into the generated description,
+and that a brand written in once be offered in the Brand list afterwards.
+
+- **Packshot instructions.** On upload and on a packshot Touch up, the server reads the piece's
+  colour and material and adds one sentence before the shape note: "The owner lists this piece as
+  colour …, material …. Keep its true colour as photographed and the look of … (its weave, sheen and
+  texture); do not recolour it or change the fabric." They are named as what to keep, not as a colour
+  to paint: a listed name ("Black") is broader than the cloth's own shade (a near-black navy), and an
+  instruction to make it that colour could recolour the packshot. Each is cut to one line of 60
+  characters with sentence marks removed, so written-in words cannot start a new instruction. Read
+  from the stored piece, not sent by the browser. Not yet tried on a real FASHN run.
+- **Own brands.** The Brand list offers, after the common brands, the brands on the member's own
+  pieces (each once, A–Z, none the common list has): read on the server for Add a piece
+  (`brands()` on the garment repository) and from the loaded pieces for a piece's details. No new
+  table: a brand is kept for as long as a piece carries it. The new-piece form also adds a brand it
+  has just saved, since it stays mounted between pieces.

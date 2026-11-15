@@ -38,3 +38,12 @@ describe("normalizeBrand and normalizeColor", () => {
     expect(normalizeBrand("   ")).toBeNull();
   });
 });
+
+describe("ownBrands", () => {
+  it("offers each written-in brand once, A–Z, without the listed ones", async () => {
+    const { ownBrands } = await import("@/features/garments/constants");
+    expect(ownBrands(["Yohji Yamamoto", "zara", null, "our legacy", "Yohji  Yamamoto", undefined, "  ", "Auralee", "h & m"]))
+      .toEqual(["Auralee", "our legacy", "Yohji Yamamoto"]);
+    expect(ownBrands([])).toEqual([]);
+  });
+});

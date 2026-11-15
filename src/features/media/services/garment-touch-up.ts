@@ -213,7 +213,7 @@ export function createGarmentTouchUpService(dependencies: TouchUpDependencies) {
             model: "fashn/packshot",
             input: {
               product_image: await providerSource(original),
-              prompt: packshotPrompt(input.role, note),
+              prompt: packshotPrompt(input.role, note, { color: garment.color, material: garment.material }),
               aspect_ratio: "1:1", generation_mode: "balanced", resolution: "1k", num_images: 1, output_format: "png",
               // A new seed each time, so a second try can come out differently.
               seed: Math.floor(Math.random() * 1_000_000),

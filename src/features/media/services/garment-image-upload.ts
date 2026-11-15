@@ -8,7 +8,7 @@ import {
 import type { GarmentImageUrls } from "@/features/wardrobe/member-wardrobe";
 import type { CurrentMemberGarmentRepository } from "@/features/garments/repositories/current-member-garment-repository";
 import type { GarmentCategory } from "@/features/garments/types";
-import type { BackgroundRemover } from "@/lib/server/media/background-remover";
+import type { BackgroundRemover, PieceDetails } from "@/lib/server/media/background-remover";
 import type { DepthEstimator } from "@/lib/server/media/depth-estimator";
 import { openingKeyOf, roughOpeningKeyOf } from "@/lib/server/media/front-opening";
 import type { GarmentMasker } from "@/lib/server/media/garment-masker";
@@ -179,9 +179,10 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
   // cutout to sit where the photo had it, which a reframed packshot does not.
   async function cutOut(
     remover: BackgroundRemover, input: string, category: GarmentCategory | null, role: GarmentImageRole, note: string | null = null,
+    piece: PieceDetails | null = null,
   ): Promise<MadeImage> {
     const [cutout, mask] = await Promise.all([
-      remover.removeBackground(input, { role, note }),
+      remover.removeBackground(input, { role, note, piece }),
       remover.reframesSubject ? undefined : garmentMask(input, category),
     ]);
     // Hung pieces may still show a hook when the mask model was too slow to answer.
@@ -195,6 +196,8 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
     category: GarmentCategory | null,
     role: GarmentImageRole,
     note: string | null,
+    // The piece's colour and material, named in a packshot's instructions.
+    piece: PieceDetails | null = null,
   ): Promise<MadeImage & { readonly alternate?: MadeImage & { readonly version: PhotoVersion } }> {
     if (remover) {
       try {
@@ -203,7 +206,7 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
           // A packshot is redrawn, so the photo's own cutout is made beside it to check its outline.
           if (remover.reframesSubject && photoRemover) {
             const [packshot, photo] = await Promise.allSettled([
-              cutOut(remover, removalInput, category, role, note),
+              cutOut(remover, removalInput, category, role, note, piece),
               cutOut(photoRemover, removalInput, category, role),
             ]);
             if (packshot.status === "fulfilled" && photo.status === "fulfilled") {
@@ -219,7 +222,7 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
             if (photo.status === "fulfilled") return photo.value;
             throw packshot.reason;
           }
-          return await cutOut(remover, removalInput, category, role, note);
+          return await cutOut(remover, removalInput, category, role, note, piece);
         }
       } catch (error) {
         // Logged so fallbacks are visible in server logs; no keys or image data are included.
@@ -371,7 +374,10 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
       }
 
       const garment = dependencies.garments ? await dependencies.garments.getById(target.garmentId) : null;
-      const { image, processorVersion, alternate } = await produceDisplayImage(pending.storageKey, source, garment?.category ?? null, target.role, cleanShapeNote(input.note));
+      const { image, processorVersion, alternate } = await produceDisplayImage(
+        pending.storageKey, source, garment?.category ?? null, target.role, cleanShapeNote(input.note),
+        garment ? { color: garment.color, material: garment.material } : null,
+      );
       const displayKey = `${assetPrefix(context.workspaceId, target.garmentId, target.role, input.assetId)}/display.webp`;
       await store.write(displayKey, image.bytes, image.mimeType);
       const alternateKey = alternate ? alternateKeyOf(displayKey, alternate.version) : null;

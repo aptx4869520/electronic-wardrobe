@@ -27,6 +27,7 @@ import {
 import { ClosetViewToggle, type ClosetViewMode } from "@/features/garments/components/closet-view-toggle";
 import { GarmentCloudView } from "@/features/garments/components/garment-cloud-view";
 import { CLOUD_LIMIT } from "@/features/garments/cloud-layout";
+import { ownBrands } from "@/features/garments/constants";
 import { GarmentDetailModal } from "@/features/garments/components/garment-detail-modal";
 import { GarmentGridView } from "@/features/garments/components/garment-grid-view";
 import { resolveGarmentSelection } from "@/features/garments/services/garment-access";
@@ -67,6 +68,8 @@ export function ClosetGrid({ garments, looks, canEdit, initialView = "circle" }:
   // Opens live in this browser only; the server renders without them.
   const openCounts = useSyncExternalStore(subscribeToOpens, openCountsSnapshot, serverOpenCounts);
   const lookCounts = useMemo(() => countLooks(looks), [looks]);
+  // Brands written in on these pieces, offered in the open piece's Brand list.
+  const brands = useMemo(() => ownBrands(garments.map((garment) => garment.brand)), [garments]);
   // The cloud (ADR 0073) shows up to CLOUD_LIMIT pieces; past that, the most worn and opened.
   const circleGarments = circlePicks(visibleGarments, lookCounts, openCounts, CLOUD_LIMIT);
   const visibleSelectedId = visibleDetailId
@@ -193,6 +196,7 @@ export function ClosetGrid({ garments, looks, canEdit, initialView = "circle" }:
               key={detailGarment.id}
               garment={detailGarment}
               canEdit={canEdit}
+              ownBrands={brands}
               onClose={closeGarment}
               returnFocusRef={returnFocusRef}
               fallbackFocusRef={collectionRef}

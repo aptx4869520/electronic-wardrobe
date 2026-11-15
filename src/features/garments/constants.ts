@@ -145,6 +145,19 @@ function normalizeFromList(input: string, list: readonly string[], max: number):
 export const normalizeBrand = (input: string) => normalizeFromList(input, GARMENT_BRANDS, 120);
 export const normalizeColor = (input: string) => normalizeFromList(input, GARMENT_COLORS.map((color) => color.name), 120);
 
+// The brands a member has written in on their pieces, offered in the Brand list after the common ones
+// (owner, 2026-11-16: a brand added once is not typed again). Each once, in A–Z order, none that the
+// common list already has.
+export function ownBrands(brands: readonly (string | null | undefined)[]): string[] {
+  const seen = new Map<string, string>();
+  for (const brand of brands) {
+    const name = brand ? normalizeBrand(brand) : null;
+    if (!name || GARMENT_BRANDS.some((listed) => listed === name)) continue;
+    if (!seen.has(listKey(name))) seen.set(listKey(name), name);
+  }
+  return [...seen.values()].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));
+}
+
 // Materials offered in the Material list (owner, 2026-10-27); any other is written in, like Brand.
 export const GARMENT_MATERIALS = [
   "Cotton", "Linen", "Wool", "Cashmere", "Silk", "Denim", "Leather", "Suede", "Polyester", "Nylon",

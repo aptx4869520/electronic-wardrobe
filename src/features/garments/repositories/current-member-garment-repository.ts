@@ -73,6 +73,8 @@ export interface CurrentMemberGarmentRepository {
   remove(id: string, options?: { readonly fromLooks?: boolean }): Promise<void>;
   // The member's sample pieces (ADR 0044) by name, oldest first when names repeat.
   sampleIdsByName(): Promise<ReadonlyMap<string, string>>;
+  // Every brand written on the member's pieces, each once (for the Brand list, ownBrands).
+  brands(): Promise<readonly string[]>;
   // Names of the saved looks that use the piece, newest first.
   lookNamesUsing(id: string): Promise<readonly string[]>;
   // Returns false when the garment is not in this workspace.

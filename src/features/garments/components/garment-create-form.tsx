@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createGarment, prepareGarmentPhotoProcessing } from "@/features/garments/actions/garment-actions";
-import { GARMENT_CATEGORIES, GARMENT_SEASONS, MAX_PURCHASE_PRICE, SEASON_LABELS, SUBCATEGORY_LABELS, subcategoriesOf } from "@/features/garments/constants";
+import { GARMENT_CATEGORIES, GARMENT_SEASONS, MAX_PURCHASE_PRICE, SEASON_LABELS, SUBCATEGORY_LABELS, ownBrands, subcategoriesOf } from "@/features/garments/constants";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import type { GarmentCategory } from "@/features/garments/types";
 import { StyleSelect } from "@/features/garments/components/style-select";
@@ -84,8 +84,11 @@ function PhotoField({
   );
 }
 
-export function GarmentCreateForm() {
+// `ownBrands`: brands the member has written in before (the page reads them from their pieces). The
+// form stays mounted between pieces, so a brand written in here joins the list for the next one.
+export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly ownBrands?: readonly string[] }) {
   const router = useRouter();
+  const [brands, setBrands] = useState<readonly string[]>(initialBrands);
   const [name, setName] = useState("");
   const [category, setCategory] = useState<GarmentCategory | "">("");
   // Bags, accessories (ADR 0047), bottoms and tops (ADR 0052) have kinds; the choice clears when the
@@ -200,6 +203,7 @@ export function GarmentCreateForm() {
         if (!created.ok) throw new Error(created.message);
         id = created.garmentId;
         setGarmentId(id);
+        if (brand) setBrands((current) => ownBrands([...current, brand]));
       }
 
       // Front and back are processed side by side, which roughly halves the wait for two photos.
@@ -348,7 +352,7 @@ export function GarmentCreateForm() {
         ) : null}
         <label className={styles.field}>
           <span>Brand <small>(optional)</small></span>
-          <BrandSelect className={styles.select} value={brand || null} onChange={(next) => setBrand(next ?? "")} disabled={detailsLocked} />
+          <BrandSelect className={styles.select} more={brands} value={brand || null} onChange={(next) => setBrand(next ?? "")} disabled={detailsLocked} />
         </label>
         <label className={styles.field}>
           <span>Color <small>(optional)</small></span>

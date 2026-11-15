@@ -9,12 +9,13 @@ const BRAND_CHOICES = GARMENT_BRANDS.map((brand) => ({ value: brand, label: bran
 const COLOR_CHOICES = GARMENT_COLORS.map((color) => ({ value: color.name, label: color.name, swatch: color.swatch }));
 const MATERIAL_CHOICES = GARMENT_MATERIALS.map((material) => ({ value: material, label: material }));
 
-// The piece's brand: a common one from the list, or written in (owner, 2026-10-24).
-export function BrandSelect(props: Props) {
+// The piece's brand: a common one from the list, one the member has written in before (`more`, from
+// ownBrands), or written in (owner, 2026-10-24; 2026-11-16).
+export function BrandSelect({ more = [], ...props }: Props & { readonly more?: readonly string[] }) {
   return (
     <OwnChoiceSelect
       {...props}
-      choices={BRAND_CHOICES}
+      choices={more.length ? [...BRAND_CHOICES, ...more.map((brand) => ({ value: brand, label: brand }))] : BRAND_CHOICES}
       normalize={normalizeBrand}
       maxLength={120}
       ownLabel="Another brand"

@@ -269,6 +269,17 @@ describeDatabase("PostgreSQL CurrentMemberGarmentRepository", () => {
     expect(await repoA.getById(garment.id)).toMatchObject({ name: "Private Coat" });
   });
 
+  it("lists the member's own brands once each, never another member's", async () => {
+    await repoA.create({ name: "Long Coat", category: "outerwear", brand: "Yohji Yamamoto" });
+    await repoA.create({ name: "Wide Trousers", category: "bottoms", brand: "Yohji Yamamoto" });
+    await repoA.create({ name: "Plain Tee", category: "tops" });
+    await repoB.create({ name: "Other Coat", category: "outerwear", brand: "Private Label" });
+
+    const brands = await repoA.brands();
+    expect(brands.filter((brand) => brand === "Yohji Yamamoto")).toHaveLength(1);
+    expect(brands).not.toContain("Private Label");
+  });
+
   it("refuses to remove a garment that an outfit still uses", async () => {
     const garment = await repoA.create({ name: "Structural Tote", category: "accessories" });
     const outfitId = `outfit_${randomUUID()}`;

@@ -25,10 +25,11 @@ describe("packshot upload finalization", () => {
       createSignedReadUrls: async keys => new Map(keys.map(key => [key, `https://private.test/${key}`])),
     };
     const removeBackground = vi.fn(async () => new Uint8Array(cutout)); const mask = vi.fn();
-    const service = createGarmentImageService({ context: { workspaceId: "owner" } as AuthorizedPersonalWorkspaceContext, media, store, garments: { getById: async () => ({ id: "piece", category: "outerwear" } as CurrentMemberGarment) },
+    const service = createGarmentImageService({ context: { workspaceId: "owner" } as AuthorizedPersonalWorkspaceContext, media, store, garments: { getById: async () => ({ id: "piece", category: "outerwear", color: "Black", material: "Wool" } as CurrentMemberGarment) },
       remover: { version: "packshot-test", reframesSubject: true, removeBackground }, masker: { version: "mask-test", maskGarment: mask, warmUp: async () => {} } });
     expect(await service.finalize({ assetId: id, note: "  Long panel\n below one side " })).toMatchObject({ role: "back", backgroundRemoved: true });
-    expect(removeBackground).toHaveBeenCalledWith(expect.any(String), { role: "back", note: "Long panel below one side" }); expect(mask).not.toHaveBeenCalled();
+    // The note and the piece's colour and material go to the packshot (owner, 2026-11-16).
+    expect(removeBackground).toHaveBeenCalledWith(expect.any(String), { role: "back", note: "Long panel below one side", piece: { color: "Black", material: "Wool" } }); expect(mask).not.toHaveBeenCalled();
     const display = sourceKey.replace("source.jpg", "display.webp"); const original = originalSourceKeyOf(display)!;
     expect(objects.get(original)).toEqual(source); expect(objects.has(sourceKey)).toBe(false);
     expect(complete).toHaveBeenCalledWith(expect.objectContaining({ role: "back", processorVersion: "packshot-test" }));

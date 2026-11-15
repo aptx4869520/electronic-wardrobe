@@ -25,6 +25,8 @@ interface GarmentDetailContentProps {
   readonly garment: Garment;
   // True for a signed-in member's own garment; the demo wardrobe is read-only.
   readonly canEdit?: boolean;
+  // Brands the member has written in before (ownBrands), for the Brand list.
+  readonly ownBrands?: readonly string[];
 }
 
 interface GarmentImage {
@@ -312,11 +314,13 @@ function DetailTextControl({ garmentId, field, initial, label, empty }: {
 // choice or the member's own words, saved on each change.
 const CHOICE_SELECTS = { brand: BrandSelect, color: ColorSelect, material: MaterialSelect } as const;
 
-function ChoiceControl({ garmentId, field, initial, label }: {
+function ChoiceControl({ garmentId, field, initial, label, brands = [] }: {
   readonly garmentId: string;
   readonly field: keyof typeof CHOICE_SELECTS;
   readonly initial: string | null;
   readonly label: string;
+  // For Brand: the member's own brands, after the common ones.
+  readonly brands?: readonly string[];
 }) {
   const router = useRouter();
   const [value, setValue] = useState<string | null>(initial);
@@ -336,7 +340,9 @@ function ChoiceControl({ garmentId, field, initial, label }: {
   }
   return (
     <>
-      <Select className={styles.detailKind} tone="dark" ariaLabel={label} value={value} onChange={(next) => void change(next)} />
+      {Select === BrandSelect
+        ? <BrandSelect className={styles.detailKind} tone="dark" ariaLabel={label} more={brands} value={value} onChange={(next) => void change(next)} />
+        : <Select className={styles.detailKind} tone="dark" ariaLabel={label} value={value} onChange={(next) => void change(next)} />}
       {message ? <small role="alert">{message}</small> : null}
     </>
   );
@@ -584,7 +590,7 @@ function PieceActions({ garmentId, canSave, children }: {
   );
 }
 
-export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetailContentProps) {
+export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] }: GarmentDetailContentProps) {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [show3d, setShow3d] = useState(false);
   const listed = getGarmentImages(garment);
@@ -621,7 +627,7 @@ export function GarmentDetailContent({ garment, canEdit = false }: GarmentDetail
         : garment.subcategory ? SUBCATEGORY_LABELS[garment.subcategory] : "Not recorded"] as const]
       : []),
     ["Brand", canEdit
-      ? <ChoiceControl key={`${garment.id}-brand`} garmentId={garment.id} field="brand" initial={garment.brand ?? null} label="Brand" />
+      ? <ChoiceControl key={`${garment.id}-brand`} garmentId={garment.id} field="brand" initial={garment.brand ?? null} label="Brand" brands={ownBrands} />
       : garment.brand ?? "Not recorded"],
     ["Color", canEdit
       ? <ChoiceControl key={`${garment.id}-color`} garmentId={garment.id} field="color" initial={garment.color ?? null} label="Color" />

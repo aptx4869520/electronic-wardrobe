@@ -10,6 +10,8 @@ import styles from "@/features/garments/components/closet.module.css";
 interface GarmentDetailModalProps {
   readonly garment: Garment;
   readonly canEdit: boolean;
+  // Brands the member has written in before (ownBrands), for the Brand list.
+  readonly ownBrands?: readonly string[];
   readonly onClose: () => void;
   readonly returnFocusRef: RefObject<HTMLElement | null>;
   readonly fallbackFocusRef: RefObject<HTMLElement | null>;
@@ -18,6 +20,7 @@ interface GarmentDetailModalProps {
 export function GarmentDetailModal({
   garment,
   canEdit,
+  ownBrands,
   onClose,
   returnFocusRef,
   fallbackFocusRef,
@@ -90,7 +93,7 @@ export function GarmentDetailModal({
         <span className={reveal.label}>Close</span>
         <CloseIcon />
       </button>
-      <GarmentDetailContent garment={garment} canEdit={canEdit} />
+      <GarmentDetailContent garment={garment} canEdit={canEdit} ownBrands={ownBrands} />
     </motion.dialog>
   );
 }

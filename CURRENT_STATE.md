@@ -1,6 +1,12 @@
 # Current State
 
-Updated: 2026-11-16 · `feature/midterm-integration` at a14fe57 (pushed) · Production deployed from 1f89773.
+Updated: 2026-11-16 · `feature/midterm-integration` (see git log; pushed) · Production deployed from 1f89773.
+
+- 2026-11-16 BRANDS + PACKSHOT DETAILS (ADR 0075 addendum, Preview only): the Brand list also offers the
+  member's own brands (from their pieces; Add a piece reads them with `brands()`, a piece's details from
+  the loaded closet). The packshot prompt (upload and Touch up) names the piece's colour and material
+  as ones to keep. Verified: unit tests (`ownBrands`, `packshotPrompt`, packshot upload), `npm run check`.
+  NOT verified: the new DB test (local Supabase was not running), the lists signed-in, a real FASHN run.
 
 - 2026-11-16 CLOSET RAIL (a14fe57, Preview only): on a phone the closed filter rail's 18px strip showed each
   category's count cut in half down the left edge; the list now fades in only as the rail opens. ESLint skips
