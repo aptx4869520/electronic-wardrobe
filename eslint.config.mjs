@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Remotion source project; it has its own lint and typecheck.
     "video/**",
+    // A code-analysis tool's local working files (ignored by git).
+    ".ua/**",
     // Third-party builds served as they are (ADR 0042).
   ]),
 ]);
