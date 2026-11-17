@@ -6,6 +6,7 @@ import {
   bootstrapPersonalWorkspace,
   type AuthorizedPersonalWorkspaceContext,
 } from "@/features/auth/services/bootstrap-personal-workspace";
+import { createPostgresPointsReader } from "@/features/credits/credit-ledger";
 import { createPostgresCurrentMemberGarmentRepository } from "@/features/garments/repositories/postgres-current-member-garment-repository";
 import { createPostgresCurrentMemberGarmentMediaRepository } from "@/features/media/repositories/postgres-current-member-garment-media-repository";
 import { createGarmentImageService } from "@/features/media/services/garment-image-upload";
@@ -159,7 +160,7 @@ describeFlow("member try-on (local database and Storage)", () => {
 
   it("dresses bottoms, the top and the coat, puts shoes on, cuts out, all with FASHN, and keeps only the finished picture (ADR 0081)", async () => {
     // Looking (Model) starts nothing and shows the day's allowance.
-    expect(await service().peek([ids.coat, ids.boots, ids.shirt, ids.jeans])).toEqual({ status: "not-started", remaining: 3, limit: 3 });
+    expect(await service().peek([ids.coat, ids.boots, ids.shirt, ids.jeans])).toEqual({ status: "not-started", remaining: 3, limit: 3, cost: null, balance: null });
     expect(fake.started).toHaveLength(0);
     const start = await service().start([ids.coat, ids.boots, ids.shirt, ids.jeans]);
     expect(start).toMatchObject({ status: "processing", step: 0, steps: 5 });
@@ -286,5 +287,31 @@ describeFlow("member try-on (local database and Storage)", () => {
     });
     expect((await roomForOne().start([ids.boots])).status).toBe("processing");
     expect(await roomForOne().start([ids.coat, ids.boots])).toEqual({ status: "site-closed" });
+  });
+  it("pays for a new look in points, opens a finished one free, and gives the points back when it fails (ADR 0082)", async () => {
+    const points = createPostgresPointsReader(runTransaction, member.workspaceId);
+    const paying = () => createTryOnService({
+      workspaceId: member.workspaceId,
+      tryOns: createPostgresTryOnRepository(runTransaction, member.workspaceId),
+      garments: createPostgresCurrentMemberGarmentRepository(runTransaction, member),
+      media: createPostgresCurrentMemberGarmentMediaRepository(runTransaction, member),
+      store,
+      predictions: fake.predictions,
+      dailyLimit: null,
+      siteDailyLimit: null,
+      points,
+    });
+    const start = (await points.balance()).total;
+    // The coat alone: one piece (2) and the cutout (1).
+    expect(await paying().peek([ids.coat])).toMatchObject({ status: "not-started", cost: 3, balance: start });
+    expect((await runToEnd(await paying().start([ids.coat]))).status).toBe("ready");
+    expect((await points.balance()).total).toBe(start - 3);
+    expect((await paying().start([ids.coat])).status).toBe("ready");
+    expect((await points.balance()).total).toBe(start - 3);
+    // Coat and boots (5): failed, so given back.
+    mode.fail = true;
+    expect((await runToEnd(await paying().start([ids.coat, ids.boots]))).status).toBe("failed");
+    mode.fail = false;
+    expect((await points.balance()).total).toBe(start - 3);
   });
 });

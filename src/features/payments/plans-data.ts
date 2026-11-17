@@ -1,0 +1,80 @@
+import "server-only";
+import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
+import { createPostgresPointsReader, type PointEntry } from "@/features/credits/credit-ledger";
+import { paymentsConfigured } from "@/features/payments/server/payment-service-for";
+import { limitsFor } from "@/features/try-on/services/try-on-service";
+import { runPostgresTransaction } from "@/lib/server/database/postgres";
+import { readEcpayConfig } from "@/lib/server/payments/ecpay";
+
+// What the Plans page shows (ADR 0082), dates already written out in Taiwan's time so the server's
+// and the browser's text match.
+
+export interface PlanEntryView {
+  readonly key: string;
+  readonly label: string;
+  readonly delta: number;
+  readonly date: string;
+}
+
+export interface MemberPlansView {
+  readonly balance: number;
+  readonly planPoints: number;
+  readonly paidPoints: number;
+  readonly plan: { readonly product: "monthly" | "yearly"; readonly name: string; readonly renews: boolean; readonly until: string } | null;
+  readonly recent: readonly PlanEntryView[];
+  // A member the owner lets try on freely: nothing is charged.
+  readonly free: boolean;
+}
+
+export interface PlansPageData {
+  readonly member: MemberPlansView | null;
+  readonly signedIn: boolean;
+  readonly payments: "on" | "test" | "off";
+}
+
+const day = (at: Date) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Taipei", day: "numeric", month: "short", year: "numeric" }).format(at);
+
+const spendLabel = (reference: string) =>
+  reference.startsWith("upload:") ? "Photo upload" : reference.startsWith("touchup:") ? "Touch up" : "Try-on";
+
+function labelOf(entry: PointEntry): string {
+  switch (entry.reason) {
+    case "signup_grant": return "Welcome points";
+    case "monthly_grant": return "Free points this month";
+    case "subscription_grant": return "Plan points this month";
+    case "purchase": return "Points bought";
+    case "adjustment": return "Adjusted";
+    case "refund": return `${spendLabel(entry.reference)} given back`;
+    case "spend": return spendLabel(entry.reference);
+  }
+}
+
+export async function loadPlansPage(): Promise<PlansPageData> {
+  const config = readEcpayConfig();
+  const payments = !paymentsConfigured() ? "off" : config?.stage ? "test" : "on";
+  const session = await getPersonalWorkspaceSession();
+  if (session.kind !== "authenticated") return { member: null, signedIn: false, payments };
+  try {
+    const summary = await createPostgresPointsReader(runPostgresTransaction, session.context.workspaceId).summary(12);
+    const subscription = summary.subscription;
+    return {
+      signedIn: true,
+      payments,
+      member: {
+        balance: summary.balance.total,
+        planPoints: summary.balance.plan,
+        paidPoints: summary.balance.paid,
+        plan: subscription
+          ? { product: subscription.plan, name: subscription.plan === "yearly" ? "Yearly plan" : "Monthly plan", renews: subscription.status === "active", until: day(subscription.currentPeriodEnd) }
+          : null,
+        recent: summary.recent.map((entry) => ({
+          key: `${entry.reason}:${entry.reference}`, label: labelOf(entry), delta: entry.delta, date: day(entry.createdAt),
+        })),
+        free: !limitsFor(session.viewer).charge,
+      },
+    };
+  } catch (error) {
+    console.warn("Points could not be read:", (error as Error)?.name, (error as Error)?.message);
+    return { member: null, signedIn: true, payments };
+  }
+}

@@ -4,7 +4,8 @@ Date: 2026-11-17
 
 ## Status
 
-PROPOSED, not accepted. The owner chose the model (C + D: a subscription with monthly points and
+Accepted 2026-11-17 with the changes in ADR 0082 (point pools, unique per workspace, grants given
+when read). Originally: PROPOSED, not accepted. The owner chose the model (C + D: a subscription with monthly points and
 point packs, a free low-quality preview, a free allowance to start) and all-FASHN generation
 (2026-11-17, "照建議改"). The schema below is to be agreed before any migration.
 

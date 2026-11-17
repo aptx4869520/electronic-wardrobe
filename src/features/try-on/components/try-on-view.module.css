@@ -128,3 +128,11 @@
   white-space: normal;
   text-wrap: balance;
 }
+
+/* "Get points" when a look needs more points than the member has (ADR 0082). */
+.pointsLink {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

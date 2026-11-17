@@ -2,6 +2,7 @@ import "server-only";
 import type { AuthorizedPersonalWorkspaceContext } from "@/features/auth/services/bootstrap-personal-workspace";
 import { createPostgresCurrentMemberGarmentRepository } from "@/features/garments/repositories/postgres-current-member-garment-repository";
 import { createPostgresCurrentMemberGarmentMediaRepository } from "@/features/media/repositories/postgres-current-member-garment-media-repository";
+import { createPostgresPointsReader } from "@/features/credits/credit-ledger";
 import { createPostgresTryOnRepository } from "@/features/try-on/repositories/postgres-try-on-repository";
 import { bodyMannequin } from "@/features/try-on/server/body-mannequin";
 import { createTryOnService, type TryOnService } from "@/features/try-on/services/try-on-service";
@@ -17,7 +18,7 @@ import {
 // `limits`: that member's daily limit and the site's (limitsFor), null for none; the policy's when left out.
 export function tryOnServiceFor(
   context: AuthorizedPersonalWorkspaceContext,
-  limits?: { readonly daily: number | null; readonly site: number | null },
+  limits?: { readonly daily: number | null; readonly site: number | null; readonly charge?: boolean },
 ): TryOnService | null {
   const fashnKey = fashnApiKey();
   const storage = readSupabaseStorageConfig();
@@ -32,5 +33,7 @@ export function tryOnServiceFor(
     mannequins: bodyMannequin,
     dailyLimit: limits?.daily,
     siteDailyLimit: limits?.site,
+    // Paid in points (ADR 0082) unless the member is one the owner lets try on freely.
+    points: limits?.charge === false ? null : createPostgresPointsReader(runPostgresTransaction, context.workspaceId),
   });
 }

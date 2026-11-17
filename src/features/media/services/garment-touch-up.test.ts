@@ -1,5 +1,6 @@
 import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
+import type { PointsAccount } from "@/features/credits/credit-ledger";
 import { createGarmentTouchUpService, type TouchUpJob } from "@/features/media/services/garment-touch-up";
 import type { MediaObjectStore } from "@/lib/server/media/media-object-store";
 import type { PredictionState } from "@/lib/server/media/replicate-predictions";
@@ -22,7 +23,7 @@ const signer = {
     : null),
 };
 
-async function setup(workspaceId = "ws_a", packshot = false) {
+async function setup(workspaceId = "ws_a", packshot = false, points: PointsAccount | null = null) {
   const objects = new Map<string, Uint8Array>([["workspaces/ws_a/front/display.webp", await cutoutPng()]]);
   const store: MediaObjectStore = {
     provider: "test",
@@ -58,6 +59,7 @@ async function setup(workspaceId = "ws_a", packshot = false) {
     images: { adoptImage },
     signer,
     packshot,
+    points,
   });
   return { service, objects, started, adoptImage, predictions };
 }
@@ -136,5 +138,70 @@ describe("packshot redo with a shape note (ADR 0075)", () => {
     const { service, started } = await setup("ws_a", true);
     expect(await service.start({ garmentId: GARMENT, role: "front", note: "ignored" })).toMatchObject({ status: "working", steps: 3 });
     expect(started).toEqual(["remover"]);
+  });
+});
+
+// A member's points in memory: spends and refunds by reference, each once (ADR 0082).
+function fakePoints(balance: number) {
+  const spent = new Map<string, number>();
+  const refunded = new Set<string>();
+  const account: PointsAccount = {
+    async spend(cost, reference) {
+      if (balance < cost) return { ok: false, balance };
+      balance -= cost;
+      spent.set(reference, cost);
+      return { ok: true, balance };
+    },
+    async refund(reference) {
+      if (!spent.has(reference) || refunded.has(reference)) return;
+      refunded.add(reference);
+      balance += spent.get(reference) ?? 0;
+    },
+  };
+  return { account, balance: () => balance, spent, refunded };
+}
+
+describe("touch-up points (ADR 0082)", () => {
+  it("charges 2 for a packshot redo when it starts, and keeps them once it finished, even if the result is discarded", async () => {
+    const points = fakePoints(10);
+    const { service, objects } = await setup("ws_a", true, points.account);
+    objects.set("workspaces/ws_a/front/original-source", new Uint8Array([9]));
+    const first = await service.start({ garmentId: GARMENT, role: "front", note: null });
+    expect(first).toMatchObject({ status: "working" });
+    expect(points.balance()).toBe(8);
+    const second = await service.advance((first as { token: string }).token);
+    const ready = await service.advance((second as { token: string }).token);
+    expect(ready).toMatchObject({ status: "ready" });
+    // Discarded, then the finished token asked about again: it is gone, but still paid for.
+    await service.discard((ready as { token: string }).token);
+    expect(await service.advance((ready as { token: string }).token)).toEqual({ status: "not-found" });
+    expect(points.balance()).toBe(8);
+  });
+
+  it("charges 1 for a repair, and gives it back once when a model fails", async () => {
+    const points = fakePoints(10);
+    const { service, predictions } = await setup("ws_a", false, points.account);
+    const first = await service.start({ garmentId: GARMENT, role: "front" });
+    expect(first).toMatchObject({ status: "working" });
+    expect(points.balance()).toBe(9);
+    predictions.check.mockResolvedValue({ status: "failed" });
+    expect(await service.advance((first as { token: string }).token)).toEqual({ status: "failed" });
+    expect(await service.advance((first as { token: string }).token)).toEqual({ status: "failed" });
+    expect(points.balance()).toBe(10);
+    expect(points.refunded.size).toBe(1);
+  });
+
+  it("starts nothing when the points do not cover it", async () => {
+    const points = fakePoints(1);
+    const { service, objects, started } = await setup("ws_a", true, points.account);
+    objects.set("workspaces/ws_a/front/original-source", new Uint8Array([9]));
+    expect(await service.start({ garmentId: GARMENT, role: "front", note: null })).toEqual({ status: "points-short", cost: 2, balance: 1 });
+    expect(started).toEqual([]);
+    expect(points.balance()).toBe(1);
+  });
+
+  it("charges nothing without a points account (a member the owner lets try on freely)", async () => {
+    const { service } = await setup("ws_a", false, null);
+    expect(await service.start({ garmentId: GARMENT, role: "front" })).toMatchObject({ status: "working" });
   });
 });

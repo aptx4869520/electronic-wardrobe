@@ -29,6 +29,7 @@ const STATUS: Record<string, string> = {
   "sign-in-required": "Sign in to use your own photo.", unavailable: "Photo try-on is unavailable right now. Try again shortly.",
   "quota-exceeded": "Your new try-ons are used for today.", "site-closed": "Today's try-ons are used up. Please return tomorrow.",
   failed: "This try-on did not finish. Your inputs are still here to try again.",
+  "points-short": "You need more points for this try-on. Get points on the Plans page.",
 };
 
 export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLook, savedPhotoId = null }: {
@@ -63,8 +64,13 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
   const pieces = selectedIds.flatMap(id => garments.find(g => g.id === id) ?? []);
   const fingerprint = `${person?.url ?? ""}|${source}|${source === "upload" ? product?.url ?? "" : selectedIds.join(",")}`;
   const ready = result?.status === "ready" && submitted === fingerprint ? result : null;
-  const eligible = allowance?.status === "not-started" && (allowance.remaining === null || allowance.remaining > 0);
   const hasProducts = source === "upload" ? !!product : pieces.length > 0 && pieces.length === selectedIds.length;
+  // Points this try-on takes (ADR 0082): each piece put on, one for an uploaded product photo.
+  const pieceCount = source === "upload" ? (product ? 1 : 0) : pieces.length;
+  const balance = allowance?.status === "not-started" ? allowance.balance ?? null : null;
+  const cost = allowance?.status === "not-started" && balance !== null ? (allowance.pieceCost ?? 0) * pieceCount : null;
+  const eligible = allowance?.status === "not-started" && (allowance.remaining === null || allowance.remaining > 0)
+    && (cost === null || balance === null || balance >= cost);
 
   useEffect(() => () => { if (person && !isSaved(person)) URL.revokeObjectURL(person.url); }, [person]);
   useEffect(() => {
@@ -150,7 +156,11 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
 
   const error = result?.status === "invalid-input" ? result.message : result && !["ready", "processing"].includes(result.status) ? STATUS[result.status] : "";
   const quotaText = allowance?.status === "not-started"
-    ? allowance.remaining === null ? "Choose your photo and a product to begin" : `${allowance.remaining} of ${allowance.limit} try-ons left today`
+    ? balance !== null
+      ? pieceCount > 0
+        ? `${cost} points of your ${balance}${cost !== null && cost > balance ? " · get more on the Plans page" : ""}`
+        : `You have ${balance} points · ${allowance.pieceCost ?? 0} a piece`
+      : allowance.remaining === null ? "Choose your photo and a product to begin" : `${allowance.remaining} of ${allowance.limit} try-ons left today`
     : allowance ? STATUS[allowance.status] : "Checking availability…";
 
   return (

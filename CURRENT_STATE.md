@@ -2,6 +2,17 @@
 
 Updated: 2026-11-17 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
 
+- 2026-11-17 POINTS + ECPAY (ADR 0082, branch `feature/all-fashn-try-on`, NOT deployed): ledger `credit_entries`
+  (pools plan/paid), `payments`, `subscriptions` (migration 20261117090000, applied LOCAL only; the cloud DB
+  needs it BEFORE any deploy of this code, or try-ons fail). Try-on, photo try-on and uploads spend points
+  (refund on failure); /plans (account menu) buys packs and monthly/yearly plans via ECPay AIO, /plans/result.
+  Verified: ECPay CheckMacValue example; ECPay stage accepted our one-time and recurring orders (payment page),
+  rejected a wrong key; `npm run test:db` 84 passed; forged notifications get 400; /plans at 1440 and 375px
+  (signed-in view via a removed temp route). NOT verified: a signed-in payment end to end (needs the owner to
+  sign in), e-invoices (not built). Touch up costs 2 (packshot redo) or 1 (repair), refunded only if unfinished. Local .env.local has ECPay's PUBLIC test merchant;
+  the owner's own merchant values go only into Vercel env (with ECPAY_MODE=production, SITE_URL).
+  Local DB note: 20261114090000/20261114100000 were applied but unrecorded; repaired locally with
+  `supabase migration repair --local --status applied`.
 - 2026-11-17 ALL TRY-ON ON FASHN (ADR 0081, local, not committed): every garment, dress, shoes, bag and worn
   accessory by Try-On Max (balanced 1k, seed 42), the back by Edit turning the finished front, the cutout by
   Background Remove. Keys `fashn1|` / `back5|` (older pictures not reused). Laying on by code is only the free

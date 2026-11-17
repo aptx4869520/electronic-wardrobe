@@ -1,4 +1,5 @@
 import { whiteStudioReference } from "@/features/try-on/services/white-studio-reference";
+import { POINT_COST } from "@/features/credits/pricing";
 import { createHash, randomUUID } from "node:crypto";
 import sharp from "sharp";
 import type { CurrentMemberGarmentRepository } from "@/features/garments/repositories/current-member-garment-repository";
@@ -61,6 +62,8 @@ export interface PhotoTryOnDependencies {
   readonly dailyLimit: number | null;
   readonly siteDailyLimit: number | null;
   readonly now?: () => Date;
+  // The member's points (ADR 0082): when given, each piece put on costs POINT_COST.photoStep.
+  readonly points?: { balance(): Promise<{ readonly total: number }> } | null;
 }
 
 export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
@@ -133,7 +136,8 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
     async allowance(): Promise<PhotoTryOnResult> {
       const remaining = d.dailyLimit === null ? null : Math.max(0, d.dailyLimit - await d.tryOns.countSince(since()));
       if (remaining !== 0 && d.siteDailyLimit !== null && await d.tryOns.countAllSince(since()) >= d.siteDailyLimit) return { status: "site-closed" };
-      return { status: "not-started", remaining, limit: d.dailyLimit };
+      const balance = d.points ? (await d.points.balance()).total : null;
+      return { status: "not-started", remaining, limit: d.dailyLimit, balance, pieceCost: POINT_COST.photoStep };
     },
     // `person` is a face photo; `savedId` instead starts from a kept full-length picture.
     async start(input: { person?: Uint8Array; savedId?: string; product?: Uint8Array; garmentIds?: readonly string[] }): Promise<PhotoTryOnResult> {
@@ -170,8 +174,10 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
       for (const p of products) hash.update(createHash("sha256").update(p.bytes).update(PROMPT + KINDS[p.kind]).digest());
       const claim = await d.tryOns.claim(`${prefix}${hash.digest("hex")}|${products.map(p => p.kind).join("")}`, {
         member: d.dailyLimit ?? Infinity, site: d.siteDailyLimit ?? Infinity,
+        ...(d.points ? { cost: POINT_COST.photoStep * products.length, at: now() } : {}),
       }, since(), worn);
       if (claim.kind === "quota-exceeded" || claim.kind === "site-closed") return { status: claim.kind };
+      if (claim.kind === "points-short") return { status: "points-short", cost: POINT_COST.photoStep * products.length, balance: claim.balance };
       const r = claim.record;
       if (claim.kind === "existing") return view(r, products.length);
       try {

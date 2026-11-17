@@ -1,0 +1,193 @@
+import { randomUUID } from "node:crypto";
+import { Pool } from "pg";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { bootstrapPersonalWorkspace, type AuthorizedPersonalWorkspaceContext } from "@/features/auth/services/bootstrap-personal-workspace";
+import { createPostgresPointsAccount, createPostgresPointsReader } from "@/features/credits/credit-ledger";
+import { createPaymentService } from "@/features/payments/services/payment-service";
+import { createPostgresTryOnRepository } from "@/features/try-on/repositories/postgres-try-on-repository";
+import { createTransactionRunner, type SqlTransaction } from "@/lib/server/database/transaction";
+import { checkMacValue, type EcpayConfig } from "@/lib/server/payments/ecpay";
+
+// Points and ECPay payments (ADR 0082) on the local database; skipped unless it is configured.
+const databaseUrl = process.env.TEST_DATABASE_URL;
+if (databaseUrl && !databaseUrl.startsWith("postgresql://postgres:postgres@127.0.0.1:54322/")) {
+  throw new Error("TEST_DATABASE_URL must target the local Supabase database");
+}
+const describeFlow = databaseUrl ? describe : describe.skip;
+const pool = databaseUrl ? new Pool({ connectionString: databaseUrl, max: 4 }) : null;
+
+// ECPay's published test merchant (developers.ecpay.com.tw/?p=2856).
+const CONFIG: EcpayConfig = { merchantId: "3002607", hashKey: "pwFHCqoQZGmho4w6", hashIv: "EkRm7iFT261dpevs", stage: true };
+const signed = (fields: Record<string, string>, config: EcpayConfig = CONFIG) => ({ ...fields, CheckMacValue: checkMacValue(fields, config) });
+
+describeFlow("points and payments (local database)", () => {
+  const clientPool = pool as Pool;
+  const run = createTransactionRunner(async () => {
+    const client = await clientPool.connect();
+    return client as unknown as SqlTransaction & { release(destroy?: boolean): void };
+  });
+  const members: AuthorizedPersonalWorkspaceContext[] = [];
+  const newMember = async () => {
+    const member = await bootstrapPersonalWorkspace(run, {
+      provider: "firebase", providerSubject: `points-${randomUUID()}`, displayName: "Points tester", avatarUrl: null,
+    });
+    members.push(member);
+    return member;
+  };
+  let clock = new Date("2026-11-17T04:00:00Z");
+  const now = () => clock;
+  const cancelled: string[] = [];
+  const fakeFetch = vi.fn(async (_url: string, init?: RequestInit) => {
+    cancelled.push(new URLSearchParams(String(init?.body)).get("MerchantTradeNo") ?? "");
+    return new Response("RtnCode=1&RtnMsg=OK");
+  });
+  const payments = createPaymentService({ run, config: CONFIG, baseUrl: "https://wardrobe.test", now, fetch: fakeFetch as unknown as typeof fetch });
+  const paidNotice = (merchantTradeNo: string, amount: number, extra: Record<string, string> = {}) => signed({
+    MerchantID: CONFIG.merchantId, MerchantTradeNo: merchantTradeNo, RtnCode: "1", RtnMsg: "交易成功", TradeNo: "2611170000001",
+    TradeAmt: String(amount), PaymentDate: "2026/11/17 12:00:00", PaymentType: "Credit_CreditCard", SimulatePaid: "0", ...extra,
+  });
+  const checkout = async (workspaceId: string, product: Parameters<typeof payments.startCheckout>[1]) => {
+    const result = await payments.startCheckout(workspaceId, product);
+    if (result.kind !== "form") throw new Error(`no checkout: ${result.kind}`);
+    return result;
+  };
+
+  beforeAll(() => { clock = new Date("2026-11-17T04:00:00Z"); });
+
+  afterAll(async () => {
+    const ids = members.map((member) => member.workspaceId);
+    await clientPool.query("delete from public.subscriptions where workspace_id = any($1)", [ids]);
+    await clientPool.query("delete from public.payments where workspace_id = any($1)", [ids]);
+    await clientPool.query("delete from public.workspaces where id = any($1)", [ids]);
+    await clientPool.query("delete from public.app_users where id = any($1)", [members.map((member) => member.appUserId)]);
+    await clientPool.end();
+  });
+
+  it("gives a member 60 points once, then tops the free plan up to 10 each month", async () => {
+    const member = await newMember();
+    const points = createPostgresPointsReader(run, member.workspaceId, now);
+    expect((await points.balance()).total).toBe(60);
+    expect((await points.balance()).total).toBe(60);
+    const account = createPostgresPointsAccount(run, member.workspaceId, now);
+    expect(await account.spend(55, "upload:a")).toEqual({ ok: true, balance: 5 });
+    // Still November: nothing more.
+    expect((await points.balance()).total).toBe(5);
+    clock = new Date("2026-12-01T00:30:00Z");
+    expect((await points.balance()).total).toBe(10);
+    expect((await points.balance()).total).toBe(10);
+    clock = new Date("2026-11-17T04:00:00Z");
+  });
+
+  it("charges a try-on in the same step that claims it, plan points first, and gives them back when it fails", async () => {
+    const member = await newMember();
+    const tryOns = createPostgresTryOnRepository(run, member.workspaceId);
+    const account = createPostgresPointsAccount(run, member.workspaceId, now);
+    const points = createPostgresPointsReader(run, member.workspaceId, now);
+    const limits = { member: Infinity, site: Infinity, cost: 9, at: clock };
+    const since = new Date(0);
+    const claimed = await tryOns.claim("fashn1|x|look-a", limits, since);
+    expect(claimed.kind).toBe("claimed");
+    expect(await points.balance()).toEqual({ plan: 51, paid: 0, total: 51 });
+    // The same look again is the same picture: nothing more.
+    expect((await tryOns.claim("fashn1|x|look-a", limits, since)).kind).toBe("existing");
+    expect((await points.balance()).total).toBe(51);
+    // A failed look gives its points back, once; trying it again pays again.
+    if (claimed.kind !== "claimed") throw new Error("unreachable");
+    await tryOns.fail(claimed.record.id);
+    await tryOns.fail(claimed.record.id);
+    expect((await points.balance()).total).toBe(60);
+    expect((await tryOns.claim("fashn1|x|look-a", limits, since)).kind).toBe("claimed");
+    expect((await points.balance()).total).toBe(51);
+    // Too few points: nothing is claimed or spent.
+    await account.spend(45, "upload:b");
+    expect(await tryOns.claim("fashn1|x|look-b", limits, since)).toEqual({ kind: "points-short", balance: 6 });
+    expect(await tryOns.findByKey("fashn1|x|look-b")).toBeNull();
+    // Bought points are spent after the plan's.
+    const order = await checkout(member.workspaceId, "pack50");
+    expect((await payments.recordPayment(paidNotice(order.merchantTradeNo, 350)))?.ack).toBe("1|OK");
+    expect(await points.balance()).toEqual({ plan: 6, paid: 50, total: 56 });
+    expect((await tryOns.claim("fashn1|x|look-b", limits, since)).kind).toBe("claimed");
+    expect(await points.balance()).toEqual({ plan: 0, paid: 47, total: 47 });
+    // A look failed by a step (advance) gives back to the pools it came from.
+    const b = await tryOns.findByKey("fashn1|x|look-b");
+    await tryOns.advance(b?.id ?? "", null, { step: 0, predictionId: null, storageKey: null, status: "failed" });
+    expect(await points.balance()).toEqual({ plan: 6, paid: 50, total: 56 });
+  });
+
+  it("adds a pack's points once for a signed, matching payment, and never for a forged, wrong or simulated one", async () => {
+    const member = await newMember();
+    const points = createPostgresPointsReader(run, member.workspaceId, now);
+    const order = await checkout(member.workspaceId, "pack150");
+    expect(order.form.action).toBe("https://payment-stage.ecpay.com.tw/Cashier/AioCheckOut/V5");
+    expect(order.form.fields).toMatchObject({
+      TotalAmount: "900", ChoosePayment: "Credit", ReturnURL: "https://wardrobe.test/api/payments/ecpay/notify",
+      OrderResultURL: "https://wardrobe.test/api/payments/ecpay/result",
+    });
+    expect(await payments.payment(member.workspaceId, order.merchantTradeNo)).toMatchObject({ status: "pending", amountNtd: 900 });
+    // Forged (another key), the wrong amount, or an unknown order: refused.
+    expect(await payments.recordPayment(signed(paidNotice(order.merchantTradeNo, 900), { ...CONFIG, hashKey: "forged" }))).toBeNull();
+    expect(await payments.recordPayment(paidNotice(order.merchantTradeNo, 1))).toBeNull();
+    expect(await payments.recordPayment(paidNotice("EWnope", 900))).toBeNull();
+    expect((await points.balance()).total).toBe(60);
+    // Paid, then the same notice again (ECPay retries; the browser brings it back too): once.
+    await payments.recordPayment(paidNotice(order.merchantTradeNo, 900));
+    await payments.recordPayment(paidNotice(order.merchantTradeNo, 900));
+    expect(await points.balance()).toEqual({ plan: 60, paid: 150, total: 210 });
+    expect(await payments.payment(member.workspaceId, order.merchantTradeNo)).toMatchObject({ status: "paid" });
+    // Another member cannot see it.
+    expect(await payments.payment((await newMember()).workspaceId, order.merchantTradeNo)).toBeNull();
+
+    // A declined card: recorded as failed, acknowledged, no points.
+    const declined = await checkout(member.workspaceId, "pack50");
+    expect((await payments.recordPayment(paidNotice(declined.merchantTradeNo, 350, { RtnCode: "10100058", RtnMsg: "declined" })))?.ack).toBe("1|OK");
+    expect(await payments.payment(member.workspaceId, declined.merchantTradeNo)).toMatchObject({ status: "failed" });
+    // A payment simulated on ECPay's merchant site counts only on the test environment.
+    const live = createPaymentService({ run, config: { ...CONFIG, stage: false }, baseUrl: "https://wardrobe.test", now });
+    const simulated = await live.startCheckout(member.workspaceId, "pack50");
+    if (simulated.kind !== "form") throw new Error("no checkout");
+    await live.recordPayment(paidNotice(simulated.merchantTradeNo, 350, { SimulatePaid: "1" }));
+    expect(await payments.payment(member.workspaceId, simulated.merchantTradeNo)).toMatchObject({ status: "failed" });
+    expect((await points.balance()).total).toBe(210);
+  });
+
+  it("starts a monthly plan with 32 points a month up to 64, renews it per charge, and cancels it with ECPay", async () => {
+    const member = await newMember();
+    const points = createPostgresPointsReader(run, member.workspaceId, now);
+    const account = createPostgresPointsAccount(run, member.workspaceId, now);
+    const order = await checkout(member.workspaceId, "monthly");
+    expect(order.form.fields).toMatchObject({
+      TotalAmount: "199", PeriodAmount: "199", PeriodType: "M", Frequency: "1", ExecTimes: "99",
+      PeriodReturnURL: "https://wardrobe.test/api/payments/ecpay/period",
+    });
+    await payments.recordPayment(paidNotice(order.merchantTradeNo, 199));
+    // 60 sign-up points already this month: the plan adds up to the cap of 64.
+    expect(await points.balance()).toEqual({ plan: 64, paid: 0, total: 64 });
+    expect((await points.summary()).subscription).toMatchObject({ plan: "monthly", status: "active" });
+    // A second plan while one renews: refused before anything is recorded.
+    expect(await payments.startCheckout(member.workspaceId, "yearly")).toEqual({ kind: "has-plan" });
+
+    await account.spend(60, "upload:c");
+    clock = new Date("2026-12-10T04:00:00Z");
+    expect((await points.balance()).total).toBe(36);
+    // The December charge keeps it going; a repeated or forged notice changes nothing.
+    const renewal = (times: string) => signed({
+      MerchantID: CONFIG.merchantId, MerchantTradeNo: order.merchantTradeNo, RtnCode: "1", RtnMsg: "OK",
+      PeriodType: "M", Frequency: "1", ExecTimes: "99", Amount: "199", TotalSuccessTimes: times,
+    });
+    expect(await payments.recordRenewal(renewal("2"))).toBe("1|OK");
+    expect(await payments.recordRenewal(renewal("2"))).toBe("1|OK");
+    expect(await payments.recordRenewal({ ...renewal("3"), CheckMacValue: "0".repeat(64) })).toBeNull();
+    const end = (await points.summary()).subscription?.currentPeriodEnd;
+    expect(end?.toISOString().slice(0, 10)).toBe("2027-01-20");
+    // Without the January charge the plan lapses after its grace days and its points stop.
+    clock = new Date("2027-01-25T04:00:00Z");
+    expect((await points.summary()).subscription).toBeNull();
+
+    clock = new Date("2026-12-11T04:00:00Z");
+    expect(await payments.cancelPlan(member.workspaceId)).toBe("canceled");
+    expect(cancelled).toContain(order.merchantTradeNo);
+    expect((await points.summary()).subscription).toMatchObject({ status: "canceled" });
+    expect(await payments.cancelPlan(member.workspaceId)).toBe("no-plan");
+    clock = new Date("2026-11-17T04:00:00Z");
+  });
+});

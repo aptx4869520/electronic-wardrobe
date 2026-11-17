@@ -131,9 +131,13 @@ export function TryOnView({ garmentIds, onRequest = false, side = "front", body 
     return <TryOnIdle body={body} side={side} notice="Try on the front first to create a matching back view." />;
   }
 
+  if (result?.status === "points-short") {
+    return <TryOnIdle body={body} side={side} cost={result.cost} balance={result.balance} onStart={() => undefined} />;
+  }
+
   if (result?.status === "not-started") {
     return (
-      <TryOnIdle body={body} side={side} remaining={result.remaining} limit={result.limit}
+      <TryOnIdle body={body} side={side} remaining={result.remaining} limit={result.limit} cost={result.cost} balance={result.balance}
         onStart={() => {
           setTracked({ result: null, since: Date.now(), dressing: true });
           void begin("start");

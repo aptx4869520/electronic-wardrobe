@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { estimate, ProgressMeter, useTicker } from "@/components/progress/progress-meter";
 import { advanceTouchUp, discardTouchUp, keepTouchUp, startTouchUp, type TouchUpResult } from "@/features/media/actions/touch-up";
+import { POINT_COST } from "@/features/credits/pricing";
 import { SHAPE_NOTE_MAX_LENGTH } from "@/features/media/shape-note";
 import { SILHOUETTE_MIN_AGREEMENT } from "@/features/media/silhouette-threshold";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
@@ -14,10 +15,11 @@ const POLL_MS = 3000;
 const EXPECTED_MS = 40_000;
 
 const MESSAGES: Partial<Record<TouchUpResult["status"], string>> = {
-  failed: "The touch-up did not work this time. The photo is unchanged.",
+  failed: "The touch-up did not work this time. The photo is unchanged and your points were given back.",
   "not-found": "This photo could not be found. Refresh the page and try again.",
   "limit-reached": "You have reached today's photo limit. Try again tomorrow.",
-  "nothing-to-fix": "No hanger or clip marks found on this photo, so nothing was changed.",
+  "nothing-to-fix": "No hanger or clip marks found on this photo, so nothing was changed. No points were used.",
+  "points-short": "You need more points to touch up this photo. Get more on the Points & plans page.",
   unavailable: "Touch-up is unavailable right now.",
 };
 
@@ -217,8 +219,8 @@ export function TouchUpButton({ touchUp, role, redo = false }: { readonly touchU
       <span className={`${reveal.label} ${reveal.labelAfter}`}>Touch up</span>
       <span className={styles.touchUpTip} id="touch-up-tip" role="tooltip">
         {redo
-          ? `AI redraws the packshot from your original ${role} photo. If a part went missing or changed, such as an asymmetric hem, describe it in a shape note so it is kept. You compare both before choosing.`
-          : `For a piece photographed on a hanger or held by clips: AI removes the hanger (its neck too) and the clips from the ${role} photo and fills in only the fabric they covered, such as trousers hung by clips or a collar behind a hanger. You compare both before choosing.`}
+          ? `AI redraws the packshot from your original ${role} photo. If a part went missing or changed, such as an asymmetric hem, describe it in a shape note so it is kept. You compare both before choosing. ${POINT_COST.touchUpPackshot} points.`
+          : `For a piece photographed on a hanger or held by clips: AI removes the hanger (its neck too) and the clips from the ${role} photo and fills in only the fabric they covered, such as trousers hung by clips or a collar behind a hanger. You compare both before choosing. ${POINT_COST.touchUpRepair} point.`}
       </span>
     </button>
   );

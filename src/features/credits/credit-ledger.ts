@@ -1,0 +1,202 @@
+import { randomUUID } from "node:crypto";
+import { FREE_POINTS, monthKey, PLAN_POINTS } from "@/features/credits/pricing";
+import type { SqlTransaction, TransactionRunner } from "@/lib/server/database/transaction";
+
+// A member's points (ADR 0082): an append-only ledger, credit_entries. Every function here runs inside
+// the caller's transaction, so a try-on is recorded and paid for together or not at all. Writers lock
+// the member's workspace row first, so two requests at once never both spend the last points.
+
+export interface PointBalance {
+  readonly plan: number;
+  readonly paid: number;
+  readonly total: number;
+}
+
+export interface LiveSubscription {
+  readonly id: string;
+  readonly plan: "monthly" | "yearly";
+  readonly status: "active" | "canceled";
+  readonly currentPeriodEnd: Date;
+}
+
+type Pool = "plan" | "paid";
+type Reason = "signup_grant" | "monthly_grant" | "subscription_grant" | "purchase" | "spend" | "refund" | "adjustment";
+
+async function insertEntry(
+  transaction: SqlTransaction,
+  workspaceId: string,
+  entry: { readonly pool: Pool; readonly delta: number; readonly reason: Reason; readonly reference: string; readonly at?: Date },
+): Promise<boolean> {
+  if (entry.delta === 0) return false;
+  // `at`: the time the caller works in, so a month's grant is found in the month it was given.
+  const result = await transaction.query(
+    `insert into public.credit_entries (id, workspace_id, pool, delta, reason, reference, created_at)
+     values ($1, $2, $3, $4, $5, $6, coalesce($7::timestamptz, now()))
+     on conflict (workspace_id, reason, reference, pool) do nothing`,
+    [`credit_${randomUUID()}`, workspaceId, entry.pool, entry.delta, entry.reason, entry.reference, entry.at ?? null],
+  );
+  return (result.rowCount ?? 0) > 0;
+}
+
+export async function lockWorkspace(transaction: SqlTransaction, workspaceId: string): Promise<void> {
+  await transaction.query("select id from public.workspaces where id = $1 for update", [workspaceId]);
+}
+
+export async function readBalance(transaction: SqlTransaction, workspaceId: string): Promise<PointBalance> {
+  const result = await transaction.query<{ pool: Pool; sum: string }>(
+    "select pool, coalesce(sum(delta), 0) as sum from public.credit_entries where workspace_id = $1 group by pool",
+    [workspaceId],
+  );
+  const of = (pool: Pool) => Number(result.rows.find((row) => row.pool === pool)?.sum ?? 0);
+  const plan = of("plan");
+  const paid = of("paid");
+  return { plan, paid, total: plan + paid };
+}
+
+// The member's plan while its points still come: active, or canceled with time left on it.
+export async function readLiveSubscription(transaction: SqlTransaction, workspaceId: string, now: Date): Promise<LiveSubscription | null> {
+  const result = await transaction.query<{ id: string; plan: LiveSubscription["plan"]; status: LiveSubscription["status"]; current_period_end: Date }>(
+    `select id, plan, status, current_period_end from public.subscriptions
+      where workspace_id = $1 and current_period_end > $2
+      order by (status = 'active') desc, current_period_end desc limit 1`,
+    [workspaceId, now],
+  );
+  const row = result.rows[0];
+  return row ? { id: row.id, plan: row.plan, status: row.status, currentPeriodEnd: row.current_period_end } : null;
+}
+
+// Gives what is due and not yet given: the sign-up points once, then each month either a plan's
+// points (topped up to the cap) or the free top-up. Call with the workspace locked.
+export async function grantDue(transaction: SqlTransaction, workspaceId: string, now: Date): Promise<void> {
+  await insertEntry(transaction, workspaceId, { pool: "plan", delta: FREE_POINTS.signup, reason: "signup_grant", reference: "signup", at: now });
+  const month = monthKey(now);
+  const subscription = await readLiveSubscription(transaction, workspaceId, now);
+  const { plan } = await readBalance(transaction, workspaceId);
+  if (subscription) {
+    // Once a month: a plan's points, as many as fit under the cap (none when the cap is reached yet).
+    const given = await transaction.query(
+      "select 1 from public.credit_entries where workspace_id = $1 and reason = 'subscription_grant' and reference = $2",
+      [workspaceId, `${subscription.id}:${month}`],
+    );
+    if (given.rowCount) return;
+    const due = Math.min(PLAN_POINTS.monthly, Math.max(0, PLAN_POINTS.cap - plan));
+    await insertEntry(transaction, workspaceId, { pool: "plan", delta: due, reason: "subscription_grant", reference: `${subscription.id}:${month}`, at: now });
+    return;
+  }
+  const given = await transaction.query(
+    "select 1 from public.credit_entries where workspace_id = $1 and reason in ('monthly_grant', 'signup_grant') and created_at >= date_trunc('month', $2::timestamptz at time zone 'Asia/Taipei') at time zone 'Asia/Taipei'",
+    [workspaceId, now],
+  );
+  // The month a member signs up, the sign-up points are that month's.
+  if (given.rowCount) return;
+  const due = Math.max(0, FREE_POINTS.monthlyTopUp - plan);
+  await insertEntry(transaction, workspaceId, { pool: "plan", delta: due, reason: "monthly_grant", reference: month, at: now });
+}
+
+export type SpendResult = { readonly kind: "spent"; readonly balance: PointBalance } | { readonly kind: "short"; readonly balance: PointBalance };
+
+// Spends `cost` points for `reference` (plan points first), or reports the member is short. Locks the
+// workspace and gives what is due first.
+export async function spendPoints(
+  transaction: SqlTransaction,
+  workspaceId: string,
+  cost: number,
+  reference: string,
+  now: Date,
+): Promise<SpendResult> {
+  await lockWorkspace(transaction, workspaceId);
+  await grantDue(transaction, workspaceId, now);
+  const balance = await readBalance(transaction, workspaceId);
+  if (cost <= 0) return { kind: "spent", balance };
+  if (balance.total < cost) return { kind: "short", balance };
+  const fromPlan = Math.min(Math.max(balance.plan, 0), cost);
+  await insertEntry(transaction, workspaceId, { pool: "plan", delta: -fromPlan, reason: "spend", reference, at: now });
+  await insertEntry(transaction, workspaceId, { pool: "paid", delta: -(cost - fromPlan), reason: "spend", reference, at: now });
+  return { kind: "spent", balance: await readBalance(transaction, workspaceId) };
+}
+
+// Gives back every spend whose reference starts with `prefix` that was not given back yet, to the
+// pool it came from (a failed picture costs FASHN nothing, so it costs the member nothing).
+export async function refundPoints(transaction: SqlTransaction, workspaceId: string, prefix: string): Promise<number> {
+  const result = await transaction.query<{ delta: number }>(
+    `insert into public.credit_entries (id, workspace_id, pool, delta, reason, reference)
+     select 'credit_' || gen_random_uuid()::text, spent.workspace_id, spent.pool, -spent.delta, 'refund', spent.reference
+       from public.credit_entries spent
+      where spent.workspace_id = $1 and spent.reason = 'spend' and starts_with(spent.reference, $2)
+     on conflict (workspace_id, reason, reference, pool) do nothing
+     returning delta`,
+    [workspaceId, prefix],
+  );
+  return result.rows.reduce((sum, row) => sum + Number(row.delta), 0);
+}
+
+// Bought points, once per payment.
+export async function addPurchasedPoints(transaction: SqlTransaction, workspaceId: string, points: number, paymentId: string): Promise<boolean> {
+  return insertEntry(transaction, workspaceId, { pool: "paid", delta: points, reason: "purchase", reference: paymentId });
+}
+
+export interface PointEntry {
+  readonly delta: number;
+  readonly reason: Reason;
+  readonly reference: string;
+  readonly createdAt: Date;
+}
+
+export interface PointSummary {
+  readonly balance: PointBalance;
+  readonly subscription: LiveSubscription | null;
+  readonly recent: readonly PointEntry[];
+}
+
+// What a member sees of their points: the balance (after giving what is due), their plan and the
+// latest entries (a spend and its pools shown as one).
+export function createPostgresPointsReader(run: TransactionRunner, workspaceId: string, now: () => Date = () => new Date()) {
+  return {
+    async balance(): Promise<PointBalance> {
+      return run(async (transaction) => {
+        await lockWorkspace(transaction, workspaceId);
+        await grantDue(transaction, workspaceId, now());
+        return readBalance(transaction, workspaceId);
+      });
+    },
+    async summary(limit = 20): Promise<PointSummary> {
+      return run(async (transaction) => {
+        await lockWorkspace(transaction, workspaceId);
+        await grantDue(transaction, workspaceId, now());
+        const recent = await transaction.query<{ delta: string; reason: Reason; reference: string; created_at: Date }>(
+          `select sum(delta) as delta, reason, reference, max(created_at) as created_at
+             from public.credit_entries where workspace_id = $1
+            group by reason, reference order by max(created_at) desc limit $2`,
+          [workspaceId, limit],
+        );
+        return {
+          balance: await readBalance(transaction, workspaceId),
+          subscription: await readLiveSubscription(transaction, workspaceId, now()),
+          recent: recent.rows.map((row) => ({ delta: Number(row.delta), reason: row.reason, reference: row.reference, createdAt: row.created_at })),
+        };
+      });
+    },
+  };
+}
+
+export type PointsReader = ReturnType<typeof createPostgresPointsReader>;
+
+// Spending outside a try-on (an uploaded photo): each call its own transaction.
+export interface PointsAccount {
+  spend(cost: number, reference: string): Promise<{ readonly ok: boolean; readonly balance: number }>;
+  refund(reference: string): Promise<void>;
+}
+
+export function createPostgresPointsAccount(run: TransactionRunner, workspaceId: string, now: () => Date = () => new Date()): PointsAccount {
+  return {
+    async spend(cost, reference) {
+      return run(async (transaction) => {
+        const result = await spendPoints(transaction, workspaceId, cost, reference, now());
+        return { ok: result.kind === "spent", balance: result.balance.total };
+      });
+    },
+    async refund(reference) {
+      await run((transaction) => refundPoints(transaction, workspaceId, reference));
+    },
+  };
+}

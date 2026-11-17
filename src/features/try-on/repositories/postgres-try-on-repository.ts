@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { refundPoints, spendPoints } from "@/features/credits/credit-ledger";
 import type { TransactionRunner } from "@/lib/server/database/transaction";
 
 // Try-on pictures of one member's workspace (ADR 0026). Every call is bound to the verified
@@ -21,6 +22,8 @@ export type ClaimResult =
   | { readonly kind: "claimed"; readonly record: TryOnRecord }
   | { readonly kind: "existing"; readonly record: TryOnRecord }
   | { readonly kind: "quota-exceeded" }
+  // The member's points do not cover the look (ADR 0082); `balance` is what they have.
+  | { readonly kind: "points-short"; readonly balance: number }
   // The whole site has made its new pictures for the day (TRY_ON_POLICY.siteDailyLimit).
   | { readonly kind: "site-closed" };
 
@@ -28,7 +31,16 @@ export type ClaimResult =
 export interface ClaimLimits {
   readonly member: number;
   readonly site: number;
+  // Points the look costs (ADR 0082), spent in the same transaction as the claim; none when left out
+  // (a member the owner lets try on freely).
+  readonly cost?: number;
+  // The time the points are spent at (the service's clock); now when left out.
+  readonly at?: Date;
 }
+
+// A look's spends are referenced "tryon:<id>:<attempt>", so a failed look's points come back and a
+// retry of it is paid for again.
+const spendPrefix = (id: string) => `tryon:${id}:`;
 
 export interface TryOnRepository {
   findByKey(lookKey: string): Promise<TryOnRecord | null>;
@@ -181,6 +193,16 @@ export function createPostgresTryOnRepository(run: TransactionRunner, workspaceI
           if (Number(everyone.rows[0]?.count ?? 0) >= limits.site) return { kind: "site-closed" as const };
         }
 
+        const id = found ? found.id : `tryon_${randomUUID()}`;
+        if (limits.cost !== undefined && limits.cost > 0) {
+          const attempts = await transaction.query<{ count: string }>(
+            "select count(distinct reference) as count from public.credit_entries where workspace_id = $1 and reason = 'spend' and starts_with(reference, $2)",
+            [workspaceId, spendPrefix(id)],
+          );
+          const spent = await spendPoints(transaction, workspaceId, limits.cost, `${spendPrefix(id)}${Number(attempts.rows[0]?.count ?? 0) + 1}`, limits.at ?? new Date());
+          if (spent.kind === "short") return { kind: "points-short" as const, balance: spent.balance.total };
+        }
+
         const result = found
           // A retry reuses the failed row and counts from now.
           ? await transaction.query<Row>(
@@ -195,7 +217,7 @@ export function createPostgresTryOnRepository(run: TransactionRunner, workspaceI
               `insert into public.try_on_looks (id, workspace_id, look_key, garment_ids)
                values ($1, $2, $3, $4)
             returning ${COLUMNS}`,
-              [`tryon_${randomUUID()}`, workspaceId, lookKey, garmentIds === null ? null : [...garmentIds]],
+              [id, workspaceId, lookKey, garmentIds === null ? null : [...garmentIds]],
             );
         return { kind: "claimed" as const, record: toRecord(result.rows[0]) };
       });
@@ -211,7 +233,10 @@ export function createPostgresTryOnRepository(run: TransactionRunner, workspaceI
               and ($8::integer is null or step = $8)`,
           [id, workspaceId, fromPredictionId, next.step, next.predictionId, next.storageKey, next.status ?? "processing", next.expectedStep ?? null],
         );
-        return (result.rowCount ?? 0) > 0;
+        const moved = (result.rowCount ?? 0) > 0;
+        // A failed picture costs FASHN nothing, so its points come back.
+        if (moved && next.status === "failed") await refundPoints(transaction, workspaceId, spendPrefix(id));
+        return moved;
       });
     },
 
@@ -234,6 +259,7 @@ export function createPostgresTryOnRepository(run: TransactionRunner, workspaceI
           "update public.try_on_looks set status = 'failed', prediction_id = null, updated_at = now() where id = $1 and workspace_id = $2",
           [id, workspaceId],
         );
+        await refundPoints(transaction, workspaceId, spendPrefix(id));
       });
     },
   };

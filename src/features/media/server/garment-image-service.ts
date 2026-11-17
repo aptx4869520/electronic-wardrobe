@@ -1,4 +1,5 @@
 import "server-only";
+import { createPostgresPointsAccount } from "@/features/credits/credit-ledger";
 import type { AuthorizedPersonalWorkspaceContext } from "@/features/auth/services/bootstrap-personal-workspace";
 import { createPostgresCurrentMemberGarmentMediaRepository } from "@/features/media/repositories/postgres-current-member-garment-media-repository";
 import { createGarmentImageService, type GarmentImageService } from "@/features/media/services/garment-image-upload";
@@ -20,7 +21,8 @@ export function isGarmentImageStorageConfigured(): boolean {
 
 // Wires the image service for one verified member. Throws MediaStoreNotConfiguredError when
 // Storage is not configured. FASHN is preferred; legacy Replicate or photo-only remains available.
-export function garmentImageServiceFor(context: AuthorizedPersonalWorkspaceContext): GarmentImageService {
+// `charge`: an uploaded photo costs points (ADR 0082); false for a member the owner lets try on freely.
+export function garmentImageServiceFor(context: AuthorizedPersonalWorkspaceContext, options: { readonly charge?: boolean } = {}): GarmentImageService {
   const token = process.env.REPLICATE_API_TOKEN?.trim();
   const fashn = fashnApiKey();
   return createGarmentImageService({
@@ -33,6 +35,7 @@ export function garmentImageServiceFor(context: AuthorizedPersonalWorkspaceConte
     masker: token ? createReplicateGarmentMasker({ token }) : null,
     depth: token ? createReplicateDepthEstimator({ token }) : null,
     garments: createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context),
+    points: options.charge === false ? null : createPostgresPointsAccount(runPostgresTransaction, context.workspaceId),
   });
 }
 

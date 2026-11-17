@@ -8,6 +8,7 @@ import { createPostgresCurrentMemberGarmentRepository } from "@/features/garment
 import type { GarmentCategory, GarmentSeason, GarmentStyle } from "@/features/garments/types";
 import { garmentImageServiceFor, warmUpGarmentPhotoModels } from "@/features/media/server/garment-image-service";
 import { GarmentImageUploadError } from "@/features/media/services/garment-image-upload";
+import { limitsFor } from "@/features/try-on/services/try-on-service";
 import {
   RepositoryConflictError,
   RepositoryEntityNotFoundError,
@@ -135,10 +136,11 @@ export async function finalizeGarmentImageUpload(
   input: unknown,
 ): Promise<ActionResult<{ readonly backgroundRemoved: boolean }>> {
   const request = (input ?? {}) as Record<string, unknown>;
-  const context = await memberContext();
-  if (!context) return signInRequired();
+  const session = await getPersonalWorkspaceSession();
+  if (session.kind !== "authenticated") return signInRequired();
+  const context = session.context;
   try {
-    const result = await garmentImageServiceFor(context).finalize({ assetId: String(request.assetId ?? ""), note: typeof request.note === "string" ? request.note : null });
+    const result = await garmentImageServiceFor(context, { charge: limitsFor(session.viewer).charge }).finalize({ assetId: String(request.assetId ?? ""), note: typeof request.note === "string" ? request.note : null });
     revalidatePath("/closet");
     revalidatePath("/outfits");
     return { ok: true, backgroundRemoved: result.backgroundRemoved };

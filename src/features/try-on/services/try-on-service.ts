@@ -18,6 +18,7 @@ import {
   BACK_KEY_PREFIX,
   isBackKey,
   lookKeyBody,
+  planCost,
   planTryOn,
   TRY_ON_CATEGORIES,
   type TryOnPlan,
@@ -69,14 +70,16 @@ export function tryOnSiteDailyLimit(environment: Readonly<Record<string, string 
 export function limitsFor(
   viewer: { readonly email?: string | null; readonly emailVerified?: boolean },
   environment: Readonly<Record<string, string | undefined>> = process.env,
-): { readonly daily: number | null; readonly site: number | null } {
+): { readonly daily: number | null; readonly site: number | null; readonly charge: boolean } {
   const email = viewer.email?.trim().toLowerCase();
   const unlimited = (environment.TRY_ON_UNLIMITED_EMAILS ?? "")
     .split(",")
     .map((entry) => entry.trim().toLowerCase())
     .filter(Boolean);
-  if (email && viewer.emailVerified === true && unlimited.includes(email)) return { daily: null, site: null };
-  return { daily: tryOnDailyLimit(environment), site: tryOnSiteDailyLimit(environment) };
+  if (email && viewer.emailVerified === true && unlimited.includes(email)) return { daily: null, site: null, charge: false };
+  // Since 2026-11-17 (ADR 0082) members pay in points instead of a daily number of try-ons; the site's
+  // daily limit stays as a safety net.
+  return { daily: null, site: tryOnSiteDailyLimit(environment), charge: true };
 }
 
 export const TRY_ON_POLICY = {
@@ -143,8 +146,17 @@ export type TryOnView =
   | { readonly status: "failed"; readonly id: string }
   // Never asked for (or only failed so far): `remaining` of `limit` new try-ons are left today
   // (both null when there is no limit).
-  | { readonly status: "not-started"; readonly remaining: number | null; readonly limit: number | null }
+  // `cost` and `balance`: the points it takes and the member has (ADR 0082), null when not charged.
+  | {
+      readonly status: "not-started";
+      readonly remaining: number | null;
+      readonly limit: number | null;
+      readonly cost: number | null;
+      readonly balance: number | null;
+    }
   | { readonly status: "quota-exceeded" }
+  // The member's points do not cover the look.
+  | { readonly status: "points-short"; readonly cost: number; readonly balance: number }
   // Everyone's new try-ons for the day are used (the site's limit); kept pictures still open.
   | { readonly status: "site-closed" }
   // The back view is dressed to match the finished front (ADR 0041), so the front comes first.
@@ -166,6 +178,9 @@ export interface TryOnServiceDependencies {
   readonly siteDailyLimit?: number | null;
   // Each body's mannequin (ADR 0054); the default body's only, unless given.
   readonly mannequins?: MannequinSource;
+  // The member's points (ADR 0082): when given, each new look is paid for in points; when left out
+  // (a member the owner lets try on freely), it is not.
+  readonly points?: { balance(): Promise<{ readonly total: number }> } | null;
 }
 
 const LOOK_PART = /^[a-z]+:(garment_[0-9a-f-]{36})@/;
@@ -178,6 +193,7 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
   const now = dependencies.now ?? (() => new Date());
   const dailyLimit = dependencies.dailyLimit === undefined ? TRY_ON_POLICY.dailyLimit : dependencies.dailyLimit;
   const siteDailyLimit = dependencies.siteDailyLimit === undefined ? TRY_ON_POLICY.siteDailyLimit : dependencies.siteDailyLimit;
+  const points = dependencies.points ?? null;
   const dayAgo = () => new Date(now().getTime() - 24 * 60 * 60 * 1000);
   // Whether the site has made its new pictures for the day.
   const siteClosed = async () => siteDailyLimit !== null && await tryOns.countAllSince(dayAgo()) >= siteDailyLimit;
@@ -313,7 +329,9 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
       // A member with tries left learns the site is closed for the day rather than seeing a button
       // that would only say so after a press.
       if (remaining !== 0 && await siteClosed()) return { status: "site-closed" };
-      return { status: "not-started", remaining, limit: dailyLimit };
+      const cost = points ? planCost(plan) : null;
+      const balance = points ? (await points.balance()).total : null;
+      return { status: "not-started", remaining, limit: dailyLimit, cost, balance };
     },
 
     // Makes a finished picture again (the member found it off): counts as a new try-on. Redoing the
@@ -326,6 +344,10 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
         // Checked before anything is set aside, so a member over the limit keeps their picture.
         if (dailyLimit !== null && await tryOns.countSince(dayAgo()) >= dailyLimit) return { status: "quota-exceeded" };
         if (await siteClosed()) return { status: "site-closed" };
+        if (points) {
+          const balance = (await points.balance()).total;
+          if (balance < planCost(plan)) return { status: "points-short", cost: planCost(plan), balance };
+        }
         const keys = side === "front" ? [plan.key, `${BACK_KEY_PREFIX}${plan.key}`] : [plan.key];
         for (const key of keys) {
           const picture = await tryOns.retire(key);
@@ -344,8 +366,10 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
       const claim = await tryOns.claim(plan.key, {
         member: dailyLimit ?? Number.POSITIVE_INFINITY,
         site: siteDailyLimit ?? Number.POSITIVE_INFINITY,
+        ...(points ? { cost: planCost(plan), at: now() } : {}),
       }, dayAgo());
       if (claim.kind === "quota-exceeded") return { status: "quota-exceeded" };
+      if (claim.kind === "points-short") return { status: "points-short", cost: planCost(plan), balance: claim.balance };
       if (claim.kind === "site-closed") return { status: "site-closed" };
       if (claim.kind === "existing") return view(claim.record, plan);
       try {

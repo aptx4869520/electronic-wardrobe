@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import type { PointsAccount } from "@/features/credits/credit-ledger";
+import { POINT_COST } from "@/features/credits/pricing";
 import type { AuthorizedPersonalWorkspaceContext } from "@/features/auth/services/bootstrap-personal-workspace";
 import {
   GARMENT_IMAGE_ROLES,
@@ -39,6 +41,8 @@ export const MEDIA_POLICY = {
 export type GarmentImageUploadErrorCode =
   | "invalid-request"
   | "quota-exceeded"
+  // The member's points do not cover the photo (ADR 0082).
+  | "points-short"
   | "upload-missing"
   | "invalid-image"
   | "not-found";
@@ -67,6 +71,9 @@ export interface GarmentImageServiceDependencies {
   // Reads the garment's category, which tells the masker what to look for.
   readonly garments?: Pick<CurrentMemberGarmentRepository, "getById">;
   readonly now?: () => Date;
+  // The member's points (ADR 0082): when given, an uploaded photo the remover redraws or cuts out
+  // costs POINT_COST.upload, given back when that fails or the plain photo is kept.
+  readonly points?: PointsAccount | null;
 }
 
 // Pieces photographed on a hanger; shoes and bags have no hook, and a bag's handle must stay.
@@ -373,11 +380,35 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
         throw new GarmentImageUploadError("invalid-image", "This file is not a supported photo.");
       }
 
+      const points = remover ? dependencies.points ?? null : null;
+      const pointsFor = `upload:${input.assetId}`;
+      if (points) {
+        const spent = await points.spend(POINT_COST.upload, pointsFor);
+        if (!spent.ok) {
+          throw new GarmentImageUploadError(
+            "points-short",
+            `A photo takes ${POINT_COST.upload} points and you have ${spent.balance}. Get more on the Plans page.`,
+          );
+        }
+      }
+      const refund = () => points?.refund(pointsFor).catch((error: unknown) => {
+        console.warn("Upload points could not be given back:", (error as Error)?.message);
+      });
+
       const garment = dependencies.garments ? await dependencies.garments.getById(target.garmentId) : null;
-      const { image, processorVersion, alternate } = await produceDisplayImage(
-        pending.storageKey, source, garment?.category ?? null, target.role, cleanShapeNote(input.note),
-        garment ? { color: garment.color, material: garment.material } : null,
-      );
+      let produced: Awaited<ReturnType<typeof produceDisplayImage>>;
+      try {
+        produced = await produceDisplayImage(
+          pending.storageKey, source, garment?.category ?? null, target.role, cleanShapeNote(input.note),
+          garment ? { color: garment.color, material: garment.material } : null,
+        );
+      } catch (error) {
+        await refund();
+        throw error;
+      }
+      const { image, processorVersion, alternate } = produced;
+      // Nothing was made from it: the plain photo is kept, at no cost.
+      if (processorVersion === MEDIA_POLICY.photoProcessorVersion) await refund();
       const displayKey = `${assetPrefix(context.workspaceId, target.garmentId, target.role, input.assetId)}/display.webp`;
       await store.write(displayKey, image.bytes, image.mimeType);
       const alternateKey = alternate ? alternateKeyOf(displayKey, alternate.version) : null;

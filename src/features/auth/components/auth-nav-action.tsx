@@ -73,7 +73,7 @@ export function AuthNavAction() {
   const waiting = requests + suggestions;
   const close = () => setOpen(false);
 
-  // A menu icon opens a light strip under it: Profile, Friends, Log out, and anything waiting.
+  // A menu icon opens a light strip under it: Profile, Friends, Points & plans, Log out, and anything waiting.
   // Requests are answered on the profile's Friends section.
   return (
     <div className={styles.profileMenu} ref={menuRef} data-open={open}>
@@ -105,6 +105,7 @@ export function AuthNavAction() {
         ) : null}
         <Link href="/profile" onClick={close} aria-current={pathname === "/profile" ? "page" : undefined}>Profile</Link>
         <Link href="/friends" onClick={close} aria-current={pathname === "/friends" ? "page" : undefined}>Friends</Link>
+        <Link href="/plans" onClick={close} aria-current={pathname === "/plans" ? "page" : undefined}>Points &amp; plans</Link>
         <button
           type="button"
           disabled={loggingOut}

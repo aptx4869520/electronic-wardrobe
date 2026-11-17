@@ -4,12 +4,13 @@ import { revalidatePath } from "next/cache";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import { garmentTouchUpFor } from "@/features/media/server/garment-touch-up-for";
 import type { TouchUpView } from "@/features/media/services/garment-touch-up";
+import { limitsFor } from "@/features/try-on/services/try-on-service";
 
 export type TouchUpResult = TouchUpView | { readonly status: "unavailable" };
 
 async function service() {
   const session = await getPersonalWorkspaceSession();
-  return session.kind === "authenticated" ? garmentTouchUpFor(session.context) : null;
+  return session.kind === "authenticated" ? garmentTouchUpFor(session.context, { charge: limitsFor(session.viewer).charge }) : null;
 }
 
 const isToken = (value: unknown): value is string => typeof value === "string" && value.length > 0 && value.length < 4096;

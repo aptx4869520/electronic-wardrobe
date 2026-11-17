@@ -30,11 +30,12 @@ describe("tryOnSiteDailyLimit", () => {
 
 describe("limitsFor", () => {
   const environment = { TRY_ON_UNLIMITED_EMAILS: " owner@example.com, Second@Example.com " };
-  const limited = { daily: 3, site: 40 };
+  // Members pay in points since ADR 0082: no daily number of try-ons, the site's limit kept.
+  const limited = { daily: null, site: 40, charge: true };
 
-  it("lifts both limits for a listed address Firebase has verified, in any case", () => {
-    expect(limitsFor({ email: "owner@example.com", emailVerified: true }, environment)).toEqual({ daily: null, site: null });
-    expect(limitsFor({ email: "SECOND@example.com", emailVerified: true }, environment)).toEqual({ daily: null, site: null });
+  it("lifts the site's limit and charges nothing for a listed address Firebase has verified, in any case", () => {
+    expect(limitsFor({ email: "owner@example.com", emailVerified: true }, environment)).toEqual({ daily: null, site: null, charge: false });
+    expect(limitsFor({ email: "SECOND@example.com", emailVerified: true }, environment)).toEqual({ daily: null, site: null, charge: false });
   });
 
   it("keeps the limits for an unverified address, even a listed one", () => {
@@ -42,10 +43,10 @@ describe("limitsFor", () => {
     expect(limitsFor({ email: "owner@example.com" }, environment)).toEqual(limited);
   });
 
-  it("keeps the limits for everyone else, and when nobody is listed", () => {
+  it("charges points and keeps the site's limit for everyone else, and when nobody is listed", () => {
     expect(limitsFor({ email: "someone@example.com", emailVerified: true }, environment)).toEqual(limited);
     expect(limitsFor({ email: null, emailVerified: true }, environment)).toEqual(limited);
     expect(limitsFor({ email: "owner@example.com", emailVerified: true }, {})).toEqual(limited);
-    expect(limitsFor({ email: "a@example.com" }, { TRY_ON_DAILY_LIMIT: "5", TRY_ON_SITE_DAILY_LIMIT: "20" })).toEqual({ daily: 5, site: 20 });
+    expect(limitsFor({ email: "a@example.com" }, { TRY_ON_DAILY_LIMIT: "5", TRY_ON_SITE_DAILY_LIMIT: "20" })).toEqual({ daily: null, site: 20, charge: true });
   });
 });

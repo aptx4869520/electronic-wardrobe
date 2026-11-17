@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { HangerIcon } from "@/components/icons/action-icons";
 import { defaultBodySpec } from "@/features/try-on/body/body-key";
 import type { BodySpec } from "@/features/try-on/body/body-model";
@@ -18,11 +19,14 @@ function SizedMannequin({ body, side }: { readonly body: BodySpec; readonly side
 }
 
 // A display-only body: opening this view never asks for a new try-on or a garment preview.
-export function TryOnIdle({ body, side = "front", remaining = null, limit = null, onStart, notice }: {
+// `cost` and `balance`: the points this look takes and the member has (ADR 0082), null when not charged.
+export function TryOnIdle({ body, side = "front", remaining = null, limit = null, cost = null, balance = null, onStart, notice }: {
   readonly body?: BodySpec | null;
   readonly side?: "front" | "back";
   readonly remaining?: number | null;
   readonly limit?: number | null;
+  readonly cost?: number | null;
+  readonly balance?: number | null;
   readonly onStart?: () => void;
   readonly notice?: string;
 }) {
@@ -32,13 +36,19 @@ export function TryOnIdle({ body, side = "front", remaining = null, limit = null
         <SizedMannequin body={body ?? defaultBodySpec()} side={side} />
       </div>
       <div className={`${styles.status} ${styles.idleActions}`} aria-live="polite">
-        {notice !== undefined ? <p className={styles.hint}>{notice}</p> : onStart ? (remaining === null || remaining > 0 ? (
+        {notice !== undefined ? <p className={styles.hint}>{notice}</p> : onStart && cost !== null && balance !== null && balance < cost ? (
+          <p className={styles.oneLine}>
+            {`Needs ${cost} points · you have ${balance} · `}<Link href="/plans" className={styles.pointsLink}>Get points</Link>
+          </p>
+        ) : onStart ? (remaining === null || remaining > 0 ? (
           <>
             <button type="button" className={`${styles.tryOn} ${reveal.reveal}`} onClick={onStart}>
               <span className={reveal.label}>{side === "back" ? "Try on the back" : "Try it on"}</span><HangerIcon />
             </button>
             <p className={`${styles.oneLine} ${styles.hint}`}>
-              {remaining === null ? "Takes about a minute" : `Takes about a minute · ${remaining} of ${limit} left today`}
+              {cost !== null && balance !== null
+                ? `Takes about a minute · ${cost} points of your ${balance}`
+                : remaining === null ? "Takes about a minute" : `Takes about a minute · ${remaining} of ${limit} left today`}
             </p>
           </>
         ) : <p className={styles.oneLine}>{`Today's ${limit} try-ons are used · back tomorrow`}</p>) : null}

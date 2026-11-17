@@ -4,7 +4,9 @@ export type PhotoTryOnResult =
   | { readonly status: "processing"; readonly id: string; readonly step: number; readonly steps: number }
   | { readonly status: "ready"; readonly id: string; readonly imageUrl: string }
   | { readonly status: "failed"; readonly id: string }
-  | { readonly status: "not-started"; readonly remaining: number | null; readonly limit: number | null }
+  // `balance`: the member's points, null when not charged; each piece costs `pieceCost` points (ADR 0082).
+  | { readonly status: "not-started"; readonly remaining: number | null; readonly limit: number | null; readonly balance?: number | null; readonly pieceCost?: number }
+  | { readonly status: "points-short"; readonly cost: number; readonly balance: number }
   | { readonly status: "quota-exceeded" | "site-closed" | "sign-in-required" | "unavailable" }
   | { readonly status: "invalid-input"; readonly message: string };
 // A finished photo try-on kept on the Photos page; it can be the starting picture of the next one.

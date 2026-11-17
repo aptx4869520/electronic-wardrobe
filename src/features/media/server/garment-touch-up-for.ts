@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import type { AuthorizedPersonalWorkspaceContext } from "@/features/auth/services/bootstrap-personal-workspace";
+import { createPostgresPointsAccount } from "@/features/credits/credit-ledger";
 import { createPostgresCurrentMemberGarmentRepository } from "@/features/garments/repositories/postgres-current-member-garment-repository";
 import { createPostgresCurrentMemberGarmentMediaRepository } from "@/features/media/repositories/postgres-current-member-garment-media-repository";
 import { garmentImageServiceFor } from "@/features/media/server/garment-image-service";
@@ -40,7 +41,8 @@ export function touchUpSigner(secret: string): TouchUpSigner {
 }
 
 // Wires touch-ups for one verified member, or null when Storage or Replicate is not configured.
-export function garmentTouchUpFor(context: AuthorizedPersonalWorkspaceContext): GarmentTouchUpService | null {
+// `charge`: paid in points (ADR 0082); false for a member the owner lets try on freely.
+export function garmentTouchUpFor(context: AuthorizedPersonalWorkspaceContext, options: { readonly charge?: boolean } = {}): GarmentTouchUpService | null {
   const token = process.env.REPLICATE_API_TOKEN?.trim();
   const storage = readSupabaseStorageConfig();
   if (!token || !storage) return null;
@@ -56,5 +58,6 @@ export function garmentTouchUpFor(context: AuthorizedPersonalWorkspaceContext): 
     packshot: fashn !== null,
     images: garmentImageServiceFor(context),
     signer: touchUpSigner(storage.serviceKey),
+    points: options.charge === false ? null : createPostgresPointsAccount(runPostgresTransaction, context.workspaceId),
   });
 }

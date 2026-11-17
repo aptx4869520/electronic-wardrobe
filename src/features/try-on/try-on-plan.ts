@@ -5,6 +5,7 @@ import {
   type GarmentMeasurements,
   type LayeringKind,
 } from "@/features/garments/measurements";
+import { POINT_COST } from "@/features/credits/pricing";
 import type { GarmentCategory } from "@/features/garments/types";
 import { MANNEQUIN, type MannequinProfile } from "@/features/try-on/layering/mannequin";
 
@@ -180,4 +181,15 @@ export function planTryOn(
         };
   };
   return { key, steps: [...dressed.map(stepFor), { kind: "cutout" }] };
+}
+
+// What the look costs in points (ADR 0082): each step is one FASHN call, paid as it is in credits.
+// The laid-on preview is free.
+export function planCost(plan: TryOnPlan): number {
+  return plan.steps.reduce((sum, step) => sum + (
+    step.kind === "lay" ? 0
+      : step.kind === "cutout" ? POINT_COST.cutout
+        : step.kind === "turn" ? POINT_COST.turn
+          : POINT_COST.piece
+  ), 0);
 }
