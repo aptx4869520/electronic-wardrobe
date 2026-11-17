@@ -7,7 +7,6 @@ import { createPostgresFriendPictureRepository } from "@/features/friends/reposi
 import { createPostgresTryOnRepository } from "@/features/try-on/repositories/postgres-try-on-repository";
 import { TRY_ON_POLICY } from "@/features/try-on/services/try-on-service";
 import { planTryOn } from "@/features/try-on/try-on-plan";
-import { fashnApiKey } from "@/lib/server/media/fashn-predictions";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
 import {
   createSupabaseMediaObjectStore,
@@ -37,7 +36,7 @@ export async function keptTryOnPictures(
         ? [{
             id,
             category: garment.category,
-            // Both are part of the key: a bag's kind, and a laid-on piece's kind and sizes (ADR 0047, 0052).
+            // A bag's kind is part of the key (ADR 0047).
             subcategory: garment.subcategory ?? null,
             name: garment.name,
             color: garment.color ?? null,
@@ -46,7 +45,7 @@ export async function keptTryOnPictures(
             measurements: garment.measurements ?? null,
           }]
         : [];
-    }), "front", undefined, { fashn: Boolean(fashnApiKey()) });
+    }), "front");
     if (plan) keyOfLook.set(look.id, plan.key);
   }
   const pinnedIds = [...new Set(looks.flatMap((look) => (look.friendPictureId ? [look.friendPictureId] : [])))];

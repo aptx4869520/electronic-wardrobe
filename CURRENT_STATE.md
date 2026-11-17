@@ -1,7 +1,16 @@
 # Current State
 
-Updated: 2026-11-16 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
+Updated: 2026-11-17 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
 
+- 2026-11-17 ALL TRY-ON ON FASHN (ADR 0081, local, not committed): every garment, dress, shoes, bag and worn
+  accessory by Try-On Max (balanced 1k, seed 42), the back by Edit turning the finished front, the cutout by
+  Background Remove. Keys `fashn1|` / `back5|` (older pictures not reused). Laying on by code is only the free
+  preview; IDM-VTON, flux-canny-dev, Gemini openings and Replicate are gone from try-on; no FASHN key = no
+  try-on. Uploads and Touch up unchanged (phase two). Verified: unit tests, `npm run test:db` on local Supabase
+  (79 passed, twice). `test:db` now runs files one at a time: the site-limit test reads a site-wide count the
+  layered test changes, so in parallel it failed 1 in 3. Fixed a stale upload test (`packshotSetAside`, from 96f3a81).
+  Branch `feature/all-fashn-try-on` (pushed, NOT merged, Production untouched). Cutout stays on FASHN.
+  NOT verified: a real look through the site. ADR 0080 (points, ECPay) proposed, no schema yet. Never store payment credentials in files.
 - 2026-11-16 OUTERWEAR BY FASHN (ADR 0079): with FASHN's key a jacket or coat is put on by Try-On Max as
   an upper-body step (was nano-banana-2-lite, worn open, which hung it like a cape); such looks keyed
   `classic3|`. Two paid comparisons (bare mannequin, over a shirt) in the ADR. Verified: plan unit tests,

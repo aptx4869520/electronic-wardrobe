@@ -14,12 +14,10 @@ import { DEFAULT_MANNEQUIN } from "@/features/try-on/server/mannequin-pictures";
 import { toDataUri } from "@/features/try-on/server/try-on-images";
 import {
   createTryOnService,
+  FASHN_CUTOUT_MODEL,
+  FASHN_EDIT_MODEL,
   FASHN_TRY_ON_MODEL,
-  IDM_VTON_VERSION,
-  LAYER_MODEL,
-  TURN_MODEL,
 } from "@/features/try-on/services/try-on-service";
-import { REPLICATE_BACKGROUND_MODEL_VERSION } from "@/lib/server/media/replicate-background-remover";
 import type { PredictionTarget, ReplicatePredictions } from "@/lib/server/media/replicate-predictions";
 import { createSupabaseMediaObjectStore } from "@/lib/server/media/supabase-media-object-store";
 import { createTransactionRunner, type SqlTransaction } from "@/lib/server/database/transaction";
@@ -53,7 +51,7 @@ function fakePredictions(mode: { fail: boolean; dropOnce?: boolean }) {
       }
       if (mode.fail) return { status: "failed" };
       const target = started[Number(id.slice(1)) - 1];
-      return { status: "succeeded", output: target.version === REPLICATE_BACKGROUND_MODEL_VERSION ? "fake:cutout" : "fake:step" };
+      return { status: "succeeded", output: target.model === FASHN_CUTOUT_MODEL ? "fake:cutout" : "fake:step" };
     },
     async download(url) {
       return url === "fake:cutout"
@@ -159,7 +157,7 @@ describeFlow("member try-on (local database and Storage)", () => {
     await clientPool.end();
   });
 
-  it("dresses bottoms, then the top, layers the coat, puts shoes on, cuts out, and keeps only the finished picture", async () => {
+  it("dresses bottoms, the top and the coat, puts shoes on, cuts out, all with FASHN, and keeps only the finished picture (ADR 0081)", async () => {
     // Looking (Model) starts nothing and shows the day's allowance.
     expect(await service().peek([ids.coat, ids.boots, ids.shirt, ids.jeans])).toEqual({ status: "not-started", remaining: 3, limit: 3 });
     expect(fake.started).toHaveLength(0);
@@ -172,13 +170,15 @@ describeFlow("member try-on (local database and Storage)", () => {
     expect(done.status).toBe("ready");
 
     expect(fake.started.map((target) => target.version ?? target.model)).toEqual([
-      IDM_VTON_VERSION, IDM_VTON_VERSION, LAYER_MODEL, LAYER_MODEL, REPLICATE_BACKGROUND_MODEL_VERSION,
+      FASHN_TRY_ON_MODEL, FASHN_TRY_ON_MODEL, FASHN_TRY_ON_MODEL, FASHN_TRY_ON_MODEL, FASHN_CUTOUT_MODEL,
     ]);
-    expect(fake.started[0].input).toMatchObject({ category: "lower_body", garment_des: "Jeans", crop: false });
-    expect(String(fake.started[0].input.mask_img)).toMatch(/^data:image\/png;base64,/);
-    expect(String(fake.started[3].input.prompt)).toMatch(/^Put the Boots shown in the second image on the bare feet/);
-    expect(fake.started[1].input).toMatchObject({ category: "upper_body" });
-    expect(String(fake.started[0].input.human_img)).toMatch(/^data:image\/jpeg;base64,/);
+    // From the light mannequin, at balanced 1k, each garment as a product image.
+    expect(fake.started[0].input).toMatchObject({ prompt: "try on the garment to the mannequin", generation_mode: "balanced", resolution: "1k" });
+    expect(fake.started[0].input.model_image).toBe(toDataUri(DEFAULT_MANNEQUIN.front));
+    expect(String(fake.started[0].input.product_image)).toMatch(/^data:image\/(png|jpeg|webp);base64,/);
+    expect(String(fake.started[1].input.model_image)).toMatch(/^data:image\/jpeg;base64,/);
+    expect(String(fake.started[3].input.prompt)).toMatch(/^try on the shoes to the mannequin's bare feet/);
+    expect(fake.started[4].input).toHaveProperty("image");
 
     const picture = await fetch((done as { imageUrl: string }).imageUrl);
     expect(await sharp(new Uint8Array(await picture.arrayBuffer())).metadata()).toMatchObject({ format: "webp", width: 768, height: 1024, hasAlpha: true });
@@ -220,10 +220,10 @@ describeFlow("member try-on (local database and Storage)", () => {
     const done = await runToEnd(start, unlimited);
     expect(done.status).toBe("ready");
     const targets = fake.started.slice(before);
-    expect(targets.map((target) => target.version ?? target.model)).toEqual([TURN_MODEL, REPLICATE_BACKGROUND_MODEL_VERSION]);
-    expect(String(targets[0].input.prompt)).toMatch(/Turn it around/);
-    // The finished front and the bare mannequin from behind, nothing else.
-    expect(targets[0].input.image_input).toHaveLength(2);
+    expect(targets.map((target) => target.version ?? target.model)).toEqual([FASHN_EDIT_MODEL, FASHN_CUTOUT_MODEL]);
+    expect(String(targets[0].input.prompt)).toMatch(/from directly behind/);
+    // Edit turns the finished front, one image.
+    expect(String(targets[0].input.image)).toMatch(/^data:image\/jpeg;base64,/);
     // Front and back are kept as two pictures.
     const frontView = await unlimited().peek([ids.shirt, ids.jeans]);
     const backView = await unlimited().peek([ids.shirt, ids.jeans], "back");
@@ -286,31 +286,5 @@ describeFlow("member try-on (local database and Storage)", () => {
     });
     expect((await roomForOne().start([ids.boots])).status).toBe("processing");
     expect(await roomForOne().start([ids.coat, ids.boots])).toEqual({ status: "site-closed" });
-  });
-
-  it("puts tops and bottoms on with FASHN from the light mannequin when it has a key, as a look of its own (ADR 0057)", async () => {
-    const withFashn = () => createTryOnService({
-      workspaceId: member.workspaceId,
-      tryOns: createPostgresTryOnRepository(runTransaction, member.workspaceId),
-      garments: createPostgresCurrentMemberGarmentRepository(runTransaction, member),
-      media: createPostgresCurrentMemberGarmentMediaRepository(runTransaction, member),
-      store,
-      predictions: fake.predictions,
-      dailyLimit: null,
-      siteDailyLimit: null,
-      fashnTryOn: true,
-    });
-    const before = fake.started.length;
-    // The same pieces IDM-VTON dressed earlier are dressed again, not reused.
-    const done = await runToEnd(await withFashn().start([ids.shirt, ids.jeans]), withFashn);
-    expect(done.status).toBe("ready");
-    const started = fake.started.slice(before);
-    expect(started.map((target) => target.version ?? target.model)).toEqual([
-      FASHN_TRY_ON_MODEL, FASHN_TRY_ON_MODEL, REPLICATE_BACKGROUND_MODEL_VERSION,
-    ]);
-    expect(started[0].input).toMatchObject({ prompt: "try on the garment to the mannequin", generation_mode: "balanced", resolution: "1k" });
-    expect(started[0].input.model_image).toBe(toDataUri(DEFAULT_MANNEQUIN.front));
-    expect(String(started[0].input.product_image)).toMatch(/^data:image\/(png|jpeg|webp);base64,/);
-    expect(started[0].input).not.toHaveProperty("mask_img");
   });
 });

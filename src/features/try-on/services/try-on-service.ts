@@ -1,13 +1,11 @@
-import sharp from "sharp";
-
 import type {
   CurrentMemberGarment,
   CurrentMemberGarmentRepository,
 } from "@/features/garments/repositories/current-member-garment-repository";
 import type { CurrentMemberGarmentMediaRepository } from "@/features/media/repositories/current-member-garment-media-repository";
-import { decodePicture, encodeCutout, encodePicture, layLook, type LaidLook } from "@/features/try-on/layering/look";
+import { decodePicture, encodeCutout, layLook, type LaidLook } from "@/features/try-on/layering/look";
 import { mannequinMasks } from "@/features/try-on/layering/mannequin";
-import { alignment, compose, SHADE_ALIGNED, shadingFrom, type Picture } from "@/features/try-on/layering/shade";
+import { compose, type Picture } from "@/features/try-on/layering/shade";
 import type { TryOnRecord, TryOnRepository } from "@/features/try-on/repositories/postgres-try-on-repository";
 import {
   finishedPicture,
@@ -26,13 +24,11 @@ import {
   type TryOnSide,
   type TryOnStep,
 } from "@/features/try-on/try-on-plan";
-import { openingKeyOf, openingPng, openingRect, roughOpeningKeyOf } from "@/lib/server/media/front-opening";
-import { closeUpBox, OPENING_MODEL, openingInput, readOpening, type Box } from "@/lib/server/media/front-opening-model";
+import { openingKeyOf, roughOpeningKeyOf } from "@/lib/server/media/front-opening";
 import { bodyId, bodyIdOfKey } from "@/features/try-on/body/body-key";
 import type { BodySpec } from "@/features/try-on/body/body-model";
 import { defaultMannequinOnly, type BodyMannequin, type MannequinSource } from "@/features/try-on/server/mannequin-pictures";
 import type { MediaObjectStore } from "@/lib/server/media/media-object-store";
-import { REPLICATE_BACKGROUND_MODEL_VERSION } from "@/lib/server/media/replicate-background-remover";
 import type { ReplicatePredictions } from "@/lib/server/media/replicate-predictions";
 
 // Member try-on pictures (ADR 0026). A look is dressed only when the member asks: each request
@@ -92,51 +88,21 @@ export const TRY_ON_POLICY = {
   stalledAfterMs: 10 * 60 * 1000,
 } as const;
 
-// Tops and bottoms are put on by FASHN Try-On Max (ADR 0057): it kept the mannequin and the cut where the
-// image models redrew them; balanced mode, about 30 s and US$0.15 a step. One garment a step.
+// Every step runs on FASHN (ADR 0057, 0079, 0081): garments by Try-On Max, the back view by Edit, the
+// backdrop by Background Remove; balanced mode at 1k, 2 credits (about US$0.15) a picture, 1 for the
+// cutout. The image models, IDM-VTON and flux-canny-dev are gone: not for commercial use, or they wore
+// a jacket like a cape. Measured 2026-11-17 on the account's balance: boots, a tote and a turned back,
+// 2 credits each, all as asked.
 export const FASHN_TRY_ON_MODEL = "fashn/tryon-max";
+export const FASHN_EDIT_MODEL = "fashn/edit";
+export const FASHN_CUTOUT_MODEL = "fashn/background-remove";
 export const FASHN_TRY_ON_PROMPT = "try on the garment to the mannequin";
-// Without FASHN's key: cuuupid/idm-vton (CC BY-NC-SA 4.0, coursework only), pinned as in tryon.py;
-// about US$0.02 a step.
-export const IDM_VTON_VERSION = "0513734a452173b8173e907e3a59d19a36266e55b48528559432bd21c7d7e985";
-// Dresses, outerwear, shoes, bags and accessories are put on by an image model (ADR 0024, 0026):
-// nano-banana-2-lite since 2026-11-01 (ADR 0056), which kept colours, prints, collars and lengths
-// closer than google/nano-banana in 5 of 8 side-by-side tests, a little faster and cheaper (about
-// US$0.034 an image).
-export const LAYER_MODEL = "google/nano-banana-2-lite";
-// A sleeveless piece of outerwear uses the stronger model (see try-on-plan.ts).
-export const STRONG_LAYER_MODEL = "google/nano-banana-pro";
-export const layerPrompt = (garment: string) =>
-  `Dress the faceless white display mannequin in the first image in the ${garment} shown in the second `
-  + "image, worn OPEN and layered OVER its current outfit, so what it wears underneath stays visible at "
-  + "the front between the open panels. Match the garment's exact colour, fabric, cut, length, lapels and "
-  + "pockets from the second image. Both arms are fully inside both sleeves and the garment hangs "
-  + "symmetrically from both shoulders. Keep everything else identical to the first image: the mannequin, its "
-  + "pose, its head, the clothing underneath, its feet, the grey background, lighting, framing and "
-  + "camera. Photorealistic e-commerce photo.";
-// Dresses: IDM-VTON's dress region ends near the knee, so maxi dresses came out short. The photo,
-// not the name, decides the shape: a "Column Dress" with a mermaid hem came out as a straight column
-// when the name led (2026-10-23, tested offline twice with the new wording).
-export const dressPrompt = (dress: string) =>
-  "Dress the faceless white display mannequin in the first image in the dress shown in the second "
-  + `image (${dress}), worn on its bare body. The second image decides its shape: copy `
-  + "its exact silhouette, how its skirt widens or narrows toward the hem, its hem shape and its full "
-  + "length, its neckline, colour, fabric and drape. Do not straighten, shorten or restyle it. "
-  + "Keep everything else identical to the first image: "
-  + "the mannequin's white arms, hands and bare feet, its pose, its head, the grey background, "
-  + "lighting, framing and camera. Photorealistic e-commerce photo.";
-// Shoes go on last, onto the mannequin's bare feet (owner's choice D, 2026-10-16).
-export const shoePrompt = (shoes: string) =>
-  `Put the ${shoes} shown in the second image on the bare feet of the faceless white display mannequin `
-  + "in the first image, worn as a pair, one shoe on each foot, with any trouser hems falling naturally "
-  + "over them. Match the shoes' exact colour, material and shape from the second image. Keep everything "
-  + "else identical to the first image: the mannequin, its pose, its head, all of its clothing, the grey "
-  + "background, lighting, framing and camera. Photorealistic e-commerce photo.";
+const FASHN_SETTINGS = { generation_mode: "balanced", resolution: "1k", output_format: "jpeg", seed: 42 } as const;
 
-// Bags and accessories, last, each worn as its kind is (ADR 0047). Every wording was tested offline
-// (2026-10-23) on a dress look and a coat-and-trousers look; a bag held "in the hand" or "on the
-// shoulder" without a place bent the arm across the clothes, and a backpack went on the chest until
-// told it sits behind the body.
+// Bags and accessories, last, each worn as its kind is (ADR 0047). The places were tested with the image
+// models (2026-10-23): a bag held "in the hand" without a side bent the arm across the clothes, and a
+// backpack went on the chest until told it sits behind the body. Try-On Max took a tote by the hand on
+// the first try (2026-11-17).
 const SIDE = "the mannequin's left (the right side of the picture)";
 const WORN_AS: Readonly<Record<string, string>> = {
   tote: `it hangs by its handles from ${SIDE} hand, beside the leg and slightly away from the body, so the clothes stay fully visible`,
@@ -153,46 +119,23 @@ const WORN_AS: Readonly<Record<string, string>> = {
   necklace: "it is worn around the neck, resting on the collarbone over the clothes",
   gloves: "they are worn on both hands, each finger inside the glove",
 };
-export const itemPrompt = (item: string, description: string) =>
-  `Add the item shown in the second image (${description}) to the first image: ${WORN_AS[item] ?? WORN_AS.tote}. `
-  + "The arms keep exactly the same pose as in the first image unless the item must sit on the hands. Match the "
-  + "item's exact shape, colour and material from the second image, at a realistic size for the body. Keep "
-  + "everything else identical to the first image: the mannequin, its pose, its head, all of its clothing and "
-  + "shoes, the grey background, lighting, framing and camera. Photorealistic e-commerce photo.";
 
-const PROMPTS = { dress: dressPrompt, outerwear: layerPrompt, footwear: shoePrompt } as const;
-
-// The back view (ADR 0041) turns the finished front around in one step. Tested 2026-10-21 on the
-// demo coat look: with only the front picture and the bare back mannequin as inputs, the coat's
-// and trousers' hems stayed within about 1 % of the front; adding the pieces' back photos
-// confused the model (a collage, a coat open at the back). nano-banana-pro held lengths best.
-export const TURN_MODEL = "google/nano-banana-pro";
-export const turnPrompt = () =>
-  "The first image shows a faceless white display mannequin wearing an outfit, seen from the front. Turn it "
-  + "around: show the very same mannequin wearing the very same outfit seen from directly behind, posed like the "
-  + "bare mannequin from behind in the second image, at the same size and position in the frame. Every garment "
-  + "stays exactly as long as in the first image: the coat's hem at the same height on the legs, the trousers "
-  + "ending at the same height above the feet, the sleeves ending at the same point. Each garment's back is "
-  + "closed and plain where it is not shown, like a real garment seen from behind. The feet stay exactly as in "
-  + "the first image (bare, or in the same shoes), standing flat on the floor with both heels down, never on "
-  + "tiptoe. There is no stand, rod, pole, base plate or any other object under or around the mannequin. Do not "
-  + "add labels, logos or text. Same light grey background, lighting and camera. Photorealistic e-commerce photo.";
-
-// Laid-on looks (ADR 0052): flux-canny-dev draws the look afresh from the composite's edges, and only
-// its light and shade are kept (about US$0.025). Settings as in real_experiment.py's shade().
-export const SHADE_MODEL = "black-forest-labs/flux-canny-dev";
-export const shadePrompt = (description: string) =>
-  `A studio photo of a featureless white mannequin standing facing forward, wearing ${description}, on a `
-  + "light grey background, soft even light, realistic fabric with natural folds.";
-
-// Where a look is, as the member sees it: a laid-on look counts its own steps, and one that fell back
-// counts the fallback's.
-export function progressOf(plan: TryOnPlan, step: number): { readonly step: number; readonly steps: number } {
-  if (plan.fallback === undefined) return { step, steps: plan.steps.length };
-  return step < plan.fallback
-    ? { step, steps: plan.fallback }
-    : { step: step - plan.fallback, steps: plan.steps.length - plan.fallback };
+// What Try-On Max is told for each kind of step.
+export function tryOnPrompt(step: { readonly kind: "dress" } | { readonly kind: "layer"; readonly wear: string; readonly item?: string }): string {
+  if (step.kind === "dress") return FASHN_TRY_ON_PROMPT;
+  if (step.wear === "footwear") return "try on the shoes to the mannequin's bare feet, one shoe on each foot";
+  if (step.wear === "bag" || step.wear === "accessory") {
+    return `put the item on the mannequin: ${WORN_AS[step.item ?? "tote"] ?? WORN_AS.tote}; keep its pose and clothes`;
+  }
+  return "try on the dress to the mannequin, its full length and shape as in the photo";
 }
+
+// The back view (ADR 0041) turns the finished front around in one step, with Edit (ADR 0081): one
+// image, the front; tested 2026-11-17 on a jacket over a shirt, the back of both as expected.
+export const turnPrompt = () =>
+  "Show the same faceless white display mannequin in the same outfit from directly behind: the back of every "
+  + "garment, each exactly as long as in the front view, the feet as they are, standing flat. Same pose, size "
+  + "and position in the frame, same light grey background, lighting and camera. No labels, logos or text.";
 
 export type TryOnView =
   | { readonly status: "processing"; readonly id: string; readonly step: number; readonly steps: number }
@@ -214,6 +157,7 @@ export interface TryOnServiceDependencies {
   readonly garments: Pick<CurrentMemberGarmentRepository, "getById">;
   readonly media: Pick<CurrentMemberGarmentMediaRepository, "listGarmentImages">;
   readonly store: MediaObjectStore;
+  // FASHN's predictions (ADR 0081): every step's model is a "fashn/" one.
   readonly predictions: ReplicatePredictions;
   readonly now?: () => Date;
   // New pictures allowed per rolling day; TRY_ON_POLICY.dailyLimit unless given (null: no limit).
@@ -222,15 +166,12 @@ export interface TryOnServiceDependencies {
   readonly siteDailyLimit?: number | null;
   // Each body's mannequin (ADR 0054); the default body's only, unless given.
   readonly mannequins?: MannequinSource;
-  // Whether `predictions` runs FASHN's models: tops and bottoms are then put on by FASHN (ADR 0057).
-  readonly fashnTryOn?: boolean;
 }
 
 const LOOK_PART = /^[a-z]+:(garment_[0-9a-f-]{36})@/;
 
 export function createTryOnService(dependencies: TryOnServiceDependencies) {
   const { workspaceId, tryOns, garments, media, store, predictions } = dependencies;
-  const fashnTryOn = dependencies.fashnTryOn ?? false;
   const mannequins = dependencies.mannequins ?? defaultMannequinOnly;
   // The body a look is dressed on is named in its key.
   const mannequinOf = (key: string) => mannequins(bodyIdOfKey(key));
@@ -241,8 +182,9 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
   // Whether the site has made its new pictures for the day.
   const siteClosed = async () => siteDailyLimit !== null && await tryOns.countAllSince(dayAgo()) >= siteDailyLimit;
   const prefix = (id: string) => `workspaces/${workspaceId}/try-on/${id}`;
+  const progress = (plan: TryOnPlan, step: number) => ({ step, steps: plan.steps.length });
 
-  async function planFor(garmentIds: readonly string[], side: TryOnSide, body: string): Promise<TryOnPlan | null> {
+  async function planFor(garmentIds: readonly string[], side: TryOnSide, body: string, preview = false): Promise<TryOnPlan | null> {
     const found = (await Promise.all([...new Set(garmentIds)].map((id) => garments.getById(id))))
       .filter((garment): garment is CurrentMemberGarment => garment !== null && TRY_ON_CATEGORIES.has(garment.category));
     const images = await media.listGarmentImages(found.map((garment) => garment.id));
@@ -261,16 +203,14 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
             measurements: garment.measurements,
           }]
         : [];
-    }), side, { id: body }, { fashn: fashnTryOn });
+    }), side, { id: body }, { preview });
   }
 
-  // ADR 0026's steps start from the darker-backed mannequin, on which IDM-VTON finds a person (ADR 0053);
-  // FASHN's from the light one, like a laid-on look (ADR 0057).
-  const baseFor = (side: TryOnSide, mannequin: BodyMannequin) =>
-    side === "back" ? mannequin.back : fashnTryOn ? mannequin.front : mannequin.classic;
+  // Each look starts from the light mannequin (ADR 0057); the back from the bare back one.
+  const baseFor = (side: TryOnSide, mannequin: BodyMannequin) => (side === "back" ? mannequin.back : mannequin.front);
   const sideOf = (lookKey: string): TryOnSide => (isBackKey(lookKey) ? "back" : "front");
 
-  // The finished front picture of these pieces, which the back view is matched to.
+  // The finished front picture of these pieces, which the back view is turned from.
   async function frontPicture(garmentIds: readonly string[], body: string): Promise<Uint8Array | null> {
     const plan = await planFor(garmentIds, "front", body);
     const record = plan ? await tryOns.findByKey(plan.key) : null;
@@ -285,8 +225,8 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
     return picture;
   };
 
-  // Where a piece's front is open, as kept beside its image (the close-up's marks, else the first
-  // ones): null when never looked for.
+  // Where a piece's front is open, as kept beside its image (ADR 0053 addendum; the close-up's marks,
+  // else the first ones): null when never looked for.
   async function openingOf(imageKey: string): Promise<Uint8Array | null> {
     for (const key of [openingKeyOf(imageKey), roughOpeningKeyOf(imageKey)]) {
       if (key && await store.stat(key)) return store.read(key);
@@ -294,61 +234,7 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
     return null;
   }
 
-  // A top of this look whose open front is not known yet, and the pass it waits for (ADR 0053 addendum).
-  async function pendingOpening(plan: TryOnPlan): Promise<{ readonly imageKey: string; readonly closeUp: boolean } | null> {
-    const step = plan.steps[0];
-    if (step?.kind !== "lay") return null;
-    for (const piece of step.pieces) {
-      const [final, rough] = [openingKeyOf(piece.imageKey), roughOpeningKeyOf(piece.imageKey)];
-      if (piece.kind === "trousers" || !final || !rough || await store.stat(final)) continue;
-      return { imageKey: piece.imageKey, closeUp: Boolean(await store.stat(rough)) };
-    }
-    return null;
-  }
-
-  // The close-up around a piece's first marks.
-  async function closeUpOf(imageKey: string, width: number, height: number): Promise<Box | null> {
-    const rough = roughOpeningKeyOf(imageKey);
-    const rect = rough ? await openingRect(await store.read(rough)) : null;
-    return rect ? closeUpBox(rect, width, height) : null;
-  }
-
-  async function startOpening(pending: { readonly imageKey: string; readonly closeUp: boolean }): Promise<string> {
-    const image = await store.read(pending.imageKey);
-    const { width = 0, height = 0 } = await sharp(image).metadata();
-    const box = pending.closeUp ? await closeUpOf(pending.imageKey, width, height) : null;
-    if (pending.closeUp && !box) throw new Error("No first marks to look closer at");
-    return predictions.start({ model: OPENING_MODEL, input: await openingInput(image, box ?? undefined) });
-  }
-
-  // A pass's answer came back: the first marks are kept (or the front kept as closed), the close-up's
-  // replace them; then the next top, or the look is laid on. A failed or unreadable answer lays this
-  // look on without looking further; the next look with the piece tries again.
-  async function opened(record: TryOnRecord, plan: TryOnPlan): Promise<TryOnView> {
-    const state = await predictions.check(record.predictionId ?? "", "text");
-    if (state.status === "running") return view(record, plan);
-    const pending = await pendingOpening(plan);
-    const next = { ...record, predictionId: null };
-    if (!pending || state.status !== "succeeded") {
-      if (state.status === "failed") console.warn("Try-on opening skipped: the model failed");
-      return lay(next, plan, record.predictionId, false);
-    }
-    const image = await store.read(pending.imageKey);
-    const { width = 0, height = 0 } = await sharp(image).metadata();
-    const [final, rough] = [openingKeyOf(pending.imageKey) ?? "", roughOpeningKeyOf(pending.imageKey) ?? ""];
-    const box = pending.closeUp ? await closeUpOf(pending.imageKey, width, height) : null;
-    const found = readOpening(state.output, width, height, box ?? undefined);
-    if (found === null) {
-      console.warn("Try-on opening skipped: the answer could not be read");
-      return lay(next, plan, record.predictionId, false);
-    }
-    if (found === "closed") await store.write(final, await openingPng(null, width, height), "image/png");
-    else await store.write(pending.closeUp ? final : rough, await openingPng(found, width, height), "image/png");
-    return lay(next, plan, record.predictionId);
-  }
-
-  // The plan's clothing laid on the mannequin, and the composite of it (ADR 0052). Made again for each
-  // step that needs it rather than stored: it is the same every time for the same key.
+  // The plan's clothing laid on the mannequin, and the composite of it (ADR 0052).
   async function layOn(plan: TryOnPlan): Promise<{ readonly laid: LaidLook; readonly composite: Picture }> {
     const step = plan.steps[0];
     if (step?.kind !== "lay") throw new Error("The look is not laid on");
@@ -362,83 +248,22 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
     return { laid, composite: compose(await mannequinPicture(mannequin), laid.layers, laid.arms) };
   }
 
-  async function startStep(step: TryOnStep, current: Uint8Array, mannequin: BodyMannequin, front?: Uint8Array | null): Promise<string> {
-    if (step.kind === "lay") throw new Error("Laying on is not a model step");
-    if (step.kind === "shade") {
-      return predictions.start({
-        model: SHADE_MODEL,
-        input: {
-          control_image: toDataUri(current, "image/png"),
-          prompt: shadePrompt(step.description),
-          guidance: 30,
-          num_inference_steps: 28,
-          seed: step.seed,
-          megapixels: "match_input",
-          output_format: "png",
-        },
-      });
-    }
+  async function startStep(step: TryOnStep, current: Uint8Array, front?: Uint8Array | null): Promise<string> {
+    if (step.kind === "lay") throw new Error("Laying on is the preview's, not a step of a picture");
     if (step.kind === "cutout") {
-      return predictions.start({
-        version: REPLICATE_BACKGROUND_MODEL_VERSION,
-        input: { image: toDataUri(current), format: "png" },
-      });
+      return predictions.start({ model: FASHN_CUTOUT_MODEL, input: { image: toDataUri(current) } });
     }
     if (step.kind === "turn") {
       if (!front) throw new Error("The front picture is missing");
-      return predictions.start({
-        model: TURN_MODEL,
-        input: {
-          prompt: turnPrompt(),
-          image_input: [toDataUri(front), toDataUri(current)],
-          aspect_ratio: "match_input_image",
-          resolution: "1K",
-          output_format: "jpg",
-        },
-      });
-    }
-    const garment = toDataUri(await garmentInput(await store.read(step.imageKey)));
-    if (step.kind === "layer") {
-      return predictions.start({
-        model: step.strong ? STRONG_LAYER_MODEL : LAYER_MODEL,
-        input: {
-          prompt: step.wear === "bag" || step.wear === "accessory"
-            ? itemPrompt(step.item ?? "tote", step.description)
-            : PROMPTS[step.wear](step.description),
-          image_input: [toDataUri(current), garment],
-          aspect_ratio: "match_input_image",
-          ...(step.strong ? { resolution: "1K" } : {}),
-          output_format: "jpg",
-        },
-      });
-    }
-    if (fashnTryOn) {
-      return predictions.start({
-        model: FASHN_TRY_ON_MODEL,
-        input: {
-          model_image: toDataUri(current),
-          product_image: garment,
-          prompt: FASHN_TRY_ON_PROMPT,
-          generation_mode: "balanced",
-          resolution: "1k",
-          output_format: "jpeg",
-          seed: 42,
-        },
-      });
+      return predictions.start({ model: FASHN_EDIT_MODEL, input: { image: toDataUri(front), prompt: turnPrompt(), ...FASHN_SETTINGS } });
     }
     return predictions.start({
-      version: IDM_VTON_VERSION,
+      model: FASHN_TRY_ON_MODEL,
       input: {
-        human_img: toDataUri(current),
-        garm_img: garment,
-        garment_des: step.description,
-        category: step.region,
-        // The region, drawn from the mannequin's profile: IDM-VTON's own looks for clothes to replace, and
-        // the mannequin wears none (ADR 0053). Trousers end at the ankle instead of pooling over the feet.
-        mask_img: toDataUri(step.region === "lower_body" ? mannequin.lowerMask : mannequin.upperMask, "image/png"),
-        crop: false,
-        steps: 30,
-        seed: 42,
+        model_image: toDataUri(current),
+        product_image: toDataUri(await garmentInput(await store.read(step.imageKey))),
+        prompt: tryOnPrompt(step),
+        ...FASHN_SETTINGS,
       },
     });
   }
@@ -450,70 +275,9 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
       if (imageUrl) return { status: "ready", id: record.id, imageUrl };
     }
     if (record.status === "processing") {
-      return { status: "processing", id: record.id, ...(plan ? progressOf(plan, record.step) : { step: record.step, steps: record.step + 1 }) };
+      return { status: "processing", id: record.id, ...(plan ? progress(plan, record.step) : { step: record.step, steps: record.step + 1 }) };
     }
     return { status: "failed", id: record.id };
-  }
-
-  // Moves the look to `step`, starting it from `picture` (stored under `key`, or the bare mannequin when
-  // null); a step that cannot start now is started by the next poll.
-  async function moveTo(record: TryOnRecord, plan: TryOnPlan, expected: string | null, step: number, picture: Uint8Array | null, key: string | null): Promise<TryOnView> {
-    const mannequin = await mannequinOf(plan.key);
-    const predictionId = await startStep(plan.steps[step], picture ?? baseFor("front", mannequin), mannequin).catch(() => null);
-    const moved = await tryOns.advance(record.id, expected, { step, predictionId, storageKey: key });
-    if (moved && record.storageKey && record.storageKey !== key) await store.remove([record.storageKey]).catch(() => undefined);
-    return { status: "processing", id: record.id, ...progressOf(plan, step) };
-  }
-
-  // A laid-on look: the composite is made here and kept as step 0's picture, and the first shading
-  // starts from it. A piece that cannot be laid on sends the look to ADR 0026's steps, in the same record.
-  // First, while a top's open front is not known, step 0 waits for the model that marks it (`opened`).
-  async function lay(record: TryOnRecord, plan: TryOnPlan, expected: string | null, lookForOpenings = true): Promise<TryOnView> {
-    const pending = lookForOpenings ? await pendingOpening(plan).catch(() => null) : null;
-    if (pending) {
-      const predictionId = await startOpening(pending).catch((error) => {
-        console.warn("Try-on opening skipped:", (error as Error)?.name, (error as Error)?.message);
-        return null;
-      });
-      if (predictionId) {
-        await tryOns.advance(record.id, expected, { step: 0, predictionId, storageKey: record.storageKey });
-        return { status: "processing", id: record.id, ...progressOf(plan, 0) };
-      }
-    }
-    let composite: Uint8Array;
-    try {
-      composite = await encodePicture((await layOn(plan)).composite, "png");
-    } catch (error) {
-      console.warn("Try-on laying on failed, using the image models:", (error as Error)?.name, (error as Error)?.message);
-      return moveTo(record, plan, expected, plan.fallback ?? 0, null, null);
-    }
-    const key = `${prefix(record.id)}/step-0.png`;
-    await store.write(key, composite, "image/png");
-    return moveTo(record, plan, expected, 1, composite, key);
-  }
-
-  // A shading came back (or failed): kept when it lines up with the composite, else the next seed, and
-  // after the last one ADR 0026's steps.
-  async function shaded(record: TryOnRecord, plan: TryOnPlan, output: Uint8Array | null): Promise<TryOnView> {
-    const { laid, composite } = await layOn(plan);
-    const model = output ? await decodePicture(output) : null;
-    const score = model ? alignment(model, laid.layers) : 0;
-    if (!model || score < SHADE_ALIGNED) {
-      const next = record.step + 1;
-      if (plan.steps[next]?.kind === "shade") {
-        const current = record.storageKey ? await store.read(record.storageKey) : await encodePicture(composite, "png");
-        return moveTo(record, plan, record.predictionId, next, current, record.storageKey);
-      }
-      console.warn("Try-on shading did not line up, using the image models:", score.toFixed(2));
-      return moveTo(record, plan, record.predictionId, plan.fallback ?? 0, null, null);
-    }
-    const shading = shadingFrom(model, composite, laid.layers, laid.arms);
-    const picture = await encodePicture(compose(await mannequinPicture(await mannequinOf(plan.key)), laid.layers, laid.arms, shading), "jpeg");
-    let next = record.step + 1;
-    while (plan.steps[next]?.kind === "shade") next += 1;
-    const key = `${prefix(record.id)}/step-${record.step}.jpg`;
-    await store.write(key, picture, "image/jpeg");
-    return moveTo(record, plan, record.predictionId, next, picture, key);
   }
 
   async function failed(record: TryOnRecord, error: unknown): Promise<TryOnView> {
@@ -524,10 +288,11 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
   }
 
   return {
-    // The look laid flat on a body, unshaded (ADR 0054): what a slider shows when let go. No model,
-    // nothing kept or counted; null when the look is not laid on by code (a dress, or sizes missing).
+    // The look laid flat on a body, unshaded (ADR 0054): what a slider shows when let go, and the free
+    // preview. No model, nothing kept or counted; null when the look is not laid on by code (a dress, or
+    // sizes missing).
     async preview(garmentIds: readonly string[], body: BodySpec | null): Promise<Uint8Array | null> {
-      const plan = await planFor(garmentIds, "front", bodyId(body));
+      const plan = await planFor(garmentIds, "front", bodyId(body), true);
       if (plan?.steps[0]?.kind !== "lay") return null;
       const { laid, composite } = await layOn(plan);
       // Cut out like the finished picture: the mannequin and what is laid on it, on nothing.
@@ -584,11 +349,10 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
       if (claim.kind === "site-closed") return { status: "site-closed" };
       if (claim.kind === "existing") return view(claim.record, plan);
       try {
-        if (plan.steps[0].kind === "lay") return await lay(claim.record, plan, null);
         const mannequin = await mannequinOf(plan.key);
-        const predictionId = await startStep(plan.steps[0], baseFor(side, mannequin), mannequin, front);
+        const predictionId = await startStep(plan.steps[0], baseFor(side, mannequin), front);
         await tryOns.advance(claim.record.id, null, { step: 0, predictionId, storageKey: null });
-        return { status: "processing", id: claim.record.id, ...progressOf(plan, 0) };
+        return { status: "processing", id: claim.record.id, ...progress(plan, 0) };
       } catch (error) {
         return failed(claim.record, error);
       }
@@ -614,20 +378,12 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
           console.warn("Try-on step will be retried:", (error as Error)?.name, (error as Error)?.message);
           return view(record, plan);
         };
-        if (step.kind === "lay" && record.predictionId) {
-          try {
-            return await opened(record, plan);
-          } catch (error) {
-            return transient(error);
-          }
-        }
         if (!record.predictionId) {
-          if (step.kind === "lay") return await lay(record, plan, null);
           const mannequin = await mannequinOf(plan.key);
           const current = record.storageKey ? await store.read(record.storageKey) : baseFor(side, mannequin);
           let predictionId: string;
           try {
-            predictionId = await startStep(step, current, mannequin, side === "back" ? await frontPicture(ids, body) : null);
+            predictionId = await startStep(step, current, side === "back" ? await frontPicture(ids, body) : null);
           } catch (error) {
             return transient(error);
           }
@@ -638,15 +394,12 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
         try {
           const state = await predictions.check(record.predictionId);
           if (state.status === "running") return view(record, plan);
-          // A shading that failed is redrawn with the next seed, like one that does not line up.
-          if (state.status === "failed" && step.kind === "shade") return await shaded(record, plan, null);
           if (state.status === "failed") throw new Error("A try-on step failed");
           output = await predictions.download(state.output);
         } catch (error) {
           if (error instanceof Error && error.message === "A try-on step failed") throw error;
           return transient(error);
         }
-        if (step.kind === "shade") return await shaded(record, plan, output);
         if (step.kind === "cutout") {
           const key = `${prefix(id)}/result.webp`;
           await store.write(key, await finishedPicture(output), "image/webp");
@@ -658,21 +411,19 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
         }
 
         const mannequin = await mannequinOf(plan.key);
-        // IDM-VTON repaints the head with a top; FASHN keeps it (ADR 0057), and pasting it back would
-        // double the neck wherever FASHN moved the figure a few pixels.
-        const restoreHead = step.kind === "dress" && step.region !== "lower_body" && !fashnTryOn;
-        const picture = await stepPicture(output, { restoreHead, mannequin });
+        // FASHN keeps the mannequin's head (ADR 0057): nothing is pasted back.
+        const picture = await stepPicture(output, { restoreHead: false, mannequin });
         const key = `${prefix(id)}/step-${record.step}.jpg`;
         await store.write(key, picture, "image/jpeg");
         const nextStep = record.step + 1;
         // If the next step cannot start now, the picture is kept and the next poll starts it.
         const front = side === "back" ? await frontPicture(ids, body).catch(() => null) : null;
-        const predictionId = await startStep(plan.steps[nextStep], picture, mannequin, front).catch(() => null);
+        const predictionId = await startStep(plan.steps[nextStep], picture, front).catch(() => null);
         const moved = await tryOns.advance(id, record.predictionId, { step: nextStep, predictionId, storageKey: key });
         if (moved && record.storageKey && record.storageKey !== key) {
           await store.remove([record.storageKey]).catch(() => undefined);
         }
-        return { status: "processing", id, ...progressOf(plan, nextStep) };
+        return { status: "processing", id, ...progress(plan, nextStep) };
       } catch (error) {
         return failed(record, error);
       }

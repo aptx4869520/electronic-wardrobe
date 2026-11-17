@@ -148,7 +148,7 @@ describeFlow("garment image upload flow (local database and Storage)", () => {
     removerMode.fail = false;
     const { begun, finalized } = await upload(garment.id, "front", await photo());
 
-    expect(finalized).toEqual({ garmentId: garment.id, role: "front", backgroundRemoved: true });
+    expect(finalized).toEqual({ garmentId: garment.id, role: "front", backgroundRemoved: true, packshotSetAside: false });
     const record = await objectKeys(begun.assetId);
     expect(record).toMatchObject({ lifecycle_state: "ready", processor_version: "fake-remover-v1+fake-masker-v1" });
     expect(maskCategories.at(-1)).toBe("bottoms");
