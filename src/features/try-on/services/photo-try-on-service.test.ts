@@ -37,6 +37,7 @@ async function fixture(limits = { daily: 3 as number | null, site: 40 as number 
     retire: async key => { const r = [...rows.values()].find(x => x.lookKey === key && x.status !== "processing"); if (!r) return null;
       rows.set(r.id, { ...r, lookKey: `retired:${r.id}|${key}` }); return r.storageKey; },
     listReadyByPrefix: async (prefixes, limit) => [...rows.values()].filter(r => r.status === "ready" && prefixes.some(p => r.lookKey.startsWith(p))).slice(0, limit),
+    listReadyExcept: async (prefixes, limit) => [...rows.values()].filter(r => r.status === "ready" && !prefixes.some(p => r.lookKey.startsWith(p))).slice(0, limit),
   };
   const store: MediaObjectStore = {
     provider: "memory", createSignedUpload: async () => ({ url: "unused" }),

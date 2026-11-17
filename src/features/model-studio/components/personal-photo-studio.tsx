@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { MorphSelect } from "@/components/morph-select/morph-select";
 import { BodyIcon, HangerIcon, CloseIcon, CheckIcon, PhotoUploadIcon, PhotoGalleryIcon, DownloadIcon, PencilIcon, ResetIcon } from "@/components/icons/action-icons";
@@ -58,6 +59,7 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
   const dialog = useRef<HTMLDialogElement>(null);
   const run = useRef(0);
   const versions = useRef({ person: 0, product: 0 });
+  const router = useRouter();
   const busy = starting || result?.status === "processing";
   const now = useTicker(busy);
   const selectedIds = source === "look" ? [...(look?.garmentIds ?? [])] : source === "wardrobe" ? ids : [];
@@ -136,6 +138,11 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
         const reached = next.status === "processing" ? next.step : null;
         if (reached !== null) setStepStart(s => s.step === reached ? s : { step: reached, since: Date.now() });
         setResult(next);
+      }
+      // A finished photo try-on opens on the Photos page, where it is kept.
+      if (next.status === "ready" && current === run.current) {
+        router.push(`/photos?new=${encodeURIComponent(next.id)}`);
+        return;
       }
       if (current === run.current) setAllowance(await photoTryOnAllowance());
     } catch { if (current === run.current) { setStarting(false); setResult({ status: "unavailable" }); } }

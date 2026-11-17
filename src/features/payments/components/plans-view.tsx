@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useState } from "react";
 import { FREE_POINTS, PACKS, PLAN_POINTS, PLANS, POINT_COST, type Product } from "@/features/credits/pricing";
 import { cancelPlan, startCheckout } from "@/features/payments/actions/payments";
+import { formatLocal, formatNtd } from "@/features/payments/local-prices";
 import type { PlansPageData } from "@/features/payments/plans-data";
 import styles from "@/features/payments/components/plans-view.module.css";
 
-const ntd = (amount: number) => `NT$${amount.toLocaleString("en-US")}`;
 
 // The signed form goes to ECPay from the browser: card details are typed on ECPay's page only.
 function postTo(action: string, fields: Readonly<Record<string, string>>) {
@@ -33,7 +33,10 @@ const CHECKOUT_MESSAGES: Record<string, string> = {
   invalid: "This item is not available.",
 };
 
-export function PlansView({ member, signedIn, payments }: PlansPageData) {
+export function PlansView({ member, signedIn, payments, currency }: PlansPageData) {
+  // In another currency, an approximation beside the NT$ that is charged.
+  const price = (ntd: number) => (currency ? formatLocal(ntd, currency) : formatNtd(ntd));
+  const charged = (ntd: number) => (currency ? <p className={styles.detail}>Charged {formatNtd(ntd)}</p> : null);
   const [busy, setBusy] = useState<Product | null>(null);
   const [message, setMessage] = useState("");
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -125,7 +128,7 @@ export function PlansView({ member, signedIn, payments }: PlansPageData) {
         <ul className={styles.cards}>
           <li className={styles.card}>
             <h3>Free</h3>
-            <p className={styles.price}>NT$0</p>
+            <p className={styles.price}>{price(0).replace("≈ ", "")}</p>
             <ul className={styles.points}>
               <li>{FREE_POINTS.signup} points to start</li>
               <li>Topped up to {FREE_POINTS.monthlyTopUp} each month</li>
@@ -135,7 +138,8 @@ export function PlansView({ member, signedIn, payments }: PlansPageData) {
           {PLANS.map((plan) => (
             <li key={plan.product} className={`${styles.card} ${plan.product === "monthly" ? styles.featured : ""}`}>
               <h3>{plan.name}</h3>
-              <p className={styles.price}>{ntd(plan.priceNtd)}<span>/{plan.period}</span></p>
+              <p className={styles.price}>{price(plan.priceNtd)}<span>/{plan.period}</span></p>
+              {charged(plan.priceNtd)}
               <ul className={styles.points}>
                 <li>{PLAN_POINTS.monthly} points every month</li>
                 <li>Unused points carry over, up to {PLAN_POINTS.cap}</li>
@@ -154,27 +158,42 @@ export function PlansView({ member, signedIn, payments }: PlansPageData) {
           {PACKS.map((pack) => (
             <li key={pack.product} className={styles.card}>
               <h3>{pack.points} points</h3>
-              <p className={styles.price}>{ntd(pack.priceNtd)}</p>
-              <p className={styles.detail}>{ntd(Math.round((pack.priceNtd / pack.points) * 10) / 10)} a point</p>
+              <p className={styles.price}>{price(pack.priceNtd)}</p>
+              <p className={styles.detail}>
+                {currency ? `Charged ${formatNtd(pack.priceNtd)} · ` : ""}{price(Math.round((pack.priceNtd / pack.points) * 10) / 10)} a point
+              </p>
               {action(pack.product, "Buy")}
             </li>
           ))}
         </ul>
       </section>
 
-      <section aria-labelledby="costs-title" className={styles.costs}>
-        <h2 id="costs-title" className={styles.sectionTitle}>What things cost</h2>
-        <dl>
-          <div><dt>Each piece put on the mannequin (clothing, shoes, a bag)</dt><dd>{POINT_COST.piece}</dd></div>
-          <div><dt>Cutting out the finished look</dt><dd>{POINT_COST.cutout}</dd></div>
-          <div><dt>The back view</dt><dd>{POINT_COST.turn}</dd></div>
-          <div><dt>Each piece on your own photo</dt><dd>{POINT_COST.photoStep}</dd></div>
-          <div><dt>A photo uploaded to your closet</dt><dd>{POINT_COST.upload}</dd></div>
-          <div><dt>Touch up: redrawing a packshot</dt><dd>{POINT_COST.touchUpPackshot}</dd></div>
-          <div><dt>Touch up: removing a hanger or clips</dt><dd>{POINT_COST.touchUpRepair}</dd></div>
-          <div><dt>A look already made, or a laid-on preview</dt><dd>0</dd></div>
-        </dl>
-        <p className={styles.sectionNote}>If a picture fails, its points come back.</p>
+      <section aria-labelledby="questions-title" className={styles.questions}>
+        <h2 id="questions-title" className={styles.sectionTitle}>Questions</h2>
+        <details>
+          <summary>What does each thing cost?</summary>
+          <dl className={styles.costs}>
+            <div><dt>Each piece put on the mannequin (clothing, shoes, a bag)</dt><dd>{POINT_COST.piece}</dd></div>
+            <div><dt>Cutting out the finished look</dt><dd>{POINT_COST.cutout}</dd></div>
+            <div><dt>The back view</dt><dd>{POINT_COST.turn}</dd></div>
+            <div><dt>Each piece on your own photo</dt><dd>{POINT_COST.photoStep}</dd></div>
+            <div><dt>A photo uploaded to your closet</dt><dd>{POINT_COST.upload}</dd></div>
+            <div><dt>Touch up: redrawing a packshot</dt><dd>{POINT_COST.touchUpPackshot}</dd></div>
+            <div><dt>Touch up: removing a hanger or clips</dt><dd>{POINT_COST.touchUpRepair}</dd></div>
+            <div><dt>A look already made, or a laid-on preview</dt><dd>0</dd></div>
+          </dl>
+        </details>
+        <details>
+          <summary>What if a picture fails?</summary>
+          <p>Its points come back. A picture that finished is paid for, even if you choose not to keep it.</p>
+        </details>
+        <details>
+          <summary>Which currency am I charged in?</summary>
+          <p>
+            New Taiwan dollars (NT$), whatever currency a price is shown in. Prices in other currencies are
+            approximate; your card issuer converts the NT$ amount at its own rate.
+          </p>
+        </details>
       </section>
 
       {member && member.recent.length > 0 ? (
@@ -193,7 +212,7 @@ export function PlansView({ member, signedIn, payments }: PlansPageData) {
       ) : null}
 
       <footer className={styles.footer}>
-        <p>Payments are handled by ECPay (綠界). Card details are entered on ECPay&apos;s page and never reach us. Prices include tax.</p>
+        <p>Payments are handled by ECPay. Card details are entered on ECPay&apos;s page and never reach us. Prices include tax.</p>
         {payments === "test" ? <p className={styles.test}>Test mode: ECPay&apos;s test environment, no real charge.</p> : null}
       </footer>
     </main>

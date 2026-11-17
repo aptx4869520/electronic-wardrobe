@@ -2,6 +2,13 @@
 
 Updated: 2026-11-17 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
 
+- 2026-11-17 PHOTOS TABS + LOCAL PRICES (uncommitted): /photos has two tabs, Photos (photo try-ons) and Mannequin
+  looks (?view=looks, finished mannequin pictures; delete retires a front with its back). A finished photo
+  try-on jumps to /photos?new=<id> and opens large (mannequin try-ons stay on Model, owner's choice). Photos
+  refreshes after a try-on finishes or a photo is deleted (revalidatePath). /plans shows prices in the
+  visitor's currency from x-vercel-ip-country (fixed rates in local-prices.ts, 2026-11-17; charged in NT$,
+  said beside each price), costs moved into a folded Questions list. Verified: unit + DB tests (85),
+  layouts via removed temp routes. NOT verified signed-in, or a foreign country on a deployment.
 - 2026-11-17 POINTS + ECPAY (ADR 0082, branch `feature/all-fashn-try-on`, NOT deployed): ledger `credit_entries`
   (pools plan/paid), `payments`, `subscriptions` (migration 20261117090000, applied local AND cloud ieadpsrroowrjdlgnszz on 2026-11-17 with the
   owner's approval; the old Production code ignores the new tables). Vercel Preview has ECPay's published TEST

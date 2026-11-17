@@ -14,5 +14,7 @@ export interface SavedPhoto {
   readonly id: string; readonly imageUrl: string; readonly createdAt: string;
   // The pieces it wore (ADR 0072): null when not recorded (older pictures), [] for an uploaded product.
   readonly garmentIds: readonly string[] | null;
+  // A mannequin look's side (Photos → Mannequin looks); absent for a photo try-on.
+  readonly side?: "front" | "back";
 }
 export const SAVED_PHOTOS_LIMIT = 120;

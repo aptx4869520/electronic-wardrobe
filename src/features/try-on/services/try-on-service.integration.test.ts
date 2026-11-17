@@ -314,4 +314,21 @@ describeFlow("member try-on (local database and Storage)", () => {
     mode.fail = false;
     expect((await points.balance()).total).toBe(start - 3);
   });
+  it("lists finished mannequin looks for Photos, with their pieces and side, and deletes a front with its back", async () => {
+    const front = await runToEnd(await unlimited().start([ids.jeans]), unlimited);
+    const back = await runToEnd(await unlimited().start([ids.jeans], "back"), unlimited);
+    expect(front.status).toBe("ready");
+    expect(back.status).toBe("ready");
+    const frontId = (front as { id: string }).id;
+    const backId = (back as { id: string }).id;
+    const looks = await unlimited().looks();
+    expect(looks.find((look) => look.id === frontId)).toMatchObject({ garmentIds: [ids.jeans], side: "front" });
+    expect(looks.find((look) => look.id === backId)).toMatchObject({ garmentIds: [ids.jeans], side: "back" });
+    expect(looks.every((look) => look.imageUrl.length > 0)).toBe(true);
+    expect(await unlimited().forget(frontId)).toBe(true);
+    const after = (await unlimited().looks()).map((look) => look.id);
+    expect(after).not.toContain(frontId);
+    expect(after).not.toContain(backId);
+    expect(await unlimited().forget(frontId)).toBe(false);
+  });
 });

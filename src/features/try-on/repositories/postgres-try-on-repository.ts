@@ -49,6 +49,9 @@ export interface TryOnRepository {
   findReadyByKeys(lookKeys: readonly string[]): Promise<readonly TryOnRecord[]>;
   // Finished pictures whose key starts with one of these prefixes, newest first (Photos page).
   listReadyByPrefix(prefixes: readonly string[], limit: number): Promise<readonly TryOnRecord[]>;
+  // Finished pictures whose key starts with none of these prefixes and that were not set aside,
+  // newest first (the Photos page's mannequin looks).
+  listReadyExcept(prefixes: readonly string[], limit: number): Promise<readonly TryOnRecord[]>;
   // Requests from the past day that count toward the limit (not failed).
   countSince(since: Date): Promise<number>;
   // The same across every member: the site's requests from the past day that count.
@@ -123,6 +126,19 @@ export function createPostgresTryOnRepository(run: TransactionRunner, workspaceI
           `select ${COLUMNS} from public.try_on_looks
             where workspace_id = $1 and status = 'ready'
               and exists (select 1 from unnest($2::text[]) as prefix where starts_with(look_key, prefix))
+            order by updated_at desc limit $3`,
+          [workspaceId, [...prefixes], limit],
+        );
+        return result.rows.map(toRecord);
+      });
+    },
+
+    async listReadyExcept(prefixes, limit) {
+      return run(async (transaction) => {
+        const result = await transaction.query<Row>(
+          `select ${COLUMNS} from public.try_on_looks
+            where workspace_id = $1 and status = 'ready' and not starts_with(look_key, 'retired:')
+              and not exists (select 1 from unnest($2::text[]) as prefix where starts_with(look_key, prefix))
             order by updated_at desc limit $3`,
           [workspaceId, [...prefixes], limit],
         );

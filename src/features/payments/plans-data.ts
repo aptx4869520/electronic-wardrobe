@@ -1,6 +1,8 @@
 import "server-only";
+import { headers } from "next/headers";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import { createPostgresPointsReader, type PointEntry } from "@/features/credits/credit-ledger";
+import { localCurrencyFor, type LocalCurrency } from "@/features/payments/local-prices";
 import { paymentsConfigured } from "@/features/payments/server/payment-service-for";
 import { limitsFor } from "@/features/try-on/services/try-on-service";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
@@ -30,6 +32,8 @@ export interface PlansPageData {
   readonly member: MemberPlansView | null;
   readonly signedIn: boolean;
   readonly payments: "on" | "test" | "off";
+  // The visitor's currency, from the country Vercel finds for their address; null shows NT$ alone.
+  readonly currency: LocalCurrency | null;
 }
 
 const day = (at: Date) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Taipei", day: "numeric", month: "short", year: "numeric" }).format(at);
@@ -52,14 +56,16 @@ function labelOf(entry: PointEntry): string {
 export async function loadPlansPage(): Promise<PlansPageData> {
   const config = readEcpayConfig();
   const payments = !paymentsConfigured() ? "off" : config?.stage ? "test" : "on";
+  const currency = localCurrencyFor((await headers()).get("x-vercel-ip-country"));
   const session = await getPersonalWorkspaceSession();
-  if (session.kind !== "authenticated") return { member: null, signedIn: false, payments };
+  if (session.kind !== "authenticated") return { member: null, signedIn: false, payments, currency };
   try {
     const summary = await createPostgresPointsReader(runPostgresTransaction, session.context.workspaceId).summary(12);
     const subscription = summary.subscription;
     return {
       signedIn: true,
       payments,
+      currency,
       member: {
         balance: summary.balance.total,
         planPoints: summary.balance.plan,
@@ -75,6 +81,6 @@ export async function loadPlansPage(): Promise<PlansPageData> {
     };
   } catch (error) {
     console.warn("Points could not be read:", (error as Error)?.name, (error as Error)?.message);
-    return { member: null, signedIn: true, payments };
+    return { member: null, signedIn: true, payments, currency };
   }
 }

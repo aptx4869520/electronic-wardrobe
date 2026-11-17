@@ -1,4 +1,5 @@
 "use server";
+import { revalidatePath } from "next/cache";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import { PHOTO_INPUT_MAX_BYTES, PHOTO_MAX_PRODUCTS, type PhotoTryOnResult, type SavedPhoto } from "@/features/try-on/photo-try-on-types";
 import { photoTryOnServiceFor } from "@/features/try-on/server/photo-try-on-service-for";
@@ -18,6 +19,13 @@ async function asMember<T>(act: (service: PhotoTryOnService) => Promise<T>, fall
     return fallback.unavailable;
   }
 }
+// A finished picture appears on the Photos page at once: without this the browser keeps showing the
+// page as it last loaded it until a reload.
+function showOnPhotos<T extends { readonly status: string }>(result: T): T {
+  if (result.status === "ready") revalidatePath("/photos");
+  return result;
+}
+
 const RESULT = { signedOut: { status: "sign-in-required" }, unavailable: { status: "unavailable" } } as const satisfies Record<string, PhotoTryOnResult>;
 
 export async function photoTryOnAllowance(): Promise<PhotoTryOnResult> {
@@ -36,14 +44,14 @@ export async function startPhotoTryOn(form: FormData): Promise<PhotoTryOnResult>
     try { const raw = form.get("garmentIds"); if (typeof raw !== "string" || raw.length > 1024) return invalid("Choose your wardrobe pieces again."); garmentIds = JSON.parse(raw); }
     catch { return invalid("Choose your wardrobe pieces again."); }
     if (!Array.isArray(garmentIds) || garmentIds.length > PHOTO_MAX_PRODUCTS || !garmentIds.every(id => typeof id === "string" && /^garment_[0-9a-f-]{36}$/.test(id))) return invalid("Choose your wardrobe pieces again.");
-    return service.start({ ...(typeof saved === "string" ? { savedId: saved } : person instanceof File ? { person: new Uint8Array(await person.arrayBuffer()) } : {}),
-      ...(product instanceof File ? { product: new Uint8Array(await product.arrayBuffer()) } : {}), garmentIds });
+    return showOnPhotos(await service.start({ ...(typeof saved === "string" ? { savedId: saved } : person instanceof File ? { person: new Uint8Array(await person.arrayBuffer()) } : {}),
+      ...(product instanceof File ? { product: new Uint8Array(await product.arrayBuffer()) } : {}), garmentIds }));
   }, RESULT);
 }
 
 export async function advancePhotoTryOn(id: unknown): Promise<PhotoTryOnResult> {
   if (typeof id !== "string" || !TRY_ON_ID.test(id)) return { status: "unavailable" };
-  return asMember<PhotoTryOnResult>(service => service.advance(id), RESULT);
+  return asMember<PhotoTryOnResult>(async service => showOnPhotos(await service.advance(id)), RESULT);
 }
 
 // The member's kept full-length pictures (Photos page), newest first; null when unavailable.
@@ -53,5 +61,9 @@ export async function listSavedPhotos(): Promise<readonly SavedPhoto[] | null> {
 
 export async function deleteSavedPhoto(id: unknown): Promise<boolean> {
   if (typeof id !== "string" || !TRY_ON_ID.test(id)) return false;
-  return asMember(service => service.remove(id), { signedOut: false, unavailable: false });
+  return asMember(async service => {
+    const removed = await service.remove(id);
+    if (removed) revalidatePath("/photos");
+    return removed;
+  }, { signedOut: false, unavailable: false });
 }

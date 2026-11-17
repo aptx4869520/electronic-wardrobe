@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ session: vi.fn(), factory: vi.fn(), limits: vi.fn() }));
+const mocks = vi.hoisted(() => ({ session: vi.fn(), factory: vi.fn(), limits: vi.fn(), revalidate: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidate }));
 vi.mock("@/features/auth/personal-workspace-session", () => ({ getPersonalWorkspaceSession: mocks.session }));
 vi.mock("@/features/try-on/server/photo-try-on-service-for", () => ({ photoTryOnServiceFor: mocks.factory }));
 vi.mock("@/features/try-on/services/try-on-service", () => ({ limitsFor: mocks.limits }));
@@ -19,6 +20,12 @@ beforeEach(() => {
   service.advance.mockResolvedValue({ status: "ready", id: "job", imageUrl: "private" });
 });
 describe("personal-photo action boundary", () => {
+  it("shows a finished picture on the Photos page at once, and leaves it alone while one is still working", async () => {
+    await startPhotoTryOn(form());
+    expect(mocks.revalidate).not.toHaveBeenCalled();
+    expect(await advancePhotoTryOn("tryon_00000000-0000-4000-8000-000000000001")).toMatchObject({ status: "ready" });
+    expect(mocks.revalidate).toHaveBeenCalledWith("/photos");
+  });
   it("requires a verified session before constructing services or accepting photos", async () => {
     for (const kind of ["unauthenticated", "auth-not-configured"]) {
       mocks.session.mockResolvedValue({ kind });

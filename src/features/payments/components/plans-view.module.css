@@ -51,8 +51,20 @@
 .buy:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 .featured .buy:focus-visible { outline-color: var(--color-accent); }
 
-.costs dl { display: grid; gap: 0; margin: 0 0 14px; border-top: 1px solid var(--color-line); }
-.costs dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-line); font-size: .82rem; }
+/* Questions: each answer folds away until asked for. */
+.questions details { border-bottom: 1px solid var(--color-line); }
+.questions details:first-of-type { border-top: 1px solid var(--color-line); }
+.questions summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 14px 0; font-size: .85rem; cursor: pointer; list-style: none;
+}
+.questions summary::-webkit-details-marker { display: none; }
+.questions summary::after { content: "+"; font-size: 1rem; line-height: 1; color: var(--color-muted); transition: transform 180ms ease; }
+.questions details[open] summary::after { transform: rotate(45deg); }
+.questions summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.questions details > p { margin: 0 0 14px; max-width: 62ch; color: var(--color-muted); font-size: .8rem; line-height: 1.55; }
+.costs { display: grid; gap: 0; margin: 0 0 14px; }
+.costs > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px dashed var(--color-line); font-size: .8rem; }
 .costs dt { color: var(--color-ink); }
 .costs dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 500; }
 

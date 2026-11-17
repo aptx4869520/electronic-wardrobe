@@ -1,3 +1,4 @@
+import { SAVED_PHOTOS_LIMIT, type SavedPhoto } from "@/features/try-on/photo-try-on-types";
 import type {
   CurrentMemberGarment,
   CurrentMemberGarmentRepository,
@@ -307,6 +308,35 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
     // The look laid flat on a body, unshaded (ADR 0054): what a slider shows when let go, and the free
     // preview. No model, nothing kept or counted; null when the look is not laid on by code (a dress, or
     // sizes missing).
+    // The member's finished mannequin looks, newest first (Photos → Mannequin looks). Photo try-ons
+    // (keys starting "photo") are listed by the photo try-on service.
+    async looks(limit = SAVED_PHOTOS_LIMIT): Promise<readonly SavedPhoto[]> {
+      const records = (await tryOns.listReadyExcept(["photo"], limit))
+        .filter((record) => record.storageKey?.startsWith(`workspaces/${workspaceId}/`));
+      const urls = await store.createSignedReadUrls(records.map((record) => record.storageKey as string), TRY_ON_POLICY.readUrlSeconds);
+      return records.flatMap((record) => {
+        const imageUrl = urls.get(record.storageKey as string);
+        if (!imageUrl) return [];
+        const garmentIds = lookKeyBody(record.lookKey).split("+")
+          .map((part) => LOOK_PART.exec(part)?.[1]).filter((value): value is string => Boolean(value));
+        return [{ id: record.id, imageUrl, createdAt: record.updatedAt.toISOString(), garmentIds, side: sideOf(record.lookKey) }];
+      });
+    },
+
+    // Deletes a finished mannequin look's picture; the look is made again (and paid for) when next
+    // asked for. A front takes its back with it, since the back was turned from it.
+    async forget(id: string): Promise<boolean> {
+      const record = await tryOns.getById(id);
+      // A picture already set aside (deleted, or made again) is not the look's any more.
+      if (!record || record.status !== "ready" || record.lookKey.startsWith("photo") || record.lookKey.startsWith("retired:")) return false;
+      const keys = sideOf(record.lookKey) === "front" ? [record.lookKey, `${BACK_KEY_PREFIX}${record.lookKey}`] : [record.lookKey];
+      for (const key of keys) {
+        const picture = await tryOns.retire(key);
+        if (picture) await store.remove([picture]).catch(() => undefined);
+      }
+      return true;
+    },
+
     async preview(garmentIds: readonly string[], body: BodySpec | null): Promise<Uint8Array | null> {
       const plan = await planFor(garmentIds, "front", bodyId(body), true);
       if (plan?.steps[0]?.kind !== "lay") return null;

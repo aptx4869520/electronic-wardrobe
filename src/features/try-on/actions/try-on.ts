@@ -1,6 +1,8 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
+import type { SavedPhoto } from "@/features/try-on/photo-try-on-types";
 import { readBody } from "@/features/try-on/body/body-key";
 import { tryOnServiceFor } from "@/features/try-on/server/try-on-service-for";
 import { limitsFor } from "@/features/try-on/services/try-on-service";
@@ -89,4 +91,35 @@ export async function previewTryOn(garmentIds: unknown, body: unknown): Promise<
 export async function advanceTryOn(id: unknown): Promise<TryOnActionResult> {
   if (typeof id !== "string" || !TRY_ON_ID.test(id)) return { status: "unavailable" };
   return asMember((service) => service.advance(id));
+}
+
+// The member's finished mannequin looks (Photos → Mannequin looks), newest first; null when unavailable.
+export async function listMannequinLooks(): Promise<readonly SavedPhoto[] | null> {
+  const session = await getPersonalWorkspaceSession();
+  if (session.kind !== "authenticated") return null;
+  const service = tryOnServiceFor(session.context, limitsFor(session.viewer));
+  if (!service) return null;
+  try {
+    return await service.looks();
+  } catch (error) {
+    console.warn("Mannequin looks could not be listed:", (error as Error)?.name, (error as Error)?.message);
+    return null;
+  }
+}
+
+// Deletes one finished mannequin look's picture (its back too, for a front); made again when asked.
+export async function deleteMannequinLook(id: unknown): Promise<boolean> {
+  if (typeof id !== "string" || !TRY_ON_ID.test(id)) return false;
+  const session = await getPersonalWorkspaceSession();
+  if (session.kind !== "authenticated") return false;
+  const service = tryOnServiceFor(session.context, limitsFor(session.viewer));
+  if (!service) return false;
+  try {
+    const removed = await service.forget(id);
+    if (removed) revalidatePath("/photos");
+    return removed;
+  } catch (error) {
+    console.warn("Mannequin look could not be deleted:", (error as Error)?.name, (error as Error)?.message);
+    return false;
+  }
 }

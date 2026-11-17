@@ -45,3 +45,13 @@
 .start { padding: 10px 16px; border-radius: 999px; color: var(--color-canvas); background: var(--color-ink); text-decoration: none; }
 /* Touch screens always show the action labels, so a phone gets one photo per row with room for them. */
 @media (max-width: 520px) { .grid { grid-template-columns: minmax(0, 1fr); gap: 28px; } }
+/* Photos | Mannequin looks: the page's two kinds of picture. */
+.tabs { display: flex; gap: 6px; margin: 4px 0 2px; }
+.tabs a { min-height: 36px; padding: 0 14px; display: inline-grid; place-items: center; border: 1px solid var(--color-line); border-radius: 999px; color: var(--color-ink); font-size: .8rem; text-decoration: none; transition: background 150ms ease, color 150ms ease; }
+.tabs a:hover { background: color-mix(in srgb, var(--color-ink) 6%, transparent); }
+.tabs a[aria-current="page"] { border-color: var(--color-ink); color: var(--color-canvas); background: var(--color-ink); }
+.tabs a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+/* A mannequin look's back view, marked in its corner. */
+.side { position: absolute; top: 10px; left: 10px; padding: 3px 8px; border-radius: 999px; color: var(--color-ink); background: color-mix(in srgb, var(--color-canvas) 88%, transparent); font-size: .68rem; pointer-events: none; }
+/* A mannequin look is a whole standing figure: fitted in, never cropped at the feet. */
+.grid[data-kind="look"] .card img { object-fit: contain; }
