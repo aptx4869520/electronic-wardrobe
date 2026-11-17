@@ -3,8 +3,9 @@
 Updated: 2026-11-17 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
 
 - 2026-11-17 POINTS + ECPAY (ADR 0082, branch `feature/all-fashn-try-on`, NOT deployed): ledger `credit_entries`
-  (pools plan/paid), `payments`, `subscriptions` (migration 20261117090000, applied LOCAL only; the cloud DB
-  needs it BEFORE any deploy of this code, or try-ons fail). Try-on, photo try-on and uploads spend points
+  (pools plan/paid), `payments`, `subscriptions` (migration 20261117090000, applied local AND cloud ieadpsrroowrjdlgnszz on 2026-11-17 with the
+  owner's approval; the old Production code ignores the new tables). Vercel Preview has ECPay's published TEST
+  merchant (ECPAY_* preview only, ECPAY_MODE=stage); Production has no ECPAY_* yet (owner adds their own). Try-on, photo try-on and uploads spend points
   (refund on failure); /plans (account menu) buys packs and monthly/yearly plans via ECPay AIO, /plans/result.
   Verified: ECPay CheckMacValue example; ECPay stage accepted our one-time and recurring orders (payment page),
   rejected a wrong key; `npm run test:db` 84 passed; forged notifications get 400; /plans at 1440 and 375px
