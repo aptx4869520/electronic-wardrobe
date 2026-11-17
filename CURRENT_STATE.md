@@ -11,6 +11,8 @@ Updated: 2026-11-17 · `feature/midterm-integration` · Production follows this 
   (signed-in view via a removed temp route). NOT verified: a signed-in payment end to end (needs the owner to
   sign in), e-invoices (not built). Touch up costs 2 (packshot redo) or 1 (repair), refunded only if unfinished. Local .env.local has ECPay's PUBLIC test merchant;
   the owner's own merchant values go only into Vercel env (with ECPAY_MODE=production, SITE_URL).
+  Vercel TRY_ON_UNLIMITED_EMAILS (sensitive, production + preview) overwritten 2026-11-17 with the owner's
+  address only (owner chose; the old list could not be read); takes effect on the next deploy.
   Local DB note: 20261114090000/20261114100000 were applied but unrecorded; repaired locally with
   `supabase migration repair --local --status applied`.
 - 2026-11-17 ALL TRY-ON ON FASHN (ADR 0081, local, not committed): every garment, dress, shoes, bag and worn
