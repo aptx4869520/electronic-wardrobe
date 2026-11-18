@@ -17,6 +17,12 @@ export interface TrouserMeasurements {
   readonly thigh?: number; // ワタリ
 }
 
+export interface SkirtMeasurements {
+  readonly waist: number; // ウエスト, the girth as listed (twice the flat width)
+  readonly total: number; // 総丈, waistband to hem
+  readonly hem?: number; // 裾幅, flat: hung by the band, the folds read narrower
+}
+
 // Waistband to hem: 総丈, or 股上 + 股下.
 export function trouserLength(m: TrouserMeasurements): number {
   if (m.total) return m.total;

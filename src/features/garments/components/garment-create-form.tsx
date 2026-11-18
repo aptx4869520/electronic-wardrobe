@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { createGarment, prepareGarmentPhotoProcessing } from "@/features/garments/actions/garment-actions";
 import { GARMENT_CATEGORIES, GARMENT_SEASONS, MAX_PURCHASE_PRICE, SEASON_LABELS, SUBCATEGORY_LABELS, ownBrands, subcategoriesOf } from "@/features/garments/constants";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
@@ -12,6 +12,7 @@ import { BrandSelect, ColorSelect, MaterialSelect } from "@/features/garments/co
 import { PriceInput } from "@/components/price-input/price-input";
 import { uploadGarmentPhoto, type UploadStage } from "@/features/media/client/upload-garment-photo";
 import { SHAPE_NOTE_MAX_LENGTH } from "@/features/media/shape-note";
+import { MeasureDiagram } from "@/features/garments/components/measure-diagram";
 import { layeringKindOf, parseMeasurements, MEASUREMENT_FIELDS, SIZES_OF, type LayeringKind, type MeasurementKey } from "@/features/garments/measurements";
 import styles from "@/features/garments/components/garment-create-form.module.css";
 import { PhotoGuideExample } from "@/features/garments/components/photo-guide-example";
@@ -414,14 +415,23 @@ function SizesFields({ kind, values, onChange, disabled }: {
   readonly disabled: boolean;
 }) {
   const { required, optional } = SIZES_OF[kind];
+  // The size being typed or pointed at, drawn dark on the diagram.
+  const [active, setActive] = useState<MeasurementKey | null>(null);
+  const [hovered, setHovered] = useState<MeasurementKey | null>(null);
+  const idBase = useId();
+  const fieldId = (key: MeasurementKey) => `${idBase}-size-${key}`;
+  const diagram = kind === "top" || kind === "sleeveless";
   const field = (key: MeasurementKey, needed: boolean) => (
-    <label key={key} className={styles.field}>
+    <label key={key} className={styles.field} onPointerEnter={() => setHovered(key)} onPointerLeave={() => setHovered(null)}>
       <span>{MEASUREMENT_FIELDS[key].label} <small>{MEASUREMENT_FIELDS[key].hint}{needed ? "" : " · optional"}</small></span>
       <input
         type="text"
         inputMode="decimal"
         value={values[key] ?? ""}
         onChange={(event) => onChange({ ...values, [key]: event.target.value })}
+        onFocus={() => setActive(key)}
+        onBlur={() => setActive((current) => (current === key ? null : current))}
+        id={fieldId(key)}
         aria-label={`${MEASUREMENT_FIELDS[key].label} in cm`}
         placeholder="cm"
         disabled={disabled}
@@ -432,9 +442,14 @@ function SizesFields({ kind, values, onChange, disabled }: {
   return (
     <details className={`${styles.shapeNote} ${styles.sizes}`}>
       <summary><span>Add sizes</span> <small>flat measurements in cm, for a true-to-size try-on</small></summary>
-      <div className={styles.fields}>
-        {required.map((key) => field(key, true))}
-        {optional.map((key) => field(key, false))}
+      <div className={diagram ? styles.sizesWithDiagram : undefined}>
+        {diagram ? (
+          <MeasureDiagram sleeveless={kind === "sleeveless"} active={active ?? hovered} values={values} fieldId={fieldId} />
+        ) : null}
+        <div className={styles.fields}>
+          {required.map((key) => field(key, true))}
+          {optional.map((key) => field(key, false))}
+        </div>
       </div>
       {kind === "trousers" ? <p className={styles.sizesNote}>Total length, or rise + inseam.</p> : null}
     </details>

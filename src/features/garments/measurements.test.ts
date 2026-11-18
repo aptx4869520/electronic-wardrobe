@@ -3,11 +3,12 @@ import { describe, expect, it } from "vitest";
 import { hasRequiredSizes, layeringKindOf, parseMeasurements, sizesSummary } from "@/features/garments/measurements";
 
 describe("a piece's flat sizes (ADR 0052)", () => {
-  it("lays tops, outerwear and trousers on by code, everything else by the image models", () => {
+  it("lays tops, outerwear, trousers and skirts on by code, everything else by the image models", () => {
     expect(layeringKindOf("tops", null)).toBe("top");
     expect(layeringKindOf("outerwear", "sleeveless")).toBe("sleeveless");
     expect(layeringKindOf("bottoms", "trousers")).toBe("trousers");
-    expect(layeringKindOf("bottoms", "skirt")).toBeNull();
+    expect(layeringKindOf("bottoms", "skirt")).toBe("skirt");
+    expect(layeringKindOf("bottoms", "shorts")).toBeNull();
     expect(layeringKindOf("bottoms", null)).toBeNull();
     expect(layeringKindOf("dresses", null)).toBeNull();
   });

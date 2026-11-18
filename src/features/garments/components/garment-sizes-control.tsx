@@ -135,7 +135,7 @@ export function GarmentSizesControl({ garmentId, kind, initial, canEdit }: {
         )}
       </AnimatePresence>
       {!editing && summary && !complete ? (
-        <small>{kind === "trousers" ? "Add waist + length" : "Add shoulder + length"} for size-based try-on.</small>
+        <small>{kind === "trousers" || kind === "skirt" ? "Add waist + length" : "Add shoulder + length"} for size-based try-on.</small>
       ) : null}
       {message ? <small role="alert">{message}</small> : null}
     </>

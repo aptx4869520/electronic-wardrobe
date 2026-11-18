@@ -71,7 +71,7 @@ export async function createGarment(input: unknown): Promise<ActionResult<{ read
     : null;
   const sizes = draft.measurements === undefined || draft.measurements === null
     ? { measurements: null }
-    : sizeKind ? parseMeasurements(sizeKind, draft.measurements) : { error: "Sizes are kept for tops, outerwear and trousers." };
+    : sizeKind ? parseMeasurements(sizeKind, draft.measurements) : { error: "Sizes are kept for tops, outerwear, trousers and skirts." };
   if ("error" in sizes) return { ok: false, message: sizes.error };
   if (
     !name
@@ -243,7 +243,7 @@ export async function setGarmentMeasurements(input: unknown): Promise<ActionResu
     const garment = await repository.getById(garmentId);
     if (!garment) return { ok: false, message: "This piece could not be found." };
     const kind = layeringKindOf(garment.category, garment.subcategory);
-    if (!kind) return { ok: false, message: "Sizes are kept for tops, outerwear and trousers." };
+    if (!kind) return { ok: false, message: "Sizes are kept for tops, outerwear, trousers and skirts." };
     const parsed = parseMeasurements(kind, measurements);
     if ("error" in parsed) return { ok: false, message: parsed.error };
     await repository.updateMetadata(garmentId, { measurements: parsed.measurements });

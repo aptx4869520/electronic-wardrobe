@@ -260,7 +260,8 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
       kind: piece.kind,
       measurements: piece.measurements,
       image: await store.read(piece.imageKey),
-      opening: piece.kind === "trousers" ? null : await openingOf(piece.imageKey),
+      // Trousers and skirts have no front opening at the neck.
+      opening: piece.kind === "trousers" || piece.kind === "skirt" ? null : await openingOf(piece.imageKey),
     }))), mannequin.profile);
     return { laid, composite: compose(await mannequinPicture(mannequin), laid.layers, laid.arms) };
   }

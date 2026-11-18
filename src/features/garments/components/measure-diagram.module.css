@@ -1,0 +1,17 @@
+/* Where to measure (Add sizes): a line drawing in the site's ink, the size being typed drawn dark. */
+.diagram { display: block; width: 100%; max-width: 340px; height: auto; margin: 0 auto; overflow: visible; }
+
+.garment path { fill: none; stroke: color-mix(in srgb, var(--color-ink) 45%, transparent); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
+
+.mark { cursor: pointer; }
+.mark path { fill: none; stroke: var(--color-ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: .55; transition: opacity 160ms ease, stroke-width 160ms ease; }
+.mark rect { fill: color-mix(in srgb, var(--color-ink) 8%, var(--color-canvas)); transition: fill 160ms ease; }
+.mark text { fill: var(--color-ink); font-size: 11px; text-anchor: middle; font-variant-numeric: tabular-nums; transition: fill 160ms ease; }
+
+/* While one size is being typed, the others step back. */
+.diagram[data-active] .mark path { opacity: .2; }
+.diagram[data-active] .mark text { fill: var(--color-muted); }
+.diagram .mark[data-on] path { opacity: 1; stroke-width: 2.4; }
+.diagram .mark[data-on] rect { fill: var(--color-ink); }
+.diagram .mark[data-on] text { fill: var(--color-canvas); }
+.mark:hover path { opacity: 1; }

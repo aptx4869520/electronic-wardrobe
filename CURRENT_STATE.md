@@ -1,7 +1,12 @@
 # Current State
 
-Updated: 2026-11-17 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
+Updated: 2026-11-18 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
 
+- 2026-11-18 SKIRTS + MEASURE DIAGRAM (ADR 0083, uncommitted): skirts are laid on the mannequin for the free
+  preview (layering/skirt.ts; waist + 総丈 required, hem optional; band at the body's narrowest row). Add sizes
+  for tops/outerwear/sleeveless shows a line drawing whose arrow lights for the size being typed. Verified:
+  skirt unit tests (waist, length, hip cover, flare), a render of three shapes, diagram via a removed temp
+  route. NOT verified: a real hung skirt photo; the form signed in. Trousers/skirt diagrams not drawn yet.
 - 2026-11-17 PHOTOS TABS + LOCAL PRICES (uncommitted): /photos has two tabs, Photos (photo try-ons) and Mannequin
   looks (?view=looks, finished mannequin pictures; delete retires a front with its back). A finished photo
   try-on jumps to /photos?new=<id> and opens large (mannequin try-ons stay on Model, owner's choice). Photos

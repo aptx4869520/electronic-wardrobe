@@ -2,9 +2,10 @@ import sharp from "sharp";
 
 import type { GarmentMeasurements, LayeringKind } from "@/features/garments/measurements";
 import { HEIGHT, MANNEQUIN, mannequinMasks, WIDTH, type MannequinProfile } from "@/features/try-on/layering/mannequin";
-import type { TopMeasurements, TrouserMeasurements } from "@/features/try-on/layering/measurements";
+import type { SkirtMeasurements, TopMeasurements, TrouserMeasurements } from "@/features/try-on/layering/measurements";
 import { squareFilter, type Mask } from "@/features/try-on/layering/raster";
 import { flatten, middleBrightness, type Layer, type Picture } from "@/features/try-on/layering/shade";
+import { placeSkirt } from "@/features/try-on/layering/skirt";
 import { placeTop } from "@/features/try-on/layering/top";
 import { placeTrousers } from "@/features/try-on/layering/trousers";
 import { warpedMask, type Warped } from "@/features/try-on/layering/warp";
@@ -14,6 +15,8 @@ import { warpedMask, type Warped } from "@/features/try-on/layering/warp";
 // hands go back on top below each top's sleeves (and its neck over any top).
 
 const MAX_INPUT_PIXELS = 40_000_000;
+// Pieces worn below the waist: laid first, never containing what is under them.
+const BOTTOMS: ReadonlySet<LayeringKind> = new Set(["trousers", "skirt"]);
 // The placement was tuned on hung photos at 768 x 1024 where the piece stood 660–1020 px tall; a
 // piece's stored image is cropped to it on a square, so it is brought back to such a size. At 700 the
 // 13 experiment pieces, stored as the site stores them, were placed as from their photos (IoU ≥ 0.97;
@@ -114,7 +117,7 @@ function colours(layer: Warped, source: Float32Array): Float32Array {
 // `openings`, per layer, are where the top is open on purpose (a lapel's V): what is under shows there.
 export function contain(layers: readonly Layer[], kinds: readonly LayeringKind[], openings: readonly (Mask | null)[] = []): void {
   layers.forEach((outer, i) => {
-    if (kinds[i] === "trousers") return;
+    if (BOTTOMS.has(kinds[i])) return;
     const [top, hem] = bodyRows(outer.alpha);
     if (hem < top) return;
     const open = openings[i];
@@ -172,8 +175,11 @@ export async function layCanvases(
     let layer: Warped;
     if (piece.kind === "trousers") {
       layer = await placeTrousers(mask, piece.measurements as TrouserMeasurements, profile);
+    } else if (piece.kind === "skirt") {
+      layer = await placeSkirt(mask, piece.measurements as SkirtMeasurements, profile);
     } else {
-      const trousers = layers.filter((_, i) => pieces[i].kind === "trousers");
+      // Trousers or a skirt already laid: a top worn over them covers them below its hem's line.
+      const trousers = layers.filter((_, i) => BOTTOMS.has(pieces[i].kind));
       const under: Mask | null = trousers.length
         ? { width: WIDTH, height: HEIGHT, data: Uint8Array.from({ length: WIDTH * HEIGHT }, (_, p) => (trousers.some((t) => t.alpha[p] > 0) ? 1 : 0)) }
         : null;
@@ -187,7 +193,7 @@ export async function layCanvases(
     const outline = squareFilter(warpedMask(layer), 3, "min");
     const alpha = Float32Array.from(outline.data);
     let open: Mask | null = null;
-    if (opening && piece.kind !== "trousers") {
+    if (opening && !BOTTOMS.has(piece.kind)) {
       // The opening goes where the piece goes: each placed pixel is open if the one it was read from is.
       const data = new Uint8Array(WIDTH * HEIGHT);
       for (let i = 0; i < data.length; i += 1) {

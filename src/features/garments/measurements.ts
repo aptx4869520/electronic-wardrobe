@@ -24,11 +24,12 @@ export const MEASUREMENT_FIELDS: Record<MeasurementKey, { readonly label: string
 
 // How a piece is laid on the mannequin, from its category and kind; null for one laid on by the
 // image models (ADR 0026): dresses, skirts, shorts, shoes, bags, accessories, and bottoms of no kind.
-export type LayeringKind = "top" | "sleeveless" | "trousers";
+export type LayeringKind = "top" | "sleeveless" | "trousers" | "skirt";
 
 export function layeringKindOf(category: GarmentCategory, subcategory: string | null | undefined): LayeringKind | null {
   if (category === "tops" || category === "outerwear") return subcategory === "sleeveless" ? "sleeveless" : "top";
   if (category === "bottoms" && subcategory === "trousers") return "trousers";
+  if (category === "bottoms" && subcategory === "skirt") return "skirt";
   return null;
 }
 
@@ -37,6 +38,7 @@ export const SIZES_OF: Record<LayeringKind, { readonly required: readonly Measur
   top: { required: ["shoulder", "length"], optional: ["sleeve", "chest"] },
   sleeveless: { required: ["shoulder", "length"], optional: ["chest"] },
   trousers: { required: ["waist", "total"], optional: ["rise", "inseam", "hem", "thigh"] },
+  skirt: { required: ["waist", "total"], optional: ["hem"] },
 };
 
 // Shared display abbreviations: L is garment length or trousers' total length, by kind.
@@ -51,6 +53,7 @@ export const MEASUREMENT_DISPLAY_ORDER: Record<LayeringKind, readonly Measuremen
   top: ["chest", "shoulder", "sleeve", "length"],
   sleeveless: ["chest", "shoulder", "length"],
   trousers: ["waist", "rise", "thigh", "inseam", "hem", "total"],
+  skirt: ["waist", "hem", "total"],
 };
 
 export function sizesSummary(kind: LayeringKind, measurements: GarmentMeasurements | undefined, format: "compact" | "full" = "compact"): string {
