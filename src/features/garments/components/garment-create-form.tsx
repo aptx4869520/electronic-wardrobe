@@ -14,7 +14,7 @@ import { uploadGarmentPhoto, type UploadStage } from "@/features/media/client/up
 import { SHAPE_NOTE_MAX_LENGTH } from "@/features/media/shape-note";
 import { MeasureDiagram } from "@/features/garments/components/measure-diagram";
 import { SizeTip } from "@/features/garments/components/size-tip";
-import { sizeKindOf, parseMeasurements, MEASUREMENT_FIELDS, SIZES_OF, type SizeKind, type MeasurementKey } from "@/features/garments/measurements";
+import { sizeKindOf, topCutOf, type TopCut, parseMeasurements, MEASUREMENT_FIELDS, SIZES_OF, type SizeKind, type MeasurementKey } from "@/features/garments/measurements";
 import styles from "@/features/garments/components/garment-create-form.module.css";
 import { PhotoGuideExample } from "@/features/garments/components/photo-guide-example";
 import { MorphSelect } from "@/components/morph-select/morph-select";
@@ -378,7 +378,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
       {/* The two optional extras together, under the details. */}
       <div className={styles.extras}>
         {sizeKind ? (
-          <SizesFields kind={sizeKind} shirt={category === "tops"} values={sizes} onChange={setSizes} disabled={detailsLocked} />
+          <SizesFields kind={sizeKind} shirt={category === "tops"} cut={topCutOf(subcategory)} values={sizes} onChange={setSizes} disabled={detailsLocked} />
         ) : null}
         {/* Closed by default: most pieces need no note. */}
         <details className={styles.shapeNote}>
@@ -411,9 +411,10 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
 
 // The piece's flat sizes, closed by default (ADR 0052): the two the size-based try-on needs first,
 // the rest below. Any left empty can be added later on the piece's record.
-function SizesFields({ kind, shirt, values, onChange, disabled }: {
+function SizesFields({ kind, shirt, cut, values, onChange, disabled }: {
   readonly kind: SizeKind;
   readonly shirt: boolean;
+  readonly cut: TopCut | null;
   readonly values: Record<string, string>;
   readonly onChange: (next: Record<string, string>) => void;
   readonly disabled: boolean;
@@ -449,7 +450,7 @@ function SizesFields({ kind, shirt, values, onChange, disabled }: {
     <details className={`${styles.shapeNote} ${styles.sizes}`}>
       <summary><span>Add sizes</span> <small>flat measurements in cm, for a true-to-size try-on</small></summary>
       <div className={styles.sizesWithDiagram}>
-        <MeasureDiagram kind={kind} shirt={shirt} active={active ?? hovered} values={values} fieldId={fieldId} />
+        <MeasureDiagram kind={kind} shirt={shirt} cut={cut} active={active ?? hovered} values={values} fieldId={fieldId} />
         <div className={styles.fields}>
           {[...required, ...optional].map(field)}
         </div>

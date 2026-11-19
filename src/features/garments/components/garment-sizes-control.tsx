@@ -17,6 +17,7 @@ import {
   SIZES_OF,
   type GarmentMeasurements,
   type SizeKind,
+  type TopCut,
   type MeasurementKey,
 } from "@/features/garments/measurements";
 
@@ -24,11 +25,13 @@ import {
 // a field for each size this kind has, the two the try-on needs first and the rest folded below.
 // Without the two, the piece is still tried on, by the image models.
 
-export function GarmentSizesControl({ garmentId, kind, shirt = false, initial, canEdit }: {
+export function GarmentSizesControl({ garmentId, kind, shirt = false, cut = null, initial, canEdit }: {
   readonly garmentId: string;
   readonly kind: SizeKind;
   // A top drawn as a shirt in the measuring drawing (the Tops category).
   readonly shirt?: boolean;
+  // Drawn as a blazer, a jacket or with short sleeves (its kind).
+  readonly cut?: TopCut | null;
   readonly initial: GarmentMeasurements | undefined;
   readonly canEdit: boolean;
 }) {
@@ -119,7 +122,7 @@ export function GarmentSizesControl({ garmentId, kind, shirt = false, initial, c
           >
             <p>Measurements · cm</p>
             <div className={styles.detailSizeDiagram}>
-              <MeasureDiagram kind={kind} shirt={shirt} active={active ?? hovered} values={draft} fieldId={fieldId} />
+              <MeasureDiagram kind={kind} shirt={shirt} cut={cut} active={active ?? hovered} values={draft} fieldId={fieldId} />
             </div>
             {required.map(field)}
             <details open={optional.some((key) => saved[key] != null)}>

@@ -44,6 +44,12 @@ export function sizeKindOf(category: GarmentCategory, subcategory: string | null
   return layeringKindOf(category, subcategory);
 }
 
+// How a piece with sleeves is drawn beyond its category: outerwear as a blazer or a jacket (else a
+// coat), a top with short sleeves (else long ones).
+export type TopCut = "blazer" | "jacket" | "short-sleeve";
+export const topCutOf = (subcategory: string | null | undefined): TopCut | null =>
+  subcategory === "blazer" || subcategory === "jacket" || subcategory === "short-sleeve" ? subcategory : null;
+
 // The sizes asked for each kind, required ones first.
 export const SIZES_OF: Record<SizeKind, { readonly required: readonly MeasurementKey[]; readonly optional: readonly MeasurementKey[] }> = {
   top: { required: ["shoulder", "length"], optional: ["sleeve", "chest"] },

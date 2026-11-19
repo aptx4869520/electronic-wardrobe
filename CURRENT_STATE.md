@@ -2,6 +2,9 @@
 
 Updated: 2026-11-19 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
 
+- 2026-11-19 TOP/OUTERWEAR KINDS (ADR 0088, committed, NOT pushed): tops long-/short-sleeve, outerwear
+  blazer/jacket, with drawings. Migration 20261119090000 applied to LOCAL DB only; cloud needs owner
+  approval, then push. Verified: unit + local DB tests (64 passed), drawings on removed temp route.
 - 2026-11-19 SHORTS SIZES (ADR 0087): shorts keep the trousers' sizes via `sizeKindOf` (still laid on by
   the image models); skirt drawing back to a plain A-line. Outerwear kinds discussed, not changed.
 - 2026-11-19 DRESS SIZES + DRAWINGS (ADR 0086, branch `feature/all-fashn-try-on`): dresses keep shoulder,

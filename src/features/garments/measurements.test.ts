@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { hasRequiredSizes, layeringKindOf, parseMeasurements, sizeKindOf, sizesSummary } from "@/features/garments/measurements";
+import { hasRequiredSizes, layeringKindOf, parseMeasurements, sizeKindOf, sizesSummary, topCutOf } from "@/features/garments/measurements";
 
 describe("a piece's flat sizes (ADR 0052)", () => {
   it("lays tops, outerwear, trousers and skirts on by code, everything else by the image models", () => {
@@ -26,6 +26,16 @@ describe("a piece's flat sizes (ADR 0052)", () => {
     expect(parseMeasurements("dress", { waist: 70 })).toHaveProperty("error");
     expect(hasRequiredSizes("dress", { shoulder: 38, length: 112 })).toBe(true);
     expect(sizesSummary("dress", { shoulder: 38, chest: 45, length: 112 })).toBe("C 45 Sh 38 L 112");
+  });
+
+  it("lays blazers, jackets and short or long sleeves on as tops, drawn by their kind (ADR 0088)", () => {
+    expect(layeringKindOf("outerwear", "blazer")).toBe("top");
+    expect(layeringKindOf("outerwear", "jacket")).toBe("top");
+    expect(layeringKindOf("tops", "short-sleeve")).toBe("top");
+    expect(topCutOf("blazer")).toBe("blazer");
+    expect(topCutOf("short-sleeve")).toBe("short-sleeve");
+    expect(topCutOf("long-sleeve")).toBeNull();
+    expect(topCutOf(null)).toBeNull();
   });
 
   it("keeps typed sizes as numbers and drops empty ones", () => {

@@ -150,6 +150,15 @@ describeDatabase("PostgreSQL CurrentMemberGarmentRepository", () => {
     await expect(repoA.create({ name: "Skirt top", category: "tops", subcategory: "skirt" })).rejects.toBeInstanceOf(RepositoryValidationError);
   });
 
+  it("keeps long and short sleeves on tops, blazers and jackets in outerwear (ADR 0088)", async () => {
+    expect(await repoA.create({ name: "Tee", category: "tops", subcategory: "short-sleeve" })).toMatchObject({ subcategory: "short-sleeve" });
+    expect(await repoA.create({ name: "Oxford", category: "tops", subcategory: "long-sleeve" })).toMatchObject({ subcategory: "long-sleeve" });
+    expect(await repoA.create({ name: "Navy blazer", category: "outerwear", subcategory: "blazer" })).toMatchObject({ subcategory: "blazer" });
+    expect(await repoA.create({ name: "Bomber", category: "outerwear", subcategory: "jacket" })).toMatchObject({ subcategory: "jacket" });
+    await expect(repoA.create({ name: "Blazer top", category: "tops", subcategory: "blazer" })).rejects.toBeInstanceOf(RepositoryValidationError);
+    await expect(repoA.create({ name: "Short coat", category: "outerwear", subcategory: "short-sleeve" })).rejects.toBeInstanceOf(RepositoryValidationError);
+  });
+
   it("keeps a price in whole NT$ and up to three styles, listed or the member's own (ADR 0048)", async () => {
     const coat = await repoA.create({ name: "Priced coat", category: "outerwear", purchasePrice: 18000, styles: ["minimal", "formal"] });
     expect(coat).toMatchObject({ purchasePrice: 18000, styles: ["minimal", "formal"] });
