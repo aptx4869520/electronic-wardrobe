@@ -13,6 +13,7 @@ import { PriceInput } from "@/components/price-input/price-input";
 import { uploadGarmentPhoto, type UploadStage } from "@/features/media/client/upload-garment-photo";
 import { SHAPE_NOTE_MAX_LENGTH } from "@/features/media/shape-note";
 import { MeasureDiagram } from "@/features/garments/components/measure-diagram";
+import { SizeTip } from "@/features/garments/components/size-tip";
 import { layeringKindOf, parseMeasurements, MEASUREMENT_FIELDS, SIZES_OF, type LayeringKind, type MeasurementKey } from "@/features/garments/measurements";
 import styles from "@/features/garments/components/garment-create-form.module.css";
 import { PhotoGuideExample } from "@/features/garments/components/photo-guide-example";
@@ -422,9 +423,12 @@ function SizesFields({ kind, values, onChange, disabled }: {
   const [hovered, setHovered] = useState<MeasurementKey | null>(null);
   const idBase = useId();
   const fieldId = (key: MeasurementKey) => `${idBase}-size-${key}`;
-  const field = (key: MeasurementKey, needed: boolean) => (
+  const field = (key: MeasurementKey) => (
     <label key={key} className={styles.field} onPointerEnter={() => setHovered(key)} onPointerLeave={() => setHovered(null)}>
-      <span>{MEASUREMENT_FIELDS[key].label} <small>{MEASUREMENT_FIELDS[key].hint}{needed ? "" : " · optional"}</small></span>
+      <span>
+        {MEASUREMENT_FIELDS[key].label}
+        <SizeTip label={MEASUREMENT_FIELDS[key].label}>{MEASUREMENT_FIELDS[key].description}</SizeTip>
+      </span>
       <input
         type="text"
         inputMode="decimal"
@@ -446,8 +450,7 @@ function SizesFields({ kind, values, onChange, disabled }: {
       <div className={styles.sizesWithDiagram}>
         <MeasureDiagram kind={kind} active={active ?? hovered} values={values} fieldId={fieldId} />
         <div className={styles.fields}>
-          {required.map((key) => field(key, true))}
-          {optional.map((key) => field(key, false))}
+          {[...required, ...optional].map(field)}
         </div>
       </div>
       {kind === "trousers" ? <p className={styles.sizesNote}>Total length, or rise + inseam.</p> : null}

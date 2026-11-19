@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { setGarmentMeasurements } from "@/features/garments/actions/garment-actions";
+import { SizeTip } from "@/features/garments/components/size-tip";
 import styles from "@/features/garments/components/closet.module.css";
 import {
   hasRequiredSizes,
@@ -71,7 +72,10 @@ export function GarmentSizesControl({ garmentId, kind, initial, canEdit }: {
 
   const field = (key: MeasurementKey) => (
     <label key={key} className={styles.detailSizeField}>
-      <span title={MEASUREMENT_FIELDS[key].hint}>{MEASUREMENT_FIELDS[key].label}</span>
+      <span>
+        {MEASUREMENT_FIELDS[key].label}
+        <SizeTip label={MEASUREMENT_FIELDS[key].label}>{MEASUREMENT_FIELDS[key].description}</SizeTip>
+      </span>
       <input
         type="text"
         inputMode="decimal"
@@ -87,11 +91,8 @@ export function GarmentSizesControl({ garmentId, kind, initial, canEdit }: {
           }
         }}
         aria-label={`${MEASUREMENT_FIELDS[key].label} in cm`}
-        aria-describedby={`size-help-${garmentId}-${key}`}
-        title={MEASUREMENT_FIELDS[key].hint}
         disabled={busy}
       />
-      <small className={styles.detailSizeHint} id={`size-help-${garmentId}-${key}`}>{MEASUREMENT_FIELDS[key].hint}</small>
     </label>
   );
 

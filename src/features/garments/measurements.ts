@@ -8,18 +8,19 @@ export const MEASUREMENT_KEYS = ["shoulder", "length", "sleeve", "chest", "waist
 export type MeasurementKey = (typeof MEASUREMENT_KEYS)[number];
 export type GarmentMeasurements = Partial<Record<MeasurementKey, number>>;
 
-// What the sizes are called on a shop's page, and the widest range accepted (cm).
-export const MEASUREMENT_FIELDS: Record<MeasurementKey, { readonly label: string; readonly hint: string; readonly min: number; readonly max: number }> = {
-  shoulder: { label: "Shoulder", hint: "肩幅", min: 20, max: 90 },
-  length: { label: "Length", hint: "着丈, from the back neck", min: 20, max: 200 },
-  sleeve: { label: "Sleeve", hint: "袖丈, from the shoulder seam", min: 5, max: 110 },
-  chest: { label: "Chest, flat", hint: "身幅", min: 20, max: 110 },
-  waist: { label: "Waist", hint: "ウエスト, all round", min: 40, max: 200 },
-  total: { label: "Total length", hint: "総丈", min: 20, max: 160 },
-  rise: { label: "Rise", hint: "股上", min: 10, max: 70 },
-  inseam: { label: "Inseam", hint: "股下", min: 5, max: 130 },
-  hem: { label: "Hem, flat", hint: "裾幅", min: 5, max: 70 },
-  thigh: { label: "Thigh, flat", hint: "ワタリ", min: 10, max: 70 },
+// What each size is called and how to measure it (shown in a card beside its field), and the widest
+// range accepted (cm). Measured with the piece laid flat, as shops list them.
+export const MEASUREMENT_FIELDS: Record<MeasurementKey, { readonly label: string; readonly description: string; readonly min: number; readonly max: number }> = {
+  shoulder: { label: "Shoulder", description: "Straight across the back, from one shoulder seam to the other.", min: 20, max: 90 },
+  length: { label: "Length", description: "From the back of the neck, where the collar meets the body, down to the hem.", min: 20, max: 200 },
+  sleeve: { label: "Sleeve", description: "From the shoulder seam down the outside of the sleeve to the end of the cuff.", min: 5, max: 110 },
+  chest: { label: "Chest", description: "Across the front from armpit to armpit, laid flat: half the chest all round.", min: 20, max: 110 },
+  waist: { label: "Waist", description: "All the way round the waistband. Laid flat, it is twice the width.", min: 40, max: 200 },
+  total: { label: "Total length", description: "From the top of the waistband down to the hem.", min: 20, max: 160 },
+  rise: { label: "Rise", description: "From the crotch seam up to the top of the waistband, at the front.", min: 10, max: 70 },
+  inseam: { label: "Inseam", description: "From the crotch seam down the inside of the leg to the hem.", min: 5, max: 130 },
+  hem: { label: "Hem", description: "Straight across the hem laid flat: one leg opening, or a skirt's whole hem.", min: 5, max: 70 },
+  thigh: { label: "Thigh", description: "Across one leg just below the crotch, laid flat.", min: 10, max: 70 },
 };
 
 // How a piece is laid on the mannequin, from its category and kind; null for one laid on by the

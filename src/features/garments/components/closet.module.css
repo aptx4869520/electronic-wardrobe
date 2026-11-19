@@ -1293,7 +1293,6 @@
 .detailSizesEdit summary { cursor: pointer; }
 .detailSizesEdit details { min-width: 0; }
 .detailSizeOptionalFields { display: grid; gap: 12px; margin-top: 12px; }
-.detailSizeHint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .detailSizeField {
   display: grid;

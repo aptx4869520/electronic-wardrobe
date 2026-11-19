@@ -3,7 +3,7 @@
 import { MEASUREMENT_FIELDS, type LayeringKind, type MeasurementKey } from "@/features/garments/measurements";
 import styles from "@/features/garments/components/measure-diagram.module.css";
 
-// Where each flat size is measured, drawn on a coat (tops and outerwear; a sleeveless piece without
+// Where each flat size is measured, drawn in detail on a coat (tops and outerwear; a sleeveless piece without
 // its sleeves), trousers or a skirt laid flat. The size being typed is drawn dark and the rest fade, so the line to measure is
 // unmistakable; a filled size shows its number on its label. Pressing a label moves to its field.
 
@@ -28,69 +28,97 @@ interface Mark {
   readonly key: MeasurementKey;
   readonly from: Point;
   readonly to: Point;
-  // The label's centre, and where it is anchored.
+  // The label's centre: beside the garment, so it never covers the drawing or another arrow.
   readonly label: Point;
+  // Where a dashed line from the label meets its arrow; none when the label sits right by it.
+  readonly leader?: Point;
 }
 
-// Each label sits on its own arrow (a width's just above it), never on another arrow.
+// A coat laid flat (420 x 330), after the measuring charts of Japanese shops: shirt collar, a fly
+// front, set-in sleeves with buttoned cuffs, slanted pockets and a curved hem.
 const TOP_MARKS: readonly Mark[] = [
-  { key: "shoulder", from: [128, 24], to: [212, 24], label: [170, 10] },
-  { key: "chest", from: [121, 112], to: [219, 112], label: [198, 112] },
-  { key: "length", from: [170, 33], to: [170, 288], label: [170, 236] },
-  { key: "sleeve", from: [222, 37], to: [282, 189], label: [260, 112] },
+  { key: "shoulder", from: [172, 26], to: [248, 26], label: [210, 11] },
+  { key: "sleeve", from: [259, 46], to: [319, 164], label: [318, 24] },
+  { key: "chest", from: [161, 134], to: [259, 134], label: [62, 112], leader: [161, 134] },
+  { key: "length", from: [210, 40], to: [210, 300], label: [62, 258], leader: [210, 258] },
 ];
 
-// Trousers: the waistband across, rise from the crotch to the band's top, the thigh just under the
-// crotch, the inseam down the inside leg, the hem across a cuff, the total down the outside.
+// Trousers: waistband with loops, fly, front pockets, creases, turned-up hems.
 const TROUSER_MARKS: readonly Mark[] = [
-  { key: "waist", from: [120, 37], to: [240, 37], label: [180, 14] },
-  { key: "rise", from: [208, 30], to: [208, 128], label: [208, 84] },
-  { key: "thigh", from: [119, 142], to: [178, 142], label: [148, 142] },
-  { key: "inseam", from: [191, 138], to: [197, 286], label: [194, 214] },
-  { key: "hem", from: [126, 276], to: [170, 276], label: [148, 276] },
-  { key: "total", from: [272, 30], to: [272, 290], label: [272, 176] },
+  { key: "waist", from: [150, 22], to: [270, 22], label: [210, 8] },
+  { key: "rise", from: [228, 30], to: [228, 140], label: [356, 64], leader: [228, 84] },
+  { key: "thigh", from: [149, 154], to: [209, 154], label: [70, 154], leader: [149, 154] },
+  { key: "inseam", from: [220, 148], to: [225, 302], label: [356, 252], leader: [223, 252] },
+  { key: "hem", from: [156, 318], to: [204, 318], label: [70, 318], leader: [156, 318] },
+  { key: "total", from: [292, 30], to: [292, 306], label: [356, 186], leader: [292, 186] },
 ];
 
+// An A-line skirt: waistband with a button, darts, soft folds, a stitched hem.
 const SKIRT_MARKS: readonly Mark[] = [
-  { key: "waist", from: [130, 37], to: [230, 37], label: [180, 14] },
-  { key: "total", from: [302, 30], to: [302, 272], label: [302, 150] },
-  { key: "hem", from: [96, 292], to: [264, 292], label: [180, 292] },
+  { key: "waist", from: [168, 22], to: [252, 22], label: [210, 8] },
+  { key: "total", from: [312, 30], to: [312, 290], label: [372, 160], leader: [312, 160] },
+  { key: "hem", from: [132, 312], to: [288, 312], label: [70, 312], leader: [132, 312] },
 ];
+
+// The coat's right half drawn from its left one: x mirrored about the centre line.
+const mirror = (d: string) => d.replace(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g, (_, x: string, y: string) => `${420 - Number(x)},${y}`);
+
+const CUFF = "M118,158 L141,170 M124,166 L131,170";
 
 function Outline({ kind }: { readonly kind: LayeringKind }) {
   if (kind === "trousers") {
     return (
       <>
-        <path d="M120,30 L240,30 L244,100 L236,290 L188,290 L180,128 L172,290 L124,290 L116,100 Z" />
-        {/* Waistband, fly and pockets. */}
-        <path d="M120,44 L240,44 M180,44 L180,112 Q179,120 170,118 M121,56 Q140,62 146,44 M239,56 Q220,62 214,44" />
+        {/* Legs, from the waistband round the outside and back up the inside to the crotch. */}
+        <path d="M149,44 Q144,90 146,110 L156,306 L204,306 L210,140 L216,306 L264,306 L274,110 Q276,90 271,44" />
+        {/* Waistband, its button and belt loops. */}
+        <path d="M150,30 L270,30 L271,44 L149,44 Z" />
+        <circle cx="210" cy="37" r="2.6" />
+        <path d="M163,28 L163,48 M168,28 L168,48 M252,28 L252,48 M257,28 L257,48 M163,28 L168,28 M252,28 L257,28" />
+        {/* Fly stitching, front pockets, creases, turn-ups. */}
+        <path d="M210,44 L210,124 M198,44 L198,106 Q199,120 210,124" />
+        <path d="M151,54 Q170,60 177,44 M269,54 Q250,60 243,44" />
+        <path className={styles.fine} d="M179,152 L180,298 M241,152 L240,298" />
+        <path d="M156,296 L204,296 M216,296 L264,296" />
       </>
     );
   }
   if (kind === "skirt") {
     return (
       <>
-        <path d="M130,30 L230,30 L232,44 L264,270 Q180,280 96,270 L128,44 Z" />
-        {/* Waistband and two folds. */}
-        <path d="M128,44 L232,44 M160,44 L146,273 M200,44 L214,273" />
+        <path d="M167,44 L132,286 Q210,298 288,286 L253,44" />
+        <path d="M168,30 L252,30 L253,44 L167,44 Z" />
+        <circle cx="210" cy="37" r="2.6" />
+        {/* Darts, folds and the hem's stitching. */}
+        <path d="M186,44 L188,78 M234,44 L232,78" />
+        <path className={styles.fine} d="M196,96 Q186,190 170,290 M224,96 Q234,190 250,290" />
+        <path className={styles.fine} d="M134,276 Q210,288 286,276" />
       </>
     );
   }
+  const sleeveless = kind === "sleeveless";
   return (
     <>
-      {kind === "sleeveless" ? (
-        <path d="M150,36 L128,42 Q124,78 121,106 L118,286 Q170,292 222,286 L219,106 Q216,78 212,42 L190,36" />
+      {sleeveless ? (
+        <path d="M190,44 L172,52 Q172,104 160,128 L156,296 Q210,306 264,296 L260,128 Q248,104 248,52 L230,44" />
       ) : (
         <>
-          <path d="M150,36 L128,42 L68,194 L88,204 L121,108 L118,286 Q170,292 222,286 L219,108 L252,204 L272,194 L212,42 L190,36" />
-          {/* Cuffs. */}
-          <path d="M73,182 L93,192 M267,182 L247,192" />
+          {/* Shoulders, sleeves and body in one line; the set-in sleeves' seams. */}
+          <path d={`M190,44 L172,52 L112,170 L135,182 L160,128 L156,296 Q210,306 264,296 L260,128 L285,182 L308,170 L248,52 L230,44`} />
+          <path d={`M172,52 Q178,96 160,128 ${mirror("M172,52 Q178,96 160,128")}`} />
+          {/* Cuffs with a buttoned tab. */}
+          <path d={`${CUFF} ${mirror(CUFF)}`} />
+          <circle cx="133" cy="167" r="2" />
+          <circle cx="287" cy="167" r="2" />
         </>
       )}
-      {/* Collar; no centre-front line, where the length arrow runs. */}
-      <path d="M150,36 Q170,30 190,36 L182,58 L170,48 L158,58 Z" />
-      {/* Pockets. */}
-      <path d="M136,170 L146,168 L148,206 L138,208 Z M204,170 L194,168 L192,206 L202,208 Z" />
+      {/* Shirt collar and the back neck. */}
+      <path d="M190,44 Q210,38 230,44 L234,58 L214,72 L210,62 L206,72 L186,58 Z" />
+      {/* Fly front: a narrow placket to the hem, one button at the top. */}
+      <path className={styles.fine} d="M205,70 L205,300 M215,70 L215,300" />
+      <circle cx="210" cy="80" r="2.4" />
+      {/* Slanted pockets. */}
+      <path d="M170,186 L178,184 L188,224 L180,226 Z M250,186 L242,184 L232,224 L240,226 Z" />
     </>
   );
 }
@@ -112,7 +140,7 @@ export function MeasureDiagram({ kind, active, values, fieldId }: {
   return (
     <svg
       className={styles.diagram}
-      viewBox="0 0 360 310"
+      viewBox="0 0 420 330"
       role="img"
       aria-label={`Where to measure: ${marks.map((mark) => MEASUREMENT_FIELDS[mark.key].label.toLowerCase()).join(", ")}`}
       data-active={active ?? undefined}
@@ -126,8 +154,12 @@ export function MeasureDiagram({ kind, active, values, fieldId }: {
         // Short names on the drawing ("Total" for the total length), so a label stays clear of the garment.
         const name = mark.key === "total" ? "Total" : MEASUREMENT_FIELDS[mark.key].label.replace(", flat", "");
         const text = `${name}${value ? ` ${value} cm` : ""}`;
-        const width = text.length * 6.4 + 18;
+        const width = text.length * 7 + 22;
         const [cx, cy] = mark.label;
+        // The dashed line leaves the label's side nearest its arrow.
+        const leader = mark.leader
+          ? `M${mark.leader[0] > cx ? cx + width / 2 : cx - width / 2},${cy} L${mark.leader[0]},${mark.leader[1]}`
+          : null;
         return (
           <g
             key={mark.key}
@@ -139,9 +171,10 @@ export function MeasureDiagram({ kind, active, values, fieldId }: {
               focus(mark.key);
             }}
           >
+            {leader ? <path className={styles.leader} d={leader} /> : null}
             <Arrow from={mark.from} to={mark.to} />
-            <rect x={cx - width / 2} y={cy - 10} width={width} height={20} rx={10} />
-            <text x={cx} y={cy + 4}>{text}</text>
+            <rect x={cx - width / 2} y={cy - 11} width={width} height={22} rx={11} />
+            <text x={cx} y={cy + 4.5}>{text}</text>
           </g>
         );
       })}
