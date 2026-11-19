@@ -50,6 +50,8 @@ describe("a piece's flat sizes (ADR 0052)", () => {
     expect(normalizeSize("x".repeat(21), "tops")).toBeNull();
     expect(sizeChoicesFor("footwear")[0]).toBe("EU 34");
     expect(sizeChoicesFor("tops")).toContain("F");
+    expect(sizeChoicesFor("tops").slice(-9)).toEqual(["36", "38", "40", "42", "44", "46", "48", "50", "F"]);
+    expect(normalizeSize(" 42 ", "bottoms")).toBe("42");
     expect(sizeLabel("F")).toBe("F / OS");
     expect(keepsSize("bags")).toBe(false);
   });

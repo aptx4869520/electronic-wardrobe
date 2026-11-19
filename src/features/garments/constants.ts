@@ -205,9 +205,9 @@ export const GARMENT_MATERIALS = [
 ] as const;
 export const normalizeMaterial = (input: string) => normalizeFromList(input, GARMENT_MATERIALS, 120);
 
-// The size on a piece's tag (ADR 0091): letters and numbers for clothes, with F for one size; EU sizes
-// for shoes. Any other is written in. Bags keep none.
-export const CLOTHING_SIZES = ["XS", "S", "M", "L", "XL", "1", "2", "3", "4", "F"] as const;
+// The size on a piece's tag (ADR 0091): letters and numbers for clothes, European numbered sizes 36 to
+// 50 (owner, 2026-11-20), with F for one size; EU sizes for shoes. Any other is written in. Bags keep none.
+export const CLOTHING_SIZES = ["XS", "S", "M", "L", "XL", "1", "2", "3", "4", "36", "38", "40", "42", "44", "46", "48", "50", "F"] as const;
 export const SHOE_SIZES = Array.from({ length: 13 }, (_, i) => `EU ${34 + i}`);
 export const MAX_SIZE_LENGTH = 20;
 export const keepsSize = (category: string) => category !== "bags";

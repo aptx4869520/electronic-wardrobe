@@ -30,3 +30,8 @@ Accepted by the owner on 2026-11-19 ("新增一個欄位是 Size … 1~4 … XS~
 The owner asked for Price beside Size (replacing point 4's "Price last"). With Size shown, Brand runs
 across the form and Size | Price share the next row; a bag (no Size) has Brand | Price. No field is left
 alone in a row. Checked at 1280px on a removed temp page for no category, Tops and Bags.
+
+## Addendum (2026-11-20)
+
+The owner asked for 36, 38, 40, 42, 44, 46, 48 and 50 among the clothing sizes (extending point 2):
+offered after 1–4 and before F. No migration: the column is free text. Checked by unit tests.
