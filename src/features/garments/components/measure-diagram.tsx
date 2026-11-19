@@ -3,8 +3,8 @@
 import { MEASUREMENT_FIELDS, type LayeringKind, type MeasurementKey } from "@/features/garments/measurements";
 import styles from "@/features/garments/components/measure-diagram.module.css";
 
-// Where each flat size is measured, drawn in detail on a coat (tops and outerwear; a sleeveless piece without
-// its sleeves), trousers or a skirt laid flat. The size being typed is drawn dark and the rest fade, so the line to measure is
+// Where each flat size is measured, drawn in detail on a shirt (tops), a coat (outerwear), a tank top or a waistcoat (sleeveless),
+// trousers or a skirt laid flat. The size being typed is drawn dark and the rest fade, so the line to measure is
 // unmistakable; a filled size shows its number on its label. Pressing a label moves to its field.
 
 type Point = readonly [number, number];
@@ -36,13 +36,14 @@ interface Mark {
 
 // A coat laid flat (420 x 330), after the measuring charts of Japanese shops: shirt collar, a fly
 // front, set-in sleeves with buttoned cuffs, slanted pockets and a curved hem.
-// A shirt (tops) is the same shape, shorter, with a shirt-tail hem.
+// A shirt (tops) is the same shape, hip length, with a shirt-tail hem. Sleeveless: a tank top (tops) or a
+// waistcoat (outerwear).
 const topMarks = (shirt: boolean): readonly Mark[] => [
   { key: "shoulder", from: [172, 26], to: [248, 26], label: [210, 11] },
   { key: "sleeve", from: [259, 46], to: [319, 164], label: [318, 24] },
   { key: "chest", from: [161, 134], to: [259, 134], label: [62, 112], leader: [161, 134] },
   shirt
-    ? { key: "length", from: [210, 38], to: [210, 282], label: [62, 244], leader: [210, 244] }
+    ? { key: "length", from: [210, 38], to: [210, 226], label: [62, 196], leader: [210, 196] }
     : { key: "length", from: [210, 38], to: [210, 300], label: [62, 258], leader: [210, 258] },
 ];
 
@@ -66,8 +67,14 @@ const SKIRT_MARKS: readonly Mark[] = [
 // The coat's right half drawn from its left one: x mirrored about the centre line.
 const mirror = (d: string) => d.replace(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g, (_, x: string, y: string) => `${420 - Number(x)},${y}`);
 
-const CUFF = "M118,158 L141,170";
-const CUFF_TAB = "M124,166 L131,170";
+// The left sleeve's end (the right one mirrored). A coat's: the hem's stitching, a vent and three
+// buttons beside it. A shirt's: a cuff band with its button, and the sleeve placket above it.
+const COAT_CUFF_STITCH = "M114.3,165.6 L137.1,177.5";
+const COAT_VENT = "M128.1,178.4 L140,155.3";
+const COAT_CUFF_BUTTONS: readonly Point[] = [[127.2, 171.2], [130.4, 164.9], [133.6, 158.7]];
+const SHIRT_CUFF = "M118,158 L141,170";
+const SHIRT_PLACKET = "M134.1,166.4 L142.3,150.4";
+const SHIRT_CUFF_BUTTON: Point = [126.5, 170];
 const SLEEVE_SEAM = "M172,53 Q178,96 160,128";
 
 // Trousers' left half (the right one mirrored).
@@ -98,6 +105,37 @@ function Collar() {
       <path className={styles.fine} d="M196,47 L210,60 L224,47" />
       <path d="M188,41 L184,59 L205,70 L196,47 M232,41 L236,59 L215,70 L224,47" />
       <circle cx="210" cy="64" r="1.9" />
+    </>
+  );
+}
+
+// Without sleeves. Tops: a tank top, its scoop neck showing the back neckline behind, bound neck and
+// armholes, a stitched hem. Outerwear: a waistcoat, a V front over the back's lined neck, buttons,
+// welt pockets, darts and pointed fronts.
+const TANK_BINDING = "M177,54 Q179,108 164,133";
+const VEST_FACING = "M177,55 Q176,102 163,128";
+const VEST_WELT = "M170,176 L192,174 L192,179 L170,181 Z";
+const VEST_DART = "M186,158 L187,200";
+
+function Sleeveless({ shirt }: { readonly shirt: boolean }) {
+  if (shirt) {
+    return (
+      <>
+        <path d="M186,50 L172,53 Q174,110 160,132 L158,222 Q210,230 262,222 L260,132 Q246,110 248,53 L234,50 Q210,100 186,50" />
+        <path d="M186,50 Q210,60 234,50" />
+        <path className={styles.fine} d={`M190,52 Q210,106 230,52 ${TANK_BINDING} ${mirror(TANK_BINDING)} M158.1,217 Q210,225 261.9,217`} />
+      </>
+    );
+  }
+  return (
+    <>
+      <path d="M186,50 L172,53 Q170,100 158,130 L158,194 L200,228 L208,224 L216,228 L262,194 L262,130 Q250,100 248,53 L234,50" />
+      {/* The back's neckline and its lining inside the V; the fronts, the right one over the left. */}
+      <path d="M186,50 Q210,42 234,50 M186,50 L209,140 M234,50 L208,152 L208,224" />
+      <path className={styles.fine} d={`M193,55 Q210,49 227,55 ${VEST_FACING} ${mirror(VEST_FACING)} ${VEST_DART} ${mirror(VEST_DART)}`} />
+      {[166, 186, 206].map((y) => <circle key={y} cx="213" cy={y} r="1.8" />)}
+      {/* A chest welt pocket and two lower ones. */}
+      <path d={`M228,100 L246,97 L246,102 L228,105 Z ${VEST_WELT} ${mirror(VEST_WELT)}`} />
     </>
   );
 }
@@ -148,28 +186,29 @@ function Outline({ kind, shirt }: { readonly kind: LayeringKind; readonly shirt:
       </>
     );
   }
+  if (kind === "sleeveless") return <Sleeveless shirt={shirt} />;
+  // A shirt ends at the hip, its tails curving lower at the centre; a coat runs longer.
   const hem = shirt
-    ? "L157,258 Q166,282 188,278 Q210,286 232,278 Q254,282 263,258"
+    ? "L158,204 Q166,226 188,222 Q210,230 232,222 Q254,226 262,204"
     : "L156,296 Q210,306 264,296";
-  const bottom = shirt ? 280 : 300;
+  const bottom = shirt ? 226 : 300;
+  const pair = ([x, y]: Point) => [<circle key={`${x}l`} cx={x} cy={y} r="1.5" />, <circle key={`${x}r`} cx={420 - x} cy={y} r="1.5" />];
   return (
     <>
-      {kind === "sleeveless" ? (
-        <path d={`M186,50 L172,53 Q172,104 160,128 ${hem} L260,128 Q248,104 248,53 L234,50`} />
+      {/* Shoulders, sleeves and body in one line; the set-in sleeves' seams. */}
+      <path d={`M186,50 L172,53 L112,170 L135,182 L160,128 ${hem} L260,128 L285,182 L308,170 L248,53 L234,50`} />
+      <path d={`${SLEEVE_SEAM} ${mirror(SLEEVE_SEAM)}`} />
+      {shirt ? (
+        <>
+          <path d={`${SHIRT_CUFF} ${mirror(SHIRT_CUFF)}`} />
+          <path className={styles.fine} d={`${SHIRT_PLACKET} ${mirror(SHIRT_PLACKET)}`} />
+          {pair(SHIRT_CUFF_BUTTON)}
+        </>
       ) : (
         <>
-          {/* Shoulders, sleeves and body in one line; the set-in sleeves' seams. */}
-          <path d={`M186,50 L172,53 L112,170 L135,182 L160,128 ${hem} L260,128 L285,182 L308,170 L248,53 L234,50`} />
-          <path d={`${SLEEVE_SEAM} ${mirror(SLEEVE_SEAM)}`} />
-          {/* Cuffs: a coat's with a buttoned tab, a shirt's a plain band. */}
-          <path d={`${CUFF} ${mirror(CUFF)}`} />
-          {shirt ? null : (
-            <>
-              <path d={`${CUFF_TAB} ${mirror(CUFF_TAB)}`} />
-              <circle cx="133" cy="167" r="2" />
-              <circle cx="287" cy="167" r="2" />
-            </>
-          )}
+          <path className={styles.fine} d={`${COAT_CUFF_STITCH} ${mirror(COAT_CUFF_STITCH)}`} />
+          <path d={`${COAT_VENT} ${mirror(COAT_VENT)}`} />
+          {COAT_CUFF_BUTTONS.flatMap(pair)}
         </>
       )}
       <Collar />
@@ -180,7 +219,7 @@ function Outline({ kind, shirt }: { readonly kind: LayeringKind; readonly shirt:
           {/* Yoke seam, a chest pocket, a row of buttons. */}
           <path className={styles.fine} d="M174,68 Q210,76 246,68" />
           <path d="M226,104 L248,104 L248,132 L237,138 L226,132 Z" />
-          {[92, 120, 148, 176, 204, 232, 260].map((y) => <circle key={y} cx="210" cy={y} r="1.8" />)}
+          {[92, 120, 148, 176, 204].map((y) => <circle key={y} cx="210" cy={y} r="1.8" />)}
         </>
       ) : (
         <>
@@ -196,7 +235,7 @@ function Outline({ kind, shirt }: { readonly kind: LayeringKind; readonly shirt:
 const marksOf = (kind: LayeringKind, shirt: boolean): readonly Mark[] =>
   kind === "trousers" ? TROUSER_MARKS
     : kind === "skirt" ? SKIRT_MARKS
-      : topMarks(shirt).filter((mark) => !(kind === "sleeveless" && mark.key === "sleeve"));
+      : topMarks(shirt || kind === "sleeveless").filter((mark) => !(kind === "sleeveless" && mark.key === "sleeve"));
 
 export function MeasureDiagram({ kind, shirt = false, active, values, fieldId }: {
   readonly kind: LayeringKind;
