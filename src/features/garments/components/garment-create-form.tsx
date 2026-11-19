@@ -298,24 +298,8 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
         />
       </div>
 
-      {/* Closed by default: most pieces need no note. */}
-      <details className={styles.shapeNote}>
-        <summary><span>Add a shape note</span> <small>for asymmetric or unusual cuts</small></summary>
-        <label className={styles.field}>
-          <span>Shape note <small>Optional. Tells the AI what to keep when it redraws your photo.</small></span>
-          <textarea
-            value={shapeNote}
-            onChange={(event) => setShapeNote(event.target.value)}
-            maxLength={SHAPE_NOTE_MAX_LENGTH}
-            rows={3}
-            disabled={busy}
-            placeholder="e.g. Asymmetric coat: a long panel of the same fabric hangs below one side of the hem to the knee."
-          />
-        </label>
-      </details>
-
       <div className={styles.fields}>
-        <label className={styles.field}>
+        <label className={`${styles.field} ${styles.wide}`}>
           <span>Name</span>
           <input
             value={name}
@@ -326,7 +310,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
             autoComplete="off"
           />
         </label>
-        <label className={styles.field}>
+        <label className={`${styles.field} ${kinds.length > 0 ? "" : styles.wide}`}>
           <span>Category</span>
           <MorphSelect
             className={styles.select}
@@ -356,6 +340,17 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
           <BrandSelect className={styles.select} more={brands} value={brand || null} onChange={(next) => setBrand(next ?? "")} disabled={detailsLocked} />
         </label>
         <label className={styles.field}>
+          <span>Price <small>(optional · NT$, for cost per wear)</small></span>
+          <PriceInput
+            className={styles.priceField}
+            value={price}
+            onChange={setPrice}
+            max={MAX_PURCHASE_PRICE}
+            placeholder="6000"
+            disabled={detailsLocked}
+          />
+        </label>
+        <label className={styles.field}>
           <span>Color <small>(optional)</small></span>
           <ColorSelect className={styles.select} value={color || null} onChange={(next) => setColor(next ?? "")} disabled={detailsLocked} />
         </label>
@@ -377,22 +372,29 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
           <span>Style <small>(optional · one, or your own)</small></span>
           <StyleSelect className={styles.select} value={pickedStyle} onChange={setPickedStyle} disabled={detailsLocked} />
         </label>
-        <label className={styles.field}>
-          <span>Price <small>(optional · NT$, for cost per wear)</small></span>
-          <PriceInput
-            className={styles.priceField}
-            value={price}
-            onChange={setPrice}
-            max={MAX_PURCHASE_PRICE}
-            placeholder="6000"
-            disabled={detailsLocked}
-          />
-        </label>
       </div>
 
-      {sizeKind ? (
-        <SizesFields kind={sizeKind} values={sizes} onChange={setSizes} disabled={detailsLocked} />
-      ) : null}
+      {/* The two optional extras together, under the details. */}
+      <div className={styles.extras}>
+        {sizeKind ? (
+          <SizesFields kind={sizeKind} values={sizes} onChange={setSizes} disabled={detailsLocked} />
+        ) : null}
+        {/* Closed by default: most pieces need no note. */}
+        <details className={styles.shapeNote}>
+          <summary><span>Add a shape note</span> <small>for asymmetric or unusual cuts</small></summary>
+          <label className={styles.field}>
+            <span>Shape note <small>Optional. Tells the AI what to keep when it redraws your photo.</small></span>
+            <textarea
+              value={shapeNote}
+              onChange={(event) => setShapeNote(event.target.value)}
+              maxLength={SHAPE_NOTE_MAX_LENGTH}
+              rows={3}
+              disabled={busy}
+              placeholder="e.g. Asymmetric coat: a long panel of the same fabric hangs below one side of the hem to the knee."
+            />
+          </label>
+        </details>
+      </div>
 
       <div className={styles.actions}>
         <button className={styles.submit} type="submit" disabled={busy}>
@@ -420,7 +422,6 @@ function SizesFields({ kind, values, onChange, disabled }: {
   const [hovered, setHovered] = useState<MeasurementKey | null>(null);
   const idBase = useId();
   const fieldId = (key: MeasurementKey) => `${idBase}-size-${key}`;
-  const diagram = kind === "top" || kind === "sleeveless";
   const field = (key: MeasurementKey, needed: boolean) => (
     <label key={key} className={styles.field} onPointerEnter={() => setHovered(key)} onPointerLeave={() => setHovered(null)}>
       <span>{MEASUREMENT_FIELDS[key].label} <small>{MEASUREMENT_FIELDS[key].hint}{needed ? "" : " · optional"}</small></span>
@@ -442,10 +443,8 @@ function SizesFields({ kind, values, onChange, disabled }: {
   return (
     <details className={`${styles.shapeNote} ${styles.sizes}`}>
       <summary><span>Add sizes</span> <small>flat measurements in cm, for a true-to-size try-on</small></summary>
-      <div className={diagram ? styles.sizesWithDiagram : undefined}>
-        {diagram ? (
-          <MeasureDiagram sleeveless={kind === "sleeveless"} active={active ?? hovered} values={values} fieldId={fieldId} />
-        ) : null}
+      <div className={styles.sizesWithDiagram}>
+        <MeasureDiagram kind={kind} active={active ?? hovered} values={values} fieldId={fieldId} />
         <div className={styles.fields}>
           {required.map((key) => field(key, true))}
           {optional.map((key) => field(key, false))}

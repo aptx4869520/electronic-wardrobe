@@ -125,11 +125,19 @@
 .fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* A label that wraps to two lines keeps its box level with the one beside it. */
+  align-items: end;
   gap: 16px 20px;
+}
+
+/* Name (and Category, without a kind list) across the form. */
+.wide {
+  grid-column: 1 / -1;
 }
 
 .field {
   display: grid;
+  min-width: 0;
   gap: 8px;
   font-size: 0.78rem;
   font-weight: 560;
@@ -144,6 +152,10 @@
 .field input,
 .field .select,
 .field .priceField {
+  /* Fill the column: an input's own default width ran into the next column. */
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   min-height: 46px;
   padding: 0 12px;
   border: 1px solid color-mix(in srgb, var(--color-ink) 22%, transparent);
@@ -231,9 +243,10 @@
 .field .priceField { padding-right: 8px; }
 .field .priceField input { min-height: 0; padding: 0; border: 0; background: transparent; }
 
-/* The optional shape note (ADR 0075), closed under the photos. */
-.shapeNote {
-  margin-top: -8px;
+/* The optional sizes and shape note (ADR 0052, 0075), closed, together under the details. */
+.extras {
+  display: grid;
+  gap: 14px;
 }
 
 .shapeNote summary {
@@ -280,10 +293,10 @@
   margin-top: 12px;
 }
 
-/* Tops and outerwear: where to measure beside the sizes, above them on a narrow screen. */
+/* Where to measure beside the sizes, above them on a narrow screen. */
 .sizesWithDiagram {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
   align-items: center;
   gap: 8px 20px;
   margin-top: 12px;
@@ -291,11 +304,17 @@
 
 .sizesWithDiagram .fields {
   margin-top: 0;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
 }
 
 @media (max-width: 640px) {
   .sizesWithDiagram {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Sizes are short numbers: two to a row under the drawing. */
+  .sizesWithDiagram .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
