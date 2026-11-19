@@ -15,15 +15,17 @@ import {
 // browser posts the signed form to ECPay, and points come only from a notification signed with our
 // key whose amount matches the order: from ECPay's server (ReturnURL), or from the result the browser
 // brings back (OrderResultURL). Both go through `recordPayment`, which counts a payment once.
+//
+// Plans are prepaid (ADR 0084): one payment for a month or a year, never charged again. A plan row
+// is stored with status 'canceled' (no more charges), its points coming until current_period_end.
+// Rows with status 'active' are the 定期定額 plans of ADR 0082, still renewed and cancelled here.
 
-// A plan's points keep coming this long after a charge was due, while ECPay retries a declined card.
+// A 定期定額 plan's points keep coming this long after a charge was due, while ECPay retries a card.
 const RENEWAL_GRACE_MS = 3 * 24 * 60 * 60 * 1000;
-// Recurring charges asked for (ECPay's limits: 99 for monthly... 9 years is plenty for yearly).
-const EXEC_TIMES = { M: 99, Y: 9 } as const;
 
 export type CheckoutResult =
   | { readonly kind: "form"; readonly form: CheckoutForm; readonly merchantTradeNo: string }
-  // A member with a plan that still renews buys another only after cancelling it.
+  // A member whose 定期定額 plan still renews (ADR 0082) buys another only after cancelling it.
   | { readonly kind: "has-plan" };
 
 export type PaymentStatus = "pending" | "paid" | "failed";
@@ -104,9 +106,6 @@ export function createPaymentService(dependencies: PaymentServiceDependencies) {
         returnUrl: url("/api/payments/ecpay/notify"),
         orderResultUrl: url("/api/payments/ecpay/result"),
         clientBackUrl: url("/plans"),
-        ...(offer.kind === "plan"
-          ? { period: { type: offer.period === "month" ? "M" as const : "Y" as const, execTimes: EXEC_TIMES[offer.period === "month" ? "M" : "Y"], returnUrl: url("/api/payments/ecpay/period") } }
-          : {}),
       }, config);
       return { kind: "form", form, merchantTradeNo };
     },
@@ -152,23 +151,33 @@ export function createPaymentService(dependencies: PaymentServiceDependencies) {
         if (offer.kind === "pack") {
           await addPurchasedPoints(transaction, payment.workspace_id, offer.points, payment.id);
         } else {
-          // A new plan replaces a cancelled one that still had time left.
-          await transaction.query(
-            "update public.subscriptions set current_period_end = least(current_period_end, $2), updated_at = now() where workspace_id = $1 and status = 'canceled' and current_period_end > $2",
+          // Prepaid: a plan with time left runs on for the period bought after its end (one row, so
+          // its points keep their count of months left); otherwise a new plan starts now.
+          const current = await transaction.query<{ id: string; current_period_end: Date }>(
+            `select id, current_period_end from public.subscriptions
+              where workspace_id = $1 and status = 'canceled' and current_period_end > $2
+              order by current_period_end desc limit 1 for update`,
             [payment.workspace_id, paidAt],
           );
-          await transaction.query(
-            `insert into public.subscriptions (id, workspace_id, plan, status, payment_id, current_period_end)
-             values ($1, $2, $3, 'active', $4, $5)`,
-            [`subscription_${randomUUID()}`, payment.workspace_id, offer.product, payment.id,
-              new Date(addPeriod(paidAt, offer.period, 1).getTime() + RENEWAL_GRACE_MS)],
-          );
+          const extend = current.rows[0];
+          if (extend) {
+            await transaction.query(
+              "update public.subscriptions set plan = $2, current_period_end = $3, updated_at = now() where id = $1",
+              [extend.id, offer.product, addPeriod(extend.current_period_end, offer.period, 1)],
+            );
+          } else {
+            await transaction.query(
+              `insert into public.subscriptions (id, workspace_id, plan, status, payment_id, current_period_end)
+               values ($1, $2, $3, 'canceled', $4, $5)`,
+              [`subscription_${randomUUID()}`, payment.workspace_id, offer.product, payment.id, addPeriod(paidAt, offer.period, 1)],
+            );
+          }
         }
         return { ack: ECPAY_ACK, merchantTradeNo };
       });
     },
 
-    // A recurring charge after the first (PeriodReturnURL): each success keeps the plan's points
+    // A 定期定額 charge after the first (PeriodReturnURL, ADR 0082 plans only): each success keeps the plan's points
     // coming one more period from when it began. Null when the signature or order is wrong.
     async recordRenewal(params: Readonly<Record<string, string>>): Promise<string | null> {
       if (!isSignedByEcpay(params, config) || params.MerchantID !== config.merchantId) return null;
@@ -211,7 +220,7 @@ export function createPaymentService(dependencies: PaymentServiceDependencies) {
       });
     },
 
-    // Stops the member's plan from renewing; its points continue until the period paid for ends.
+    // Stops a 定期定額 plan (ADR 0082) from renewing; its points continue until the period paid for ends.
     async cancelPlan(workspaceId: string): Promise<"canceled" | "no-plan" | "failed"> {
       const live = await run(async (transaction) => {
         const found = await transaction.query<{ id: string; merchant_trade_no: string }>(

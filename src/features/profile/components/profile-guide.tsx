@@ -1,5 +1,19 @@
 import Link from "next/link";
+import { POINT_COST } from "@/features/credits/pricing";
 import { GuideAccordion, type GuideGroup } from "@/features/profile/components/guide-accordion";
+import styles from "@/features/profile/components/profile-guide.module.css";
+
+// What each picture step costs, read from the prices so the guide never drifts from them.
+const COSTS: readonly (readonly [string, number])[] = [
+  ["Each piece put on the mannequin (clothing, shoes, a bag)", POINT_COST.piece],
+  ["Cutting out the finished look", POINT_COST.cutout],
+  ["The back view", POINT_COST.turn],
+  ["Each piece on your own photo", POINT_COST.photoStep],
+  ["A photo uploaded to your closet", POINT_COST.upload],
+  ["Touch up: redrawing a packshot", POINT_COST.touchUpPackshot],
+  ["Touch up: removing a hanger or clips", POINT_COST.touchUpRepair],
+  ["A look already made, or a laid-on preview", 0],
+];
 
 // First version (2026-10-22): friends are still being finished; update this when they are.
 const GUIDE: readonly GuideGroup[] = [
@@ -30,6 +44,36 @@ const GUIDE: readonly GuideGroup[] = [
       {
         question: "What does Touch up do?",
         answer: "For a piece photographed on a hanger or held by clips: AI paints out the hanger and clips and fills in the fabric they covered. You compare both versions and choose which to keep.",
+      },
+    ],
+  },
+  {
+    title: "Points & payments",
+    entries: [
+      {
+        question: "What does each thing cost?",
+        answer: (
+          <>
+            <dl className={styles.costs}>
+              {COSTS.map(([what, points]) => (
+                <div key={what}><dt>{what}</dt><dd>{points}</dd></div>
+              ))}
+            </dl>
+            Your balance, plans and point packs are on <Link href="/plans">Points &amp; plans</Link>.
+          </>
+        ),
+      },
+      {
+        question: "What if a picture fails?",
+        answer: "Its points come back. A picture that finished is paid for, even if you choose not to keep it.",
+      },
+      {
+        question: "Does a plan renew by itself?",
+        answer: "No. A plan is one payment for a month or a year, and your card is never charged again. Buy another month or year before it ends to add it after the time you have; Points & plans shows when your plan ends.",
+      },
+      {
+        question: "Which currency am I charged in?",
+        answer: "New Taiwan dollars (NT$), whatever currency a price is shown in. Prices in other currencies are approximate; your card issuer converts the NT$ amount at its own rate.",
       },
     ],
   },

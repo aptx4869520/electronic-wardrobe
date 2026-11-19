@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { bootstrapPersonalWorkspace, type AuthorizedPersonalWorkspaceContext } from "@/features/auth/services/bootstrap-personal-workspace";
 import { createPostgresPointsAccount, createPostgresPointsReader } from "@/features/credits/credit-ledger";
 import { createPaymentService } from "@/features/payments/services/payment-service";
@@ -53,6 +53,7 @@ describeFlow("points and payments (local database)", () => {
   };
 
   beforeAll(() => { clock = new Date("2026-11-17T04:00:00Z"); });
+  beforeEach(() => { clock = new Date("2026-11-17T04:00:00Z"); });
 
   afterAll(async () => {
     const ids = members.map((member) => member.workspaceId);
@@ -150,40 +151,65 @@ describeFlow("points and payments (local database)", () => {
     expect((await points.balance()).total).toBe(210);
   });
 
-  it("starts a monthly plan with 32 points a month up to 64, renews it per charge, and cancels it with ECPay", async () => {
+  it("sells a prepaid month with 32 points, adds a year after it, and gives a grant per month paid for", async () => {
     const member = await newMember();
     const points = createPostgresPointsReader(run, member.workspaceId, now);
     const account = createPostgresPointsAccount(run, member.workspaceId, now);
     const order = await checkout(member.workspaceId, "monthly");
-    expect(order.form.fields).toMatchObject({
-      TotalAmount: "199", PeriodAmount: "199", PeriodType: "M", Frequency: "1", ExecTimes: "99",
-      PeriodReturnURL: "https://wardrobe.test/api/payments/ecpay/period",
-    });
+    // One payment (ADR 0084): no 定期定額 fields, ECPay's page in English.
+    expect(order.form.fields).toMatchObject({ TotalAmount: "199", ChoosePayment: "Credit", Language: "ENG" });
+    expect(order.form.fields.PeriodType).toBeUndefined();
     await payments.recordPayment(paidNotice(order.merchantTradeNo, 199));
     // 60 sign-up points already this month: the plan adds up to the cap of 64.
     expect(await points.balance()).toEqual({ plan: 64, paid: 0, total: 64 });
-    expect((await points.summary()).subscription).toMatchObject({ plan: "monthly", status: "active" });
-    // A second plan while one renews: refused before anything is recorded.
-    expect(await payments.startCheckout(member.workspaceId, "yearly")).toEqual({ kind: "has-plan" });
+    const first = (await points.summary()).subscription;
+    expect(first).toMatchObject({ plan: "monthly", status: "canceled" });
+    expect(first?.currentPeriodEnd.toISOString().slice(0, 10)).toBe("2026-12-17");
 
     await account.spend(60, "upload:c");
+    // A new calendar month inside the month paid for gives nothing more.
     clock = new Date("2026-12-10T04:00:00Z");
+    expect((await points.balance()).total).toBe(4);
+    // A year bought before the month ends starts after it, and its first month's points come now.
+    const year = await checkout(member.workspaceId, "yearly");
+    await payments.recordPayment(paidNotice(year.merchantTradeNo, 1990));
+    const extended = (await points.summary()).subscription;
+    expect(extended).toMatchObject({ id: first?.id, plan: "yearly" });
+    expect(extended?.currentPeriodEnd.toISOString().slice(0, 10)).toBe("2027-12-17");
     expect((await points.balance()).total).toBe(36);
-    // The December charge keeps it going; a repeated or forged notice changes nothing.
+    // 12 months and 7 days are left: 13 grants in all, one per month paid for (the month's one came
+    // on 17 November), so the next comes once 12 months are left (from 17 December), then not again that month.
+    clock = new Date("2026-12-15T04:00:00Z");
+    expect((await points.balance()).total).toBe(36);
+    clock = new Date("2027-01-05T04:00:00Z");
+    expect((await points.balance()).total).toBe(64);
+    await account.spend(30, "upload:d");
+    clock = new Date("2027-01-15T04:00:00Z");
+    expect((await points.balance()).total).toBe(34);
+    // After the end: no plan; the free top-up only tops up.
+    clock = new Date("2027-12-18T04:00:00Z");
+    expect((await points.summary()).subscription).toBeNull();
+    clock = new Date("2026-11-17T04:00:00Z");
+  });
+
+  it("still renews and cancels a 定期定額 plan from before prepaid plans (ADR 0082)", async () => {
+    const member = await newMember();
+    const points = createPostgresPointsReader(run, member.workspaceId, now);
+    const order = await checkout(member.workspaceId, "monthly");
+    await payments.recordPayment(paidNotice(order.merchantTradeNo, 199));
+    // Made renewing by hand, as ECPay's 定期定額 orders of ADR 0082 were.
+    await clientPool.query("update public.subscriptions set status = 'active' where workspace_id = $1", [member.workspaceId]);
+    // Another plan while one renews: refused before anything is recorded.
+    expect(await payments.startCheckout(member.workspaceId, "yearly")).toEqual({ kind: "has-plan" });
     const renewal = (times: string) => signed({
       MerchantID: CONFIG.merchantId, MerchantTradeNo: order.merchantTradeNo, RtnCode: "1", RtnMsg: "OK",
       PeriodType: "M", Frequency: "1", ExecTimes: "99", Amount: "199", TotalSuccessTimes: times,
     });
+    clock = new Date("2026-12-10T04:00:00Z");
     expect(await payments.recordRenewal(renewal("2"))).toBe("1|OK");
     expect(await payments.recordRenewal(renewal("2"))).toBe("1|OK");
     expect(await payments.recordRenewal({ ...renewal("3"), CheckMacValue: "0".repeat(64) })).toBeNull();
-    const end = (await points.summary()).subscription?.currentPeriodEnd;
-    expect(end?.toISOString().slice(0, 10)).toBe("2027-01-20");
-    // Without the January charge the plan lapses after its grace days and its points stop.
-    clock = new Date("2027-01-25T04:00:00Z");
-    expect((await points.summary()).subscription).toBeNull();
-
-    clock = new Date("2026-12-11T04:00:00Z");
+    expect((await points.summary()).subscription?.currentPeriodEnd.toISOString().slice(0, 10)).toBe("2027-01-20");
     expect(await payments.cancelPlan(member.workspaceId)).toBe("canceled");
     expect(cancelled).toContain(order.merchantTradeNo);
     expect((await points.summary()).subscription).toMatchObject({ status: "canceled" });

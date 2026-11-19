@@ -1,7 +1,16 @@
 # Current State
 
-Updated: 2026-11-18 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
+Updated: 2026-11-19 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
 
+- 2026-11-19 PREPAID PLANS (ADR 0084, uncommitted, branch `feature/all-fashn-try-on`): monthly/yearly plans
+  are one ECPay payment each (no 定期定額, which needs 特約賣家); buying again adds the period after the
+  current end. Plan points per month paid for (`monthsLeft`), not per calendar month. ADR 0082 renewing
+  rows (status active) still renew/cancel. ECPay page in English (Language=ENG). /plans: review sheet
+  before ECPay, reminder in a plan's last 7 days; guide answers "Does a plan renew by itself?". Also
+  uncommitted: Plans Questions moved to the guide, Points history card. No migration. Verified: unit
+  tests, `npm run test:db` (63 passed), ECPay stage accepted an ENG order (English page), sheet at 1280 and
+  375px via a removed temp route, lint/typecheck/build. NOT verified: signed-in purchase end to end; no
+  email reminder (the site sends no email).
 - 2026-11-18 SKIRTS + MEASURE DIAGRAM (ADR 0083, uncommitted): skirts are laid on the mannequin for the free
   preview (layering/skirt.ts; waist + 総丈 required, hem optional; band at the body's narrowest row). Add sizes
   for tops/outerwear/sleeveless shows a line drawing whose arrow lights for the size being typed. Verified:

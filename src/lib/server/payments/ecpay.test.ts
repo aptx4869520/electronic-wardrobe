@@ -46,7 +46,7 @@ describe("ECPay AIO", () => {
     };
     const once = checkoutForm(order, TEST);
     expect(once.action).toBe("https://payment-stage.ecpay.com.tw/Cashier/AioCheckOut/V5");
-    expect(once.fields).toMatchObject({ ChoosePayment: "Credit", PaymentType: "aio", TotalAmount: "199", EncryptType: "1" });
+    expect(once.fields).toMatchObject({ ChoosePayment: "Credit", PaymentType: "aio", TotalAmount: "199", EncryptType: "1", Language: "ENG" });
     expect(once.fields.PeriodType).toBeUndefined();
     expect(isSignedByEcpay(once.fields, TEST)).toBe(true);
     const recurring = checkoutForm({ ...order, period: { type: "M", execTimes: 99, returnUrl: "https://example.test/period" } }, { ...TEST, stage: false });

@@ -51,31 +51,26 @@
 .buy:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 .featured .buy:focus-visible { outline-color: var(--color-accent); }
 
-/* Questions: each answer folds away until asked for. */
-.questions details { border-bottom: 1px solid var(--color-line); }
-.questions details:first-of-type { border-top: 1px solid var(--color-line); }
-.questions summary {
-  display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 14px 0; font-size: .85rem; cursor: pointer; list-style: none;
+/* Points history: a quiet card like the balance, one small date heading per day. */
+.historyCard {
+  display: grid; padding: 4px 24px; border-radius: 20px;
+  background: var(--color-surface); border: 1px solid var(--color-line);
 }
-.questions summary::-webkit-details-marker { display: none; }
-.questions summary::after { content: "+"; font-size: 1rem; line-height: 1; color: var(--color-muted); transition: transform 180ms ease; }
-.questions details[open] summary::after { transform: rotate(45deg); }
-.questions summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.questions details > p { margin: 0 0 14px; max-width: 62ch; color: var(--color-muted); font-size: .8rem; line-height: 1.55; }
-.costs { display: grid; gap: 0; margin: 0 0 14px; }
-.costs > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px dashed var(--color-line); font-size: .8rem; }
-.costs dt { color: var(--color-ink); }
-.costs dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 500; }
-
-.recent { display: grid; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--color-line); }
-.recent li { display: grid; grid-template-columns: 1fr auto 56px; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-line); font-size: .82rem; }
-.date { color: var(--color-muted); }
-.plus, .minus { text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; }
+.day { padding: 16px 0 10px; }
+.day + .day { border-top: 1px solid var(--color-line); }
+.dayDate {
+  margin: 0 0 6px; color: var(--color-muted);
+  font: 500 .64rem/1 var(--font-geist-mono), monospace; letter-spacing: .08em; text-transform: uppercase;
+}
+.day ul { display: grid; margin: 0; padding: 0; list-style: none; }
+.day li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 7px 0; font-size: .86rem; }
+.plus, .minus { font-variant-numeric: tabular-nums; font-weight: 500; }
 .plus { color: var(--color-success); }
+.minus { color: var(--color-muted); }
 
 .footer { display: grid; gap: 4px; color: var(--color-muted); font-size: .75rem; line-height: 1.5; }
 .footer p { margin: 0; }
+.footer a { color: var(--color-ink); text-underline-offset: 3px; }
 .test { color: var(--color-ink); font-weight: 500; }
 
 @media (max-width: 560px) {
@@ -83,3 +78,33 @@
   .planState { justify-items: start; text-align: left; }
   .confirm { justify-content: flex-start; }
 }
+
+/* A prepaid plan close to its end (ADR 0084). */
+.reminder {
+  padding: 6px 12px; border-radius: 999px; font-size: .78rem;
+  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+}
+
+/* Review before ECPay: a sheet over the page, the order's lines and one total. */
+.sheet {
+  width: min(440px, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 0; border: 1px solid var(--color-line);
+  border-radius: 24px; color: var(--color-ink); background: var(--color-surface);
+  box-shadow: 0 24px 64px color-mix(in srgb, var(--color-ink) 18%, transparent);
+}
+.sheet::backdrop { background: color-mix(in srgb, var(--color-ink) 28%, transparent); backdrop-filter: blur(6px); }
+.sheet[open] { animation: sheet-in 220ms cubic-bezier(.2, .8, .2, 1); }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(12px) scale(.98); } }
+.sheetBody { display: grid; gap: 14px; padding: 26px; }
+.sheetBody h2 { margin: -6px 0 0; font-size: 1.35rem; font-weight: 500; letter-spacing: -0.01em; }
+.summary { display: grid; margin: 0; }
+.summary > div { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-top: 1px dashed var(--color-line); font-size: .84rem; }
+.summary dt { color: var(--color-muted); }
+.summary dd { margin: 0; text-align: right; }
+.summary .summaryTotal { border-top-style: solid; padding-top: 12px; font-size: 1rem; font-weight: 500; }
+.summaryTotal dt { color: var(--color-ink); }
+.summaryTotal dd { display: grid; font-variant-numeric: tabular-nums; }
+.summaryTotal dd span { color: var(--color-muted); font-size: .72rem; font-weight: 400; }
+.sheetNote { margin: 0; color: var(--color-muted); font-size: .75rem; line-height: 1.5; }
+.sheetActions { display: flex; justify-content: flex-end; gap: 10px; }
+.sheetActions .quiet { min-height: 42px; padding: 0 18px; }
+.sheetActions .quiet:disabled { opacity: .5; cursor: default; }

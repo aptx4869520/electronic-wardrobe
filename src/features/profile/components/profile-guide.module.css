@@ -108,3 +108,27 @@
   color: var(--color-ink);
   text-underline-offset: 3px;
 }
+
+/* Points & payments: what each step costs, the number lined up on the right. */
+.costs {
+  display: grid;
+  margin: 0 0 12px;
+}
+
+.costs > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 0;
+  border-top: 1px dashed var(--color-line);
+}
+
+.costs > div:first-child { border-top: 0; }
+.costs dt { color: var(--color-ink); }
+
+.costs dd {
+  margin: 0;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}

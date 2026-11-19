@@ -18,7 +18,8 @@ export interface PlanOffer {
   readonly product: PlanProduct;
   readonly priceNtd: number;
   readonly name: string;
-  // Charged every month or every year (ECPay 定期定額 PeriodType M or Y).
+  // One payment for a month or a year of plan points, not renewed (ADR 0084: prepaid, so no
+  // 定期定額 contract is needed). Buying again adds the period after the one paid for.
   readonly period: "month" | "year";
 }
 

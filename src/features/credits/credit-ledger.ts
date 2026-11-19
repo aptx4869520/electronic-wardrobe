@@ -65,6 +65,18 @@ export async function readLiveSubscription(transaction: SqlTransaction, workspac
   return row ? { id: row.id, plan: row.plan, status: row.status, currentPeriodEnd: row.current_period_end } : null;
 }
 
+// A prepaid plan's months still to come, counting the one under way: 1 in its last month. Each value
+// is one month of points (ADR 0084), so a plan bought for N months gives N grants, whenever in a
+// calendar month it starts, and buying another month moves the count up by one more grant.
+export function monthsLeft(now: Date, end: Date): number {
+  for (let months = 1; months < 1200; months += 1) {
+    const at = new Date(now);
+    at.setUTCMonth(at.getUTCMonth() + months);
+    if (at >= end) return months;
+  }
+  return 1200;
+}
+
 // Gives what is due and not yet given: the sign-up points once, then each month either a plan's
 // points (topped up to the cap) or the free top-up. Call with the workspace locked.
 export async function grantDue(transaction: SqlTransaction, workspaceId: string, now: Date): Promise<void> {
@@ -74,13 +86,17 @@ export async function grantDue(transaction: SqlTransaction, workspaceId: string,
   const { plan } = await readBalance(transaction, workspaceId);
   if (subscription) {
     // Once a month: a plan's points, as many as fit under the cap (none when the cap is reached yet).
+    // A renewing plan (定期定額, before ADR 0084) counts calendar months; a prepaid one its months left.
+    const reference = subscription.status === "active"
+      ? `${subscription.id}:${month}`
+      : `${subscription.id}:left${monthsLeft(now, subscription.currentPeriodEnd)}`;
     const given = await transaction.query(
       "select 1 from public.credit_entries where workspace_id = $1 and reason = 'subscription_grant' and reference = $2",
-      [workspaceId, `${subscription.id}:${month}`],
+      [workspaceId, reference],
     );
     if (given.rowCount) return;
     const due = Math.min(PLAN_POINTS.monthly, Math.max(0, PLAN_POINTS.cap - plan));
-    await insertEntry(transaction, workspaceId, { pool: "plan", delta: due, reason: "subscription_grant", reference: `${subscription.id}:${month}`, at: now });
+    await insertEntry(transaction, workspaceId, { pool: "plan", delta: due, reason: "subscription_grant", reference, at: now });
     return;
   }
   const given = await transaction.query(

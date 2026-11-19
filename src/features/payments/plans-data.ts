@@ -22,7 +22,14 @@ export interface MemberPlansView {
   readonly balance: number;
   readonly planPoints: number;
   readonly paidPoints: number;
-  readonly plan: { readonly product: "monthly" | "yearly"; readonly name: string; readonly renews: boolean; readonly until: string } | null;
+  // renews: a 定期定額 plan of ADR 0082; daysLeft: whole days until a prepaid plan ends (ADR 0084).
+  readonly plan: {
+    readonly product: "monthly" | "yearly";
+    readonly name: string;
+    readonly renews: boolean;
+    readonly until: string;
+    readonly daysLeft: number;
+  } | null;
   readonly recent: readonly PlanEntryView[];
   // A member the owner lets try on freely: nothing is charged.
   readonly free: boolean;
@@ -71,7 +78,13 @@ export async function loadPlansPage(): Promise<PlansPageData> {
         planPoints: summary.balance.plan,
         paidPoints: summary.balance.paid,
         plan: subscription
-          ? { product: subscription.plan, name: subscription.plan === "yearly" ? "Yearly plan" : "Monthly plan", renews: subscription.status === "active", until: day(subscription.currentPeriodEnd) }
+          ? {
+            product: subscription.plan,
+            name: subscription.plan === "yearly" ? "Yearly plan" : "Monthly plan",
+            renews: subscription.status === "active",
+            until: day(subscription.currentPeriodEnd),
+            daysLeft: Math.max(0, Math.ceil((subscription.currentPeriodEnd.getTime() - Date.now()) / 86_400_000)),
+          }
           : null,
         recent: summary.recent.map((entry) => ({
           key: `${entry.reason}:${entry.reference}`, label: labelOf(entry), delta: entry.delta, date: day(entry.createdAt),

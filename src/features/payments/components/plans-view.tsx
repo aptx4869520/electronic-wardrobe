@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { FREE_POINTS, PACKS, PLAN_POINTS, PLANS, POINT_COST, type Product } from "@/features/credits/pricing";
+import { useEffect, useRef, useState } from "react";
+import { FREE_POINTS, OFFERS, PACKS, PLAN_POINTS, PLANS, POINT_COST, type Product } from "@/features/credits/pricing";
 import { cancelPlan, startCheckout } from "@/features/payments/actions/payments";
 import { formatLocal, formatNtd } from "@/features/payments/local-prices";
-import type { PlansPageData } from "@/features/payments/plans-data";
+import type { PlanEntryView, PlansPageData } from "@/features/payments/plans-data";
 import styles from "@/features/payments/components/plans-view.module.css";
 
 
@@ -26,8 +26,92 @@ function postTo(action: string, fields: Readonly<Record<string, string>>) {
   form.submit();
 }
 
+// Recent points, one heading per day (newest first), each line its change on the right.
+function PointsHistory({ entries }: { readonly entries: readonly PlanEntryView[] }) {
+  const days: { date: string; entries: PlanEntryView[] }[] = [];
+  for (const entry of entries) {
+    const last = days.at(-1);
+    if (last?.date === entry.date) last.entries.push(entry);
+    else days.push({ date: entry.date, entries: [entry] });
+  }
+  return (
+    <section aria-labelledby="history-title" className={styles.history}>
+      <h2 id="history-title" className={styles.sectionTitle}>Points history</h2>
+      <div className={styles.historyCard}>
+        {days.map((day) => (
+          <div key={day.date} className={styles.day}>
+            <h3 className={styles.dayDate}>{day.date}</h3>
+            <ul>
+              {day.entries.map((entry) => (
+                <li key={entry.key}>
+                  <span>{entry.label}</span>
+                  <span className={entry.delta > 0 ? styles.plus : styles.minus}>
+                    {entry.delta > 0 ? `+${entry.delta}` : `\u2212${-entry.delta}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// A prepaid plan this close to its end is pointed out, with a way to buy the next period (ADR 0084).
+const REMIND_DAYS = 7;
+
+// What the member is about to pay for, before the browser leaves for ECPay.
+function ReviewSheet({ product, member, price, charged, busy, onClose, onPay }: {
+  readonly product: Product;
+  readonly member: PlansPageData["member"];
+  readonly price: (ntd: number) => string;
+  readonly charged: boolean;
+  readonly busy: boolean;
+  readonly onClose: () => void;
+  readonly onPay: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const element = dialog.current;
+    if (element && !element.open) element.showModal();
+  }, []);
+  const offer = OFFERS[product];
+  const extends_ = offer.kind === "plan" && member?.plan && !member.plan.renews ? member.plan.until : null;
+  const rows: [string, string][] = offer.kind === "pack"
+    ? [["You get", `${offer.points} points`], ["Expiry", "Never"]]
+    : [
+      ["You get", `${PLAN_POINTS.monthly} plan points a month, for ${offer.period === "year" ? "12 months" : "1 month"}`],
+      ["Starts", extends_ ? `After your current plan, ${extends_}` : "Today"],
+      ["Renewal", "None. Buy again when you want more time"],
+    ];
+  return (
+    <dialog ref={dialog} className={styles.sheet} aria-labelledby="review-title" onClose={onClose}
+      onClick={(event) => { if (event.target === event.currentTarget && !busy) dialog.current?.close(); }}>
+      <div className={styles.sheetBody}>
+        <p className={styles.label}>Review</p>
+        <h2 id="review-title">{offer.kind === "pack" ? `${offer.points} points` : offer.name}</h2>
+        <dl className={styles.summary}>
+          {rows.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}
+          <div className={styles.summaryTotal}>
+            <dt>Total</dt>
+            <dd>{price(offer.priceNtd)}{charged ? <span>Charged {formatNtd(offer.priceNtd)}</span> : null}</dd>
+          </div>
+        </dl>
+        <p className={styles.sheetNote}>Paid once. Next, ECPay&apos;s secure page asks for your card; card details never reach us.</p>
+        <div className={styles.sheetActions}>
+          <button type="button" className={styles.quiet} disabled={busy} onClick={() => dialog.current?.close()}>Back</button>
+          <button type="button" className={styles.buy} disabled={busy} aria-busy={busy} onClick={onPay} autoFocus>
+            {busy ? "Going to ECPay…" : `Pay ${formatNtd(offer.priceNtd)}`}
+          </button>
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
 const CHECKOUT_MESSAGES: Record<string, string> = {
-  "has-plan": "You already have a plan. Cancel it first to change plans.",
+  "has-plan": "Your plan still renews by itself. Cancel it first to change plans.",
   "sign-in-required": "Sign in to buy points.",
   unavailable: "Payments are unavailable right now. Please try again shortly.",
   invalid: "This item is not available.",
@@ -38,12 +122,16 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
   const price = (ntd: number) => (currency ? formatLocal(ntd, currency) : formatNtd(ntd));
   const charged = (ntd: number) => (currency ? <p className={styles.detail}>Charged {formatNtd(ntd)}</p> : null);
   const [busy, setBusy] = useState<Product | null>(null);
+  const [review, setReview] = useState<Product | null>(null);
   const [message, setMessage] = useState("");
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [canceling, setCanceling] = useState(false);
-  const livePlan = member?.plan?.renews ?? false;
+  // A 定期定額 plan (ADR 0082) that still renews; a prepaid plan can always be bought again.
+  const renewing = member?.plan?.renews ?? false;
+  const plan = member?.plan ?? null;
+  const ending = plan && !plan.renews && plan.daysLeft <= REMIND_DAYS;
 
-  async function buy(product: Product) {
+  async function pay(product: Product) {
     setBusy(product);
     setMessage("");
     const result = await startCheckout(product).catch(() => ({ status: "unavailable" as const }));
@@ -52,6 +140,7 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
       return;
     }
     setBusy(null);
+    setReview(null);
     setMessage(CHECKOUT_MESSAGES[result.status] ?? CHECKOUT_MESSAGES.unavailable);
   }
 
@@ -68,10 +157,10 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
   // A visitor signs in first; then the same button buys.
   function action(product: Product, label: string) {
     if (!signedIn) return <Link className={styles.buy} href={`/login?next=${encodeURIComponent("/plans")}`}>Sign in to buy</Link>;
-    const disabled = payments === "off" || busy !== null || (PLANS.some((plan) => plan.product === product) && livePlan);
+    const disabled = payments === "off" || busy !== null || (PLANS.some((offer) => offer.product === product) && renewing);
     return (
-      <button type="button" className={styles.buy} disabled={disabled} aria-busy={busy === product} onClick={() => void buy(product)}>
-        {busy === product ? "Going to ECPay…" : label}
+      <button type="button" className={styles.buy} disabled={disabled} onClick={() => { setMessage(""); setReview(product); }}>
+        {label}
       </button>
     );
   }
@@ -96,10 +185,15 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
             )}
           </div>
           <div className={styles.planState}>
-            {member.plan ? (
+            {plan ? (
               <>
-                <p><strong>{member.plan.name}</strong> · {member.plan.renews ? `renews, paid until ${member.plan.until}` : `ends ${member.plan.until}`}</p>
-                {member.plan.renews ? (
+                <p><strong>{plan.name}</strong> · {plan.renews ? `renews, paid until ${plan.until}` : `until ${plan.until}`}</p>
+                {ending ? (
+                  <p className={styles.reminder}>
+                    {plan.daysLeft <= 1 ? "Ends tomorrow." : `Ends in ${plan.daysLeft} days.`} Buy another month to keep plan points coming.
+                  </p>
+                ) : null}
+                {plan.renews ? (
                   confirmCancel ? (
                     <div className={styles.confirm}>
                       <span>Stop renewing? This cannot be undone.</span>
@@ -135,17 +229,18 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
               <li>Laid-on previews always free</li>
             </ul>
           </li>
-          {PLANS.map((plan) => (
-            <li key={plan.product} className={`${styles.card} ${plan.product === "monthly" ? styles.featured : ""}`}>
-              <h3>{plan.name}</h3>
-              <p className={styles.price}>{price(plan.priceNtd)}<span>/{plan.period}</span></p>
-              {charged(plan.priceNtd)}
+          {PLANS.map((offer) => (
+            <li key={offer.product} className={`${styles.card} ${offer.product === "monthly" ? styles.featured : ""}`}>
+              <h3>{offer.name}</h3>
+              <p className={styles.price}>{price(offer.priceNtd)}<span>/{offer.period}</span></p>
+              {charged(offer.priceNtd)}
               <ul className={styles.points}>
-                <li>{PLAN_POINTS.monthly} points every month</li>
+                <li>{PLAN_POINTS.monthly} points every month{offer.period === "year" ? " for 12 months" : ""}</li>
                 <li>Unused points carry over, up to {PLAN_POINTS.cap}</li>
-                {plan.period === "year" ? <li>Two months free against monthly</li> : <li>Cancel any time</li>}
+                {offer.period === "year" ? <li>Two months free against monthly</li> : null}
+                <li>Paid once, never renewed by itself</li>
               </ul>
-              {action(plan.product, livePlan && member?.plan?.product === plan.product ? "Your plan" : "Subscribe")}
+              {action(offer.product, plan && !plan.renews ? `Add a ${offer.period}` : `Buy a ${offer.period}`)}
             </li>
           ))}
         </ul>
@@ -168,50 +263,24 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
         </ul>
       </section>
 
-      <section aria-labelledby="questions-title" className={styles.questions}>
-        <h2 id="questions-title" className={styles.sectionTitle}>Questions</h2>
-        <details>
-          <summary>What does each thing cost?</summary>
-          <dl className={styles.costs}>
-            <div><dt>Each piece put on the mannequin (clothing, shoes, a bag)</dt><dd>{POINT_COST.piece}</dd></div>
-            <div><dt>Cutting out the finished look</dt><dd>{POINT_COST.cutout}</dd></div>
-            <div><dt>The back view</dt><dd>{POINT_COST.turn}</dd></div>
-            <div><dt>Each piece on your own photo</dt><dd>{POINT_COST.photoStep}</dd></div>
-            <div><dt>A photo uploaded to your closet</dt><dd>{POINT_COST.upload}</dd></div>
-            <div><dt>Touch up: redrawing a packshot</dt><dd>{POINT_COST.touchUpPackshot}</dd></div>
-            <div><dt>Touch up: removing a hanger or clips</dt><dd>{POINT_COST.touchUpRepair}</dd></div>
-            <div><dt>A look already made, or a laid-on preview</dt><dd>0</dd></div>
-          </dl>
-        </details>
-        <details>
-          <summary>What if a picture fails?</summary>
-          <p>Its points come back. A picture that finished is paid for, even if you choose not to keep it.</p>
-        </details>
-        <details>
-          <summary>Which currency am I charged in?</summary>
-          <p>
-            New Taiwan dollars (NT$), whatever currency a price is shown in. Prices in other currencies are
-            approximate; your card issuer converts the NT$ amount at its own rate.
-          </p>
-        </details>
-      </section>
+      {member && member.recent.length > 0 ? <PointsHistory entries={member.recent} /> : null}
 
-      {member && member.recent.length > 0 ? (
-        <section aria-labelledby="recent-title">
-          <h2 id="recent-title" className={styles.sectionTitle}>Recent</h2>
-          <ul className={styles.recent}>
-            {member.recent.map((entry) => (
-              <li key={entry.key}>
-                <span>{entry.label}</span>
-                <span className={styles.date}>{entry.date}</span>
-                <span className={entry.delta > 0 ? styles.plus : styles.minus}>{entry.delta > 0 ? `+${entry.delta}` : entry.delta}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+      {review ? (
+        <ReviewSheet
+          product={review}
+          member={member}
+          price={price}
+          charged={currency !== null}
+          busy={busy === review}
+          onClose={() => { if (!busy) setReview(null); }}
+          onPay={() => void pay(review)}
+        />
       ) : null}
 
       <footer className={styles.footer}>
+        <p>
+          Questions about points? See <Link href="/profile?section=guide">the guide</Link>.
+        </p>
         <p>Payments are handled by ECPay. Card details are entered on ECPay&apos;s page and never reach us. Prices include tax.</p>
         {payments === "test" ? <p className={styles.test}>Test mode: ECPay&apos;s test environment, no real charge.</p> : null}
       </footer>

@@ -103,6 +103,8 @@ export function checkoutForm(order: CheckoutOrder, config: EcpayConfig): Checkou
     ChoosePayment: "Credit",
     EncryptType: "1",
     NeedExtraPaidInfo: "N",
+    // ECPay's page in English, like the site (?p=2862: CHT by default; ENG, KOR, JPN, CHI).
+    Language: "ENG",
   };
   if (order.period) {
     Object.assign(params, {
