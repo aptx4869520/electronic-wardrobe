@@ -24,4 +24,5 @@ among bottoms over a category of their own; "也給 shoe 有一些市面上常�
 ## Consequences
 
 - Checked: unit tests, local database tests, the skirt→midi move in a rolled-back transaction, drawings
-  and the form's kind lists on a temporary page. Not checked: signed in; the cloud database until applied.
+  and the form's kind lists on a temporary page; the migration applied to the cloud database with the
+  owner's approval the same day. Not checked: signed in.
