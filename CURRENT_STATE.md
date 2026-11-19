@@ -2,6 +2,10 @@
 
 Updated: 2026-11-19 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
 
+- 2026-11-19 DRESS SIZES + DRAWINGS (ADR 0086, branch `feature/all-fashn-try-on`): dresses keep shoulder,
+  chest, length via `sizeKindOf` (`layeringKindOf` still null, so the image models still lay dresses on).
+  Measuring drawings now also detail trousers, skirt, tank top, waistcoat, dress; hip-length shirt, tailored
+  coat cuff. Verified: unit tests, drawings on removed temp routes. NOT verified: signed-in form/detail.
 - 2026-11-19 RECEIPT EMAIL + DIAGRAMS (ADR 0085; diagrams/form in d05861d, Next 16.4.6 in 5b719df): after a
   payment is recorded, one receipt email via Resend (after(), idempotency key per order); address read
   from the member's Firebase account. INACTIVE until the owner verifies a domain in Resend and sets

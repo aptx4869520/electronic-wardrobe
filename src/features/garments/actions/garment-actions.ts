@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import { GARMENT_CATEGORIES, GARMENT_SEASONS, isSubcategoryOf, MAX_GARMENT_STYLES, MAX_PURCHASE_PRICE, normalizeStyle } from "@/features/garments/constants";
-import { layeringKindOf, parseMeasurements } from "@/features/garments/measurements";
+import { parseMeasurements, sizeKindOf } from "@/features/garments/measurements";
 import { createPostgresCurrentMemberGarmentRepository } from "@/features/garments/repositories/postgres-current-member-garment-repository";
 import type { GarmentCategory, GarmentSeason, GarmentStyle } from "@/features/garments/types";
 import { garmentImageServiceFor, warmUpGarmentPhotoModels } from "@/features/media/server/garment-image-service";
@@ -65,13 +65,13 @@ export async function createGarment(input: unknown): Promise<ActionResult<{ read
   const subcategory = typeof draft.subcategory === "string" && draft.subcategory !== "" ? draft.subcategory : null;
   const purchasePrice = optionalPrice(draft.purchasePrice);
   const styles = styleList(draft.styles);
-  // Flat sizes (ADR 0052), only for the kinds the try-on lays on by code.
+  // Flat sizes (ADR 0052): the kinds the try-on lays on by code, and dresses.
   const sizeKind = GARMENT_CATEGORIES.includes(draft.category as GarmentCategory)
-    ? layeringKindOf(draft.category as GarmentCategory, subcategory)
+    ? sizeKindOf(draft.category as GarmentCategory, subcategory)
     : null;
   const sizes = draft.measurements === undefined || draft.measurements === null
     ? { measurements: null }
-    : sizeKind ? parseMeasurements(sizeKind, draft.measurements) : { error: "Sizes are kept for tops, outerwear, trousers and skirts." };
+    : sizeKind ? parseMeasurements(sizeKind, draft.measurements) : { error: "Sizes are kept for tops, outerwear, dresses, trousers and skirts." };
   if ("error" in sizes) return { ok: false, message: sizes.error };
   if (
     !name
@@ -242,8 +242,8 @@ export async function setGarmentMeasurements(input: unknown): Promise<ActionResu
   try {
     const garment = await repository.getById(garmentId);
     if (!garment) return { ok: false, message: "This piece could not be found." };
-    const kind = layeringKindOf(garment.category, garment.subcategory);
-    if (!kind) return { ok: false, message: "Sizes are kept for tops, outerwear, trousers and skirts." };
+    const kind = sizeKindOf(garment.category, garment.subcategory);
+    if (!kind) return { ok: false, message: "Sizes are kept for tops, outerwear, dresses, trousers and skirts." };
     const parsed = parseMeasurements(kind, measurements);
     if ("error" in parsed) return { ok: false, message: parsed.error };
     await repository.updateMetadata(garmentId, { measurements: parsed.measurements });

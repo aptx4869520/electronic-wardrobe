@@ -14,7 +14,7 @@ import { uploadGarmentPhoto, type UploadStage } from "@/features/media/client/up
 import { SHAPE_NOTE_MAX_LENGTH } from "@/features/media/shape-note";
 import { MeasureDiagram } from "@/features/garments/components/measure-diagram";
 import { SizeTip } from "@/features/garments/components/size-tip";
-import { layeringKindOf, parseMeasurements, MEASUREMENT_FIELDS, SIZES_OF, type LayeringKind, type MeasurementKey } from "@/features/garments/measurements";
+import { sizeKindOf, parseMeasurements, MEASUREMENT_FIELDS, SIZES_OF, type SizeKind, type MeasurementKey } from "@/features/garments/measurements";
 import styles from "@/features/garments/components/garment-create-form.module.css";
 import { PhotoGuideExample } from "@/features/garments/components/photo-guide-example";
 import { MorphSelect } from "@/components/morph-select/morph-select";
@@ -109,7 +109,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
   const [shapeNote, setShapeNote] = useState("");
   // Flat sizes (ADR 0052), typed here or later on the record. Only this kind's keys are sent.
   const [sizes, setSizes] = useState<Record<string, string>>({});
-  const sizeKind = category ? layeringKindOf(category, subcategory || null) : null;
+  const sizeKind = category ? sizeKindOf(category, subcategory || null) : null;
   const photosRef = useRef(photos);
   // Kept after a partial failure so a retry uploads only what is missing.
   const [garmentId, setGarmentId] = useState<string | null>(null);
@@ -412,7 +412,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
 // The piece's flat sizes, closed by default (ADR 0052): the two the size-based try-on needs first,
 // the rest below. Any left empty can be added later on the piece's record.
 function SizesFields({ kind, shirt, values, onChange, disabled }: {
-  readonly kind: LayeringKind;
+  readonly kind: SizeKind;
   readonly shirt: boolean;
   readonly values: Record<string, string>;
   readonly onChange: (next: Record<string, string>) => void;

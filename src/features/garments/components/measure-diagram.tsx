@@ -1,10 +1,10 @@
 "use client";
 
-import { MEASUREMENT_FIELDS, type LayeringKind, type MeasurementKey } from "@/features/garments/measurements";
+import { MEASUREMENT_FIELDS, type MeasurementKey, type SizeKind } from "@/features/garments/measurements";
 import styles from "@/features/garments/components/measure-diagram.module.css";
 
 // Where each flat size is measured, drawn in detail on a shirt (tops), a coat (outerwear), a tank top or a waistcoat (sleeveless),
-// trousers or a skirt laid flat. The size being typed is drawn dark and the rest fade, so the line to measure is
+// a dress, trousers or a skirt laid flat. The size being typed is drawn dark and the rest fade, so the line to measure is
 // unmistakable; a filled size shows its number on its label. Pressing a label moves to its field.
 
 type Point = readonly [number, number];
@@ -62,6 +62,13 @@ const SKIRT_MARKS: readonly Mark[] = [
   { key: "waist", from: [168, 22], to: [252, 22], label: [210, 8] },
   { key: "total", from: [312, 30], to: [312, 290], label: [372, 160], leader: [312, 160] },
   { key: "hem", from: [132, 312], to: [288, 312], label: [70, 312], leader: [132, 312] },
+];
+
+// A dress with short sleeves, fitted to a tied waist and flaring to the hem.
+const DRESS_MARKS: readonly Mark[] = [
+  { key: "shoulder", from: [172, 26], to: [248, 26], label: [210, 11] },
+  { key: "chest", from: [165, 124], to: [255, 124], label: [62, 140], leader: [165, 124] },
+  { key: "length", from: [210, 38], to: [210, 306], label: [62, 262], leader: [210, 262] },
 ];
 
 // The coat's right half drawn from its left one: x mirrored about the centre line.
@@ -140,7 +147,31 @@ function Sleeveless({ shirt }: { readonly shirt: boolean }) {
   );
 }
 
-function Outline({ kind, shirt }: { readonly kind: LayeringKind; readonly shirt: boolean }) {
+// The dress's left half where it is drawn twice.
+const DRESS_SLEEVE_SEAM = "M172,53 Q176,92 165,116";
+const DRESS_SLEEVE_STITCH = "M148.6,93.7 L165.2,103.4";
+const DRESS_DART = "M188,128 L190,164";
+const DRESS_FOLD = "M184,190 Q172,244 158,300";
+
+// Round neck with the back neckline showing behind it and a facing inside; set-in short sleeves with
+// stitched hems; darts to a waist seam under a tie belt and its bow; soft folds; a hem stitched twice.
+function Dress() {
+  return (
+    <>
+      <path d="M188,48 L172,53 L146,98 L163,108 L165,116 Q166,150 171,170 L128,296 Q210,312 292,296 L249,170 Q254,150 255,116 L257,108 L274,98 L248,53 L232,48 Q210,82 188,48" />
+      <path d={`M188,48 Q210,56 232,48 ${DRESS_SLEEVE_SEAM} ${mirror(DRESS_SLEEVE_SEAM)}`} />
+      <path className={styles.fine} d={`M192,51 Q210,90 228,51 ${DRESS_SLEEVE_STITCH} ${mirror(DRESS_SLEEVE_STITCH)} ${DRESS_DART} ${mirror(DRESS_DART)}`} />
+      {/* The belt over the waist seam, its bow and two ends. */}
+      <path d="M170.6,166 Q210,172 249.4,166 M171.6,177 Q210,183 248.4,177" />
+      <path d="M210,175 Q196,163 193,175 Q196,187 210,175 Q224,163 227,175 Q224,187 210,175 M206,178 L199,204 M214,178 L221,204" />
+      <circle cx="210" cy="175" r="2.4" />
+      <path className={styles.fine} d={`${DRESS_FOLD} ${mirror(DRESS_FOLD)} M129.7,291 Q210,307 290.3,291 M131.3,286 Q210,302 288.7,286`} />
+    </>
+  );
+}
+
+function Outline({ kind, shirt }: { readonly kind: SizeKind; readonly shirt: boolean }) {
+  if (kind === "dress") return <Dress />;
   if (kind === "trousers") {
     return (
       <>
@@ -232,13 +263,14 @@ function Outline({ kind, shirt }: { readonly kind: LayeringKind; readonly shirt:
   );
 }
 
-const marksOf = (kind: LayeringKind, shirt: boolean): readonly Mark[] =>
-  kind === "trousers" ? TROUSER_MARKS
+const marksOf = (kind: SizeKind, shirt: boolean): readonly Mark[] =>
+  kind === "dress" ? DRESS_MARKS
+  : kind === "trousers" ? TROUSER_MARKS
     : kind === "skirt" ? SKIRT_MARKS
       : topMarks(shirt || kind === "sleeveless").filter((mark) => !(kind === "sleeveless" && mark.key === "sleeve"));
 
 export function MeasureDiagram({ kind, shirt = false, active, values, fieldId }: {
-  readonly kind: LayeringKind;
+  readonly kind: SizeKind;
   // A top drawn as a shirt (the Tops category) rather than a coat (Outerwear).
   readonly shirt?: boolean;
   readonly active: MeasurementKey | null;

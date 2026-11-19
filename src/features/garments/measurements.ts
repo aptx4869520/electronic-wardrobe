@@ -34,12 +34,21 @@ export function layeringKindOf(category: GarmentCategory, subcategory: string | 
   return null;
 }
 
+// Which sizes a piece keeps: the layering kinds, and dresses (owner, 2026-11-19), whose sizes are
+// kept and shown but which the image models still lay on (layeringKindOf stays null for them).
+export type SizeKind = LayeringKind | "dress";
+
+export function sizeKindOf(category: GarmentCategory, subcategory: string | null | undefined): SizeKind | null {
+  return category === "dresses" ? "dress" : layeringKindOf(category, subcategory);
+}
+
 // The sizes asked for each kind, required ones first.
-export const SIZES_OF: Record<LayeringKind, { readonly required: readonly MeasurementKey[]; readonly optional: readonly MeasurementKey[] }> = {
+export const SIZES_OF: Record<SizeKind, { readonly required: readonly MeasurementKey[]; readonly optional: readonly MeasurementKey[] }> = {
   top: { required: ["shoulder", "length"], optional: ["sleeve", "chest"] },
   sleeveless: { required: ["shoulder", "length"], optional: ["chest"] },
   trousers: { required: ["waist", "total"], optional: ["rise", "inseam", "hem", "thigh"] },
   skirt: { required: ["waist", "total"], optional: ["hem"] },
+  dress: { required: ["shoulder", "length"], optional: ["chest"] },
 };
 
 // Shared display abbreviations: L is garment length or trousers' total length, by kind.
@@ -50,14 +59,15 @@ export const MEASUREMENT_ABBREVIATIONS: Record<MeasurementKey, string> = {
 
 // Summary order follows the body from upper areas to the hem, with overall length last.
 // Keep required/optional editing and validation order independent of this display order.
-export const MEASUREMENT_DISPLAY_ORDER: Record<LayeringKind, readonly MeasurementKey[]> = {
+export const MEASUREMENT_DISPLAY_ORDER: Record<SizeKind, readonly MeasurementKey[]> = {
   top: ["chest", "shoulder", "sleeve", "length"],
   sleeveless: ["chest", "shoulder", "length"],
   trousers: ["waist", "rise", "thigh", "inseam", "hem", "total"],
   skirt: ["waist", "hem", "total"],
+  dress: ["chest", "shoulder", "length"],
 };
 
-export function sizesSummary(kind: LayeringKind, measurements: GarmentMeasurements | undefined, format: "compact" | "full" = "compact"): string {
+export function sizesSummary(kind: SizeKind, measurements: GarmentMeasurements | undefined, format: "compact" | "full" = "compact"): string {
   const given = MEASUREMENT_DISPLAY_ORDER[kind].filter((key) => measurements?.[key] != null);
   if (format === "full") return given.map((key) => `${MEASUREMENT_FIELDS[key].label} ${measurements![key]}`).join(" · ") + (given.length ? " cm" : "");
   return given.map((key) => `${MEASUREMENT_ABBREVIATIONS[key]} ${measurements![key]}`).join(" ");
@@ -65,7 +75,7 @@ export function sizesSummary(kind: LayeringKind, measurements: GarmentMeasuremen
 
 // The sizes a member typed, checked: only this kind's keys, each a number in range with at most one
 // decimal. Empty values are dropped; nothing left is null. Returns an error message for anything else.
-export function parseMeasurements(kind: LayeringKind, input: unknown): { readonly measurements: GarmentMeasurements | null } | { readonly error: string } {
+export function parseMeasurements(kind: SizeKind, input: unknown): { readonly measurements: GarmentMeasurements | null } | { readonly error: string } {
   if (input === null || input === undefined) return { measurements: null };
   if (typeof input !== "object" || Array.isArray(input)) return { error: "Sizes could not be read" };
   const allowed = new Set<string>([...SIZES_OF[kind].required, ...SIZES_OF[kind].optional]);
@@ -87,7 +97,7 @@ export function parseMeasurements(kind: LayeringKind, input: unknown): { readonl
 
 // Whether the sizes are enough to lay the piece on by code: the required two, where trousers may give
 // rise + inseam instead of the total length.
-export function hasRequiredSizes(kind: LayeringKind, m: GarmentMeasurements | null | undefined): boolean {
+export function hasRequiredSizes(kind: SizeKind, m: GarmentMeasurements | null | undefined): boolean {
   if (!m) return false;
   if (kind === "trousers") return !!m.waist && (!!m.total || (!!m.rise && !!m.inseam));
   return SIZES_OF[kind].required.every((key) => !!m[key]);

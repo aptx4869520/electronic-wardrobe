@@ -8,7 +8,7 @@ import { deleteGarment, lookNamesForGarment, setGarmentDetail, setGarmentHiddenF
 import { formatPrice, GARMENT_CATEGORIES, GARMENT_SEASONS, MAX_PURCHASE_PRICE, SEASON_LABELS, styleLabel, SUBCATEGORY_LABELS, subcategoriesOf } from "@/features/garments/constants";
 import { StyleSelect } from "@/features/garments/components/style-select";
 import { GarmentSizesControl } from "@/features/garments/components/garment-sizes-control";
-import { layeringKindOf } from "@/features/garments/measurements";
+import { sizeKindOf } from "@/features/garments/measurements";
 import { BrandSelect, ColorSelect, MaterialSelect } from "@/features/garments/components/brand-color-select";
 import { PriceInput } from "@/components/price-input/price-input";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
@@ -609,8 +609,8 @@ export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] 
   // While a touch-up is running or offered, the photo area belongs to it.
   const touchingUp = touchUp.state.kind !== "idle";
   const kinds = subcategoriesOf(garment.category);
-  // Tops, outerwear and trousers keep their flat sizes (ADR 0052).
-  const layering = layeringKindOf(garment.category, garment.subcategory);
+  // Tops, outerwear, dresses, trousers and skirts keep their flat sizes (ADR 0052).
+  const sizeKind = sizeKindOf(garment.category, garment.subcategory);
   // Each written field changes in place for the owner (owner, 2026-10-27); Notes comes last, as the
   // longest and least often read.
   const text = (field: Exclude<GarmentDetailField, "season" | "category">, label: string, value: string | undefined | null, empty: string) => (canEdit
@@ -641,8 +641,8 @@ export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] 
     ["Style", canEdit
       ? <StyleControl key={garment.id} garmentId={garment.id} initial={garment.styles ?? []} />
       : garment.styles?.length ? garment.styles.map((style) => styleLabel(style)).join(", ") : "Not recorded"],
-    ...(layering
-      ? [["Sizes", <GarmentSizesControl key={`${garment.id}-${layering}`} garmentId={garment.id} kind={layering} shirt={garment.category === "tops"} initial={garment.measurements} canEdit={canEdit} />] as const]
+    ...(sizeKind
+      ? [["Sizes", <GarmentSizesControl key={`${garment.id}-${sizeKind}`} garmentId={garment.id} kind={sizeKind} shirt={garment.category === "tops"} initial={garment.measurements} canEdit={canEdit} />] as const]
       : []),
     // Price just above Notes (owner, 2026-10-27), last of the fields, as on adding a piece.
     ["Price", canEdit

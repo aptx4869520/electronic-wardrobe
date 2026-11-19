@@ -16,7 +16,7 @@ import {
   MEASUREMENT_DISPLAY_ORDER,
   SIZES_OF,
   type GarmentMeasurements,
-  type LayeringKind,
+  type SizeKind,
   type MeasurementKey,
 } from "@/features/garments/measurements";
 
@@ -26,7 +26,7 @@ import {
 
 export function GarmentSizesControl({ garmentId, kind, shirt = false, initial, canEdit }: {
   readonly garmentId: string;
-  readonly kind: LayeringKind;
+  readonly kind: SizeKind;
   // A top drawn as a shirt in the measuring drawing (the Tops category).
   readonly shirt?: boolean;
   readonly initial: GarmentMeasurements | undefined;

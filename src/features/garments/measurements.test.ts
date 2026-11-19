@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { hasRequiredSizes, layeringKindOf, parseMeasurements, sizesSummary } from "@/features/garments/measurements";
+import { hasRequiredSizes, layeringKindOf, parseMeasurements, sizeKindOf, sizesSummary } from "@/features/garments/measurements";
 
 describe("a piece's flat sizes (ADR 0052)", () => {
   it("lays tops, outerwear, trousers and skirts on by code, everything else by the image models", () => {
@@ -11,6 +11,17 @@ describe("a piece's flat sizes (ADR 0052)", () => {
     expect(layeringKindOf("bottoms", "shorts")).toBeNull();
     expect(layeringKindOf("bottoms", null)).toBeNull();
     expect(layeringKindOf("dresses", null)).toBeNull();
+  });
+
+  it("keeps a dress's shoulder, chest and length, while the image models still lay it on", () => {
+    expect(sizeKindOf("dresses", null)).toBe("dress");
+    expect(layeringKindOf("dresses", null)).toBeNull();
+    expect(sizeKindOf("tops", "sleeveless")).toBe("sleeveless");
+    expect(sizeKindOf("bottoms", "shorts")).toBeNull();
+    expect(parseMeasurements("dress", { shoulder: "38", chest: "45", length: "112" })).toEqual({ measurements: { shoulder: 38, chest: 45, length: 112 } });
+    expect(parseMeasurements("dress", { waist: 70 })).toHaveProperty("error");
+    expect(hasRequiredSizes("dress", { shoulder: 38, length: 112 })).toBe(true);
+    expect(sizesSummary("dress", { shoulder: 38, chest: 45, length: 112 })).toBe("C 45 Sh 38 L 112");
   });
 
   it("keeps typed sizes as numbers and drops empty ones", () => {
