@@ -19,7 +19,7 @@ Accepted by the owner on 2026-11-19 ("加西裝外套 和 夾克"; "TOP 也新�
 
 ## Consequences
 
-- The cloud database needs the migration before the new kinds can be saved; until then choosing one
-  fails as an unsaved change. Applied and tested on the local database only (owner approval pending).
+- The migration was applied to the local database and, with the owner's approval the same day, to the
+  cloud database (ieadpsrroowrjdlgnszz).
 - Checked: unit tests, local database tests (new kinds kept, a blazer top refused), drawings on a
   temporary page. Not checked: signed in, the cloud database.
