@@ -2,6 +2,10 @@
 
 Updated: 2026-11-19 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
 
+- 2026-11-19 DRESS/SKIRT/SHOE KINDS (ADR 0089, committed, NOT pushed): dress sleeves, skirt lengths
+  (old `skirt` rows → `midi-skirt`), 16 shoe kinds, "Footwear" shown as "Shoes", bomber jacket drawing,
+  more room above the drawing. Migration 20261119100000 applied LOCAL only; cloud needs owner approval,
+  then push.
 - 2026-11-19 COAT DEFAULT: outerwear with no kind is named "Coat" (`noKindLabel`) and is the form's default;
   no new stored value or migration. The measuring drawing is pinned to the top at one size for every kind.
 - 2026-11-19 SLEEVELESS NAMES: stored value stays `sleeveless`; shown as "Tank top" under tops and "Vest"

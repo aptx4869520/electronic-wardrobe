@@ -116,9 +116,9 @@ describe("try-on plan (all FASHN, ADR 0081)", () => {
       expect(preview([{ ...shirt, measurements: { shoulder: 45 } }, trousers])).toBeNull();
       expect(preview([shirt, garment("shorts", "bottoms", { subcategory: "shorts", measurements: { waist: 38, total: 40 } })])).toBeNull();
       // A skirt is laid on too (2026-11-18), once it has its waist and length.
-      expect(preview([shirt, garment("skirt", "bottoms", { subcategory: "skirt", measurements: { waist: 38, total: 70 } })])?.steps[0])
+      expect(preview([shirt, garment("skirt", "bottoms", { subcategory: "midi-skirt", measurements: { waist: 38, total: 70 } })])?.steps[0])
         .toMatchObject({ kind: "lay", pieces: [{ garmentId: "skirt", kind: "skirt" }, { garmentId: "shirt", kind: "top" }] });
-      expect(preview([shirt, garment("skirt", "bottoms", { subcategory: "skirt", measurements: { waist: 38 } })])).toBeNull();
+      expect(preview([shirt, garment("skirt", "bottoms", { subcategory: "midi-skirt", measurements: { waist: 38 } })])).toBeNull();
       expect(preview([shirt, { ...trousers, measurements: { waist: 38, rise: 30 } }])).toBeNull();
       expect(preview([shirt, { ...trousers, subcategory: null }])).toBeNull();
       expect(preview([garment("dress", "dresses"), shirt])).toBeNull();

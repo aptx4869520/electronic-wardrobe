@@ -300,7 +300,8 @@
   /* Held at the top, so the drawing stays put however many sizes a kind asks for. */
   align-items: start;
   gap: 8px 20px;
-  margin-top: 12px;
+  /* Room between the heading and the drawing's top labels. */
+  margin-top: 32px;
 }
 
 .sizesWithDiagram .fields {

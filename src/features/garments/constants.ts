@@ -15,9 +15,12 @@ export const GARMENT_CATEGORIES = [
 export const GARMENT_SUBCATEGORIES = {
   bags: ["tote", "handbag", "shoulder", "crossbody", "clutch", "backpack", "belt-bag"],
   accessories: ["hat", "scarf", "belt", "sunglasses", "necklace", "gloves", "other"],
-  bottoms: ["trousers", "skirt", "shorts"],
+  bottoms: ["trousers", "shorts", "mini-skirt", "midi-skirt", "maxi-skirt"],
   tops: ["long-sleeve", "short-sleeve", "sleeveless"],
   outerwear: ["blazer", "jacket", "sleeveless"],
+  dresses: ["sleeveless", "short-sleeve", "long-sleeve"],
+  // Shoes (owner, 2026-11-19): the everyday kinds and the ones fashion follows; shown as kinds only.
+  footwear: ["sneakers", "loafers", "oxfords", "mary-janes", "ballet-flats", "mules", "slingbacks", "heels", "sandals", "slides", "clogs", "ankle-boots", "chelsea-boots", "knee-boots", "western-boots", "combat-boots"],
 } as const;
 
 export const SUBCATEGORY_LABELS: Record<string, string> = {
@@ -37,6 +40,25 @@ export const SUBCATEGORY_LABELS: Record<string, string> = {
   other: "Other",
   trousers: "Trousers",
   skirt: "Skirt",
+  "sneakers": "Sneakers",
+  "loafers": "Loafers",
+  "oxfords": "Oxfords & derbies",
+  "mary-janes": "Mary Janes",
+  "ballet-flats": "Ballet flats",
+  "mules": "Mules",
+  "slingbacks": "Slingbacks",
+  "heels": "Heels & pumps",
+  "sandals": "Sandals",
+  "slides": "Slides",
+  "clogs": "Clogs",
+  "ankle-boots": "Ankle boots",
+  "chelsea-boots": "Chelsea boots",
+  "knee-boots": "Knee-high boots",
+  "western-boots": "Western boots",
+  "combat-boots": "Combat boots",
+  "mini-skirt": "Mini skirt",
+  "midi-skirt": "Midi skirt",
+  "maxi-skirt": "Maxi skirt",
   shorts: "Shorts",
   sleeveless: "Sleeveless",
   "long-sleeve": "Long sleeve",
@@ -48,7 +70,7 @@ export const SUBCATEGORY_LABELS: Record<string, string> = {
 // A kind's name where it is chosen or shown. Sleeveless is stored once for both categories but named
 // for what it is in each: a tank top among tops, a vest among outerwear (owner, 2026-11-19).
 export function subcategoryLabel(category: string, subcategory: string): string {
-  if (subcategory === "sleeveless") return category === "outerwear" ? "Vest" : "Tank top";
+  if (subcategory === "sleeveless") return category === "outerwear" ? "Vest" : category === "tops" ? "Tank top" : "Sleeveless";
   return SUBCATEGORY_LABELS[subcategory] ?? subcategory;
 }
 

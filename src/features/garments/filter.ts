@@ -14,7 +14,8 @@ export const GARMENT_FILTER_LABELS: Record<GarmentFilter, string> = {
   tops: "Tops",
   bottoms: "Bottoms",
   dresses: "Dresses",
-  footwear: "Footwear",
+  // Stored as footwear; shown as Shoes (owner, 2026-11-19).
+  footwear: "Shoes",
   bags: "Bags",
   accessories: "Accessories",
 };

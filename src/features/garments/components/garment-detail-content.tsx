@@ -8,7 +8,7 @@ import { deleteGarment, lookNamesForGarment, setGarmentDetail, setGarmentHiddenF
 import { formatPrice, GARMENT_CATEGORIES, GARMENT_SEASONS, MAX_PURCHASE_PRICE, SEASON_LABELS, styleLabel, noKindLabel, subcategoryLabel, subcategoriesOf } from "@/features/garments/constants";
 import { StyleSelect } from "@/features/garments/components/style-select";
 import { GarmentSizesControl } from "@/features/garments/components/garment-sizes-control";
-import { sizeKindOf, topCutOf } from "@/features/garments/measurements";
+import { sizeKindOf, drawingCutOf } from "@/features/garments/measurements";
 import { BrandSelect, ColorSelect, MaterialSelect } from "@/features/garments/components/brand-color-select";
 import { PriceInput } from "@/components/price-input/price-input";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
@@ -643,7 +643,7 @@ export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] 
       ? <StyleControl key={garment.id} garmentId={garment.id} initial={garment.styles ?? []} />
       : garment.styles?.length ? garment.styles.map((style) => styleLabel(style)).join(", ") : "Not recorded"],
     ...(sizeKind
-      ? [["Sizes", <GarmentSizesControl key={`${garment.id}-${sizeKind}`} garmentId={garment.id} kind={sizeKind} shirt={garment.category === "tops"} cut={topCutOf(garment.subcategory)} initial={garment.measurements} canEdit={canEdit} />] as const]
+      ? [["Sizes", <GarmentSizesControl key={`${garment.id}-${sizeKind}`} garmentId={garment.id} kind={sizeKind} shirt={garment.category === "tops"} cut={drawingCutOf(garment.subcategory)} initial={garment.measurements} canEdit={canEdit} />] as const]
       : []),
     // Price just above Notes (owner, 2026-10-27), last of the fields, as on adding a piece.
     ["Price", canEdit

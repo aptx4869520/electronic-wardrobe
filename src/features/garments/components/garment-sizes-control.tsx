@@ -17,7 +17,7 @@ import {
   SIZES_OF,
   type GarmentMeasurements,
   type SizeKind,
-  type TopCut,
+  type DrawingCut,
   type MeasurementKey,
 } from "@/features/garments/measurements";
 
@@ -31,7 +31,7 @@ export function GarmentSizesControl({ garmentId, kind, shirt = false, cut = null
   // A top drawn as a shirt in the measuring drawing (the Tops category).
   readonly shirt?: boolean;
   // Drawn as a blazer, a jacket or with short sleeves (its kind).
-  readonly cut?: TopCut | null;
+  readonly cut?: DrawingCut | null;
   readonly initial: GarmentMeasurements | undefined;
   readonly canEdit: boolean;
 }) {
@@ -152,7 +152,7 @@ export function GarmentSizesControl({ garmentId, kind, shirt = false, cut = null
         )}
       </AnimatePresence>
       {!editing && summary && !complete ? (
-        <small>{kind === "trousers" || kind === "skirt" ? "Add waist + length" : "Add shoulder + length"} for size-based try-on.</small>
+        <small>{kind === "trousers" || kind === "shorts" || kind === "skirt" ? "Add waist + length" : "Add shoulder + length"} for size-based try-on.</small>
       ) : null}
       {message ? <small role="alert">{message}</small> : null}
     </>

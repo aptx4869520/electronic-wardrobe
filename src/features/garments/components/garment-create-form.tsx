@@ -14,7 +14,7 @@ import { uploadGarmentPhoto, type UploadStage } from "@/features/media/client/up
 import { SHAPE_NOTE_MAX_LENGTH } from "@/features/media/shape-note";
 import { MeasureDiagram } from "@/features/garments/components/measure-diagram";
 import { SizeTip } from "@/features/garments/components/size-tip";
-import { sizeKindOf, topCutOf, type TopCut, parseMeasurements, MEASUREMENT_FIELDS, SIZES_OF, type SizeKind, type MeasurementKey } from "@/features/garments/measurements";
+import { sizeKindOf, drawingCutOf, type DrawingCut, parseMeasurements, MEASUREMENT_FIELDS, SIZES_OF, type SizeKind, type MeasurementKey } from "@/features/garments/measurements";
 import styles from "@/features/garments/components/garment-create-form.module.css";
 import { PhotoGuideExample } from "@/features/garments/components/photo-guide-example";
 import { MorphSelect } from "@/components/morph-select/morph-select";
@@ -378,7 +378,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
       {/* The two optional extras together, under the details. */}
       <div className={styles.extras}>
         {sizeKind ? (
-          <SizesFields kind={sizeKind} shirt={category === "tops"} cut={topCutOf(subcategory)} values={sizes} onChange={setSizes} disabled={detailsLocked} />
+          <SizesFields kind={sizeKind} shirt={category === "tops"} cut={drawingCutOf(subcategory)} values={sizes} onChange={setSizes} disabled={detailsLocked} />
         ) : null}
         {/* Closed by default: most pieces need no note. */}
         <details className={styles.shapeNote}>
@@ -414,7 +414,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
 function SizesFields({ kind, shirt, cut, values, onChange, disabled }: {
   readonly kind: SizeKind;
   readonly shirt: boolean;
-  readonly cut: TopCut | null;
+  readonly cut: DrawingCut | null;
   readonly values: Record<string, string>;
   readonly onChange: (next: Record<string, string>) => void;
   readonly disabled: boolean;

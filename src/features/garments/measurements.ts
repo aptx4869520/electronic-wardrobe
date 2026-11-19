@@ -27,28 +27,33 @@ export const MEASUREMENT_FIELDS: Record<MeasurementKey, { readonly label: string
 // image models (ADR 0026): dresses, skirts, shorts, shoes, bags, accessories, and bottoms of no kind.
 export type LayeringKind = "top" | "sleeveless" | "trousers" | "skirt";
 
+// A skirt's kind is its length (ADR 0089); every length is laid on the same way.
+const SKIRT_KINDS: ReadonlySet<string> = new Set(["mini-skirt", "midi-skirt", "maxi-skirt"]);
+
 export function layeringKindOf(category: GarmentCategory, subcategory: string | null | undefined): LayeringKind | null {
   if (category === "tops" || category === "outerwear") return subcategory === "sleeveless" ? "sleeveless" : "top";
   if (category === "bottoms" && subcategory === "trousers") return "trousers";
-  if (category === "bottoms" && subcategory === "skirt") return "skirt";
+  if (category === "bottoms" && SKIRT_KINDS.has(subcategory ?? "")) return "skirt";
   return null;
 }
 
 // Which sizes a piece keeps: the layering kinds, and dresses and shorts (owner, 2026-11-19), whose
 // sizes are kept and shown but which the image models still lay on (layeringKindOf stays null).
-export type SizeKind = LayeringKind | "dress" | "shorts";
+export type SizeKind = LayeringKind | "dress" | "sleeveless-dress" | "shorts";
 
 export function sizeKindOf(category: GarmentCategory, subcategory: string | null | undefined): SizeKind | null {
-  if (category === "dresses") return "dress";
+  if (category === "dresses") return subcategory === "sleeveless" ? "sleeveless-dress" : "dress";
   if (category === "bottoms" && subcategory === "shorts") return "shorts";
   return layeringKindOf(category, subcategory);
 }
 
-// How a piece with sleeves is drawn beyond its category: outerwear as a blazer or a jacket (else a
-// coat), a top with short sleeves (else long ones).
-export type TopCut = "blazer" | "jacket" | "short-sleeve";
-export const topCutOf = (subcategory: string | null | undefined): TopCut | null =>
-  subcategory === "blazer" || subcategory === "jacket" || subcategory === "short-sleeve" ? subcategory : null;
+// How a piece is drawn beyond its size kind: outerwear as a blazer or a jacket (else a coat); a top or a
+// dress with short or long sleeves (a top with none is long-sleeved, a dress short-sleeved); a skirt's
+// length (none is midi).
+const DRAWING_CUTS = ["blazer", "jacket", "short-sleeve", "long-sleeve", "mini-skirt", "midi-skirt", "maxi-skirt"] as const;
+export type DrawingCut = (typeof DRAWING_CUTS)[number];
+export const drawingCutOf = (subcategory: string | null | undefined): DrawingCut | null =>
+  (DRAWING_CUTS as readonly string[]).includes(subcategory ?? "") ? (subcategory as DrawingCut) : null;
 
 // The sizes asked for each kind, required ones first.
 export const SIZES_OF: Record<SizeKind, { readonly required: readonly MeasurementKey[]; readonly optional: readonly MeasurementKey[] }> = {
@@ -56,7 +61,8 @@ export const SIZES_OF: Record<SizeKind, { readonly required: readonly Measuremen
   sleeveless: { required: ["shoulder", "length"], optional: ["chest"] },
   trousers: { required: ["waist", "total"], optional: ["rise", "inseam", "hem", "thigh"] },
   skirt: { required: ["waist", "total"], optional: ["hem"] },
-  dress: { required: ["shoulder", "length"], optional: ["chest"] },
+  dress: { required: ["shoulder", "length"], optional: ["chest", "sleeve"] },
+  "sleeveless-dress": { required: ["shoulder", "length"], optional: ["chest"] },
   shorts: { required: ["waist", "total"], optional: ["rise", "inseam", "hem", "thigh"] },
 };
 
@@ -73,7 +79,8 @@ export const MEASUREMENT_DISPLAY_ORDER: Record<SizeKind, readonly MeasurementKey
   sleeveless: ["chest", "shoulder", "length"],
   trousers: ["waist", "rise", "thigh", "inseam", "hem", "total"],
   skirt: ["waist", "hem", "total"],
-  dress: ["chest", "shoulder", "length"],
+  dress: ["chest", "shoulder", "sleeve", "length"],
+  "sleeveless-dress": ["chest", "shoulder", "length"],
   shorts: ["waist", "rise", "thigh", "inseam", "hem", "total"],
 };
 
