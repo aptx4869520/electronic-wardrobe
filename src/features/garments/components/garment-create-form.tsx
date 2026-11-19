@@ -378,7 +378,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
       {/* The two optional extras together, under the details. */}
       <div className={styles.extras}>
         {sizeKind ? (
-          <SizesFields kind={sizeKind} values={sizes} onChange={setSizes} disabled={detailsLocked} />
+          <SizesFields kind={sizeKind} shirt={category === "tops"} values={sizes} onChange={setSizes} disabled={detailsLocked} />
         ) : null}
         {/* Closed by default: most pieces need no note. */}
         <details className={styles.shapeNote}>
@@ -411,8 +411,9 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
 
 // The piece's flat sizes, closed by default (ADR 0052): the two the size-based try-on needs first,
 // the rest below. Any left empty can be added later on the piece's record.
-function SizesFields({ kind, values, onChange, disabled }: {
+function SizesFields({ kind, shirt, values, onChange, disabled }: {
   readonly kind: LayeringKind;
+  readonly shirt: boolean;
   readonly values: Record<string, string>;
   readonly onChange: (next: Record<string, string>) => void;
   readonly disabled: boolean;
@@ -448,7 +449,7 @@ function SizesFields({ kind, values, onChange, disabled }: {
     <details className={`${styles.shapeNote} ${styles.sizes}`}>
       <summary><span>Add sizes</span> <small>flat measurements in cm, for a true-to-size try-on</small></summary>
       <div className={styles.sizesWithDiagram}>
-        <MeasureDiagram kind={kind} active={active ?? hovered} values={values} fieldId={fieldId} />
+        <MeasureDiagram kind={kind} shirt={shirt} active={active ?? hovered} values={values} fieldId={fieldId} />
         <div className={styles.fields}>
           {[...required, ...optional].map(field)}
         </div>

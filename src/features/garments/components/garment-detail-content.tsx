@@ -642,7 +642,7 @@ export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] 
       ? <StyleControl key={garment.id} garmentId={garment.id} initial={garment.styles ?? []} />
       : garment.styles?.length ? garment.styles.map((style) => styleLabel(style)).join(", ") : "Not recorded"],
     ...(layering
-      ? [["Sizes", <GarmentSizesControl key={`${garment.id}-${layering}`} garmentId={garment.id} kind={layering} initial={garment.measurements} canEdit={canEdit} />] as const]
+      ? [["Sizes", <GarmentSizesControl key={`${garment.id}-${layering}`} garmentId={garment.id} kind={layering} shirt={garment.category === "tops"} initial={garment.measurements} canEdit={canEdit} />] as const]
       : []),
     // Price just above Notes (owner, 2026-10-27), last of the fields, as on adding a piece.
     ["Price", canEdit

@@ -1293,6 +1293,13 @@
 .detailSizesEdit summary { cursor: pointer; }
 .detailSizesEdit details { min-width: 0; }
 .detailSizeOptionalFields { display: grid; gap: 12px; margin-top: 12px; }
+/* The measuring drawing on the record's dark panel: the site's ink and canvas swapped. */
+.detailSizeDiagram {
+  --color-ink: rgb(244 242 237);
+  --color-canvas: rgb(20 20 20);
+  --color-muted: rgb(244 242 237 / 60%);
+  margin: 4px 0 6px;
+}
 
 .detailSizeField {
   display: grid;

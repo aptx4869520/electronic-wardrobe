@@ -1,14 +1,15 @@
 /* How to measure a size: an "i" beside its name, and a card floating above it. */
 .wrap { position: relative; display: inline-flex; vertical-align: middle; margin-left: 6px; }
 
+/* The text's own colour, so it reads on the light form and on the record's dark panel alike. */
 .button {
   display: inline-grid; place-items: center; width: 17px; height: 17px; padding: 0;
-  border: 1px solid color-mix(in srgb, var(--color-ink) 28%, transparent); border-radius: 50%;
-  color: var(--color-muted); background: transparent; cursor: help;
+  border: 1px solid currentColor; border-radius: 50%;
+  color: inherit; background: transparent; cursor: help; opacity: .5;
   font: italic 600 10px/1 Georgia, "Times New Roman", serif;
-  transition: color 150ms ease, border-color 150ms ease, background 150ms ease;
+  transition: opacity 150ms ease;
 }
-.button:hover, .button[aria-expanded="true"] { color: var(--color-canvas); border-color: var(--color-ink); background: var(--color-ink); }
+.button:hover, .button[aria-expanded="true"] { opacity: 1; }
 .button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
 .card {

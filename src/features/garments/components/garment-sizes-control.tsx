@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { setGarmentMeasurements } from "@/features/garments/actions/garment-actions";
+import { MeasureDiagram } from "@/features/garments/components/measure-diagram";
 import { SizeTip } from "@/features/garments/components/size-tip";
 import styles from "@/features/garments/components/closet.module.css";
 import {
@@ -23,9 +24,11 @@ import {
 // a field for each size this kind has, the two the try-on needs first and the rest folded below.
 // Without the two, the piece is still tried on, by the image models.
 
-export function GarmentSizesControl({ garmentId, kind, initial, canEdit }: {
+export function GarmentSizesControl({ garmentId, kind, shirt = false, initial, canEdit }: {
   readonly garmentId: string;
   readonly kind: LayeringKind;
+  // A top drawn as a shirt in the measuring drawing (the Tops category).
+  readonly shirt?: boolean;
   readonly initial: GarmentMeasurements | undefined;
   readonly canEdit: boolean;
 }) {
@@ -35,6 +38,10 @@ export function GarmentSizesControl({ garmentId, kind, initial, canEdit }: {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  // The size being typed or pointed at, drawn dark on the measuring drawing.
+  const [active, setActive] = useState<MeasurementKey | null>(null);
+  const [hovered, setHovered] = useState<MeasurementKey | null>(null);
+  const fieldId = (key: MeasurementKey) => `size-${garmentId}-${key}`;
   const { required, optional } = SIZES_OF[kind];
   const summary = sizesSummary(kind, saved);
   const fullSummary = sizesSummary(kind, saved, "full");
@@ -71,7 +78,7 @@ export function GarmentSizesControl({ garmentId, kind, initial, canEdit }: {
   }
 
   const field = (key: MeasurementKey) => (
-    <label key={key} className={styles.detailSizeField}>
+    <label key={key} className={styles.detailSizeField} onPointerEnter={() => setHovered(key)} onPointerLeave={() => setHovered(null)}>
       <span>
         {MEASUREMENT_FIELDS[key].label}
         <SizeTip label={MEASUREMENT_FIELDS[key].label}>{MEASUREMENT_FIELDS[key].description}</SizeTip>
@@ -90,6 +97,9 @@ export function GarmentSizesControl({ garmentId, kind, initial, canEdit }: {
             setEditing(false);
           }
         }}
+        id={fieldId(key)}
+        onFocus={() => setActive(key)}
+        onBlur={() => setActive((current) => (current === key ? null : current))}
         aria-label={`${MEASUREMENT_FIELDS[key].label} in cm`}
         disabled={busy}
       />
@@ -108,6 +118,9 @@ export function GarmentSizesControl({ garmentId, kind, initial, canEdit }: {
             exit={{ opacity: 0, transition: { duration: 0.1 } }}
           >
             <p>Measurements · cm</p>
+            <div className={styles.detailSizeDiagram}>
+              <MeasureDiagram kind={kind} shirt={shirt} active={active ?? hovered} values={draft} fieldId={fieldId} />
+            </div>
             {required.map(field)}
             <details open={optional.some((key) => saved[key] != null)}>
               <summary>More sizes</summary>

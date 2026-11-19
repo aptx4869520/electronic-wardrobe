@@ -36,11 +36,14 @@ interface Mark {
 
 // A coat laid flat (420 x 330), after the measuring charts of Japanese shops: shirt collar, a fly
 // front, set-in sleeves with buttoned cuffs, slanted pockets and a curved hem.
-const TOP_MARKS: readonly Mark[] = [
+// A shirt (tops) is the same shape, shorter, with a shirt-tail hem.
+const topMarks = (shirt: boolean): readonly Mark[] => [
   { key: "shoulder", from: [172, 26], to: [248, 26], label: [210, 11] },
   { key: "sleeve", from: [259, 46], to: [319, 164], label: [318, 24] },
   { key: "chest", from: [161, 134], to: [259, 134], label: [62, 112], leader: [161, 134] },
-  { key: "length", from: [210, 40], to: [210, 300], label: [62, 258], leader: [210, 258] },
+  shirt
+    ? { key: "length", from: [210, 38], to: [210, 282], label: [62, 244], leader: [210, 244] }
+    : { key: "length", from: [210, 38], to: [210, 300], label: [62, 258], leader: [210, 258] },
 ];
 
 // Trousers: waistband with loops, fly, front pockets, creases, turned-up hems.
@@ -63,9 +66,25 @@ const SKIRT_MARKS: readonly Mark[] = [
 // The coat's right half drawn from its left one: x mirrored about the centre line.
 const mirror = (d: string) => d.replace(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g, (_, x: string, y: string) => `${420 - Number(x)},${y}`);
 
-const CUFF = "M118,158 L141,170 M124,166 L131,170";
+const CUFF = "M118,158 L141,170";
+const CUFF_TAB = "M124,166 L131,170";
+const SLEEVE_SEAM = "M172,53 Q178,96 160,128";
 
-function Outline({ kind }: { readonly kind: LayeringKind }) {
+// A shirt collar in layers: the back of the collar and, inside it, the neckline; between the leaves
+// the collar band's front closing at the top button; over it the two leaves folded down.
+function Collar() {
+  return (
+    <>
+      <path d="M188,41 Q210,33 232,41" />
+      <path className={styles.fine} d="M196,47 Q210,42 224,47" />
+      <path className={styles.fine} d="M196,47 L210,60 L224,47" />
+      <path d="M188,41 L184,59 L205,70 L196,47 M232,41 L236,59 L215,70 L224,47" />
+      <circle cx="210" cy="64" r="1.9" />
+    </>
+  );
+}
+
+function Outline({ kind, shirt }: { readonly kind: LayeringKind; readonly shirt: boolean }) {
   if (kind === "trousers") {
     return (
       <>
@@ -96,47 +115,73 @@ function Outline({ kind }: { readonly kind: LayeringKind }) {
       </>
     );
   }
-  const sleeveless = kind === "sleeveless";
+  const hem = shirt
+    ? "L157,258 Q166,282 188,278 Q210,286 232,278 Q254,282 263,258"
+    : "L156,296 Q210,306 264,296";
+  const bottom = shirt ? 280 : 300;
   return (
     <>
-      {sleeveless ? (
-        <path d="M190,44 L172,52 Q172,104 160,128 L156,296 Q210,306 264,296 L260,128 Q248,104 248,52 L230,44" />
+      {kind === "sleeveless" ? (
+        <path d={`M186,50 L172,53 Q172,104 160,128 ${hem} L260,128 Q248,104 248,53 L234,50`} />
       ) : (
         <>
           {/* Shoulders, sleeves and body in one line; the set-in sleeves' seams. */}
-          <path d={`M190,44 L172,52 L112,170 L135,182 L160,128 L156,296 Q210,306 264,296 L260,128 L285,182 L308,170 L248,52 L230,44`} />
-          <path d={`M172,52 Q178,96 160,128 ${mirror("M172,52 Q178,96 160,128")}`} />
-          {/* Cuffs with a buttoned tab. */}
+          <path d={`M186,50 L172,53 L112,170 L135,182 L160,128 ${hem} L260,128 L285,182 L308,170 L248,53 L234,50`} />
+          <path d={`${SLEEVE_SEAM} ${mirror(SLEEVE_SEAM)}`} />
+          {/* Cuffs: a coat's with a buttoned tab, a shirt's a plain band. */}
           <path d={`${CUFF} ${mirror(CUFF)}`} />
-          <circle cx="133" cy="167" r="2" />
-          <circle cx="287" cy="167" r="2" />
+          {shirt ? null : (
+            <>
+              <path d={`${CUFF_TAB} ${mirror(CUFF_TAB)}`} />
+              <circle cx="133" cy="167" r="2" />
+              <circle cx="287" cy="167" r="2" />
+            </>
+          )}
         </>
       )}
-      {/* Shirt collar and the back neck. */}
-      <path d="M190,44 Q210,38 230,44 L234,58 L214,72 L210,62 L206,72 L186,58 Z" />
-      {/* Fly front: a narrow placket to the hem, one button at the top. */}
-      <path className={styles.fine} d="M205,70 L205,300 M215,70 L215,300" />
-      <circle cx="210" cy="80" r="2.4" />
-      {/* Slanted pockets. */}
-      <path d="M170,186 L178,184 L188,224 L180,226 Z M250,186 L242,184 L232,224 L240,226 Z" />
+      <Collar />
+      {/* The front placket down to the hem. */}
+      <path className={styles.fine} d={`M205,70 L205,${bottom} M215,70 L215,${bottom}`} />
+      {shirt ? (
+        <>
+          {/* Yoke seam, a chest pocket, a row of buttons. */}
+          <path className={styles.fine} d="M174,68 Q210,76 246,68" />
+          <path d="M226,104 L248,104 L248,132 L237,138 L226,132 Z" />
+          {[92, 120, 148, 176, 204, 232, 260].map((y) => <circle key={y} cx="210" cy={y} r="1.8" />)}
+        </>
+      ) : (
+        <>
+          <circle cx="210" cy="82" r="2.2" />
+          {/* Slanted pockets. */}
+          <path d="M170,186 L178,184 L188,224 L180,226 Z M250,186 L242,184 L232,224 L240,226 Z" />
+        </>
+      )}
     </>
   );
 }
 
-const marksOf = (kind: LayeringKind): readonly Mark[] =>
+const marksOf = (kind: LayeringKind, shirt: boolean): readonly Mark[] =>
   kind === "trousers" ? TROUSER_MARKS
     : kind === "skirt" ? SKIRT_MARKS
-      : TOP_MARKS.filter((mark) => !(kind === "sleeveless" && mark.key === "sleeve"));
+      : topMarks(shirt).filter((mark) => !(kind === "sleeveless" && mark.key === "sleeve"));
 
-export function MeasureDiagram({ kind, active, values, fieldId }: {
+export function MeasureDiagram({ kind, shirt = false, active, values, fieldId }: {
   readonly kind: LayeringKind;
+  // A top drawn as a shirt (the Tops category) rather than a coat (Outerwear).
+  readonly shirt?: boolean;
   readonly active: MeasurementKey | null;
   readonly values: Readonly<Record<string, string>>;
   // The id of a size's field, to move to it when its label is pressed.
   readonly fieldId: (key: MeasurementKey) => string;
 }) {
-  const marks = marksOf(kind);
-  const focus = (key: MeasurementKey) => document.getElementById(fieldId(key))?.focus();
+  const marks = marksOf(kind, shirt);
+  // A size folded away (the record's "More sizes") is unfolded first.
+  const focus = (key: MeasurementKey) => {
+    const field = document.getElementById(fieldId(key));
+    const folded = field?.closest("details");
+    if (folded && !folded.open) folded.open = true;
+    field?.focus();
+  };
   return (
     <svg
       className={styles.diagram}
@@ -147,7 +192,7 @@ export function MeasureDiagram({ kind, active, values, fieldId }: {
     >
       {/* The garment, a plain line drawing. */}
       <g className={styles.garment}>
-        <Outline kind={kind} />
+        <Outline kind={kind} shirt={shirt} />
       </g>
       {marks.map((mark) => {
         const value = values[mark.key]?.trim();
