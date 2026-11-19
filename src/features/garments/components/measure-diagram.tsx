@@ -46,7 +46,7 @@ const topMarks = (shirt: boolean): readonly Mark[] => [
     : { key: "length", from: [210, 38], to: [210, 300], label: [62, 258], leader: [210, 258] },
 ];
 
-// Trousers: waistband with loops, fly, front pockets, creases, turned-up hems.
+// Trousers: waistband with loops, a fly, slanted pockets, pleats into creases, turned-up hems.
 const TROUSER_MARKS: readonly Mark[] = [
   { key: "waist", from: [150, 22], to: [270, 22], label: [210, 8] },
   { key: "rise", from: [228, 30], to: [228, 140], label: [356, 64], leader: [228, 84] },
@@ -56,7 +56,7 @@ const TROUSER_MARKS: readonly Mark[] = [
   { key: "total", from: [292, 30], to: [292, 306], label: [356, 186], leader: [292, 186] },
 ];
 
-// An A-line skirt: waistband with a button, darts, soft folds, a stitched hem.
+// An A-line skirt buttoned down the front: waistband with loops, slanted pockets, darts, folds, a stitched hem.
 const SKIRT_MARKS: readonly Mark[] = [
   { key: "waist", from: [168, 22], to: [252, 22], label: [210, 8] },
   { key: "total", from: [312, 30], to: [312, 290], label: [372, 160], leader: [312, 160] },
@@ -69,6 +69,24 @@ const mirror = (d: string) => d.replace(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g, 
 const CUFF = "M118,158 L141,170";
 const CUFF_TAB = "M124,166 L131,170";
 const SLEEVE_SEAM = "M172,53 Q178,96 160,128";
+
+// Trousers' left half (the right one mirrored).
+const LOOP = "M163,28 L163,48 M168,28 L168,48 M163,28 L168,28";
+const SLANT_POCKET = "M176,44 Q166,70 145.7,86";
+const SLANT_STITCH = "M181,44 Q171,74 145.5,92";
+const SLANT_FACING = "M168,44 Q161,60 146.6,70";
+const PLEAT = "M185,44 L184,64";
+const CREASE = "M184,64 Q181,150 180,290";
+const TURN_UP = "M155.3,292 L204.5,292";
+const TURN_UP_FOLD = "M155.6,298 L204.3,298";
+
+// The skirt's left half.
+const SKIRT_LOOP = "M176,28 L176,48 M181,28 L181,48 M176,28 L181,28";
+const SKIRT_POCKET = "M182,44 Q175,66 161.2,84";
+const SKIRT_POCKET_STITCH = "M186,44 Q179,70 160.4,89";
+const SKIRT_FACING = "M174,44 Q170,56 163.8,66";
+const DART = "M189,44 L192,84 L195,44";
+const FOLD = "M184,108 Q171,200 157,288";
 
 // A shirt collar in layers: the back of the collar and, inside it, the neckline; between the leaves
 // the collar band's front closing at the top button; over it the two leaves folded down.
@@ -90,15 +108,23 @@ function Outline({ kind, shirt }: { readonly kind: LayeringKind; readonly shirt:
       <>
         {/* Legs, from the waistband round the outside and back up the inside to the crotch. */}
         <path d="M149,44 Q144,90 146,110 L156,306 L204,306 L210,140 L216,306 L264,306 L274,110 Q276,90 271,44" />
-        {/* Waistband, its button and belt loops. */}
-        <path d="M150,30 L270,30 L271,44 L149,44 Z" />
+        {/* Waistband with its stitching, the end of its overlap, a button and belt loops. */}
+        <path d="M150,30 L270,30 L271,44 L149,44 Z M216,30 L216,44" />
+        <path className={styles.fine} d="M151,41 L269,41" />
         <circle cx="210" cy="37" r="2.6" />
-        <path d="M163,28 L163,48 M168,28 L168,48 M252,28 L252,48 M257,28 L257,48 M163,28 L168,28 M252,28 L257,28" />
-        {/* Fly stitching, front pockets, creases, turn-ups. */}
+        <path d={`${LOOP} ${mirror(LOOP)}`} />
+        {/* The fly's stitched J, and the seam on to the crotch. */}
         <path d="M210,44 L210,124 M198,44 L198,106 Q199,120 210,124" />
-        <path d="M151,54 Q170,60 177,44 M269,54 Q250,60 243,44" />
-        <path className={styles.fine} d="M179,152 L180,298 M241,152 L240,298" />
-        <path d="M156,296 L204,296 M216,296 L264,296" />
+        <path className={styles.fine} d="M210,124 L210,140" />
+        {/* Slanted pockets: the opening, its stitching, and the facing showing inside it. */}
+        <path d={`${SLANT_POCKET} ${mirror(SLANT_POCKET)}`} />
+        <path className={styles.fine} d={`${SLANT_STITCH} ${SLANT_FACING} ${mirror(SLANT_STITCH)} ${mirror(SLANT_FACING)}`} />
+        {/* A pleat under the band running into the pressed crease. */}
+        <path d={`${PLEAT} ${mirror(PLEAT)}`} />
+        <path className={styles.fine} d={`${CREASE} ${mirror(CREASE)}`} />
+        {/* Turn-ups: the cuff's top edge and the fold inside it. */}
+        <path d={`${TURN_UP} ${mirror(TURN_UP)}`} />
+        <path className={styles.fine} d={`${TURN_UP_FOLD} ${mirror(TURN_UP_FOLD)}`} />
       </>
     );
   }
@@ -106,12 +132,19 @@ function Outline({ kind, shirt }: { readonly kind: LayeringKind; readonly shirt:
     return (
       <>
         <path d="M167,44 L132,286 Q210,298 288,286 L253,44" />
+        {/* Waistband with its stitching, a button and belt loops. */}
         <path d="M168,30 L252,30 L253,44 L167,44 Z" />
+        <path className={styles.fine} d="M169,41 L251,41" />
         <circle cx="210" cy="37" r="2.6" />
-        {/* Darts, folds and the hem's stitching. */}
-        <path d="M186,44 L188,78 M234,44 L232,78" />
-        <path className={styles.fine} d="M196,96 Q186,190 170,290 M224,96 Q234,190 250,290" />
-        <path className={styles.fine} d="M134,276 Q210,288 286,276" />
+        <path d={`${SKIRT_LOOP} ${mirror(SKIRT_LOOP)}`} />
+        {/* A buttoned front: the placket's two stitch lines and its buttons. */}
+        <path className={styles.fine} d="M205,44 L205,291 M215,44 L215,291" />
+        {[68, 106, 144, 182, 220, 258].map((y) => <circle key={y} cx="210" cy={y} r="1.8" />)}
+        {/* Slanted pockets with the facing inside, darts, soft folds, a hem stitched twice. */}
+        <path d={`${SKIRT_POCKET} ${mirror(SKIRT_POCKET)} ${DART} ${mirror(DART)}`} />
+        <path className={styles.fine} d={`${SKIRT_POCKET_STITCH} ${SKIRT_FACING} ${mirror(SKIRT_POCKET_STITCH)} ${mirror(SKIRT_FACING)}`} />
+        <path className={styles.fine} d={`${FOLD} ${mirror(FOLD)}`} />
+        <path className={styles.fine} d="M133.4,276 Q210,288 286.6,276 M134,272 Q210,284 286,272" />
       </>
     );
   }
