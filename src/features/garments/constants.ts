@@ -45,6 +45,13 @@ export const SUBCATEGORY_LABELS: Record<string, string> = {
   jacket: "Jacket",
 };
 
+// A kind's name where it is chosen or shown. Sleeveless is stored once for both categories but named
+// for what it is in each: a tank top among tops, a vest among outerwear (owner, 2026-11-19).
+export function subcategoryLabel(category: string, subcategory: string): string {
+  if (subcategory === "sleeveless") return category === "outerwear" ? "Vest" : "Tank top";
+  return SUBCATEGORY_LABELS[subcategory] ?? subcategory;
+}
+
 export function subcategoriesOf(category: string): readonly string[] {
   return (GARMENT_SUBCATEGORIES as Record<string, readonly string[]>)[category] ?? [];
 }

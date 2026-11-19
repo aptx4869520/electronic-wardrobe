@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { subcategoryLabel } from "@/features/garments/constants";
 import { hasRequiredSizes, layeringKindOf, parseMeasurements, sizeKindOf, sizesSummary, topCutOf } from "@/features/garments/measurements";
 
 describe("a piece's flat sizes (ADR 0052)", () => {
@@ -26,6 +27,13 @@ describe("a piece's flat sizes (ADR 0052)", () => {
     expect(parseMeasurements("dress", { waist: 70 })).toHaveProperty("error");
     expect(hasRequiredSizes("dress", { shoulder: 38, length: 112 })).toBe(true);
     expect(sizesSummary("dress", { shoulder: 38, chest: 45, length: 112 })).toBe("C 45 Sh 38 L 112");
+  });
+
+  it("names a sleeveless piece for its category: a tank top or a vest", () => {
+    expect(subcategoryLabel("tops", "sleeveless")).toBe("Tank top");
+    expect(subcategoryLabel("outerwear", "sleeveless")).toBe("Vest");
+    expect(subcategoryLabel("outerwear", "blazer")).toBe("Blazer");
+    expect(subcategoryLabel("tops", "short-sleeve")).toBe("Short sleeve");
   });
 
   it("lays blazers, jackets and short or long sleeves on as tops, drawn by their kind (ADR 0088)", () => {

@@ -2,6 +2,8 @@
 
 Updated: 2026-11-19 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
 
+- 2026-11-19 SLEEVELESS NAMES: stored value stays `sleeveless`; shown as "Tank top" under tops and "Vest"
+  under outerwear (`subcategoryLabel`). Label only, no migration.
 - 2026-11-19 TOP/OUTERWEAR KINDS (ADR 0088): tops long-/short-sleeve, outerwear blazer/jacket, with
   drawings. Migration 20261119090000 applied local AND cloud ieadpsrroowrjdlgnszz (owner approved,
   `supabase db push --linked`, read back in `migration list`). Verified: unit + local DB tests (64 passed),
