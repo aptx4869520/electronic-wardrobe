@@ -34,12 +34,14 @@ export function layeringKindOf(category: GarmentCategory, subcategory: string | 
   return null;
 }
 
-// Which sizes a piece keeps: the layering kinds, and dresses (owner, 2026-11-19), whose sizes are
-// kept and shown but which the image models still lay on (layeringKindOf stays null for them).
-export type SizeKind = LayeringKind | "dress";
+// Which sizes a piece keeps: the layering kinds, and dresses and shorts (owner, 2026-11-19), whose
+// sizes are kept and shown but which the image models still lay on (layeringKindOf stays null).
+export type SizeKind = LayeringKind | "dress" | "shorts";
 
 export function sizeKindOf(category: GarmentCategory, subcategory: string | null | undefined): SizeKind | null {
-  return category === "dresses" ? "dress" : layeringKindOf(category, subcategory);
+  if (category === "dresses") return "dress";
+  if (category === "bottoms" && subcategory === "shorts") return "shorts";
+  return layeringKindOf(category, subcategory);
 }
 
 // The sizes asked for each kind, required ones first.
@@ -49,6 +51,7 @@ export const SIZES_OF: Record<SizeKind, { readonly required: readonly Measuremen
   trousers: { required: ["waist", "total"], optional: ["rise", "inseam", "hem", "thigh"] },
   skirt: { required: ["waist", "total"], optional: ["hem"] },
   dress: { required: ["shoulder", "length"], optional: ["chest"] },
+  shorts: { required: ["waist", "total"], optional: ["rise", "inseam", "hem", "thigh"] },
 };
 
 // Shared display abbreviations: L is garment length or trousers' total length, by kind.
@@ -65,6 +68,7 @@ export const MEASUREMENT_DISPLAY_ORDER: Record<SizeKind, readonly MeasurementKey
   trousers: ["waist", "rise", "thigh", "inseam", "hem", "total"],
   skirt: ["waist", "hem", "total"],
   dress: ["chest", "shoulder", "length"],
+  shorts: ["waist", "rise", "thigh", "inseam", "hem", "total"],
 };
 
 export function sizesSummary(kind: SizeKind, measurements: GarmentMeasurements | undefined, format: "compact" | "full" = "compact"): string {
@@ -99,6 +103,6 @@ export function parseMeasurements(kind: SizeKind, input: unknown): { readonly me
 // rise + inseam instead of the total length.
 export function hasRequiredSizes(kind: SizeKind, m: GarmentMeasurements | null | undefined): boolean {
   if (!m) return false;
-  if (kind === "trousers") return !!m.waist && (!!m.total || (!!m.rise && !!m.inseam));
+  if (kind === "trousers" || kind === "shorts") return !!m.waist && (!!m.total || (!!m.rise && !!m.inseam));
   return SIZES_OF[kind].required.every((key) => !!m[key]);
 }

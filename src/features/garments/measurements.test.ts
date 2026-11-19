@@ -17,7 +17,11 @@ describe("a piece's flat sizes (ADR 0052)", () => {
     expect(sizeKindOf("dresses", null)).toBe("dress");
     expect(layeringKindOf("dresses", null)).toBeNull();
     expect(sizeKindOf("tops", "sleeveless")).toBe("sleeveless");
-    expect(sizeKindOf("bottoms", "shorts")).toBeNull();
+    expect(sizeKindOf("bottoms", "shorts")).toBe("shorts");
+    expect(layeringKindOf("bottoms", "shorts")).toBeNull();
+    expect(sizeKindOf("bottoms", null)).toBeNull();
+    expect(hasRequiredSizes("shorts", { waist: 80, rise: 28, inseam: 14 })).toBe(true);
+    expect(parseMeasurements("shorts", { shoulder: 40 })).toHaveProperty("error");
     expect(parseMeasurements("dress", { shoulder: "38", chest: "45", length: "112" })).toEqual({ measurements: { shoulder: 38, chest: 45, length: 112 } });
     expect(parseMeasurements("dress", { waist: 70 })).toHaveProperty("error");
     expect(hasRequiredSizes("dress", { shoulder: 38, length: 112 })).toBe(true);

@@ -4,7 +4,7 @@ import { MEASUREMENT_FIELDS, type MeasurementKey, type SizeKind } from "@/featur
 import styles from "@/features/garments/components/measure-diagram.module.css";
 
 // Where each flat size is measured, drawn in detail on a shirt (tops), a coat (outerwear), a tank top or a waistcoat (sleeveless),
-// a dress, trousers or a skirt laid flat. The size being typed is drawn dark and the rest fade, so the line to measure is
+// a dress, trousers, shorts or a skirt laid flat. The size being typed is drawn dark and the rest fade, so the line to measure is
 // unmistakable; a filled size shows its number on its label. Pressing a label moves to its field.
 
 type Point = readonly [number, number];
@@ -57,11 +57,21 @@ const TROUSER_MARKS: readonly Mark[] = [
   { key: "total", from: [292, 30], to: [292, 306], label: [356, 186], leader: [292, 186] },
 ];
 
-// An A-line skirt buttoned down the front: waistband with loops, slanted pockets, darts, folds, a stitched hem.
+// An A-line skirt: a plain waistband, darts, soft folds, a stitched hem.
 const SKIRT_MARKS: readonly Mark[] = [
   { key: "waist", from: [168, 22], to: [252, 22], label: [210, 8] },
   { key: "total", from: [312, 30], to: [312, 290], label: [372, 160], leader: [312, 160] },
   { key: "hem", from: [132, 312], to: [288, 312], label: [70, 312], leader: [132, 312] },
+];
+
+// Shorts: the trousers' top with short legs.
+const SHORTS_MARKS: readonly Mark[] = [
+  { key: "waist", from: [150, 22], to: [270, 22], label: [210, 8] },
+  { key: "rise", from: [228, 30], to: [228, 140], label: [356, 64], leader: [228, 84] },
+  { key: "thigh", from: [144, 154], to: [208, 154], label: [70, 154], leader: [144, 154] },
+  { key: "inseam", from: [221, 148], to: [224, 202], label: [356, 186], leader: [223, 186] },
+  { key: "hem", from: [141, 220], to: [204, 220], label: [70, 220], leader: [141, 220] },
+  { key: "total", from: [296, 30], to: [296, 206], label: [356, 124], leader: [296, 124] },
 ];
 
 // A dress with short sleeves, fitted to a tied waist and flaring to the hem.
@@ -94,13 +104,12 @@ const CREASE = "M184,64 Q181,150 180,290";
 const TURN_UP = "M155.3,292 L204.5,292";
 const TURN_UP_FOLD = "M155.6,298 L204.3,298";
 
+const SHORTS_HEM = "M141.3,200 L204.4,200";
+
 // The skirt's left half.
-const SKIRT_LOOP = "M176,28 L176,48 M181,28 L181,48 M176,28 L181,28";
-const SKIRT_POCKET = "M182,44 Q175,66 161.2,84";
-const SKIRT_POCKET_STITCH = "M186,44 Q179,70 160.4,89";
-const SKIRT_FACING = "M174,44 Q170,56 163.8,66";
-const DART = "M189,44 L192,84 L195,44";
-const FOLD = "M184,108 Q171,200 157,288";
+const DART = "M184,44 L187,84 L190,44";
+const FOLD = "M180,104 Q168,200 155,288";
+const FOLD_INNER = "M196,128 Q192,210 186,292";
 
 // A shirt collar in layers: the back of the collar and, inside it, the neckline; between the leaves
 // the collar band's front closing at the top button; over it the two leaves folded down.
@@ -170,24 +179,42 @@ function Dress() {
   );
 }
 
+// The top of trousers and shorts: waistband with its stitching, the end of its overlap, a button and
+// belt loops; the fly's stitched J and the seam on to the crotch; slanted pockets with their stitching
+// and the facing showing inside them.
+function TrouserTop() {
+  return (
+    <>
+      <path d="M150,30 L270,30 L271,44 L149,44 Z M216,30 L216,44" />
+      <path className={styles.fine} d="M151,41 L269,41" />
+      <circle cx="210" cy="37" r="2.6" />
+      <path d={`${LOOP} ${mirror(LOOP)}`} />
+      <path d="M210,44 L210,124 M198,44 L198,106 Q199,120 210,124" />
+      <path className={styles.fine} d="M210,124 L210,140" />
+      <path d={`${SLANT_POCKET} ${mirror(SLANT_POCKET)}`} />
+      <path className={styles.fine} d={`${SLANT_STITCH} ${SLANT_FACING} ${mirror(SLANT_STITCH)} ${mirror(SLANT_FACING)}`} />
+    </>
+  );
+}
+
 function Outline({ kind, shirt }: { readonly kind: SizeKind; readonly shirt: boolean }) {
   if (kind === "dress") return <Dress />;
+  if (kind === "shorts") {
+    return (
+      <>
+        {/* Short legs, a little wider at the hem, each hem stitched. */}
+        <path d="M149,44 Q144,90 146,110 L141,206 L204,206 L210,140 L216,206 L279,206 L274,110 Q276,90 271,44" />
+        <TrouserTop />
+        <path className={styles.fine} d={`${SHORTS_HEM} ${mirror(SHORTS_HEM)}`} />
+      </>
+    );
+  }
   if (kind === "trousers") {
     return (
       <>
         {/* Legs, from the waistband round the outside and back up the inside to the crotch. */}
         <path d="M149,44 Q144,90 146,110 L156,306 L204,306 L210,140 L216,306 L264,306 L274,110 Q276,90 271,44" />
-        {/* Waistband with its stitching, the end of its overlap, a button and belt loops. */}
-        <path d="M150,30 L270,30 L271,44 L149,44 Z M216,30 L216,44" />
-        <path className={styles.fine} d="M151,41 L269,41" />
-        <circle cx="210" cy="37" r="2.6" />
-        <path d={`${LOOP} ${mirror(LOOP)}`} />
-        {/* The fly's stitched J, and the seam on to the crotch. */}
-        <path d="M210,44 L210,124 M198,44 L198,106 Q199,120 210,124" />
-        <path className={styles.fine} d="M210,124 L210,140" />
-        {/* Slanted pockets: the opening, its stitching, and the facing showing inside it. */}
-        <path d={`${SLANT_POCKET} ${mirror(SLANT_POCKET)}`} />
-        <path className={styles.fine} d={`${SLANT_STITCH} ${SLANT_FACING} ${mirror(SLANT_STITCH)} ${mirror(SLANT_FACING)}`} />
+        <TrouserTop />
         {/* A pleat under the band running into the pressed crease. */}
         <path d={`${PLEAT} ${mirror(PLEAT)}`} />
         <path className={styles.fine} d={`${CREASE} ${mirror(CREASE)}`} />
@@ -201,18 +228,12 @@ function Outline({ kind, shirt }: { readonly kind: SizeKind; readonly shirt: boo
     return (
       <>
         <path d="M167,44 L132,286 Q210,298 288,286 L253,44" />
-        {/* Waistband with its stitching, a button and belt loops. */}
+        {/* A plain waistband with its stitching (the zip is at the side, out of sight). */}
         <path d="M168,30 L252,30 L253,44 L167,44 Z" />
         <path className={styles.fine} d="M169,41 L251,41" />
-        <circle cx="210" cy="37" r="2.6" />
-        <path d={`${SKIRT_LOOP} ${mirror(SKIRT_LOOP)}`} />
-        {/* A buttoned front: the placket's two stitch lines and its buttons. */}
-        <path className={styles.fine} d="M205,44 L205,291 M215,44 L215,291" />
-        {[68, 106, 144, 182, 220, 258].map((y) => <circle key={y} cx="210" cy={y} r="1.8" />)}
-        {/* Slanted pockets with the facing inside, darts, soft folds, a hem stitched twice. */}
-        <path d={`${SKIRT_POCKET} ${mirror(SKIRT_POCKET)} ${DART} ${mirror(DART)}`} />
-        <path className={styles.fine} d={`${SKIRT_POCKET_STITCH} ${SKIRT_FACING} ${mirror(SKIRT_POCKET_STITCH)} ${mirror(SKIRT_FACING)}`} />
-        <path className={styles.fine} d={`${FOLD} ${mirror(FOLD)}`} />
+        {/* Darts under the band, soft folds falling from them, a hem stitched twice. */}
+        <path d={`${DART} ${mirror(DART)}`} />
+        <path className={styles.fine} d={`${FOLD} ${FOLD_INNER} ${mirror(FOLD)} ${mirror(FOLD_INNER)}`} />
         <path className={styles.fine} d="M133.4,276 Q210,288 286.6,276 M134,272 Q210,284 286,272" />
       </>
     );
@@ -265,6 +286,7 @@ function Outline({ kind, shirt }: { readonly kind: SizeKind; readonly shirt: boo
 
 const marksOf = (kind: SizeKind, shirt: boolean): readonly Mark[] =>
   kind === "dress" ? DRESS_MARKS
+  : kind === "shorts" ? SHORTS_MARKS
   : kind === "trousers" ? TROUSER_MARKS
     : kind === "skirt" ? SKIRT_MARKS
       : topMarks(shirt || kind === "sleeveless").filter((mark) => !(kind === "sleeveless" && mark.key === "sleeve"));
@@ -289,7 +311,8 @@ export function MeasureDiagram({ kind, shirt = false, active, values, fieldId }:
   return (
     <svg
       className={styles.diagram}
-      viewBox="0 0 420 330"
+      // Shorts end higher: the drawing is cut below their hem so no empty space is left.
+      viewBox={`0 0 420 ${kind === "shorts" ? 240 : 330}`}
       role="img"
       aria-label={`Where to measure: ${marks.map((mark) => MEASUREMENT_FIELDS[mark.key].label.toLowerCase()).join(", ")}`}
       data-active={active ?? undefined}

@@ -2,6 +2,8 @@
 
 Updated: 2026-11-19 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
 
+- 2026-11-19 SHORTS SIZES (ADR 0087): shorts keep the trousers' sizes via `sizeKindOf` (still laid on by
+  the image models); skirt drawing back to a plain A-line. Outerwear kinds discussed, not changed.
 - 2026-11-19 DRESS SIZES + DRAWINGS (ADR 0086, branch `feature/all-fashn-try-on`): dresses keep shoulder,
   chest, length via `sizeKindOf` (`layeringKindOf` still null, so the image models still lay dresses on).
   Measuring drawings now also detail trousers, skirt, tank top, waistcoat, dress; hip-length shirt, tailored
