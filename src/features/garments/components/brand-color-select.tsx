@@ -1,6 +1,6 @@
 "use client";
 
-import { GARMENT_BRANDS, GARMENT_COLORS, GARMENT_MATERIALS, normalizeBrand, normalizeColor, normalizeMaterial } from "@/features/garments/constants";
+import { GARMENT_BRANDS, GARMENT_COLORS, GARMENT_MATERIALS, MAX_SIZE_LENGTH, normalizeBrand, normalizeColor, normalizeMaterial, normalizeSize, sizeChoicesFor, sizeLabel } from "@/features/garments/constants";
 import { OwnChoiceSelect, type OwnChoiceSelectProps } from "@/features/garments/components/own-choice-select";
 
 type Props = Pick<OwnChoiceSelectProps, "value" | "onChange" | "disabled" | "tone" | "className" | "ariaLabel">;
@@ -48,6 +48,22 @@ export function MaterialSelect(props: Props) {
       maxLength={120}
       ownLabel="Another material"
       ownPlaceholder="e.g. Wool blend"
+    />
+  );
+}
+
+// The size on the piece's tag (ADR 0091): letters, numbers and F (one size) for clothes, EU sizes for
+// shoes, or written in.
+export function SizeSelect({ category, ...props }: Props & { readonly category: string }) {
+  const shoes = category === "footwear";
+  return (
+    <OwnChoiceSelect
+      {...props}
+      choices={sizeChoicesFor(category).map((size) => ({ value: size, label: sizeLabel(size) }))}
+      normalize={(input) => normalizeSize(input, category)}
+      maxLength={MAX_SIZE_LENGTH}
+      ownLabel="Another size"
+      ownPlaceholder={shoes ? "e.g. EU 38.5" : "e.g. 36 or XXL"}
     />
   );
 }

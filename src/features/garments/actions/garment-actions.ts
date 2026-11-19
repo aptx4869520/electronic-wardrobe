@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
-import { GARMENT_CATEGORIES, GARMENT_SEASONS, isSubcategoryOf, MAX_GARMENT_STYLES, MAX_PURCHASE_PRICE, normalizeStyle } from "@/features/garments/constants";
+import { GARMENT_CATEGORIES, GARMENT_SEASONS, isSubcategoryOf, keepsSize, MAX_GARMENT_STYLES, MAX_PURCHASE_PRICE, MAX_SIZE_LENGTH, normalizeSize, normalizeStyle } from "@/features/garments/constants";
 import { parseMeasurements, sizeKindOf } from "@/features/garments/measurements";
 import { createPostgresCurrentMemberGarmentRepository } from "@/features/garments/repositories/postgres-current-member-garment-repository";
 import type { GarmentCategory, GarmentSeason, GarmentStyle } from "@/features/garments/types";
@@ -61,6 +61,11 @@ export async function createGarment(input: unknown): Promise<ActionResult<{ read
   const brand = optionalText(draft.brand);
   const color = optionalText(draft.color);
   const material = optionalText(draft.material);
+  // The size on its tag (ADR 0091), tidied; none for a bag.
+  const writtenSize = optionalText(draft.size);
+  const size = typeof writtenSize === "string" && GARMENT_CATEGORIES.includes(draft.category as GarmentCategory) && keepsSize(draft.category as string)
+    ? normalizeSize(writtenSize, draft.category as string) ?? undefined
+    : writtenSize === null ? null : undefined;
   const season = draft.season === undefined || draft.season === "" ? null : draft.season;
   const subcategory = typeof draft.subcategory === "string" && draft.subcategory !== "" ? draft.subcategory : null;
   const purchasePrice = optionalPrice(draft.purchasePrice);
@@ -83,6 +88,7 @@ export async function createGarment(input: unknown): Promise<ActionResult<{ read
     || brand === undefined
     || color === undefined
     || material === undefined
+    || size === undefined
     || (season !== null && !GARMENT_SEASONS.includes(season as GarmentSeason))
   ) {
     return { ok: false, message: "Check the name and category, then try again." };
@@ -100,6 +106,7 @@ export async function createGarment(input: unknown): Promise<ActionResult<{ read
       brand,
       color,
       material,
+      size,
       season: season as GarmentSeason | null,
       measurements: sizes.measurements,
     });
@@ -285,7 +292,7 @@ export async function setGarmentPriceAndStyles(input: unknown): Promise<ActionRe
 // The fields of a piece's record that are written in its own words (owner, 2026-10-27: each changed in
 // place). Notes may run longer than the rest.
 const DETAIL_FIELDS = { name: 120, brand: 120, color: 120, material: 120, notes: 500 } as const;
-export type GarmentDetailField = keyof typeof DETAIL_FIELDS | "season" | "category";
+export type GarmentDetailField = keyof typeof DETAIL_FIELDS | "season" | "category" | "size";
 
 // Changes one field of a piece's record. The name cannot be emptied; the others clear with "".
 // A new category clears the kind (ADR 0047), since kinds belong to one category each, and the sizes
@@ -298,7 +305,13 @@ export async function setGarmentDetail(input: unknown): Promise<ActionResult> {
   if (typeof value !== "string") return { ok: false, message: "That could not be saved." };
   const text = value.trim();
   let change: Record<string, string | null> & { measurements?: null };
-  if (field === "season") {
+  // A size is tidied for the piece's category, so the category is read first.
+  let sizeFor: string | null = null;
+  if (field === "size") {
+    if (text.length > MAX_SIZE_LENGTH) return { ok: false, message: `Keep it to ${MAX_SIZE_LENGTH} characters.` };
+    change = {};
+    sizeFor = text;
+  } else if (field === "season") {
     if (text !== "" && !GARMENT_SEASONS.includes(text as GarmentSeason)) return { ok: false, message: "Choose a season." };
     change = { season: text || null };
   } else if (field === "category") {
@@ -315,7 +328,19 @@ export async function setGarmentDetail(input: unknown): Promise<ActionResult> {
   const context = await memberContext();
   if (!context) return signInRequired();
   try {
-    await createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context).updateMetadata(garmentId, change);
+    const repository = createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context);
+    if (field === "size" || field === "category") {
+      const garment = await repository.getById(garmentId);
+      if (!garment) return { ok: false, message: "This piece could not be found." };
+      if (field === "size") {
+        if (!keepsSize(garment.category)) return { ok: false, message: "Bags keep no size." };
+        change = { size: sizeFor ? normalizeSize(sizeFor, garment.category) : null };
+      } else if ((garment.category === "footwear") !== (text === "footwear") || !keepsSize(text)) {
+        // A shoe's EU size and a garment's M do not carry over to each other, nor to a bag.
+        change = { ...change, size: null };
+      }
+    }
+    await repository.updateMetadata(garmentId, change);
   } catch (error) {
     if (error instanceof RepositoryValidationError) return { ok: false, message: "That could not be saved. Check the value." };
     return { ok: false, message: UNAVAILABLE };

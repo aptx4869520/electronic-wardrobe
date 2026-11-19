@@ -150,6 +150,15 @@ describeDatabase("PostgreSQL CurrentMemberGarmentRepository", () => {
     await expect(repoA.create({ name: "Skirt top", category: "tops", subcategory: "skirt" })).rejects.toBeInstanceOf(RepositoryValidationError);
   });
 
+  it("keeps the size on a piece's tag, up to 20 characters (ADR 0091)", async () => {
+    const shoes = await repoA.create({ name: "Loafers", category: "footwear", size: "EU 38.5" });
+    expect(shoes).toMatchObject({ size: "EU 38.5" });
+    expect(await repoA.updateMetadata(shoes.id, { size: "EU 39" })).toMatchObject({ size: "EU 39" });
+    expect(await repoA.updateMetadata(shoes.id, { size: null })).toMatchObject({ size: null });
+    expect(await repoA.create({ name: "Tee", category: "tops" })).toMatchObject({ size: null });
+    await expect(repoA.create({ name: "Long size", category: "tops", size: "x".repeat(21) })).rejects.toBeInstanceOf(RepositoryValidationError);
+  });
+
   it("keeps long and short sleeves on tops, blazers and jackets in outerwear (ADR 0088)", async () => {
     expect(await repoA.create({ name: "Tee", category: "tops", subcategory: "short-sleeve" })).toMatchObject({ subcategory: "short-sleeve" });
     expect(await repoA.create({ name: "Oxford", category: "tops", subcategory: "long-sleeve" })).toMatchObject({ subcategory: "long-sleeve" });

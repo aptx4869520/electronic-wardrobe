@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { noKindLabel, subcategoryLabel } from "@/features/garments/constants";
+import { keepsSize, noKindLabel, normalizeSize, sizeChoicesFor, sizeLabel, subcategoryLabel } from "@/features/garments/constants";
 import { hasRequiredSizes, layeringKindOf, parseMeasurements, sizeKindOf, sizesSummary, drawingCutOf } from "@/features/garments/measurements";
 
 describe("a piece's flat sizes (ADR 0052)", () => {
@@ -35,6 +35,23 @@ describe("a piece's flat sizes (ADR 0052)", () => {
     expect(parseMeasurements("dress", { waist: 70 })).toHaveProperty("error");
     expect(hasRequiredSizes("dress", { shoulder: 38, length: 112 })).toBe(true);
     expect(sizesSummary("dress", { shoulder: 38, chest: 45, length: 112 })).toBe("C 45 Sh 38 L 112");
+  });
+
+  it("tidies the size on a tag: listed spellings, F for one size, EU for a shoe's number (ADR 0091)", () => {
+    expect(normalizeSize(" m ", "tops")).toBe("M");
+    expect(normalizeSize("xl", "outerwear")).toBe("XL");
+    expect(normalizeSize("One size", "accessories")).toBe("F");
+    expect(normalizeSize("os", "tops")).toBe("F");
+    expect(normalizeSize("38.5", "footwear")).toBe("EU 38.5");
+    expect(normalizeSize("eu 38", "footwear")).toBe("EU 38");
+    expect(normalizeSize("36", "bottoms")).toBe("36");
+    expect(normalizeSize("UK 6", "footwear")).toBe("UK 6");
+    expect(normalizeSize("", "tops")).toBeNull();
+    expect(normalizeSize("x".repeat(21), "tops")).toBeNull();
+    expect(sizeChoicesFor("footwear")[0]).toBe("EU 34");
+    expect(sizeChoicesFor("tops")).toContain("F");
+    expect(sizeLabel("F")).toBe("F / OS");
+    expect(keepsSize("bags")).toBe(false);
   });
 
   it("names a sleeveless piece for its category: a tank top or a vest", () => {

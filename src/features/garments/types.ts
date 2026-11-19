@@ -17,6 +17,8 @@ export interface Garment {
   readonly subcategory?: string;
   readonly color?: string;
   readonly material?: string;
+  // The size on its tag (ADR 0091), e.g. "M" or "EU 38".
+  readonly size?: string;
   readonly season?: GarmentSeason;
   readonly notes?: string;
   // What it cost, in New Taiwan dollars, and up to three style tags (ADR 0048).

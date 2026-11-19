@@ -5,11 +5,11 @@ import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { deleteGarment, lookNamesForGarment, setGarmentDetail, setGarmentHiddenFromFriends, setGarmentPriceAndStyles, setGarmentSubcategory, type GarmentDetailField } from "@/features/garments/actions/garment-actions";
-import { formatPrice, GARMENT_CATEGORIES, GARMENT_SEASONS, MAX_PURCHASE_PRICE, SEASON_LABELS, styleLabel, noKindLabel, subcategoryLabel, subcategoriesOf } from "@/features/garments/constants";
+import { formatPrice, GARMENT_CATEGORIES, GARMENT_SEASONS, MAX_PURCHASE_PRICE, SEASON_LABELS, sizeLabel, keepsSize, styleLabel, noKindLabel, subcategoryLabel, subcategoriesOf } from "@/features/garments/constants";
 import { StyleSelect } from "@/features/garments/components/style-select";
 import { GarmentSizesControl } from "@/features/garments/components/garment-sizes-control";
 import { sizeKindOf, drawingCutOf } from "@/features/garments/measurements";
-import { BrandSelect, ColorSelect, MaterialSelect } from "@/features/garments/components/brand-color-select";
+import { BrandSelect, ColorSelect, MaterialSelect, SizeSelect } from "@/features/garments/components/brand-color-select";
 import { PriceInput } from "@/components/price-input/price-input";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import { garmentBackImageUrl } from "@/features/garments/garment-images";
@@ -315,9 +315,11 @@ function DetailTextControl({ garmentId, field, initial, label, empty }: {
 // choice or the member's own words, saved on each change.
 const CHOICE_SELECTS = { brand: BrandSelect, color: ColorSelect, material: MaterialSelect } as const;
 
-function ChoiceControl({ garmentId, field, initial, label, brands = [] }: {
+function ChoiceControl({ garmentId, field, initial, label, brands = [], category = "" }: {
   readonly garmentId: string;
-  readonly field: keyof typeof CHOICE_SELECTS;
+  readonly field: keyof typeof CHOICE_SELECTS | "size";
+  // For Size: the piece's category, which decides its list (EU sizes for shoes).
+  readonly category?: string;
   readonly initial: string | null;
   readonly label: string;
   // For Brand: the member's own brands, after the common ones.
@@ -326,7 +328,7 @@ function ChoiceControl({ garmentId, field, initial, label, brands = [] }: {
   const router = useRouter();
   const [value, setValue] = useState<string | null>(initial);
   const [message, setMessage] = useState("");
-  const Select = CHOICE_SELECTS[field];
+  const Select = field === "size" ? null : CHOICE_SELECTS[field];
   async function change(next: string | null) {
     const previous = value;
     setValue(next);
@@ -341,7 +343,9 @@ function ChoiceControl({ garmentId, field, initial, label, brands = [] }: {
   }
   return (
     <>
-      {Select === BrandSelect
+      {!Select
+        ? <SizeSelect className={styles.detailKind} tone="dark" ariaLabel={label} category={category} value={value} onChange={(next) => void change(next)} />
+        : Select === BrandSelect
         ? <BrandSelect className={styles.detailKind} tone="dark" ariaLabel={label} more={brands} value={value} onChange={(next) => void change(next)} />
         : <Select className={styles.detailKind} tone="dark" ariaLabel={label} value={value} onChange={(next) => void change(next)} />}
       {message ? <small role="alert">{message}</small> : null}
@@ -630,6 +634,11 @@ export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] 
     ["Brand", canEdit
       ? <ChoiceControl key={`${garment.id}-brand`} garmentId={garment.id} field="brand" initial={garment.brand ?? null} label="Brand" brands={ownBrands} />
       : garment.brand ?? "Not recorded"],
+    ...(keepsSize(garment.category)
+      ? [["Size", canEdit
+        ? <ChoiceControl key={`${garment.id}-size-${garment.category}`} garmentId={garment.id} field="size" category={garment.category} initial={garment.size ?? null} label="Size" />
+        : garment.size ? sizeLabel(garment.size) : "Not recorded"] as const]
+      : []),
     ["Color", canEdit
       ? <ChoiceControl key={`${garment.id}-color`} garmentId={garment.id} field="color" initial={garment.color ?? null} label="Color" />
       : garment.color ?? "Not recorded"],

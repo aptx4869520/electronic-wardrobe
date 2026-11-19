@@ -63,6 +63,7 @@ export function toGarmentView(
     subcategory: garment.subcategory ?? undefined,
     color: garment.color ?? undefined,
     material: garment.material ?? undefined,
+    size: garment.size ?? undefined,
     season: garment.season ?? undefined,
     notes: garment.notes ?? undefined,
     purchasePrice: garment.purchasePrice ?? undefined,

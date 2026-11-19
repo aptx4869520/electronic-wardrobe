@@ -205,6 +205,25 @@ export const GARMENT_MATERIALS = [
 ] as const;
 export const normalizeMaterial = (input: string) => normalizeFromList(input, GARMENT_MATERIALS, 120);
 
+// The size on a piece's tag (ADR 0091): letters and numbers for clothes, with F for one size; EU sizes
+// for shoes. Any other is written in. Bags keep none.
+export const CLOTHING_SIZES = ["XS", "S", "M", "L", "XL", "1", "2", "3", "4", "F"] as const;
+export const SHOE_SIZES = Array.from({ length: 13 }, (_, i) => `EU ${34 + i}`);
+export const MAX_SIZE_LENGTH = 20;
+export const keepsSize = (category: string) => category !== "bags";
+export const sizeChoicesFor = (category: string): readonly string[] => (category === "footwear" ? SHOE_SIZES : CLOTHING_SIZES);
+export const sizeLabel = (size: string) => (size === "F" ? "F / OS" : size);
+const ONE_SIZE = new Set(["f", "os", "one size", "onesize", "free", "free size", "f / os"]);
+// A written size made tidy: one-size words become F, a shoe's bare number gets "EU", a listed size its
+// listed spelling. Null when empty or too long.
+export function normalizeSize(input: string, category: string): string | null {
+  const text = input.trim().replace(/\s+/g, " ");
+  if (!text || text.length > MAX_SIZE_LENGTH) return null;
+  if (ONE_SIZE.has(text.toLowerCase())) return "F";
+  if (category === "footwear" && /^\d{2}(\.5)?$/.test(text)) return `EU ${text}`;
+  return sizeChoicesFor(category).find((size) => listKey(size) === listKey(text)) ?? text;
+}
+
 // Prices are whole New Taiwan dollars for now.
 export const MAX_PURCHASE_PRICE = 10_000_000;
 export const formatPrice = (value: number) => `NT$${value.toLocaleString("en-US")}`;

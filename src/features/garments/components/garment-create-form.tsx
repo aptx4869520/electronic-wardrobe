@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { createGarment, prepareGarmentPhotoProcessing } from "@/features/garments/actions/garment-actions";
-import { GARMENT_CATEGORIES, GARMENT_SEASONS, MAX_PURCHASE_PRICE, SEASON_LABELS, noKindLabel, subcategoryLabel, ownBrands, subcategoriesOf } from "@/features/garments/constants";
+import { GARMENT_CATEGORIES, GARMENT_SEASONS, MAX_PURCHASE_PRICE, SEASON_LABELS, keepsSize, noKindLabel, subcategoryLabel, ownBrands, subcategoriesOf } from "@/features/garments/constants";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import type { GarmentCategory } from "@/features/garments/types";
 import { StyleSelect } from "@/features/garments/components/style-select";
-import { BrandSelect, ColorSelect, MaterialSelect } from "@/features/garments/components/brand-color-select";
+import { BrandSelect, ColorSelect, MaterialSelect, SizeSelect } from "@/features/garments/components/brand-color-select";
 import { PriceInput } from "@/components/price-input/price-input";
 import { uploadGarmentPhoto, type UploadStage } from "@/features/media/client/upload-garment-photo";
 import { SHAPE_NOTE_MAX_LENGTH } from "@/features/media/shape-note";
@@ -100,6 +100,8 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
   const [brand, setBrand] = useState("");
   const [color, setColor] = useState("");
   const [material, setMaterial] = useState("");
+  // The size on its tag (ADR 0091).
+  const [size, setSize] = useState("");
   const [season, setSeason] = useState("");
   // ADR 0048: what it cost (whole New Taiwan dollars) and up to three styles, both optional.
   const [price, setPrice] = useState("");
@@ -150,6 +152,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
     setBrand("");
     setColor("");
     setMaterial("");
+    setSize("");
     setSeason("");
     setGarmentId(null);
     setUploaded({ front: false, back: false });
@@ -199,7 +202,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
       if (!id) {
         setStatus("Saving details");
         const created = await createGarment({
-          name, category, subcategory, brand, color, material, season, purchasePrice: price.trim(), styles: pickedStyle ? [pickedStyle] : [],
+          name, category, subcategory, brand, color, material, size, season, purchasePrice: price.trim(), styles: pickedStyle ? [pickedStyle] : [],
           measurements,
         });
         if (!created.ok) throw new Error(created.message);
@@ -318,6 +321,8 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
             value={category}
             options={GARMENT_CATEGORIES.map((value) => ({ value, label: GARMENT_FILTER_LABELS[value] }))}
             onChange={(value) => {
+              // A shoe's EU size and a garment's M do not carry over to each other, nor to a bag.
+              if ((value === "footwear") !== (category === "footwear") || !keepsSize(value)) setSize("");
               setCategory(value as GarmentCategory);
               setSubcategory("");
             }}
@@ -340,17 +345,12 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
           <span>Brand <small>(optional)</small></span>
           <BrandSelect className={styles.select} more={brands} value={brand || null} onChange={(next) => setBrand(next ?? "")} disabled={detailsLocked} />
         </label>
-        <label className={styles.field}>
-          <span>Price <small>(optional · NT$, for cost per wear)</small></span>
-          <PriceInput
-            className={styles.priceField}
-            value={price}
-            onChange={setPrice}
-            max={MAX_PURCHASE_PRICE}
-            placeholder="6000"
-            disabled={detailsLocked}
-          />
-        </label>
+        {!category || keepsSize(category) ? (
+          <label className={styles.field}>
+            <span>Size <small>(optional · as on the tag{category === "footwear" ? ", EU" : ""})</small></span>
+            <SizeSelect className={styles.select} category={category} value={size || null} onChange={(next) => setSize(next ?? "")} disabled={detailsLocked} />
+          </label>
+        ) : null}
         <label className={styles.field}>
           <span>Color <small>(optional)</small></span>
           <ColorSelect className={styles.select} value={color || null} onChange={(next) => setColor(next ?? "")} disabled={detailsLocked} />
@@ -372,6 +372,18 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
         <label className={styles.field}>
           <span>Style <small>(optional · one, or your own)</small></span>
           <StyleSelect className={styles.select} value={pickedStyle} onChange={setPickedStyle} disabled={detailsLocked} />
+        </label>
+        {/* Price last of the details (owner, 2026-11-19). */}
+        <label className={styles.field}>
+          <span>Price <small>(optional · NT$, for cost per wear)</small></span>
+          <PriceInput
+            className={styles.priceField}
+            value={price}
+            onChange={setPrice}
+            max={MAX_PURCHASE_PRICE}
+            placeholder="6000"
+            disabled={detailsLocked}
+          />
         </label>
       </div>
 
