@@ -112,6 +112,8 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
   // Flat sizes (ADR 0052), typed here or later on the record. Only this kind's keys are sent.
   const [sizes, setSizes] = useState<Record<string, string>>({});
   const sizeKind = category ? sizeKindOf(category, subcategory || null) : null;
+  // Bags keep no size (ADR 0091).
+  const showsSize = !category || keepsSize(category);
   const photosRef = useRef(photos);
   // Kept after a partial failure so a retry uploads only what is missing.
   const [garmentId, setGarmentId] = useState<string | null>(null);
@@ -341,16 +343,29 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
             />
           </label>
         ) : null}
-        <label className={styles.field}>
+        {/* Brand across the form when Size and Price share the next row, so no field is left alone. */}
+        <label className={`${styles.field} ${showsSize ? styles.wide : ""}`}>
           <span>Brand <small>(optional)</small></span>
           <BrandSelect className={styles.select} more={brands} value={brand || null} onChange={(next) => setBrand(next ?? "")} disabled={detailsLocked} />
         </label>
-        {!category || keepsSize(category) ? (
+        {showsSize ? (
           <label className={styles.field}>
             <span>Size <small>(optional · as on the tag{category === "footwear" ? ", EU" : ""})</small></span>
             <SizeSelect className={styles.select} category={category} value={size || null} onChange={(next) => setSize(next ?? "")} disabled={detailsLocked} />
           </label>
         ) : null}
+        {/* Price beside Size, both from the tag (owner, 2026-11-19); a bag's beside Brand. */}
+        <label className={styles.field}>
+          <span>Price <small>(optional · NT$, for cost per wear)</small></span>
+          <PriceInput
+            className={styles.priceField}
+            value={price}
+            onChange={setPrice}
+            max={MAX_PURCHASE_PRICE}
+            placeholder="6000"
+            disabled={detailsLocked}
+          />
+        </label>
         <label className={styles.field}>
           <span>Color <small>(optional)</small></span>
           <ColorSelect className={styles.select} value={color || null} onChange={(next) => setColor(next ?? "")} disabled={detailsLocked} />
@@ -372,18 +387,6 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
         <label className={styles.field}>
           <span>Style <small>(optional · one, or your own)</small></span>
           <StyleSelect className={styles.select} value={pickedStyle} onChange={setPickedStyle} disabled={detailsLocked} />
-        </label>
-        {/* Price last of the details (owner, 2026-11-19). */}
-        <label className={styles.field}>
-          <span>Price <small>(optional · NT$, for cost per wear)</small></span>
-          <PriceInput
-            className={styles.priceField}
-            value={price}
-            onChange={setPrice}
-            max={MAX_PURCHASE_PRICE}
-            placeholder="6000"
-            disabled={detailsLocked}
-          />
         </label>
       </div>
 

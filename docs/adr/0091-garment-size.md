@@ -24,3 +24,9 @@ Accepted by the owner on 2026-11-19 ("新增一個欄位是 Size … 1~4 … XS~
   checked: signed in.
 - Applied to the cloud database (ieadpsrroowrjdlgnszz) on 2026-11-19 with the owner's approval
   (`supabase db push --linked`); `migration list --linked` reads it back.
+
+## Addendum (2026-11-19)
+
+The owner asked for Price beside Size (replacing point 4's "Price last"). With Size shown, Brand runs
+across the form and Size | Price share the next row; a bag (no Size) has Brand | Price. No field is left
+alone in a row. Checked at 1280px on a removed temp page for no category, Tops and Bags.
