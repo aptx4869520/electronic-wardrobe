@@ -2,6 +2,10 @@
 
 Updated: 2026-11-19 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
 
+- 2026-11-19 SIZE FIELD (ADR 0091): `garments.size` from the tag (XS–XL, 1–4, F / OS, EU 34–46 for
+  shoes, or written in); bags keep none; Price moved last on the add form. Migration 20261119110000
+  applied local AND cloud (owner approved; read back in migration list). Verified: unit + local DB tests
+  (66), `npm run check`, the form's lists via a removed temp page. NOT verified: signed-in save.
 - 2026-11-19 DRESS/SKIRT/SHOE KINDS (ADR 0089): dress sleeves, skirt lengths (old `skirt` rows →
   `midi-skirt`), 16 shoe kinds, "Footwear" shown as "Shoes", bomber jacket drawing, more room above the
   drawing. Migration 20261119100000 applied local AND cloud (owner approved; read back in migration list).

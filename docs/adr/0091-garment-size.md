@@ -21,4 +21,6 @@ Accepted by the owner on 2026-11-19 ("新增一個欄位是 Size … 1~4 … XS~
 
 - Migration `20261119110000_garment_size.sql` adds the column (nothing existing changes).
 - Checked: unit tests (tidying), local database tests, the form's lists on a temporary page. Not
-  checked: signed in; the cloud database until applied.
+  checked: signed in.
+- Applied to the cloud database (ieadpsrroowrjdlgnszz) on 2026-11-19 with the owner's approval
+  (`supabase db push --linked`); `migration list --linked` reads it back.
