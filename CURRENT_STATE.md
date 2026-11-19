@@ -176,6 +176,10 @@ MODEL 保留人台與原有尺寸操作，新增 My photo 個人照片試穿；�
 - Existing body templates are visual approximations, not personal scans or cloth-fit simulation; large changes far from presets can still distort. Physical-device performance and existing THREE.Clock warning are unchanged.
 
 ## 試過但放棄的做法與原因
+- 2026-11-19 Telling Try-On Max a skirt's length / shoe's kind in the prompt (was ADR 0090, commit dropped,
+  never pushed). Paid A/B (7 runs, seed 42, default mannequin): the told skirt length overrode the photo
+  (a deliberately wrong "mini" drew a mini; "midi" also zoomed the framing); slingbacks only slightly
+  clearer; knee-boots came out shorter than the photo. Not worth the risk or the look-key change.
 - Reusing mannequin generation would place/cut out a supplied person incorrectly. Personal-photo jobs therefore reuse storage/quota infrastructure with a separate pipeline. No fake person gallery or automatic generation on import.
 
 ## 關鍵檔案
