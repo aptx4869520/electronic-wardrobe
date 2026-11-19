@@ -2,6 +2,8 @@
 
 Updated: 2026-11-19 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
 
+- 2026-11-19 COAT DEFAULT: outerwear with no kind is named "Coat" (`noKindLabel`) and is the form's default;
+  no new stored value or migration. The measuring drawing is pinned to the top at one size for every kind.
 - 2026-11-19 SLEEVELESS NAMES: stored value stays `sleeveless`; shown as "Tank top" under tops and "Vest"
   under outerwear (`subcategoryLabel`). Label only, no migration.
 - 2026-11-19 TOP/OUTERWEAR KINDS (ADR 0088): tops long-/short-sleeve, outerwear blazer/jacket, with

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { createGarment, prepareGarmentPhotoProcessing } from "@/features/garments/actions/garment-actions";
-import { GARMENT_CATEGORIES, GARMENT_SEASONS, MAX_PURCHASE_PRICE, SEASON_LABELS, subcategoryLabel, ownBrands, subcategoriesOf } from "@/features/garments/constants";
+import { GARMENT_CATEGORIES, GARMENT_SEASONS, MAX_PURCHASE_PRICE, SEASON_LABELS, noKindLabel, subcategoryLabel, ownBrands, subcategoriesOf } from "@/features/garments/constants";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import type { GarmentCategory } from "@/features/garments/types";
 import { StyleSelect } from "@/features/garments/components/style-select";
@@ -330,7 +330,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
             <MorphSelect
               className={styles.select}
               value={subcategory}
-              options={[{ value: "", label: "—" }, ...kinds.map((value) => ({ value, label: subcategoryLabel(category, value) }))]}
+              options={[{ value: "", label: noKindLabel(category) ?? "—" }, ...kinds.map((value) => ({ value, label: subcategoryLabel(category, value) }))]}
               onChange={setSubcategory}
               disabled={detailsLocked}
             />
@@ -455,7 +455,7 @@ function SizesFields({ kind, shirt, cut, values, onChange, disabled }: {
           {[...required, ...optional].map(field)}
         </div>
       </div>
-      {kind === "trousers" ? <p className={styles.sizesNote}>Total length, or rise + inseam.</p> : null}
+      {kind === "trousers" || kind === "shorts" ? <p className={styles.sizesNote}>Total length, or rise + inseam.</p> : null}
     </details>
   );
 }

@@ -395,8 +395,8 @@ export function MeasureDiagram({ kind, shirt = false, cut = null, active, values
   return (
     <svg
       className={styles.diagram}
-      // Shorts end higher: the drawing is cut below their hem so no empty space is left.
-      viewBox={`0 0 420 ${kind === "shorts" ? 240 : 330}`}
+      // One size for every kind, so switching kinds never moves or resizes the drawing.
+      viewBox="0 0 420 330"
       role="img"
       aria-label={`Where to measure: ${marks.map((mark) => MEASUREMENT_FIELDS[mark.key].label.toLowerCase()).join(", ")}`}
       data-active={active ?? undefined}

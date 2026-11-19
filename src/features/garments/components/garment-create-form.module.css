@@ -297,7 +297,8 @@
 .sizesWithDiagram {
   display: grid;
   grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
-  align-items: center;
+  /* Held at the top, so the drawing stays put however many sizes a kind asks for. */
+  align-items: start;
   gap: 8px 20px;
   margin-top: 12px;
 }

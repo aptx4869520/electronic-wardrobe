@@ -128,7 +128,7 @@ export function GarmentSizesControl({ garmentId, kind, shirt = false, cut = null
             <details open={optional.some((key) => saved[key] != null)}>
               <summary>More sizes</summary>
               <div className={styles.detailSizeOptionalFields}>{optional.map(field)}</div>
-              {kind === "trousers" ? <p>Or use rise + inseam.</p> : null}
+              {kind === "trousers" || kind === "shorts" ? <p>Or use rise + inseam.</p> : null}
             </details>
             <div className={styles.detailSizesActions}>
               <button type="button" onClick={() => void save()} disabled={busy}>{busy ? "Saving…" : "Save"}</button>

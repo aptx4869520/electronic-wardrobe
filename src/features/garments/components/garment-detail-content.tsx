@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { deleteGarment, lookNamesForGarment, setGarmentDetail, setGarmentHiddenFromFriends, setGarmentPriceAndStyles, setGarmentSubcategory, type GarmentDetailField } from "@/features/garments/actions/garment-actions";
-import { formatPrice, GARMENT_CATEGORIES, GARMENT_SEASONS, MAX_PURCHASE_PRICE, SEASON_LABELS, styleLabel, subcategoryLabel, subcategoriesOf } from "@/features/garments/constants";
+import { formatPrice, GARMENT_CATEGORIES, GARMENT_SEASONS, MAX_PURCHASE_PRICE, SEASON_LABELS, styleLabel, noKindLabel, subcategoryLabel, subcategoriesOf } from "@/features/garments/constants";
 import { StyleSelect } from "@/features/garments/components/style-select";
 import { GarmentSizesControl } from "@/features/garments/components/garment-sizes-control";
 import { sizeKindOf, topCutOf } from "@/features/garments/measurements";
@@ -201,7 +201,7 @@ function KindControl({ garmentId, category, kinds, initial }: {
         tone="dark"
         ariaLabel="Kind"
         value={value}
-        options={[{ value: "", label: "Not recorded" }, ...kinds.map((kind) => ({ value: kind, label: subcategoryLabel(category, kind) }))]}
+        options={[{ value: "", label: noKindLabel(category) ?? "Not recorded" }, ...kinds.map((kind) => ({ value: kind, label: subcategoryLabel(category, kind) }))]}
         onChange={(next) => void change(next)}
       />
       {message ? <small role="alert">{message}</small> : null}
@@ -625,7 +625,7 @@ export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] 
     ...(kinds.length > 0
       ? [["Kind", canEdit
         ? <KindControl key={garment.id} garmentId={garment.id} category={garment.category} kinds={kinds} initial={garment.subcategory ?? ""} />
-        : garment.subcategory ? subcategoryLabel(garment.category, garment.subcategory) : "Not recorded"] as const]
+        : garment.subcategory ? subcategoryLabel(garment.category, garment.subcategory) : noKindLabel(garment.category) ?? "Not recorded"] as const]
       : []),
     ["Brand", canEdit
       ? <ChoiceControl key={`${garment.id}-brand`} garmentId={garment.id} field="brand" initial={garment.brand ?? null} label="Brand" brands={ownBrands} />

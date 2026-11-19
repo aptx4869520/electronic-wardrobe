@@ -52,6 +52,12 @@ export function subcategoryLabel(category: string, subcategory: string): string 
   return SUBCATEGORY_LABELS[subcategory] ?? subcategory;
 }
 
+// The name of a piece with no kind, where that is a kind in itself: outerwear with none is a coat (drawn
+// and laid on as one), so the choice starts there (owner, 2026-11-19). Null elsewhere.
+export function noKindLabel(category: string): string | null {
+  return category === "outerwear" ? "Coat" : null;
+}
+
 export function subcategoriesOf(category: string): readonly string[] {
   return (GARMENT_SUBCATEGORIES as Record<string, readonly string[]>)[category] ?? [];
 }
