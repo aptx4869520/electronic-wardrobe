@@ -131,8 +131,10 @@ describeFlow("points and payments (local database)", () => {
     expect(await payments.recordPayment(paidNotice("EWnope", 900))).toBeNull();
     expect((await points.balance()).total).toBe(60);
     // Paid, then the same notice again (ECPay retries; the browser brings it back too): once.
-    await payments.recordPayment(paidNotice(order.merchantTradeNo, 900));
-    await payments.recordPayment(paidNotice(order.merchantTradeNo, 900));
+    // Only the first says it recorded the payment, so its receipt is sent once (ADR 0085).
+    expect((await payments.recordPayment(paidNotice(order.merchantTradeNo, 900)))?.newlyPaid)
+      .toMatchObject({ workspaceId: member.workspaceId, product: "pack150", amountNtd: 900, planUntil: null });
+    expect((await payments.recordPayment(paidNotice(order.merchantTradeNo, 900)))?.newlyPaid).toBeUndefined();
     expect(await points.balance()).toEqual({ plan: 60, paid: 150, total: 210 });
     expect(await payments.payment(member.workspaceId, order.merchantTradeNo)).toMatchObject({ status: "paid" });
     // Another member cannot see it.
@@ -159,7 +161,8 @@ describeFlow("points and payments (local database)", () => {
     // One payment (ADR 0084): no 定期定額 fields, ECPay's page in English.
     expect(order.form.fields).toMatchObject({ TotalAmount: "199", ChoosePayment: "Credit", Language: "ENG" });
     expect(order.form.fields.PeriodType).toBeUndefined();
-    await payments.recordPayment(paidNotice(order.merchantTradeNo, 199));
+    const recorded = await payments.recordPayment(paidNotice(order.merchantTradeNo, 199));
+    expect(recorded?.newlyPaid?.planUntil?.toISOString().slice(0, 10)).toBe("2026-12-17");
     // 60 sign-up points already this month: the plan adds up to the cap of 64.
     expect(await points.balance()).toEqual({ plan: 64, paid: 0, total: 64 });
     const first = (await points.summary()).subscription;

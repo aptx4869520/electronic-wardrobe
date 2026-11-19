@@ -2,6 +2,12 @@
 
 Updated: 2026-11-19 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
 
+- 2026-11-19 RECEIPT EMAIL + DIAGRAMS (ADR 0085; diagrams/form in d05861d, Next 16.4.6 in 5b719df): after a
+  payment is recorded, one receipt email via Resend (after(), idempotency key per order); address read
+  from the member's Firebase account. INACTIVE until the owner verifies a domain in Resend and sets
+  RESEND_API_KEY (sensitive) + EMAIL_FROM in Vercel (and SITE_URL for the link). Add sizes now draws
+  trousers and skirts; the new-piece form no longer overlaps and is regrouped. Verified: unit + DB tests,
+  receipt HTML at 375px, form at 1280/375px via removed temp routes. NOT verified: a real Resend send.
 - 2026-11-19 PREPAID PLANS (ADR 0084, uncommitted, branch `feature/all-fashn-try-on`): monthly/yearly plans
   are one ECPay payment each (no 定期定額, which needs 特約賣家); buying again adds the period after the
   current end. Plan points per month paid for (`monthsLeft`), not per calendar month. ADR 0082 renewing

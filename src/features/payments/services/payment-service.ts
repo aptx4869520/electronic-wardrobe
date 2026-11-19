@@ -30,6 +30,18 @@ export type CheckoutResult =
 
 export type PaymentStatus = "pending" | "paid" | "failed";
 
+// A payment that this notification turned into paid: given once, whichever of ECPay's notice and the
+// member's browser comes first, so a receipt can follow it exactly once.
+export interface NewlyPaid {
+  readonly workspaceId: string;
+  readonly merchantTradeNo: string;
+  readonly product: Product;
+  readonly amountNtd: number;
+  readonly paidAt: Date;
+  // A plan's points now come until then.
+  readonly planUntil: Date | null;
+}
+
 export interface MemberPayment {
   readonly merchantTradeNo: string;
   readonly product: Product;
@@ -113,7 +125,7 @@ export function createPaymentService(dependencies: PaymentServiceDependencies) {
     // A payment's result from ECPay. Returns what to answer ECPay ("1|OK" once handled, even for a
     // declined card, so it stops posting) and the order it was for, or null when the signature,
     // order or amount is wrong.
-    async recordPayment(params: Readonly<Record<string, string>>): Promise<{ readonly ack: string; readonly merchantTradeNo: string } | null> {
+    async recordPayment(params: Readonly<Record<string, string>>): Promise<{ readonly ack: string; readonly merchantTradeNo: string; readonly newlyPaid?: NewlyPaid } | null> {
       if (!isSignedByEcpay(params, config) || params.MerchantID !== config.merchantId) return null;
       const merchantTradeNo = params.MerchantTradeNo ?? "";
       const paid = params.RtnCode === "1";
@@ -148,6 +160,7 @@ export function createPaymentService(dependencies: PaymentServiceDependencies) {
           [payment.id, paidAt, params.TradeNo ?? null, (params.RtnMsg ?? "").slice(0, 200), simulated],
         );
         const offer = OFFERS[payment.product];
+        let planUntil: Date | null = null;
         if (offer.kind === "pack") {
           await addPurchasedPoints(transaction, payment.workspace_id, offer.points, payment.id);
         } else {
@@ -160,20 +173,28 @@ export function createPaymentService(dependencies: PaymentServiceDependencies) {
             [payment.workspace_id, paidAt],
           );
           const extend = current.rows[0];
+          planUntil = addPeriod(extend ? extend.current_period_end : paidAt, offer.period, 1);
           if (extend) {
             await transaction.query(
               "update public.subscriptions set plan = $2, current_period_end = $3, updated_at = now() where id = $1",
-              [extend.id, offer.product, addPeriod(extend.current_period_end, offer.period, 1)],
+              [extend.id, offer.product, planUntil],
             );
           } else {
             await transaction.query(
               `insert into public.subscriptions (id, workspace_id, plan, status, payment_id, current_period_end)
                values ($1, $2, $3, 'canceled', $4, $5)`,
-              [`subscription_${randomUUID()}`, payment.workspace_id, offer.product, payment.id, addPeriod(paidAt, offer.period, 1)],
+              [`subscription_${randomUUID()}`, payment.workspace_id, offer.product, payment.id, planUntil],
             );
           }
         }
-        return { ack: ECPAY_ACK, merchantTradeNo };
+        return {
+          ack: ECPAY_ACK,
+          merchantTradeNo,
+          newlyPaid: {
+            workspaceId: payment.workspace_id, merchantTradeNo, product: payment.product,
+            amountNtd: payment.amount_ntd, paidAt, planUntil,
+          },
+        };
       });
     },
 
