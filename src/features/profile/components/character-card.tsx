@@ -118,9 +118,7 @@ export function CharacterCard({ characterUrl, cost }: CharacterCardProps) {
       <div className={styles.stage} data-empty={!characterUrl || undefined} data-working={phase === "working" || undefined}>
         {characterUrl ? (
           <Image src={characterUrl} alt="Your pixel character" width={56} height={112} className={styles.sprite} unoptimized />
-        ) : (
-          <span className={styles.placeholder} aria-hidden="true" />
-        )}
+        ) : null}
       </div>
       <div className={styles.body}>
         <h2 id="character-title">Pixel character</h2>
