@@ -60,5 +60,8 @@ face, the proportions or the pixel look.
   "exactly three heads") spread 2.7 to 3.8 and dropped one gesture. Run 8 (10 runs, three more Unsplash
   women plus repeats): the old "My pose" text drew 2.3 to 2.7 heads on the new women (the trial photo
   was the outlier), the slimmer text 3.3 to 4 with poses kept; three tries of the same photo varied
-  (one of six came out big-headed). The slimmer text is now "My pose" (owner: "採用修長版"). Not
-  checked: a signed-in run end to end.
+  (one of six came out big-headed). The slimmer text is now "My pose" (owner: "採用修長版"). Run 9
+  (17 runs, the trial photo and three more Unsplash women, all four texts): "Chibi" about 2 heads;
+  the old "My pose" 2.3 to 2.5 on the new women; the slimmer text 3 to 4, poses kept on the new women
+  but the trial photo's crossed legs lost this time; "exactly three heads" 2.2 to 3.5 and one outfit's
+  colour changed. Not checked: a signed-in run end to end.
