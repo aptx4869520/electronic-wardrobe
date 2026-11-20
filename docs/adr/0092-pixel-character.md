@@ -5,7 +5,7 @@ Date: 2026-11-20
 ## Status
 
 Accepted by the owner on 2026-11-20 ("用 A，像素小人風格 之後搭配 C"; "用 nano-banana B 版 但是頭不要這麼大
-比例更接近 A"; then "要讓動作是可以貼近原照片"; then "是否可以有兩種版本可選 B 試作的和第三次"; then "採用修長版", and after run 9 "改回原本的措辭").
+比例更接近 A"; then "要讓動作是可以貼近原照片"; then "是否可以有兩種版本可選 B 試作的和第三次"; then "採用修長版", after run 9 "改回原本的措辭", and after run 11 "My pose 改用 R").
 Priced "每次 1 點，第一次免費", one picture per run.
 
 ## Context
@@ -21,7 +21,8 @@ face, the proportions or the pixel look.
 1. Made by google/nano-banana on Replicate from one photo and our own style text (no brand, studio or
    game named): a full-body pixel sprite, white background, clean outline. The member picks one of two
    looks (`CHARACTER_STYLES`, `character-style.ts`): "Chibi" (the trial's B text: big head, standing,
-   facing front) or "My pose" (about 2.5 heads asked, 2.3 to 3.3 drawn, in the photo's own pose). Before
+   facing front) or "My pose" (a sentence of its own asks to copy the pose exactly; about 2.5 heads
+   asked, 2.2 to 3.8 drawn). Before
    it is sent the photo is cut close to the person when its backdrop is plain (`personBox`), so the
    model draws a large figure.
 2. Cleaned on our server: trimmed, snapped to a grid `CHARACTER_GRID_HEIGHT` pixels tall (nearest
@@ -66,4 +67,11 @@ face, the proportions or the pixel look.
   colour changed. The owner saw the old "My pose" text keep the photo's pose far more steadily than the
   slimmer one (about 9 of 11 against 11 of 15 kept in full), so "My pose" went back to "about 2.5":
   the two looks now differ mainly in pose, and a text that keeps the pose and draws a slimmer build is
-  still being tried. Not checked: a signed-in run end to end.
+  still being tried. Run 10 (12 runs) moved the pose into its own sentence ("copy their pose exactly
+  ... do not straighten or simplify") with slim words: all poses kept but 4 to 6 heads, faces too small.
+  Run 11 (12 runs) put the head back: "about 2.5 heads, a big head and a small slim body" ("R") kept all
+  6 poses at 3 to 3.8 heads; "about 3 heads, head a third of the height" ("S") lost one pose and swung
+  2.5 to 4.5. Run 12 (9 runs) checked R on five more photos and repeats: 7 of 9 poses kept in full (a
+  walk only half kept; a tracksuit's wide stance became a hand on the hip), 2.2 to 3.5 heads; the two
+  men on busy backdrops still came out chibi-like. R is now "My pose". Not checked: a signed-in run end
+  to end.

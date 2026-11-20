@@ -7,14 +7,19 @@
 // top made the model drop the pose (live run 4), so a bigger head is offered as its own look instead.
 // Live run 5 showed "about 2.5" came out chibi-like on most photos, so "My pose" barely differed from
 // "Chibi". A slimmer text (runs 6 to 9) drew about 3.3 to 4 heads but kept the pose less steadily
-// (the owner saw it), so "My pose" is back on "about 2.5" (owner, 2026-11-20: "改回原本的措辭").
+// (the owner saw it), so "My pose" went back on "about 2.5" (owner, 2026-11-20: "改回原本的措辭").
 // "Exactly three heads" (run 7) was the least steady (2.2 to 3.8) and once changed an outfit's colour.
+// Runs 10 to 12 moved the pose into a sentence of its own ("copy their pose exactly ... do not
+// straighten") and kept the body words short: the pose held in 13 of 15 runs with "about 2.5" and drew
+// 2.2 to 3.8 heads; naming the head's share of the height (run 11 "S") made the pose slip again. That
+// text (run 11 "R") is "My pose" now (owner: "My pose 改用 R").
 export const CHARACTER_MODEL = "google/nano-banana";
 
 const POSE_PROMPT = [
-  "Turn the person in this photo into a pixel art character sprite: full body, in the same pose as in the photo (the same stance and the same arm and leg positions), centred, on a plain pure white background.",
+  "Turn the person in this photo into a pixel art character sprite: full body, centred, on a plain pure white background.",
+  "Copy their pose exactly: the same body angle and lean, the same position of each arm, hand, leg and foot, and anything held in the hands, as in the photo. Do not straighten or simplify the pose.",
   "Keep their face shape, skin tone, hairstyle and hair colour, and every piece they actually wear, with its colours, stripes and prints as in the photo. Do not add anything they are not wearing.",
-  "Chibi proportions about two and a half heads tall, the head only a little smaller than a typical chibi head, big shiny eyes, small mouth, light blush.",
+  "Cute proportions about two and a half heads tall: a big head and a small, slim body. Big shiny eyes, small mouth, light blush.",
   "Clean pixel art with clearly visible square pixels, a dark one-pixel outline, a limited palette and flat shading with one shadow tone.",
   "The figure fills the picture: the top of the head near the top edge and the feet near the bottom edge. Hard square pixels, no smoothing or anti-aliasing.",
   "No text, no frame, no background objects, no ground shadow.",
@@ -32,7 +37,7 @@ const CHIBI_PROMPT = [
 ].join(" ");
 
 // The two looks a member picks from (owner, 2026-11-20): "chibi" is the trial's B, "pose" follows the
-// photo's pose (live run 3, commit 8fbc6a7).
+// photo's pose (live run 11's "R" text).
 export const CHARACTER_STYLES = ["chibi", "pose"] as const;
 export type CharacterStyle = (typeof CHARACTER_STYLES)[number];
 export const isCharacterStyle = (value: unknown): value is CharacterStyle =>
