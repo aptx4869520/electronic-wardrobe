@@ -5,7 +5,7 @@ Date: 2026-11-20
 ## Status
 
 Accepted by the owner on 2026-11-20 ("用 A，像素小人風格 之後搭配 C"; "用 nano-banana B 版 但是頭不要這麼大
-比例更接近 A"; then "要讓動作是可以貼近原照片"; then "是否可以有兩種版本可選 B 試作的和第三次").
+比例更接近 A"; then "要讓動作是可以貼近原照片"; then "是否可以有兩種版本可選 B 試作的和第三次"; then "採用修長版").
 Priced "每次 1 點，第一次免費", one picture per run.
 
 ## Context
@@ -21,7 +21,8 @@ face, the proportions or the pixel look.
 1. Made by google/nano-banana on Replicate from one photo and our own style text (no brand, studio or
    game named): a full-body pixel sprite, white background, clean outline. The member picks one of two
    looks (`CHARACTER_STYLES`, `character-style.ts`): "Chibi" (the trial's B text: big head, standing,
-   facing front) or "My pose" (about 2.5 heads asked, about 3.3 drawn, in the photo's own pose). Before
+   facing front) or "My pose" (a slimmer build, about three heads asked, about 3.3 to 4 drawn, in the
+   photo's own pose). Before
    it is sent the photo is cut close to the person when its backdrop is plain (`personBox`), so the
    model draws a large figure.
 2. Cleaned on our server: trimmed, snapped to a grid `CHARACTER_GRID_HEIGHT` pixels tall (nearest
@@ -54,5 +55,10 @@ face, the proportions or the pixel look.
   and read back. Run 5 (7 runs): the member-neutral "Chibi" text on the trial photo matched the trial's
   B; three more Unsplash photos (men, busy street backdrops, so no crop) drew cleanly in both looks with
   clothes, beard, sunglasses and hand gesture kept. On those three "My pose" also came out with a big
-  head (about 2.5 heads), so the two looks differ mainly in pose there. Not checked: a signed-in run end
-  to end.
+  head (about 2.5 heads), so the two looks differ mainly in pose there. Run 6 (4 runs) asked for a
+  slimmer build: about 3.5 to 4 heads, clearly apart from "Chibi", poses kept better. Run 7 (4 runs,
+  "exactly three heads") spread 2.7 to 3.8 and dropped one gesture. Run 8 (10 runs, three more Unsplash
+  women plus repeats): the old "My pose" text drew 2.3 to 2.7 heads on the new women (the trial photo
+  was the outlier), the slimmer text 3.3 to 4 with poses kept; three tries of the same photo varied
+  (one of six came out big-headed). The slimmer text is now "My pose" (owner: "採用修長版"). Not
+  checked: a signed-in run end to end.
