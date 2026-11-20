@@ -5,26 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ChangeEvent } from "react";
 import { updateAvatar } from "@/features/profile/actions/profile";
 import styles from "@/features/profile/components/avatar-picker.module.css";
-
-const SEND_EDGE = 1024;
-const MAX_SEND_BYTES = 900_000;
-
-// A photo straight from a phone is several megabytes; this sends a 1024 px JPEG instead (the server
-// still makes the final square). A file the browser cannot draw is sent as it is when it is small.
-async function shrink(file: File): Promise<Blob | null> {
-  try {
-    const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, SEND_EDGE / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close();
-    return await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
-  } catch {
-    return file.size <= MAX_SEND_BYTES ? file : null;
-  }
-}
+import { shrinkPhoto } from "@/features/profile/components/shrink-photo";
 
 interface AvatarPickerProps {
   readonly avatarUrl: string | null;
@@ -58,7 +39,7 @@ export function AvatarPicker({ avatarUrl, initial, compact }: AvatarPickerProps)
     if (!file) return;
     setMessage("");
     startTransition(async () => {
-      const blob = await shrink(file);
+      const blob = await shrinkPhoto(file);
       if (!blob) {
         setMessage("That picture is too large. Try a JPEG or PNG.");
         return;

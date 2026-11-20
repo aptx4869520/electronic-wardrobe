@@ -1,7 +1,14 @@
 # Current State
 
-Updated: 2026-11-19 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
+Updated: 2026-11-20 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
 
+- 2026-11-20 PIXEL CHARACTER (ADR 0092, local commit, NOT pushed, cloud migration NOT applied): profile
+  overview card makes a pixel sprite from one photo with google/nano-banana (photo not kept; consent
+  tick first), cleaned to a 112px-tall 32-colour PNG (`character-pixels.ts`), kept at
+  `characters/<user>.png`, served by `/api/character/<user>`. First run free (`character_free_used_at`),
+  then 1 point; failures give it back. Migration `20261120090000_member_character.sql` applied LOCALLY
+  only. Pushing before the cloud migration would break the character columns on Preview. Not yet
+  run against the model with the revised prompt (head ≈ a third). Clothing sizes 36–50 added (32cb925).
 - 2026-11-19 SIZE FIELD (ADR 0091): `garments.size` from the tag (XS–XL, 1–4, F / OS, EU 34–46 for
   shoes, or written in); bags keep none; Price moved last on the add form. Migration 20261119110000
   applied local AND cloud (owner approved; read back in migration list). Verified: unit + local DB tests

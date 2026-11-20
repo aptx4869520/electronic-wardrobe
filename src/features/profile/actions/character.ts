@@ -1,0 +1,57 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
+import { memberCharacterFor } from "@/features/profile/server/member-character-for";
+import { MAX_CHARACTER_UPLOAD_BYTES, type CharacterView } from "@/features/profile/services/member-character";
+import { limitsFor } from "@/features/try-on/services/try-on-service";
+
+export type CharacterResult = CharacterView | { readonly status: "unavailable" } | { readonly status: "consent-needed" };
+
+async function service() {
+  const session = await getPersonalWorkspaceSession();
+  return session.kind === "authenticated" ? memberCharacterFor(session.context, { charge: limitsFor(session.viewer).charge }) : null;
+}
+
+const isToken = (value: unknown): value is string => typeof value === "string" && value.length > 0 && value.length < 4096;
+
+// Makes the member's pixel character from a photo (ADR 0092): start, then ask again until ready.
+export async function startCharacter(form: FormData): Promise<CharacterResult> {
+  if (form.get("consent") !== "yes") return { status: "consent-needed" };
+  const file = form.get("photo");
+  if (!(file instanceof Blob) || file.size === 0 || file.size > MAX_CHARACTER_UPLOAD_BYTES) return { status: "not-a-photo" };
+  const character = await service();
+  if (!character) return { status: "unavailable" };
+  try {
+    return await character.start(new Uint8Array(await file.arrayBuffer()));
+  } catch (error) {
+    console.warn("Character could not start:", (error as Error)?.message);
+    return { status: "unavailable" };
+  }
+}
+
+export async function advanceCharacter(token: unknown): Promise<CharacterResult> {
+  if (!isToken(token)) return { status: "not-found" };
+  const character = await service();
+  if (!character) return { status: "unavailable" };
+  try {
+    const view = await character.advance(token);
+    if (view.status === "ready") revalidatePath("/profile");
+    return view;
+  } catch (error) {
+    console.warn("Character could not move on:", (error as Error)?.message);
+    return { status: "unavailable" };
+  }
+}
+
+export async function removeCharacter(): Promise<{ readonly ok: boolean }> {
+  const character = await service();
+  if (!character) return { ok: false };
+  try {
+    await character.remove();
+    revalidatePath("/profile");
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
+}

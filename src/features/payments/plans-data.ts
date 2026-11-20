@@ -46,7 +46,10 @@ export interface PlansPageData {
 const day = (at: Date) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Taipei", day: "numeric", month: "short", year: "numeric" }).format(at);
 
 const spendLabel = (reference: string) =>
-  reference.startsWith("upload:") ? "Photo upload" : reference.startsWith("touchup:") ? "Touch up" : "Try-on";
+  reference.startsWith("upload:") ? "Photo upload"
+    : reference.startsWith("touchup:") ? "Touch up"
+      : reference.startsWith("character:") ? "Pixel character"
+        : "Try-on";
 
 function labelOf(entry: PointEntry): string {
   switch (entry.reason) {

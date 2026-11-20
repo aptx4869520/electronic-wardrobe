@@ -281,6 +281,24 @@ describeDatabase("PostgreSQL FriendRepository", () => {
     expect(await benProfile.get()).toMatchObject({ displayName: "Ben", username: null, bio: null });
   });
 
+  it("keeps a member's pixel character and gives the free first run once (ADR 0092)", async () => {
+    const caiProfile = createPostgresProfileRepository(runTransaction, cai.appUserId);
+    expect(await caiProfile.get()).toMatchObject({ characterUrl: null, freeCharacter: true });
+    // Two runs started at once: only one of them is free.
+    const claims = await Promise.all([caiProfile.claimFreeCharacter(), caiProfile.claimFreeCharacter()]);
+    expect(claims.filter(Boolean)).toHaveLength(1);
+    expect(await caiProfile.claimFreeCharacter()).toBe(false);
+    expect(await caiProfile.get()).toMatchObject({ freeCharacter: false });
+    await caiProfile.releaseFreeCharacter();
+    expect(await caiProfile.claimFreeCharacter()).toBe(true);
+
+    const url = `/api/character/${cai.appUserId}?v=0123456789ab`;
+    await caiProfile.setCharacterUrl(url);
+    expect(await caiProfile.get()).toMatchObject({ characterUrl: url });
+    await caiProfile.setCharacterUrl(null);
+    expect(await caiProfile.get()).toMatchObject({ characterUrl: null });
+  });
+
   describe("adding by invite (addendum 2026-10-24)", () => {
     // Members of their own, so the friendships above are left alone.
     async function member(suffix: string) {

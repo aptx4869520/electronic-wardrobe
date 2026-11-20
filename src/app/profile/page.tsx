@@ -4,6 +4,9 @@ import { ChangePasswordButton } from "@/features/auth/components/change-password
 import { LogoutButton } from "@/features/auth/components/logout-button";
 import type { SignInMethod } from "@/features/auth/types";
 import { AvatarPicker } from "@/features/profile/components/avatar-picker";
+import { CharacterCard } from "@/features/profile/components/character-card";
+import { POINT_COST } from "@/features/credits/pricing";
+import { limitsFor } from "@/features/try-on/services/try-on-service";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import Link from "next/link";
 import { BackIcon, PencilIcon } from "@/components/icons/action-icons";
@@ -257,6 +260,12 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
             <PencilIcon />
           </Link>
         </div>
+        {session.kind === "authenticated" ? (
+          <CharacterCard
+            characterUrl={profile?.characterUrl ?? null}
+            cost={!limitsFor(session.viewer).charge ? null : profile?.freeCharacter ? "free" : POINT_COST.character}
+          />
+        ) : null}
         <WardrobeDashboard
           garments={garments.map((garment) => ({
             id: garment.id,

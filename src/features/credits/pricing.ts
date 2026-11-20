@@ -74,6 +74,8 @@ export const POINT_COST = {
   // Replicate models, about US$0.045) costs 1.
   touchUpPackshot: 2,
   touchUpRepair: 1,
+  // A pixel character after the free first one (ADR 0092): nano-banana, US$0.039.
+  character: 1,
 } as const;
 
 // The month a grant belongs to, in Taiwan's time: "2026-11".
