@@ -4,6 +4,7 @@ import {
   CHARACTER_JOB_MS,
   characterObjectKey,
   createMemberCharacterService,
+  prepareCharacterPhoto,
   type CharacterJob,
   type MemberCharacterDependencies,
 } from "@/features/profile/services/member-character";
@@ -38,6 +39,27 @@ function setup(overrides: Partial<MemberCharacterDependencies> = {}, state: Pred
   const d: MemberCharacterDependencies = { userId: USER, profile, points, predictions, store, signer, pixelate, now: () => clock, ...overrides };
   return { service: createMemberCharacterService(d), profile, points, predictions, store, pixelate, tick: (ms: number) => { clock += ms; } };
 }
+
+describe("prepareCharacterPhoto", () => {
+  it("cuts a plain backdrop close to the person", async () => {
+    // A 1200×800 grey-white photo with a dark 100×400 figure in the middle.
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><rect width="1200" height="800" fill="#f1f2f3"/><rect x="550" y="200" width="100" height="400" fill="#222"/></svg>`;
+    const prepared = await prepareCharacterPhoto(new Uint8Array(await sharp(Buffer.from(svg)).png().toBuffer()));
+    const meta = await sharp(prepared!).metadata();
+    expect(meta.format).toBe("jpeg");
+    // About 100 + 2×48 wide and 400 + 2×48 tall: the figure now fills most of the picture.
+    expect(meta.width).toBeLessThan(220);
+    expect(meta.height).toBeLessThan(520);
+    expect(meta.height).toBeGreaterThan(400);
+  });
+
+  it("keeps a photo whose backdrop is busy", async () => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#3a6"/><rect x="250" y="100" width="100" height="200" fill="#222"/></svg>`;
+    const prepared = await prepareCharacterPhoto(new Uint8Array(await sharp(Buffer.from(svg)).png().toBuffer()));
+    const meta = await sharp(prepared!).metadata();
+    expect([meta.width, meta.height]).toEqual([600, 400]);
+  });
+});
 
 describe("member character", () => {
   let input: Uint8Array;

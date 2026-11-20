@@ -55,13 +55,52 @@ export interface MemberCharacterDependencies {
   readonly now?: () => number;
 }
 
-// The photo upright, at most 1024 px, on white, as a JPEG with nothing else carried over.
+// The photo upright, cut close to the person when it has a plain light backdrop, at most 1024 px, on
+// white, as a JPEG with nothing else carried over. The model draws the figure as large as the person is
+// in the photo, so a small person in a wide plain photo came out tiny and blurred (2026-11-20 run).
+const PROBE_EDGE = 256;
+// A probe pixel counts as the person when it is clearly dark or clearly coloured; a studio backdrop
+// (white, or a light grey falling off towards the corners) is neither.
+const isSubject = (r: number, g: number, b: number) => Math.max(r, g, b) - Math.min(r, g, b) > 40 || 0.299 * r + 0.587 * g + 0.114 * b < 170;
+// A row or column belongs to the person when this share of it does (stray specks do not).
+const LINE_SHARE = 0.01;
+// Room kept around the person, and the share of the photo above which cutting is not worth it.
+const MARGIN = 0.12;
+const KEEP_WHOLE = 0.8;
+
+export async function personBox(image: Buffer): Promise<{ left: number; top: number; width: number; height: number } | null> {
+  const meta = await sharp(image).metadata();
+  const width = meta.width ?? 0, height = meta.height ?? 0;
+  if (!width || !height) return null;
+  const { data, info } = await sharp(image).resize(PROBE_EDGE, PROBE_EDGE, { fit: "inside" }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const rows = new Array<number>(info.height).fill(0), cols = new Array<number>(info.width).fill(0);
+  for (let y = 0; y < info.height; y++) {
+    for (let x = 0; x < info.width; x++) {
+      const o = (y * info.width + x) * 3;
+      if (isSubject(data[o], data[o + 1], data[o + 2])) { rows[y]++; cols[x]++; }
+    }
+  }
+  const first = (lines: number[], need: number) => lines.findIndex((count) => count >= need);
+  const last = (lines: number[], need: number) => lines.length - 1 - [...lines].reverse().findIndex((count) => count >= need);
+  const top = first(rows, info.width * LINE_SHARE), left = first(cols, info.height * LINE_SHARE);
+  if (top < 0 || left < 0) return null;
+  const bottom = last(rows, info.width * LINE_SHARE), right = last(cols, info.height * LINE_SHARE);
+  const scale = width / info.width;
+  const boxW = (right - left + 1) * scale, boxH = (bottom - top + 1) * scale;
+  const pad = Math.max(boxW, boxH) * MARGIN;
+  const x0 = Math.max(0, Math.floor(left * scale - pad)), y0 = Math.max(0, Math.floor(top * scale - pad));
+  const x1 = Math.min(width, Math.ceil((right + 1) * scale + pad)), y1 = Math.min(height, Math.ceil((bottom + 1) * scale + pad));
+  if ((x1 - x0) * (y1 - y0) > width * height * KEEP_WHOLE) return null;
+  return { left: x0, top: y0, width: x1 - x0, height: y1 - y0 };
+}
+
 export async function prepareCharacterPhoto(bytes: Uint8Array): Promise<Uint8Array | null> {
   try {
-    return new Uint8Array(await sharp(bytes, { limitInputPixels: MAX_INPUT_PIXELS })
-      .rotate()
+    const upright = await sharp(bytes, { limitInputPixels: MAX_INPUT_PIXELS }).rotate().flatten({ background: "#ffffff" }).toBuffer();
+    const box = await personBox(upright);
+    return new Uint8Array(await sharp(upright)
+      .extract(box ?? { left: 0, top: 0, ...(await sharp(upright).metadata().then((m) => ({ width: m.width!, height: m.height! }))) })
       .resize(CHARACTER_PHOTO_EDGE, CHARACTER_PHOTO_EDGE, { fit: "inside", withoutEnlargement: true })
-      .flatten({ background: "#ffffff" })
       .jpeg({ quality: 90 })
       .toBuffer());
   } catch {
