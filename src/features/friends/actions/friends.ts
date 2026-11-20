@@ -199,9 +199,20 @@ export async function respondToSuggestion(input: unknown): Promise<SuggestionAct
   }
 }
 
+// One thing waiting for the member (ADR 0093): who it is from, with their picture and pixel character.
+// `id` is unique across both kinds, so the header can tell which ones it already announced.
+export interface InboxItem {
+  readonly id: string;
+  readonly kind: "request" | "suggestion";
+  readonly name: string;
+  readonly avatarUrl: string | null;
+  readonly characterUrl: string | null;
+}
+
+// Newest first in each list.
 export interface SocialInbox {
-  readonly requests: readonly { readonly friendshipId: string; readonly name: string }[];
-  readonly suggestions: number;
+  readonly requests: readonly InboxItem[];
+  readonly suggestions: readonly InboxItem[];
 }
 
 // What is waiting for the member, for the header (null when signed out or unavailable).
@@ -209,13 +220,27 @@ export async function getSocialInbox(): Promise<SocialInbox | null> {
   const context = await memberSession();
   if (!context) return null;
   try {
-    const [list, counts] = await Promise.all([
+    const [list, suggestions] = await Promise.all([
       createPostgresFriendRepository(runPostgresTransaction, context.appUserId).list(),
-      createPostgresSuggestionRepository(runPostgresTransaction, context.appUserId).pendingCounts(),
+      createPostgresSuggestionRepository(runPostgresTransaction, context.appUserId).inbox(),
     ]);
     return {
-      requests: list.incoming.map((request) => ({ friendshipId: request.friendshipId, name: request.user.displayName })),
-      suggestions: counts.suggestions,
+      requests: [...list.incoming]
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+        .map((request) => ({
+          id: `request:${request.friendshipId}`,
+          kind: "request" as const,
+          name: request.user.displayName,
+          avatarUrl: request.user.avatarUrl,
+          characterUrl: request.characterUrl,
+        })),
+      suggestions: suggestions.map((suggestion) => ({
+        id: `suggestion:${suggestion.id}`,
+        kind: "suggestion" as const,
+        name: suggestion.fromName,
+        avatarUrl: suggestion.fromAvatarUrl,
+        characterUrl: suggestion.fromCharacterUrl,
+      })),
     };
   } catch {
     return null;

@@ -115,12 +115,16 @@ describeDatabase("PostgreSQL FriendRepository", () => {
   });
 
   it("makes friends only when the person invited accepts", async () => {
+    // The request carries the sender's pixel character (ADR 0093).
+    const benCharacter = `/api/character/${ben.appUserId}?v=0123456789ab`;
+    await createPostgresProfileRepository(runTransaction, ben.appUserId).setCharacterUrl(benCharacter);
     expect(await asBen.sendRequest(ana.appUserId)).toBe("sent");
     expect(await asBen.sendRequest(ana.appUserId)).toBe("already-pending");
     expect(await asBen.sharedWorkspaceOf(ana.appUserId)).toBeNull();
 
     const [request] = (await asAna.list()).incoming;
     expect(request.user.id).toBe(ben.appUserId);
+    expect(request.characterUrl).toBe(benCharacter);
     expect((await asBen.list()).outgoing.map((item) => item.user.id)).toEqual([ana.appUserId]);
 
     // Only the person invited can accept; a stranger cannot touch the request.
@@ -188,8 +192,12 @@ describeDatabase("PostgreSQL FriendRepository", () => {
     expect(await fromBen.send({ ...look([shirt.id]), name: "  " })).toBe("invalid");
     expect(await fromBen.send(look([shirt.id]))).toBe("sent");
 
+    const benCharacter = `/api/character/${ben.appUserId}?v=0123456789ab`;
+    await createPostgresProfileRepository(runTransaction, ben.appUserId).setCharacterUrl(benCharacter);
     const [waiting] = await forAna.inbox();
     expect(waiting).toMatchObject({ fromUserId: ben.appUserId, fromName: "Member ben", name: "Weekend", note: "Try this", garmentIds: [shirt.id] });
+    // The sender's picture and pixel character come with it (ADR 0093).
+    expect(waiting).toMatchObject({ fromAvatarUrl: null, fromCharacterUrl: benCharacter });
     expect(await forAna.pendingCounts()).toMatchObject({ suggestions: 1 });
     // Only the recipient answers, once.
     expect(await fromBen.respond(waiting.id, true)).toBeNull();

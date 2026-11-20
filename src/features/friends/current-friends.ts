@@ -42,6 +42,8 @@ export async function getCurrentFriends(): Promise<CurrentFriends | null> {
         friendshipId: request.friendshipId,
         userId: request.user.id,
         name: request.user.displayName,
+        avatarUrl: request.user.avatarUrl,
+        characterUrl: request.characterUrl,
       })),
       blocked: blocked.map((user) => ({ userId: user.id, name: user.displayName })),
       suggestions,
@@ -61,6 +63,8 @@ export function friendsPanelProps(friends: CurrentFriends, garments: readonly Ga
     suggestions: friends.suggestions.map((suggestion) => ({
       id: suggestion.id,
       fromName: suggestion.fromName,
+      fromAvatarUrl: suggestion.fromAvatarUrl,
+      fromCharacterUrl: suggestion.fromCharacterUrl,
       name: suggestion.name,
       note: suggestion.note,
       pieces: suggestion.garmentIds.flatMap((id) => {

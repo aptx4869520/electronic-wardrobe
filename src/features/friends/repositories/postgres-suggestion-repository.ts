@@ -19,6 +19,9 @@ export interface LookSuggestion {
   readonly id: string;
   readonly fromUserId: string;
   readonly fromName: string;
+  // The sender's picture and pixel character (ADR 0092), shown beside the look (ADR 0093).
+  readonly fromAvatarUrl: string | null;
+  readonly fromCharacterUrl: string | null;
   readonly name: string;
   readonly note: string | null;
   readonly garmentIds: readonly string[];
@@ -57,6 +60,8 @@ interface SuggestionRow {
   readonly id: string;
   readonly from_user_id: string;
   readonly from_name: string;
+  readonly from_avatar: string | null;
+  readonly from_character: string | null;
   readonly name: string;
   readonly note: string | null;
   readonly garment_ids: string[];
@@ -67,6 +72,8 @@ const toSuggestion = (row: SuggestionRow): LookSuggestion => ({
   id: row.id,
   fromUserId: row.from_user_id,
   fromName: row.from_name,
+  fromAvatarUrl: row.from_avatar,
+  fromCharacterUrl: row.from_character,
   name: row.name,
   note: row.note,
   garmentIds: row.garment_ids,
@@ -133,7 +140,8 @@ export function createPostgresSuggestionRepository(run: TransactionRunner, viewe
     async inbox() {
       return run(async (transaction) => {
         const result = await transaction.query<SuggestionRow>(
-          `select s.id, s.from_user_id, u.display_name as from_name, s.name, s.note, s.garment_ids, s.created_at
+          `select s.id, s.from_user_id, u.display_name as from_name, u.avatar_url as from_avatar,
+                  u.character_url as from_character, s.name, s.note, s.garment_ids, s.created_at
              from public.look_suggestions s
              join public.app_users u on u.id = s.from_user_id
             where s.to_user_id = $1 and s.status = 'pending'
@@ -151,7 +159,8 @@ export function createPostgresSuggestionRepository(run: TransactionRunner, viewe
               set status = $3, responded_at = now()
              from public.app_users u
             where s.id = $1 and s.to_user_id = $2 and s.status = 'pending' and u.id = s.from_user_id
-        returning s.id, s.from_user_id, u.display_name as from_name, s.name, s.note, s.garment_ids, s.created_at`,
+        returning s.id, s.from_user_id, u.display_name as from_name, u.avatar_url as from_avatar,
+                  u.character_url as from_character, s.name, s.note, s.garment_ids, s.created_at`,
           [id, viewerId, accept ? "accepted" : "dismissed"],
         );
         return result.rows[0] ? toSuggestion(result.rows[0]) : null;

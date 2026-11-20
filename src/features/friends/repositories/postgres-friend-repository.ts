@@ -39,6 +39,8 @@ export interface Friend {
 export interface FriendRequest {
   readonly friendshipId: string;
   readonly user: FriendProfile;
+  // Their pixel character (ADR 0092), shown beside a request (ADR 0093).
+  readonly characterUrl: string | null;
   readonly createdAt: Date;
 }
 
@@ -98,6 +100,7 @@ interface FriendshipRow {
   readonly other_id: string;
   readonly other_name: string;
   readonly other_avatar: string | null;
+  readonly other_character: string | null;
 }
 
 function isUserId(value: string): boolean {
@@ -317,7 +320,7 @@ export function createPostgresFriendRepository(run: TransactionRunner, viewerId:
         const result = await transaction.query<FriendshipRow>(
           `select f.id, f.requester_id, f.addressee_id, f.status, f.requester_shares, f.addressee_shares,
                   f.created_at, other.id as other_id, other.display_name as other_name,
-                  other.avatar_url as other_avatar
+                  other.avatar_url as other_avatar, other.character_url as other_character
              from public.friendships as f
              join public.app_users as other
                on other.id = case when f.requester_id = $1 then f.addressee_id else f.requester_id end
@@ -338,7 +341,12 @@ export function createPostgresFriendRepository(run: TransactionRunner, viewerId:
               theyShare: asked ? row.addressee_shares : row.requester_shares,
             });
           } else {
-            (asked ? outgoing : incoming).push({ friendshipId: row.id, user: profileOf(row), createdAt: row.created_at });
+            (asked ? outgoing : incoming).push({
+              friendshipId: row.id,
+              user: profileOf(row),
+              characterUrl: row.other_character,
+              createdAt: row.created_at,
+            });
           }
         }
         return { friends, incoming, outgoing };

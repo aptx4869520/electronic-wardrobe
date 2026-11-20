@@ -3,30 +3,65 @@
 import { AFTER_SIGN_IN } from "@/features/auth/safe-return-path";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuthSession } from "@/features/auth/components/auth-session-provider";
 import { logOut } from "@/features/auth/components/logout-button";
-import { getSocialInbox, type SocialInbox } from "@/features/friends/actions/friends";
+import { getSocialInbox, type InboxItem, type SocialInbox } from "@/features/friends/actions/friends";
+import { FriendFace } from "@/features/friends/components/friend-face";
+import { InboxPopup } from "@/features/friends/components/inbox-popup";
+import { decideNotice, readSeen, writeSeen, type InboxNotice } from "@/features/friends/inbox-notice";
 import styles from "@/components/app-shell/app-shell.module.css";
 
+// How often an open, visible page asks whether anything new is waiting (ADR 0093).
+const INBOX_POLL_MS = 60_000;
+
 // What is waiting for a signed-in member (ADR 0030): friend requests to answer and looks friends
-// suggested. Read again on every page change, so the count stays current without polling.
+// suggested. Read again on every page change, every minute while the page is in view, and when the
+// member comes back to it; whatever arrived since this browser last looked pops up (ADR 0093).
 function useSocialInbox(enabled: boolean) {
   const pathname = usePathname();
   const [inbox, setInbox] = useState<SocialInbox | null>(null);
+  const [notice, setNotice] = useState<InboxNotice | null>(null);
   useEffect(() => {
     if (!enabled) return;
     let current = true;
-    getSocialInbox()
-      .catch(() => null)
-      .then((next) => {
-        if (current) setInbox(next);
-      });
+    const load = () => {
+      getSocialInbox()
+        .catch(() => null)
+        .then((next) => {
+          if (!current || !next) return;
+          setInbox(next);
+          const decision = decideNotice(next, readSeen(), pathname === "/friends");
+          writeSeen(decision.seen);
+          if (decision.notice) setNotice(decision.notice);
+        });
+    };
+    load();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") load();
+    }, INBOX_POLL_MS);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") load();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       current = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [enabled, pathname]);
-  return enabled ? inbox : null;
+  const dismiss = useCallback(() => setNotice(null), []);
+  return { inbox: enabled ? inbox : null, notice: enabled ? notice : null, dismiss };
+}
+
+// The menu's line for one kind of waiting item: the newest sender's face and name (ADR 0093).
+function waitingLabel(items: readonly InboxItem[]): string {
+  const [first] = items;
+  const others = items.length - 1;
+  if (first.kind === "request") {
+    return others === 0 ? `${first.name} wants to be friends` : `${first.name} and ${others} more want to be friends`;
+  }
+  return others === 0 ? `A look from ${first.name}` : `Looks from ${first.name} and ${others} more`;
 }
 
 export function AuthNavAction() {
@@ -35,7 +70,7 @@ export function AuthNavAction() {
   const [loggingOut, setLoggingOut] = useState(false);
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const inbox = useSocialInbox(status === "authenticated");
+  const { inbox, notice, dismiss } = useSocialInbox(status === "authenticated");
 
   // A press outside the menu, or Escape, closes it.
   useEffect(() => {
@@ -68,15 +103,17 @@ export function AuthNavAction() {
     );
   }
 
-  const requests = inbox?.requests.length ?? 0;
-  const suggestions = inbox?.suggestions ?? 0;
-  const waiting = requests + suggestions;
+  const requests = inbox?.requests ?? [];
+  const suggestions = inbox?.suggestions ?? [];
+  const waiting = requests.length + suggestions.length;
   const close = () => setOpen(false);
 
   // A menu icon opens a light strip under it: Profile, Friends, Points & plans, Log out, and anything waiting.
   // Requests are answered on the profile's Friends section.
   return (
     <div className={styles.profileMenu} ref={menuRef} data-open={open}>
+      {/* The pop-up sits where the menu opens, so the open menu takes its place (it shows the same items). */}
+      <InboxPopup notice={open ? null : notice} onDone={dismiss} />
       <button
         type="button"
         className={styles.menuButton}
@@ -84,6 +121,7 @@ export function AuthNavAction() {
         aria-controls="account-menu"
         aria-label={waiting > 0 ? `Account menu, ${waiting} waiting` : "Account menu"}
         onClick={(event) => {
+          if (!open) dismiss();
           setOpen((value) => !value);
           // A pointer press should not leave the button focused (the keyboard keeps focus).
           if (event.detail > 0) event.currentTarget.blur();
@@ -93,16 +131,12 @@ export function AuthNavAction() {
         {waiting > 0 ? <span className={styles.inboxDot} aria-hidden="true" /> : null}
       </button>
       <nav id="account-menu" className={styles.profileMenuPanel} aria-label="Account" hidden={!open}>
-        {requests > 0 ? (
-          <Link href="/friends" onClick={close} data-waiting>
-            {requests === 1 ? "1 request" : `${requests} requests`}
+        {[requests, suggestions].map((items) => items.length > 0 ? (
+          <Link key={items[0].kind} href="/friends" onClick={close} data-waiting data-face>
+            <FriendFace name={items[0].name} avatarUrl={items[0].avatarUrl} characterUrl={items[0].characterUrl} size="small" />
+            {waitingLabel(items)}
           </Link>
-        ) : null}
-        {suggestions > 0 ? (
-          <Link href="/friends" onClick={close} data-waiting>
-            {suggestions === 1 ? "1 suggestion" : `${suggestions} suggestions`}
-          </Link>
-        ) : null}
+        ) : null)}
         <Link href="/profile" onClick={close} aria-current={pathname === "/profile" ? "page" : undefined}>Profile</Link>
         <Link href="/friends" onClick={close} aria-current={pathname === "/friends" ? "page" : undefined}>Friends</Link>
         <Link href="/plans" onClick={close} aria-current={pathname === "/plans" ? "page" : undefined}>Points &amp; plans</Link>

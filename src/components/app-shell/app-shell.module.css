@@ -198,6 +198,9 @@
 
 .profileMenuPanel a[data-waiting] { color: var(--color-danger); }
 
+/* A waiting item with the sender's face (ADR 0093): the face sits inside the pill's left end. */
+.profileMenuPanel a[data-face] { gap: 8px; padding-left: 6px; }
+
 .profileMenuPanel a:hover,
 .profileMenuPanel button:hover,
 .profileMenuPanel a:focus-visible,

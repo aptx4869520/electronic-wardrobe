@@ -1,0 +1,33 @@
+/* A friend's face beside a notification (ADR 0093). The pixel character (112px tall, ADR 0092) is
+   scaled down until its head and shoulders fill the box: 84px tall in "large", 42px in "small".
+   Scaled down, it is smoothed rather than kept pixelated, so a two-pixel eye is never dropped.
+   How big it is: background-size; how much of the top shows: background-position. */
+.face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  object-fit: cover;
+  background-color: color-mix(in srgb, var(--color-ink) 7%, transparent);
+  background-repeat: no-repeat;
+  color: var(--color-ink);
+  font-weight: 560;
+}
+
+.face[data-size="large"] {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  font-size: 0.95rem;
+  background-size: auto 84px;
+  background-position: 50% 3px;
+}
+
+.face[data-size="small"] {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  font-size: 0.7rem;
+  background-size: auto 42px;
+  background-position: 50% 1px;
+}

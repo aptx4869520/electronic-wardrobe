@@ -8,6 +8,7 @@ import { useReportBusy } from "@/components/page-loading/busy";
 import { CheckIcon, ForwardIcon, MoreIcon } from "@/components/icons/action-icons";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { GarmentImage } from "@/features/garments/components/garment-image";
+import { FriendFace } from "@/features/friends/components/friend-face";
 import {
   acceptFriendRequest,
   blockUser,
@@ -32,13 +33,22 @@ export interface FriendsPanelProps {
     readonly iShare: boolean;
     readonly theyShare: boolean;
   }[];
-  readonly incoming: readonly { readonly friendshipId: string; readonly userId: string; readonly name: string }[];
+  // Who asked, with their picture and pixel character for the row (ADR 0093).
+  readonly incoming: readonly {
+    readonly friendshipId: string;
+    readonly userId: string;
+    readonly name: string;
+    readonly avatarUrl: string | null;
+    readonly characterUrl: string | null;
+  }[];
   readonly outgoing: readonly { readonly friendshipId: string; readonly name: string }[];
   readonly blocked: readonly { readonly userId: string; readonly name: string }[];
   // Looks friends made from the member's pieces and sent them (ADR 0030).
   readonly suggestions: readonly {
     readonly id: string;
     readonly fromName: string;
+    readonly fromAvatarUrl: string | null;
+    readonly fromCharacterUrl: string | null;
     readonly name: string;
     readonly note: string | null;
     readonly pieces: readonly { readonly id: string; readonly name: string; readonly imageUrl: string }[];
@@ -146,6 +156,7 @@ export function FriendsPanel({
   const waitingRows: ReactNode[] = [
     ...incoming.map((request) => (
       <li key={`r-${request.friendshipId}`}>
+        <FriendFace name={request.name} avatarUrl={request.avatarUrl} characterUrl={request.characterUrl} size="large" />
         <span className={styles.itemCopy}>
           <strong>{request.name}</strong>
           <small>wants to be friends</small>
@@ -170,6 +181,7 @@ export function FriendsPanel({
     )),
     ...suggestions.map((suggestion) => (
       <li key={`s-${suggestion.id}`}>
+        <FriendFace name={suggestion.fromName} avatarUrl={suggestion.fromAvatarUrl} characterUrl={suggestion.fromCharacterUrl} size="large" />
         <span className={styles.itemCopy}>
           <strong>{suggestion.name}</strong>
           <small>

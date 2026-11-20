@@ -1,7 +1,14 @@
 # Current State
 
-Updated: 2026-11-20 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
+Updated: 2026-11-21 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
 
+- 2026-11-21 FRIEND NOTIFICATIONS (ADR 0093, on `feature/all-fashn-try-on`): requests and suggested
+  looks show the sender's name and pixel-character face (`FriendFace`: character head, else picture,
+  else initial) in the friends page's waiting rows, the header menu's waiting pills, and a pop-up under
+  the header (`InboxPopup`; new items found by reading the inbox every 60s while visible, announced IDs
+  kept in localStorage `wardrobe:inbox-seen`). No migration. Character card: empty stage now shows only
+  its floor shadow; 40px above and below. Verified: unit + friend DB tests, temp page at 375/1280px.
+  NOT verified: signed-in run with real friends on Preview.
 - 2026-11-20 PIXEL CHARACTER (ADR 0092, pushed to `feature/all-fashn-try-on`, cloud migration applied
   and read back): profile overview card makes a pixel sprite from one photo with google/nano-banana
   (photo not kept; consent tick first; photo cut to the person first). Two looks the member picks:

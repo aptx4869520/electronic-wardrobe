@@ -1,0 +1,65 @@
+/* A friend notification under the header, at the right (ADR 0093). Where it sits: .region top/right;
+   how wide: .popup width. */
+.region {
+  position: fixed;
+  top: calc(var(--header-height) + 8px);
+  right: 16px;
+  z-index: 300;
+  pointer-events: none;
+}
+
+.popup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(360px, calc(100vw - 32px));
+  padding: 10px 10px 10px 12px;
+  border-radius: 18px;
+  background: var(--color-ink);
+  color: var(--color-inverse);
+  box-shadow: 0 14px 36px rgb(11 11 11 / 22%);
+  pointer-events: auto;
+}
+
+/* The face's light backing reads on the dark popup. */
+.popup > :first-child { background-color: color-mix(in srgb, var(--color-inverse) 88%, transparent); }
+
+.text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.text strong { font-weight: 600; }
+
+.more { opacity: 0.72; }
+
+.view {
+  flex: none;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--color-inverse);
+  color: var(--color-ink);
+  font-size: 0.78rem;
+  text-decoration: none;
+}
+
+.close {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.close:hover,
+.close:focus-visible { opacity: 1; background: color-mix(in srgb, var(--color-inverse) 14%, transparent); }
