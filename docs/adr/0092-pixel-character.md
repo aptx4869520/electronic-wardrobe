@@ -51,5 +51,8 @@ face, the proportions or the pixel look.
   "about 2.5 heads") kept pose and sleeves, head about a third (the "My pose" look, commit 8fbc6a7); run
   4 ("two heads, head 40%") dropped the pose, so a bigger head became the separate "Chibi" look. The
   look choice is unit tested and was clicked on a removed temp page. Cloud migration applied 2026-11-20
-  and read back. Not checked: the "Chibi" text in its member-neutral wording on the model (the trial ran
-  it with "her" and that photo's own pieces), a signed-in run end to end.
+  and read back. Run 5 (7 runs): the member-neutral "Chibi" text on the trial photo matched the trial's
+  B; three more Unsplash photos (men, busy street backdrops, so no crop) drew cleanly in both looks with
+  clothes, beard, sunglasses and hand gesture kept. On those three "My pose" also came out with a big
+  head (about 2.5 heads), so the two looks differ mainly in pose there. Not checked: a signed-in run end
+  to end.

@@ -7,8 +7,8 @@ Updated: 2026-11-20 · `feature/midterm-integration` · Production follows this 
   (photo not kept; consent tick first; photo cut to the person first). Two looks the member picks:
   "Chibi" (trial B) and "My pose" (live run 3). Cleaned to a 112px-tall 32-colour PNG
   (`character-pixels.ts`), kept at `characters/<user>.png`, served by `/api/character/<user>`. First run
-  free (`character_free_used_at`), then 1 point; failures give it back. NOT verified: "Chibi" wording on
-  the model since it was made member-neutral; a signed-in run on Preview. To tune the looks, edit
+  free (`character_free_used_at`), then 1 point; failures give it back. Live run 5 checked both looks on
+  4 photos (ADR 0092). NOT verified: a signed-in run on Preview. To tune the looks, edit
   `CHARACTER_PROMPTS` in `src/features/profile/character-style.ts` (no migration needed).
 - 2026-11-19 SIZE FIELD (ADR 0091): `garments.size` from the tag (XS–XL, 1–4, F / OS, EU 34–46 for
   shoes, or written in); bags keep none; Price moved last on the add form. Migration 20261119110000
