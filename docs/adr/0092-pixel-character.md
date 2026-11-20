@@ -5,7 +5,7 @@ Date: 2026-11-20
 ## Status
 
 Accepted by the owner on 2026-11-20 ("用 A，像素小人風格 之後搭配 C"; "用 nano-banana B 版 但是頭不要這麼大
-比例更接近 A"; then "要讓動作是可以貼近原照片"; then "是否可以有兩種版本可選 B 試作的和第三次"; then "採用修長版").
+比例更接近 A"; then "要讓動作是可以貼近原照片"; then "是否可以有兩種版本可選 B 試作的和第三次"; then "採用修長版", and after run 9 "改回原本的措辭").
 Priced "每次 1 點，第一次免費", one picture per run.
 
 ## Context
@@ -21,8 +21,7 @@ face, the proportions or the pixel look.
 1. Made by google/nano-banana on Replicate from one photo and our own style text (no brand, studio or
    game named): a full-body pixel sprite, white background, clean outline. The member picks one of two
    looks (`CHARACTER_STYLES`, `character-style.ts`): "Chibi" (the trial's B text: big head, standing,
-   facing front) or "My pose" (a slimmer build, about three heads asked, about 3.3 to 4 drawn, in the
-   photo's own pose). Before
+   facing front) or "My pose" (about 2.5 heads asked, 2.3 to 3.3 drawn, in the photo's own pose). Before
    it is sent the photo is cut close to the person when its backdrop is plain (`personBox`), so the
    model draws a large figure.
 2. Cleaned on our server: trimmed, snapped to a grid `CHARACTER_GRID_HEIGHT` pixels tall (nearest
@@ -64,4 +63,7 @@ face, the proportions or the pixel look.
   (17 runs, the trial photo and three more Unsplash women, all four texts): "Chibi" about 2 heads;
   the old "My pose" 2.3 to 2.5 on the new women; the slimmer text 3 to 4, poses kept on the new women
   but the trial photo's crossed legs lost this time; "exactly three heads" 2.2 to 3.5 and one outfit's
-  colour changed. Not checked: a signed-in run end to end.
+  colour changed. The owner saw the old "My pose" text keep the photo's pose far more steadily than the
+  slimmer one (about 9 of 11 against 11 of 15 kept in full), so "My pose" went back to "about 2.5":
+  the two looks now differ mainly in pose, and a text that keeps the pose and draws a slimmer build is
+  still being tried. Not checked: a signed-in run end to end.

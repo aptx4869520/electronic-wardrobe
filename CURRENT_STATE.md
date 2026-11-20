@@ -5,7 +5,8 @@ Updated: 2026-11-20 · `feature/midterm-integration` · Production follows this 
 - 2026-11-20 PIXEL CHARACTER (ADR 0092, pushed to `feature/all-fashn-try-on`, cloud migration applied
   and read back): profile overview card makes a pixel sprite from one photo with google/nano-banana
   (photo not kept; consent tick first; photo cut to the person first). Two looks the member picks:
-  "Chibi" (trial B) and "My pose" (slimmer build, live run 6, adopted after runs 6-8). Cleaned to a 112px-tall 32-colour PNG
+  "Chibi" (trial B) and "My pose" (live run 3 text; a slimmer text tried in runs 6-9 kept the pose less
+  steadily and was reverted). Cleaned to a 112px-tall 32-colour PNG
   (`character-pixels.ts`), kept at `characters/<user>.png`, served by `/api/character/<user>`. First run
   free (`character_free_used_at`), then 1 point; failures give it back. Live runs 5-8 checked the looks on
   7 photos (ADR 0092). NOT verified: a signed-in run on Preview. To tune the looks, edit

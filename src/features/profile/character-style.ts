@@ -6,14 +6,15 @@
 // near four, so it is "about 2.5" now (POSE_PROMPT). Asking for "two heads, head 40% of the height" on
 // top made the model drop the pose (live run 4), so a bigger head is offered as its own look instead.
 // Live run 5 showed "about 2.5" came out chibi-like on most photos, so "My pose" barely differed from
-// "Chibi"; the slimmer text below (runs 6 to 8, 7 photos) drew about 3.3 to 4 heads and kept the pose
-// better. "Exactly three heads" (run 7) was less steady (2.7 to 3.8) and dropped one gesture.
+// "Chibi". A slimmer text (runs 6 to 9) drew about 3.3 to 4 heads but kept the pose less steadily
+// (the owner saw it), so "My pose" is back on "about 2.5" (owner, 2026-11-20: "改回原本的措辭").
+// "Exactly three heads" (run 7) was the least steady (2.2 to 3.8) and once changed an outfit's colour.
 export const CHARACTER_MODEL = "google/nano-banana";
 
 const POSE_PROMPT = [
   "Turn the person in this photo into a pixel art character sprite: full body, in the same pose as in the photo (the same stance and the same arm and leg positions), centred, on a plain pure white background.",
   "Keep their face shape, skin tone, hairstyle and hair colour, and every piece they actually wear, with its colours, stripes and prints as in the photo. Do not add anything they are not wearing.",
-  "Slim, cute proportions about three heads tall, with a longer body and longer legs than a chibi; the head still a little larger than in real life, not a big-head small-body chibi. Big shiny eyes, small mouth, light blush.",
+  "Chibi proportions about two and a half heads tall, the head only a little smaller than a typical chibi head, big shiny eyes, small mouth, light blush.",
   "Clean pixel art with clearly visible square pixels, a dark one-pixel outline, a limited palette and flat shading with one shadow tone.",
   "The figure fills the picture: the top of the head near the top edge and the feet near the bottom edge. Hard square pixels, no smoothing or anti-aliasing.",
   "No text, no frame, no background objects, no ground shadow.",
@@ -31,7 +32,7 @@ const CHIBI_PROMPT = [
 ].join(" ");
 
 // The two looks a member picks from (owner, 2026-11-20): "chibi" is the trial's B, "pose" follows the
-// photo's pose in a slimmer build (live run 6).
+// photo's pose (live run 3, commit 8fbc6a7).
 export const CHARACTER_STYLES = ["chibi", "pose"] as const;
 export type CharacterStyle = (typeof CHARACTER_STYLES)[number];
 export const isCharacterStyle = (value: unknown): value is CharacterStyle =>
