@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import sharp from "sharp";
 import type { PointsAccount } from "@/features/credits/credit-ledger";
 import { POINT_COST } from "@/features/credits/pricing";
-import { CHARACTER_MODEL, CHARACTER_PROMPT } from "@/features/profile/character-style";
+import { CHARACTER_MODEL, CHARACTER_PROMPTS, type CharacterStyle } from "@/features/profile/character-style";
 import type { ProfileRepository } from "@/features/profile/repositories/postgres-profile-repository";
 import type { MediaObjectStore } from "@/lib/server/media/media-object-store";
 import type { ReplicatePredictions } from "@/lib/server/media/replicate-predictions";
@@ -121,7 +121,7 @@ export function createMemberCharacterService(d: MemberCharacterDependencies) {
   }
 
   return {
-    async start(photo: Uint8Array): Promise<CharacterView> {
+    async start(photo: Uint8Array, style: CharacterStyle = "pose"): Promise<CharacterView> {
       const prepared = await prepareCharacterPhoto(photo);
       if (!prepared) return { status: "not-a-photo" };
       let paid: CharacterJob["paid"] = "none";
@@ -139,7 +139,7 @@ export function createMemberCharacterService(d: MemberCharacterDependencies) {
         const predictionId = await d.predictions.start({
           model: CHARACTER_MODEL,
           input: {
-            prompt: CHARACTER_PROMPT,
+            prompt: CHARACTER_PROMPTS[style],
             image_input: [`data:image/jpeg;base64,${Buffer.from(prepared).toString("base64")}`],
             aspect_ratio: "2:3",
             output_format: "png",

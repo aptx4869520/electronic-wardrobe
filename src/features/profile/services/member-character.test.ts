@@ -8,6 +8,7 @@ import {
   type CharacterJob,
   type MemberCharacterDependencies,
 } from "@/features/profile/services/member-character";
+import { CHARACTER_PROMPTS } from "@/features/profile/character-style";
 import type { PredictionState } from "@/lib/server/media/replicate-predictions";
 
 const USER = "usr_00000000-0000-4000-8000-000000000001";
@@ -90,6 +91,15 @@ describe("member character", () => {
     const t = setup({ points: null });
     expect((await t.service.start(input)).status).toBe("working");
     expect(t.profile.claimFreeCharacter).not.toHaveBeenCalled();
+  });
+
+  it("asks the model for the look the member picked", async () => {
+    const t = setup();
+    await t.service.start(input, "chibi");
+    await t.service.start(input);
+    const prompts = t.predictions.start.mock.calls.map((call) => (call as unknown as [{ input: { prompt: string } }])[0].input.prompt);
+    expect(prompts).toEqual([CHARACTER_PROMPTS.chibi, CHARACTER_PROMPTS.pose]);
+    expect(prompts[0]).not.toBe(prompts[1]);
   });
 
   it("refuses what is not a photo", async () => {

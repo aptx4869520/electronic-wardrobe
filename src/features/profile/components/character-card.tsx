@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import type { CharacterStyle } from "@/features/profile/character-style";
 import { advanceCharacter, removeCharacter, startCharacter, type CharacterResult } from "@/features/profile/actions/character";
 import styles from "@/features/profile/components/character-card.module.css";
 import { shrinkPhoto } from "@/features/profile/components/shrink-photo";
@@ -20,6 +21,12 @@ interface CharacterCardProps {
 
 type Phase = "idle" | "consent" | "working";
 
+// The two looks (ADR 0092): the trial's big-head figure, or one that keeps the photo's pose.
+const LOOKS: readonly { readonly value: CharacterStyle; readonly label: string; readonly hint: string }[] = [
+  { value: "chibi", label: "Chibi", hint: "Big head, standing, facing you" },
+  { value: "pose", label: "My pose", hint: "Slimmer, in the pose from your photo" },
+];
+
 const costLabel = (cost: CharacterCardProps["cost"]) =>
   cost === "free" ? "Free the first time" : typeof cost === "number" ? `${cost} point${cost === 1 ? "" : "s"}` : null;
 
@@ -29,6 +36,7 @@ export function CharacterCard({ characterUrl, cost }: CharacterCardProps) {
   const input = useRef<HTMLInputElement>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [agreed, setAgreed] = useState(false);
+  const [look, setLook] = useState<CharacterStyle>("chibi");
   const [message, setMessage] = useState<React.ReactNode>("");
   const [token, setToken] = useState<string | null>(null);
 
@@ -91,6 +99,7 @@ export function CharacterCard({ characterUrl, cost }: CharacterCardProps) {
     const form = new FormData();
     form.set("photo", blob, "photo");
     form.set("consent", "yes");
+    form.set("style", look);
     const result = await startCharacter(form).catch(() => ({ status: "unavailable" }) as const);
     if (result.status === "working") setToken(result.token);
     else finish(result);
@@ -120,6 +129,15 @@ export function CharacterCard({ characterUrl, cost }: CharacterCardProps) {
         </p>
         {phase === "consent" ? (
           <div className={styles.consent}>
+            <fieldset className={styles.looks}>
+              <legend>Look</legend>
+              {LOOKS.map((option) => (
+                <label key={option.value}>
+                  <input type="radio" name="character-look" value={option.value} checked={look === option.value} onChange={() => setLook(option.value)} />
+                  <span><strong>{option.label}</strong> · {option.hint}</span>
+                </label>
+              ))}
+            </fieldset>
             <label>
               <input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
               <span>I agree that my photo is sent to our image model (on Replicate) to draw my character. The photo is not kept.</span>

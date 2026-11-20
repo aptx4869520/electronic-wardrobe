@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
+import { isCharacterStyle } from "@/features/profile/character-style";
 import { memberCharacterFor } from "@/features/profile/server/member-character-for";
 import { MAX_CHARACTER_UPLOAD_BYTES, type CharacterView } from "@/features/profile/services/member-character";
 import { limitsFor } from "@/features/try-on/services/try-on-service";
@@ -20,10 +21,12 @@ export async function startCharacter(form: FormData): Promise<CharacterResult> {
   if (form.get("consent") !== "yes") return { status: "consent-needed" };
   const file = form.get("photo");
   if (!(file instanceof Blob) || file.size === 0 || file.size > MAX_CHARACTER_UPLOAD_BYTES) return { status: "not-a-photo" };
+  const style = form.get("style");
+  if (!isCharacterStyle(style)) return { status: "unavailable" };
   const character = await service();
   if (!character) return { status: "unavailable" };
   try {
-    return await character.start(new Uint8Array(await file.arrayBuffer()));
+    return await character.start(new Uint8Array(await file.arrayBuffer()), style);
   } catch (error) {
     console.warn("Character could not start:", (error as Error)?.message);
     return { status: "unavailable" };

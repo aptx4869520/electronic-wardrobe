@@ -5,7 +5,8 @@ Date: 2026-11-20
 ## Status
 
 Accepted by the owner on 2026-11-20 ("用 A，像素小人風格 之後搭配 C"; "用 nano-banana B 版 但是頭不要這麼大
-比例更接近 A"). Priced "每次 1 點，第一次免費", one picture per run.
+比例更接近 A"; then "要讓動作是可以貼近原照片"; then "是否可以有兩種版本可選 B 試作的和第三次").
+Priced "每次 1 點，第一次免費", one picture per run.
 
 ## Context
 
@@ -18,7 +19,11 @@ face, the proportions or the pixel look.
 ## Decision
 
 1. Made by google/nano-banana on Replicate from one photo and our own style text (no brand, studio or
-   game named): a full-body pixel sprite, about three heads tall, white background, clean outline.
+   game named): a full-body pixel sprite, white background, clean outline. The member picks one of two
+   looks (`CHARACTER_STYLES`, `character-style.ts`): "Chibi" (the trial's B text: big head, standing,
+   facing front) or "My pose" (about 2.5 heads asked, about 3.3 drawn, in the photo's own pose). Before
+   it is sent the photo is cut close to the person when its backdrop is plain (`personBox`), so the
+   model draws a large figure.
 2. Cleaned on our server: trimmed, snapped to a grid `CHARACTER_GRID_HEIGHT` pixels tall (nearest
    neighbour), cut to 32 colours, and the white or light-grey background and ground shadow that touch
    the edges made transparent. Kept as that small PNG and shown enlarged with `image-rendering: pixelated`.
@@ -41,5 +46,10 @@ face, the proportions or the pixel look.
   full grid height; the service's free run, point, give-backs, old or foreign jobs, removal); the local
   database test that two runs at once get one free run; the card on a removed temp page at 1280px and
   375px (consent before the photo, sprite at exactly twice its size, no console errors); the clean-up
-  on the trial's own pictures. Not checked: the revised prompt (head about a third) on the model, a
-  signed-in run end to end, the cloud migration.
+  on the trial's own pictures. Live runs on the trial photo: run 1 (head a third, "64×96 sprite") drew
+  a tiny figure and added a bag; run 2 (photo's pose) kept the pose with a tiny head; run 3 (crop plus
+  "about 2.5 heads") kept pose and sleeves, head about a third (the "My pose" look, commit 8fbc6a7); run
+  4 ("two heads, head 40%") dropped the pose, so a bigger head became the separate "Chibi" look. The
+  look choice is unit tested and was clicked on a removed temp page. Cloud migration applied 2026-11-20
+  and read back. Not checked: the "Chibi" text in its member-neutral wording on the model (the trial ran
+  it with "her" and that photo's own pieces), a signed-in run end to end.

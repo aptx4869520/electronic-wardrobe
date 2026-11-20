@@ -95,6 +95,10 @@
 
 .consent input { margin-top: 3px; flex: none; }
 
+.looks { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; }
+.looks legend { margin-bottom: 4px; padding: 0; color: var(--color-muted); font-size: 0.78rem; }
+.looks strong { font-weight: 600; }
+
 .message { min-height: 1.2em; margin: 0; color: var(--color-muted); font-size: 0.8rem; }
 .message a { color: var(--color-ink); }
 
