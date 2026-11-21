@@ -5,9 +5,12 @@ Updated: 2026-11-21 · `feature/midterm-integration` · Production follows this 
 - 2026-11-21 SIGN-IN MOVE TO SUPABASE AUTH (ADR 0094, proposal 0002; chat ADR 0095 comes after).
   Branch `feature/supabase-auth` (from `feature/all-fashn-try-on`, NOT pushed): phases 0-3 done and
   checked locally in the browser (all four sign-in methods, linking, reset, sign-out, CSP report-only).
-  Added `/privacy` and `/terms` (English; linked under the login form; contact address from env
+  Added `/privacy` and `/terms` (+ `/privacy/zh`, `/terms/zh`, Chinese prevails; linked under the login form; contact address from env
   `CONTACT_EMAIL`, set it in Vercel). Google's consent screen can be published only once `/privacy` is
   live on the production domain (phase 6); until then it stays in Testing with the owner as test user.
+  Plans review sheet: Pay stays off until the member ticks the terms / no 7-day cancellation box;
+  `startCheckout(product, agreed)` refuses without it (`consent-required`), so every order row means
+  agreement (no column; add one if a dated record per order is ever needed). Checked on a removed temp page.
   Cloud test data was deleted earlier (owner-approved); Firebase's 5 users kept. Production still runs
   Firebase. Local Supabase config matches production intent (email+phone confirmation, Turnstile test
   secret in root `.env`, hook + local Vault key). Cloud: migration 20261121090000 applied and read back,

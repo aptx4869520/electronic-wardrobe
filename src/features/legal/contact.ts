@@ -6,3 +6,4 @@ export function contactEmail(): string | null {
 }
 
 export const LEGAL_UPDATED = "21 November 2026";
+export const LEGAL_UPDATED_ZH = "2026 年 11 月 21 日";

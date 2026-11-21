@@ -69,9 +69,10 @@ function ReviewSheet({ product, member, price, charged, busy, onClose, onPay }: 
   readonly charged: boolean;
   readonly busy: boolean;
   readonly onClose: () => void;
-  readonly onPay: () => void;
+  readonly onPay: (agreed: boolean) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [agreed, setAgreed] = useState(false);
   useEffect(() => {
     const element = dialog.current;
     if (element && !element.open) element.showModal();
@@ -99,9 +100,16 @@ function ReviewSheet({ product, member, price, charged, busy, onClose, onPay }: 
           </div>
         </dl>
         <p className={styles.sheetNote}>Paid once. Next, ECPay&apos;s secure page asks for your card; card details never reach us.</p>
+        <label className={styles.consent}>
+          <input type="checkbox" checked={agreed} disabled={busy} onChange={(event) => setAgreed(event.target.checked)} autoFocus />
+          <span>
+            I agree to the <Link href="/terms" target="_blank">terms</Link>. Points and plans start as soon as I pay, so the
+            7-day cancellation right for online purchases does not apply.
+          </span>
+        </label>
         <div className={styles.sheetActions}>
           <button type="button" className={styles.quiet} disabled={busy} onClick={() => dialog.current?.close()}>Back</button>
-          <button type="button" className={styles.buy} disabled={busy} aria-busy={busy} onClick={onPay} autoFocus>
+          <button type="button" className={styles.buy} disabled={busy || !agreed} aria-busy={busy} onClick={() => onPay(agreed)}>
             {busy ? "Going to ECPay…" : `Pay ${formatNtd(offer.priceNtd)}`}
           </button>
         </div>
@@ -115,6 +123,7 @@ const CHECKOUT_MESSAGES: Record<string, string> = {
   "sign-in-required": "Sign in to buy points.",
   unavailable: "Payments are unavailable right now. Please try again shortly.",
   invalid: "This item is not available.",
+  "consent-required": "Tick the box to agree to the terms before paying.",
 };
 
 export function PlansView({ member, signedIn, payments, currency }: PlansPageData) {
@@ -131,10 +140,10 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
   const plan = member?.plan ?? null;
   const ending = plan && !plan.renews && plan.daysLeft <= REMIND_DAYS;
 
-  async function pay(product: Product) {
+  async function pay(product: Product, agreed: boolean) {
     setBusy(product);
     setMessage("");
-    const result = await startCheckout(product).catch(() => ({ status: "unavailable" as const }));
+    const result = await startCheckout(product, agreed).catch(() => ({ status: "unavailable" as const }));
     if (result.status === "form") {
       postTo(result.action, result.fields);
       return;
@@ -273,7 +282,7 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
           charged={currency !== null}
           busy={busy === review}
           onClose={() => { if (!busy) setReview(null); }}
-          onPay={() => void pay(review)}
+          onPay={(agreed) => void pay(review, agreed)}
         />
       ) : null}
 

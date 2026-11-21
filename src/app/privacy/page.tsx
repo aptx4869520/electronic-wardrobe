@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 // code: when a new outside service gets member data, add it to "Who else handles it".
 export default function PrivacyRoute() {
   return (
-    <LegalPage eyebrow="Privacy" title="Privacy policy" other={{ href: "/terms", label: "terms of service" }}>
+    <LegalPage translation="/privacy/zh" eyebrow="Privacy" title="Privacy policy" other={{ href: "/terms", label: "terms of service" }}>
       <p>
         Electronic Wardrobe is a personal project that helps you keep a record of your clothes, put
         outfits together and try them on. This page says what we collect, what we use it for, and how you
@@ -97,7 +97,7 @@ export default function PrivacyRoute() {
       <p>The site is not meant for children under 13, and we do not knowingly collect their data.</p>
 
       <h2>Changes</h2>
-      <p>If this policy changes, we will update the date at the top. For important changes we will tell you on the site or by email.</p>
+      <p>If this policy changes, we will update the date at the top. For important changes we will tell you on the site or by email. If the English and Chinese versions differ, the Chinese version applies.</p>
     </LegalPage>
   );
 }

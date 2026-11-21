@@ -106,5 +106,8 @@
 .summaryTotal dd span { color: var(--color-muted); font-size: .72rem; font-weight: 400; }
 .sheetNote { margin: 0; color: var(--color-muted); font-size: .75rem; line-height: 1.5; }
 .sheetActions { display: flex; justify-content: flex-end; gap: 10px; }
+.consent { display: flex; gap: 10px; align-items: flex-start; color: var(--color-ink); font-size: .8rem; line-height: 1.5; cursor: pointer; }
+.consent input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--color-ink); }
+.consent a { color: inherit; text-underline-offset: 3px; }
 .sheetActions .quiet { min-height: 42px; padding: 0 18px; }
 .sheetActions .quiet:disabled { opacity: .5; cursor: default; }

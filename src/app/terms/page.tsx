@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 // The terms of service (proposal 0002). Points rules must match the Plans page (ADR 0082, 0084).
 export default function TermsRoute() {
   return (
-    <LegalPage eyebrow="Terms" title="Terms of service" other={{ href: "/privacy", label: "privacy policy" }}>
+    <LegalPage translation="/terms/zh" eyebrow="Terms" title="Terms of service" other={{ href: "/privacy", label: "privacy policy" }}>
       <p>
         These terms apply when you use Electronic Wardrobe. By creating an account or using the site you
         agree to them. If you do not agree, please do not use the site.
@@ -45,7 +45,7 @@ export default function TermsRoute() {
         <li>A plan is a single payment for the period you choose. It does not renew by itself.</li>
         <li>Bought points never expire. Points have no cash value and cannot be moved to another account.</li>
         <li>If a feature fails, the points it used are given back automatically.</li>
-        <li>Points and plans are digital services that start as soon as you pay, so you agree that the 7-day cancellation right for distance sales does not apply once they are delivered, as Taiwan&apos;s consumer rules allow. If a payment went wrong, <ContactLine /> and we will sort it out.</li>
+        <li>Points and plans are digital services that start as soon as you pay, so before paying you tick to agree that the 7-day cancellation right for distance sales does not apply, as Taiwan&apos;s consumer rules allow. If a payment went wrong, <ContactLine /> and we will sort it out.</li>
       </ul>
 
       <h2>The service</h2>
@@ -58,8 +58,8 @@ export default function TermsRoute() {
       <h2>Changes and law</h2>
       <p>
         We may update these terms and will change the date at the top; for important changes we will tell
-        you on the site or by email. These terms follow the laws of Taiwan (Republic of China). For
-        questions, <ContactLine />.
+        you on the site or by email. These terms follow the laws of Taiwan (Republic of China). If the
+        English and Chinese versions differ, the Chinese version applies. For questions, <ContactLine />.
       </p>
     </LegalPage>
   );

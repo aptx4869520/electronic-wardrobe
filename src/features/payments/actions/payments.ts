@@ -11,10 +11,14 @@ import { paymentServiceFor } from "@/features/payments/server/payment-service-fo
 export type CheckoutActionResult =
   // The signed form the browser posts to ECPay.
   | { readonly status: "form"; readonly action: string; readonly fields: Readonly<Record<string, string>> }
-  | { readonly status: "has-plan" | "sign-in-required" | "unavailable" | "invalid" };
+  | { readonly status: "has-plan" | "sign-in-required" | "unavailable" | "invalid" | "consent-required" };
 
-export async function startCheckout(product: unknown): Promise<CheckoutActionResult> {
+// `agreed`: the member ticked that points and plans start at once, so the 7-day cancellation right of
+// distance sales does not apply (terms, 2026-11-21). No order is made without it, so every order row
+// stands for that agreement.
+export async function startCheckout(product: unknown, agreed: unknown): Promise<CheckoutActionResult> {
   if (!isProduct(product)) return { status: "invalid" };
+  if (agreed !== true) return { status: "consent-required" };
   const session = await getPersonalWorkspaceSession();
   if (session.kind === "unauthenticated" || session.kind === "auth-not-configured") return { status: "sign-in-required" };
   if (session.kind !== "authenticated") return { status: "unavailable" };
