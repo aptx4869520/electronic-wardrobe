@@ -29,7 +29,12 @@ Updated: 2026-11-21 · `feature/midterm-integration` · Production follows this 
   link, GitHub + Google joined to one account, hook sees the real IP -- all passed. Sign-in page tidied,
   Open Gmail, branded account emails (`supabase/templates/`, pasted in the dashboard too), Settings
   shows linked methods + masked email; fixed linked accounts reading as "other" (lost VIP list).
-  Still to check: signed-in pages under CSP, a purchase with the consent tick, service key "last used".
+  Later the same day: sign-up with a registered address now says so (ADR 0094, replaces option B);
+  already-registered mail branded; service key, Resend app key, EMAIL_FROM checked by that mail; signed-in
+  pages under CSP clean (owner). Administrators (ADR 0097): ADMIN_EMAILS (Preview only) -> no daily
+  try-on limits + Profile > Members (checked on Preview by owner). Account menu opens beside its button
+  inside the header; centre links (721-1090px) and Grid/Cloud fade while it is open.
+  Still to check: a purchase with the consent tick. Phase 6: ADMIN_EMAILS + SITE_URL in Production.
   NOT done: Vercel domain + Production env (phase 6).
 - 2026-11-21 SIGN-IN MOVE TO SUPABASE AUTH (ADR 0094, proposal 0002; chat ADR 0095 comes after).
   Branch `feature/supabase-auth` (from `feature/all-fashn-try-on`, NOT pushed): phases 0-3 done and

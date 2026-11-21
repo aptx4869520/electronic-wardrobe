@@ -184,6 +184,12 @@
    Still under full-screen overlays (80+), which close the menu anyway. */
 .header:has(.profileMenu[data-open="true"]) { z-index: 75; }
 
+/* The Closet's Grid / Cloud switch sits where the open strip passes, at every width: it fades out
+   while the menu is open and comes back when it closes, rather than being half covered (owner,
+   2026-11-22). */
+.closetViewSlot { transition: opacity 160ms ease; }
+.header:has(.profileMenu[data-open="true"]) .closetViewSlot { opacity: 0; pointer-events: none; }
+
 /* Between a phone and a wide window the open strip would run into the centred page links, so they
    fade out while it is open and come back when it closes; nothing is half covered and the layout
    does not move (owner, 2026-11-22). */
