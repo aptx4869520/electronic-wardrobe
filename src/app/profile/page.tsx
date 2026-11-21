@@ -260,10 +260,6 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
           bio={profile?.bio ?? null}
           avatarUrl={avatarUrl}
         />
-        <Link href="/profile" className={`${styles.iconAction} ${styles.backAction} ${reveal.reveal}`}>
-          <BackIcon />
-          <span className={`${reveal.label} ${reveal.labelAfter}`}>Back to overview</span>
-        </Link>
       </>
     );
   } else {

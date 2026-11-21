@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { updateProfile } from "@/features/profile/actions/profile";
@@ -26,8 +27,14 @@ export function ProfileDetailsForm({ displayName, username, bio, avatarUrl }: Pr
     event.preventDefault();
     startTransition(async () => {
       const result = await updateProfile(values);
-      setMessage(result.ok ? "Saved." : result.message);
-      if (result.ok) router.refresh();
+      // Saved: back to the overview, which shows the new name (owner, 2026-11-22: the page used to stay
+      // on the form). A refusal stays here with its reason.
+      if (result.ok) {
+        router.push("/profile");
+        router.refresh();
+        return;
+      }
+      setMessage(result.message);
     });
   }
 
@@ -78,6 +85,8 @@ export function ProfileDetailsForm({ displayName, username, bio, avatarUrl }: Pr
         <button type="submit" className={styles.primary} disabled={pending || !changed || !values.displayName.trim()}>
           {pending ? "Saving…" : "Save"}
         </button>
+        {/* Leaving without saving sits beside Save, rather than an arrow on its own line below. */}
+        <Link href="/profile" className={styles.secondary}>Cancel</Link>
         <p role="status" aria-live="polite">{message}</p>
       </div>
     </form>

@@ -117,11 +117,12 @@
 
 .muted { color: var(--color-muted); font-size: 0.84rem; line-height: 1.55; }
 
-.form { display: grid; gap: 22px; max-width: 520px; }
+/* Edit profile (roomier, owner 2026-11-22): more air between fields and around the buttons. */
+.form { display: grid; gap: 32px; max-width: 560px; }
 
-.field { display: grid; gap: 6px; }
+.field { display: grid; gap: 8px; }
 .field > span { font-size: 0.8rem; font-weight: 560; }
-.field small { color: var(--color-muted); font-size: 0.74rem; }
+.field small { margin-top: 2px; color: var(--color-muted); font-size: 0.74rem; line-height: 1.5; }
 
 .field input,
 .field textarea,
@@ -152,8 +153,25 @@
 
 .prefixed input:focus-visible { outline: none; }
 
-.formActions { display: flex; align-items: center; gap: 16px; }
-.formActions p { margin: 0; color: var(--color-muted); font-size: 0.82rem; }
+.formActions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 8px; }
+.formActions p { margin: 0 0 0 4px; color: var(--color-muted); font-size: 0.82rem; }
+
+/* Cancel beside Save: the same size, outlined and quiet. */
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 12px;
+  color: var(--color-ink);
+  font-size: 0.82rem;
+  text-decoration: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 16%, transparent);
+  transition: background 160ms ease;
+}
+
+.secondary:hover,
+.secondary:focus-visible { background: color-mix(in srgb, var(--color-ink) 5%, transparent); text-decoration: none; }
 
 .primary,
 .pieceList button,
