@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { LeaveIcon } from "@/components/icons/action-icons";
+import reveal from "@/components/reveal-label/reveal-label.module.css";
 import styles from "@/features/auth/components/logout-button.module.css";
 import { createSupabaseBrowserAuthClient } from "@/lib/supabase-auth/browser";
 
@@ -31,8 +32,9 @@ export function LogoutButton() {
 
   return (
     <div className={styles.logout}>
-      <button type="button" onClick={handleLogout} disabled={isSubmitting}>
-        {isSubmitting ? "Logging out…" : "Log out"}
+      {/* The icon alone, its words opening on hover or focus (owner, 2026-11-22). */}
+      <button type="button" className={reveal.reveal} onClick={handleLogout} disabled={isSubmitting}>
+        <span className={reveal.label}>{isSubmitting ? "Logging out…" : "Log out"}</span>
         <LeaveIcon />
       </button>
       {message ? <p role="alert">{message}</p> : null}

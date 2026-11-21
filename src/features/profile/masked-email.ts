@@ -11,8 +11,16 @@ export function maskEmail(address: string): string {
 
 const METHOD_NAMES: Readonly<Record<string, string>> = { email: "Email", google: "Google", github: "GitHub" };
 
-// Every way into the account, in a steady order: "Email · Google · GitHub".
+const ORDER = ["email", "google", "github"] as const;
+export type LinkedMethodKey = (typeof ORDER)[number];
+
+// The known ways into the account, in a steady order (email, Google, GitHub).
+export function linkedMethodKeys(methods: readonly string[]): LinkedMethodKey[] {
+  return ORDER.filter((method) => methods.includes(method));
+}
+
+// The same as words: "Email · Google · GitHub".
 export function describeLinkedMethods(methods: readonly string[]): string | null {
-  const known = Object.keys(METHOD_NAMES).filter((method) => methods.includes(method));
+  const known = linkedMethodKeys(methods);
   return known.length > 0 ? known.map((method) => METHOD_NAMES[method]).join(" · ") : null;
 }

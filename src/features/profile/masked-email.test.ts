@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeLinkedMethods, maskEmail } from "@/features/profile/masked-email";
+import { describeLinkedMethods, linkedMethodKeys, maskEmail } from "@/features/profile/masked-email";
 
 describe("maskEmail", () => {
   it("keeps the first two characters and the domain", () => {
@@ -31,5 +31,6 @@ describe("describeLinkedMethods", () => {
   it("says nothing when no way in is known", () => {
     expect(describeLinkedMethods([])).toBeNull();
     expect(describeLinkedMethods(["phone"])).toBeNull();
+    expect(linkedMethodKeys(["phone", "github", "email"])).toEqual(["email", "github"]);
   });
 });

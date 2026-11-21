@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { mountTurnstile, turnstileSiteKey, type TurnstileWidget } from "@/features/auth/turnstile-client";
+import { KeyIcon } from "@/components/icons/action-icons";
+import reveal from "@/components/reveal-label/reveal-label.module.css";
 import styles from "@/features/auth/components/logout-button.module.css";
 import { createSupabaseBrowserAuthClient } from "@/lib/supabase-auth/browser";
 
@@ -39,8 +41,10 @@ export function ChangePasswordButton({ email }: { readonly email: string }) {
 
   return (
     <div className={styles.logout}>
-      <button type="button" onClick={() => void send()} disabled={state === "sending" || state === "sent"}>
-        {state === "sending" ? "Sending…" : state === "sent" ? "Link sent" : "Change password"}
+      {/* The icon alone, its words opening on hover or focus (owner, 2026-11-22). */}
+      <button type="button" className={reveal.reveal} onClick={() => void send()} disabled={state === "sending" || state === "sent"}>
+        <span className={reveal.label}>{state === "sending" ? "Sending…" : state === "sent" ? "Link sent" : "Change password"}</span>
+        <KeyIcon />
       </button>
       {showsTurnstile && state !== "sent" ? <div ref={box} /> : null}
       {state === "sent" ? <p className={styles.note} role="status">Check {email} for a link to choose a new password.</p> : null}

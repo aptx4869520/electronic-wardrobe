@@ -111,6 +111,16 @@ export function LeaveIcon() {
   return <svg {...PROPS} width={14} height={14}><path d="M9.5 3H4a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h5.5M7 8h6.5M11 5.5L13.5 8 11 10.5" /></svg>;
 }
 
+// A key: change the password (Settings → Account).
+export function KeyIcon() {
+  return (
+    <svg {...PROPS} width={14} height={14}>
+      <circle cx="5.5" cy="10.5" r="3" />
+      <path d="M7.6 8.4L13.5 2.5M11 5l2 2M9.5 6.5l1.5 1.5" />
+    </svg>
+  );
+}
+
 // Shows a QR code (an invite to scan).
 export function QrIcon() {
   return (

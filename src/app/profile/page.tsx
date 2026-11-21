@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { ChangePasswordButton } from "@/features/auth/components/change-password-button";
 import { LogoutButton } from "@/features/auth/components/logout-button";
 import { MaskedEmail } from "@/features/profile/components/masked-email";
-import { describeLinkedMethods } from "@/features/profile/masked-email";
+import { LinkedMethods } from "@/features/profile/components/linked-methods";
 import { AvatarPicker } from "@/features/profile/components/avatar-picker";
 import { CharacterCard } from "@/features/profile/components/character-card";
 import { POINT_COST } from "@/features/credits/pricing";
@@ -117,7 +117,7 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
   const friends = await getCurrentFriends();
   const displayName = profile?.displayName ?? viewer.displayName ?? "Wardrobe owner";
   const avatarUrl = profile?.avatarUrl ?? viewer.photoUrl;
-  const linkedMethods = describeLinkedMethods(viewer.linkedMethods ?? []);
+  const linkedMethods = viewer.linkedMethods ?? [];
 
   let content;
   const hiddenPieces = garments.filter((garment: Garment) => garment.hiddenFromFriends);
@@ -200,13 +200,13 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
               {viewer.email ? <MaskedEmail email={viewer.email} /> : "Unknown"}
             </span>
           </div>
-          {linkedMethods ? (
+          {linkedMethods.length > 0 ? (
             <div className={styles.settingsRow}>
               <span className={styles.settingsLabel}>
                 Sign-in methods
                 <small>Any of these opens this same account.</small>
               </span>
-              <span className={styles.settingsValue}>{linkedMethods}</span>
+              <span className={styles.settingsValue}><LinkedMethods methods={linkedMethods} /></span>
             </div>
           ) : null}
           {viewer.linkedMethods?.includes("email") && viewer.email ? (
