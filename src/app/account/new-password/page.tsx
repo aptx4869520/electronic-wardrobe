@@ -3,7 +3,7 @@ import { NewPasswordForm } from "@/features/auth/components/new-password-form";
 import styles from "@/features/auth/components/login-panel.module.css";
 
 export const metadata: Metadata = {
-  title: "Choose a new password — Electronic Wardrobe",
+  title: "Choose a new password — Ordrobe",
   robots: { index: false },
 };
 

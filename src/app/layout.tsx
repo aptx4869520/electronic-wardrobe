@@ -7,7 +7,7 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Electronic Wardrobe — Your wardrobe, composed",
+  title: "Ordrobe — Your wardrobe, composed",
   description: "A quiet digital archive for the clothes you own and the outfits you compose.",
 };
 

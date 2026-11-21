@@ -14,7 +14,7 @@ import styles from "@/features/garments/components/closet.module.css";
 export const maxDuration = 120;
 
 export const metadata: Metadata = {
-  title: "Closet — Electronic Wardrobe",
+  title: "Closet — Ordrobe",
   description: "A quiet, filterable archive of the garments you own.",
 };
 

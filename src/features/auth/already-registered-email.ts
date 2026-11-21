@@ -16,9 +16,9 @@ export function alreadyRegisteredEmail(
 ): { readonly subject: string; readonly text: string; readonly html: string } {
   const names = [...new Set(providers)].map((provider) => METHOD_NAMES[provider]).filter(Boolean) as string[];
   const ways = names.length > 0 ? names.join(", or ") : "the way you signed up";
-  const subject = "You already have an Electronic Wardrobe account";
+  const subject = "You already have an Ordrobe account";
   const text = [
-    "Someone, probably you, just tried to create an Electronic Wardrobe account with this address.",
+    "Someone, probably you, just tried to create an Ordrobe account with this address.",
     "",
     `You already have one. Sign in with ${ways}:`,
     options.signInUrl,
@@ -26,7 +26,7 @@ export function alreadyRegisteredEmail(
     "If this was not you, you can ignore this email. Nothing has changed on your account.",
   ].join("\n");
   const html = [
-    "<p>Someone, probably you, just tried to create an Electronic Wardrobe account with this address.</p>",
+    "<p>Someone, probably you, just tried to create an Ordrobe account with this address.</p>",
     `<p>You already have one. Sign in with ${escapeHtml(ways)}:<br><a href="${escapeHtml(options.signInUrl)}">${escapeHtml(options.signInUrl)}</a></p>`,
     "<p>If this was not you, you can ignore this email. Nothing has changed on your account.</p>",
   ].join("\n");

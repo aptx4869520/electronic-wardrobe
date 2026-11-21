@@ -74,7 +74,7 @@ export function LandingHero() {
       </figure>
 
       <div className={styles.heroCopy}>
-        <p className={styles.eyebrow} data-hero-support>Electronic wardrobe / Personal archive</p>
+        <p className={styles.eyebrow} data-hero-support>Ordrobe / Personal archive</p>
         <h1 className={styles.heroTitle} id="hero-title">
           <span className={styles.titleLine}><span data-hero-title>A quiet space</span></span>
           <span className={styles.titleLine}><span data-hero-title>for what you wear.</span></span>

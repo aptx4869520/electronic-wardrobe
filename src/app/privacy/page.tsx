@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { ContactLine, LegalPage } from "@/features/legal/components/legal-page";
 
 export const metadata: Metadata = {
-  title: "Privacy policy — Electronic Wardrobe",
-  description: "What Electronic Wardrobe collects, why, who helps run it, and how to remove your data.",
+  title: "Privacy policy — Ordrobe",
+  description: "What Ordrobe collects, why, who helps run it, and how to remove your data.",
 };
 
 // The privacy policy (proposal 0002, needed to publish the Google sign-in screen). Keep it true to the
@@ -12,7 +12,7 @@ export default function PrivacyRoute() {
   return (
     <LegalPage translation="/privacy/zh" eyebrow="Privacy" title="Privacy policy" other={{ href: "/terms", label: "terms of service" }}>
       <p>
-        Electronic Wardrobe is a personal project that helps you keep a record of your clothes, put
+        Ordrobe is a personal project that helps you keep a record of your clothes, put
         outfits together and try them on. This page says what we collect, what we use it for, and how you
         can see or remove it.
       </p>

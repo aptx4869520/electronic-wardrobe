@@ -2,6 +2,9 @@
 
 Updated: 2026-11-21 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
 
+- 2026-11-21 NAME + DOMAIN (ADR 0096): product renamed Ordrobe in everything members see (39 places, on
+  `feature/supabase-auth`); owner bought `ordrobe.com` at Cloudflare (NS on Cloudflare, no records yet).
+  Phase 4 now uses https://ordrobe.com. NOT done: Vercel domain, Email Routing, Resend domain, CONTACT_EMAIL.
 - 2026-11-21 SIGN-IN MOVE TO SUPABASE AUTH (ADR 0094, proposal 0002; chat ADR 0095 comes after).
   Branch `feature/supabase-auth` (from `feature/all-fashn-try-on`, NOT pushed): phases 0-3 done and
   checked locally in the browser (all four sign-in methods, linking, reset, sign-out, CSP report-only).

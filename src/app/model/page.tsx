@@ -6,7 +6,7 @@ import { getCurrentWardrobe } from "@/features/wardrobe/current-wardrobe";
 import { WardrobeUnavailable } from "@/features/wardrobe/components/wardrobe-unavailable";
 
 export const metadata: Metadata = {
-  title: "Model — Electronic Wardrobe",
+  title: "Model — Ordrobe",
   description: "Your saved looks, worn by a display mannequin.",
 };
 

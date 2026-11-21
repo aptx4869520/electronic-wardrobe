@@ -5,7 +5,7 @@ import { getCurrentWardrobe } from "@/features/wardrobe/current-wardrobe";
 import { WardrobeUnavailable } from "@/features/wardrobe/components/wardrobe-unavailable";
 
 export const metadata: Metadata = {
-  title: "Compose — Electronic Wardrobe",
+  title: "Compose — Ordrobe",
   description: "Compose and save outfits from your personal garment archive.",
 };
 

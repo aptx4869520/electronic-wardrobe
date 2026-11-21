@@ -41,7 +41,7 @@ describe("ECPay AIO", () => {
     const at = new Date("2026-11-17T05:05:09Z");
     expect(ecpayDate(at)).toBe("2026/11/17 13:05:09");
     const order = {
-      merchantTradeNo: "EWabc123", at, amountNtd: 199, itemName: "Monthly plan", tradeDesc: "Electronic Wardrobe",
+      merchantTradeNo: "EWabc123", at, amountNtd: 199, itemName: "Monthly plan", tradeDesc: "Ordrobe",
       returnUrl: "https://example.test/notify", orderResultUrl: "https://example.test/result", clientBackUrl: "https://example.test/plans",
     };
     const once = checkoutForm(order, TEST);

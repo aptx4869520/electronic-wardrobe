@@ -7,7 +7,7 @@ import { WardrobeUnavailable } from "@/features/wardrobe/components/wardrobe-una
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
 
 export const metadata: Metadata = {
-  title: "Friend invite — Electronic Wardrobe",
+  title: "Friend invite — Ordrobe",
   description: "Accept a friend's invite to share wardrobes.",
 };
 

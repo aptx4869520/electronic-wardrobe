@@ -4,7 +4,7 @@
 
 export interface EmailConfig {
   readonly apiKey: string;
-  // "Electronic Wardrobe <no-reply@your-domain>", on a domain verified in Resend.
+  // "Ordrobe <no-reply@your-domain>", on a domain verified in Resend.
   readonly from: string;
 }
 

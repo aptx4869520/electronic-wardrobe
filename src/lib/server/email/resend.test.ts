@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { readEmailConfig, sendEmail } from "@/lib/server/email/resend";
 
-const CONFIG = { apiKey: "re_test", from: "Electronic Wardrobe <no-reply@wardrobe.test>" };
+const CONFIG = { apiKey: "re_test", from: "Ordrobe <no-reply@wardrobe.test>" };
 const EMAIL = { to: "member@wardrobe.test", subject: "Payment received", html: "<p>Hi</p>", text: "Hi", idempotencyKey: "payment-receipt/EW1" };
 
 describe("Resend", () => {

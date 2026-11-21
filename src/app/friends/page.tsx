@@ -15,7 +15,7 @@ import { SavedPiecesProvider } from "@/features/wishlist/components/saved-pieces
 import { getWishlist, savedAmong } from "@/features/wishlist/server/wishlist";
 
 export const metadata: Metadata = {
-  title: "Friends — Electronic Wardrobe",
+  title: "Friends — Ordrobe",
   description: "Your friends, the looks you send each other, and the wardrobes they share with you.",
 };
 

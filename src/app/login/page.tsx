@@ -3,7 +3,7 @@ import { LoginPanel } from "@/features/auth/components/login-panel";
 import { getSafeReturnPath } from "@/features/auth/safe-return-path";
 
 export const metadata: Metadata = {
-  title: "Log in — Electronic Wardrobe",
+  title: "Log in — Ordrobe",
   description: "Sign in to your private wardrobe archive.",
 };
 

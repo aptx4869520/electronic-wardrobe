@@ -3,8 +3,8 @@ import Link from "next/link";
 import { ContactLine, LegalPage } from "@/features/legal/components/legal-page";
 
 export const metadata: Metadata = {
-  title: "服務條款 — Electronic Wardrobe",
-  description: "使用 Electronic Wardrobe、點數與方案的規則。",
+  title: "服務條款 — Ordrobe",
+  description: "使用 Ordrobe、點數與方案的規則。",
 };
 
 // 服務條款中文版。內容須與英文版 /terms 一致；點數規則須與 Plans 頁相同（ADR 0082、0084）。
@@ -12,7 +12,7 @@ export default function TermsZhRoute() {
   return (
     <LegalPage language="zh" translation="/terms" eyebrow="條款" title="服務條款" other={{ href: "/privacy/zh", label: "隱私權政策" }}>
       <p>
-        使用 Electronic Wardrobe（以下稱「本網站」）時適用本條款。建立帳號或使用本網站，即表示你同意本條款；
+        使用 Ordrobe（以下稱「本網站」）時適用本條款。建立帳號或使用本網站，即表示你同意本條款；
         如果不同意，請不要使用本網站。
       </p>
 

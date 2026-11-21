@@ -9,7 +9,7 @@ import { paymentNotificationsFor } from "@/features/payments/server/payment-serv
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
 import styles from "@/features/payments/components/plans-view.module.css";
 
-export const metadata: Metadata = { title: "Payment — Electronic Wardrobe" };
+export const metadata: Metadata = { title: "Payment — Ordrobe" };
 
 // Where ECPay sends the member back (ADR 0082). The order is read from the database, in the member's
 // own workspace only; the address alone proves nothing.

@@ -33,7 +33,7 @@ export function paymentReceipt(paid: NewlyPaid, options: { readonly siteUrl: str
   const subject = `${options.test ? "[Test] " : ""}Payment received: ${item}`;
 
   const text = [
-    "Thank you. Your payment to Electronic Wardrobe went through.",
+    "Thank you. Your payment to Ordrobe went through.",
     "",
     ...rows.map(([label, value]) => `${label}: ${value}`),
     "",
@@ -48,7 +48,7 @@ export function paymentReceipt(paid: NewlyPaid, options: { readonly siteUrl: str
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Payment received</title></head>
 <body style="margin:0;padding:32px 16px;background:#f2f0eb;font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif;color:#141414">
   <div style="max-width:480px;margin:0 auto;padding:28px;border:1px solid #dedad2;border-radius:20px;background:#faf8f4">
-    <p style="margin:0 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#6b6760">Electronic Wardrobe</p>
+    <p style="margin:0 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#6b6760">Ordrobe</p>
     <h1 style="margin:0 0 18px;font-size:22px;font-weight:500">Payment received</h1>
     <table role="presentation" style="width:100%;border-collapse:collapse;font-size:14px">
       ${rows.map(([label, value]) => `<tr><td style="padding:9px 0;border-top:1px dashed #dedad2;color:#6b6760">${escape(label)}</td><td style="padding:9px 0;border-top:1px dashed #dedad2;text-align:right">${escape(value)}</td></tr>`).join("\n      ")}

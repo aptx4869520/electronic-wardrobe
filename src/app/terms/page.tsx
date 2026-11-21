@@ -3,8 +3,8 @@ import Link from "next/link";
 import { ContactLine, LegalPage } from "@/features/legal/components/legal-page";
 
 export const metadata: Metadata = {
-  title: "Terms of service — Electronic Wardrobe",
-  description: "The rules for using Electronic Wardrobe, its points and plans.",
+  title: "Terms of service — Ordrobe",
+  description: "The rules for using Ordrobe, its points and plans.",
 };
 
 // The terms of service (proposal 0002). Points rules must match the Plans page (ADR 0082, 0084).
@@ -12,7 +12,7 @@ export default function TermsRoute() {
   return (
     <LegalPage translation="/terms/zh" eyebrow="Terms" title="Terms of service" other={{ href: "/privacy", label: "privacy policy" }}>
       <p>
-        These terms apply when you use Electronic Wardrobe. By creating an account or using the site you
+        These terms apply when you use Ordrobe. By creating an account or using the site you
         agree to them. If you do not agree, please do not use the site.
       </p>
 

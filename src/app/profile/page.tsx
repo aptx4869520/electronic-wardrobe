@@ -32,7 +32,7 @@ import { runPostgresTransaction } from "@/lib/server/database/postgres";
 import styles from "@/features/profile/components/profile-shell.module.css";
 
 export const metadata: Metadata = {
-  title: "Profile — Electronic Wardrobe",
+  title: "Profile — Ordrobe",
   description: "Your profile, settings and a guide to the site.",
 };
 

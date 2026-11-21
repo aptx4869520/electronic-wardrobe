@@ -6,7 +6,7 @@ describe("alreadyRegisteredEmail (ADR 0094, option B)", () => {
     const mail = alreadyRegisteredEmail(["google", "email", "google"], { signInUrl: "https://wardrobe.test/login" });
     expect(mail.text).toContain("Sign in with Google, or your email and password, or an email link:");
     expect(mail.text).toContain("https://wardrobe.test/login");
-    expect(mail.subject).toBe("You already have an Electronic Wardrobe account");
+    expect(mail.subject).toBe("You already have an Ordrobe account");
   });
 
   it("falls back to a general phrase for unknown or missing methods", () => {

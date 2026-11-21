@@ -4,8 +4,8 @@ import type { MetadataRoute } from "next";
 // app/icon.svg (with app/favicon.ico for older browsers) and iOS uses app/apple-icon.png.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Electronic Wardrobe",
-    short_name: "Wardrobe",
+    name: "Ordrobe",
+    short_name: "Ordrobe",
     // Opened from the home screen, the site starts in the closet (owner, 2026-10-27): whoever adds it
     // there comes back for their wardrobe, not the landing page.
     start_url: "/closet",

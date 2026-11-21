@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { ContactLine, LegalPage } from "@/features/legal/components/legal-page";
 
 export const metadata: Metadata = {
-  title: "隱私權政策 — Electronic Wardrobe",
-  description: "Electronic Wardrobe 蒐集哪些資料、用途、協助處理的服務，以及如何刪除你的資料。",
+  title: "隱私權政策 — Ordrobe",
+  description: "Ordrobe 蒐集哪些資料、用途、協助處理的服務，以及如何刪除你的資料。",
 };
 
 // 隱私權政策中文版，依個人資料保護法第 8 條告知。內容須與英文版 /privacy 一致，修改時兩邊一起改。
@@ -11,7 +11,7 @@ export default function PrivacyZhRoute() {
   return (
     <LegalPage language="zh" translation="/privacy" eyebrow="隱私權" title="隱私權政策" other={{ href: "/terms/zh", label: "服務條款" }}>
       <p>
-        Electronic Wardrobe（以下稱「本網站」）是一個個人經營的專案，協助你記錄衣物、搭配穿搭與試穿。
+        Ordrobe（以下稱「本網站」）是一個個人經營的專案，協助你記錄衣物、搭配穿搭與試穿。
         本頁依《個人資料保護法》說明我們蒐集哪些資料、用途是什麼，以及你如何查詢或刪除。
       </p>
 

@@ -8,7 +8,7 @@ import { WardrobeUnavailable } from "@/features/wardrobe/components/wardrobe-una
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
 
 export const metadata: Metadata = {
-  title: "Add a piece — Electronic Wardrobe",
+  title: "Add a piece — Ordrobe",
   description: "Add a garment to your wardrobe from your own photos.",
 };
 

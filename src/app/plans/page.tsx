@@ -4,7 +4,7 @@ import { PlansView } from "@/features/payments/components/plans-view";
 import { loadPlansPage } from "@/features/payments/plans-data";
 
 export const metadata: Metadata = {
-  title: "Points & plans — Electronic Wardrobe",
+  title: "Points & plans — Ordrobe",
   description: "Points for try-ons, a monthly or yearly plan, and point packs.",
 };
 

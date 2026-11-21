@@ -80,7 +80,7 @@ export function SiteHeader() {
         // The site's name stays on the home page; elsewhere the logo alone, named on hover.
         className={pathname === "/" ? styles.mark : `${styles.mark} ${reveal.reveal}`}
         href="/"
-        aria-label="Electronic Wardrobe home"
+        aria-label="Ordrobe home"
         onClick={(event) => {
           setNavigationIntent("home");
           if (event.detail > 0) event.currentTarget.blur();
