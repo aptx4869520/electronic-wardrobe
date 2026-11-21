@@ -37,7 +37,8 @@
   object-fit: cover;
 }
 
-.name { margin: 0; font-size: 0.92rem; font-weight: 560; }
+/* The name leads; the points under it stay small (owner, 2026-11-22). */
+.name { margin: 0; font-size: 1.04rem; font-weight: 560; }
 .handle { margin: 2px 0 0; color: var(--color-muted); font-size: 0.78rem; }
 
 /* Points under the name (owner, 2026-11-22): quiet until pointed at, then they read as the way to Plans. */
@@ -47,7 +48,7 @@
   margin-top: 3px;
   border-radius: 6px;
   color: var(--color-muted);
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   text-decoration: none;
 }
 
