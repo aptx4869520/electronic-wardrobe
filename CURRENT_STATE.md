@@ -7,8 +7,9 @@ Updated: 2026-11-21 · `feature/midterm-integration` · Production follows this 
   checked locally in the browser (all four sign-in methods, linking, reset, sign-out, CSP report-only).
   Cloud test data was deleted earlier (owner-approved); Firebase's 5 users kept. Production still runs
   Firebase. Local Supabase config matches production intent (email+phone confirmation, Turnstile test
-  secret in root `.env`, hook + local Vault key). NOT done: phase 4 (owner: Cloudflare Turnstile, prod
-  OAuth apps, Supabase dashboard, Vercel env; cloud migration needs approval), phase 5 Preview checks
+  secret in root `.env`, hook + local Vault key). Cloud: migration 20261121090000 applied and read back,
+  Vault key made (2026-11-21); the hook is not yet switched on in the dashboard. NOT done: rest of
+  phase 4 (owner: Cloudflare Turnstile, prod OAuth apps, Supabase dashboard, Vercel env), phase 5 Preview checks
   (Resend "already registered" mail, DB role reading `auth.users`, real client IP in the hook, forged
   Turnstile token refused, signed-in CSP). Spike branch `spike/supabase-auth` is reference only.
 - 2026-11-21 FRIEND NOTIFICATIONS (ADR 0093, on `feature/all-fashn-try-on`): requests and suggested

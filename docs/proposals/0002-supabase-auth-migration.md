@@ -77,7 +77,7 @@ Supabase 的 API 本身會洩漏帳號是否存在：重複註冊回傳 `user_al
 
 #### 第 4 階段清單（依序操作；金鑰一律由擁有者輸入，不貼在對話裡）
 
-1. 核准後由我把 migration `20261121090000` 套用到雲端，並在 Vault 建立隨機的 `sign_up_hash_secret`。
+1. ~~核准後由我把 migration `20261121090000` 套用到雲端，並在 Vault 建立隨機的 `sign_up_hash_secret`。~~ 已完成（2026-11-21），讀回並在雲端實際執行一次（已復原）。
 2. Cloudflare：建立 Turnstile 小工具，網域包含正式網域與 Vercel Preview 網域；取得 site key 與 secret。
 3. 正式用 GitHub OAuth App 與 Google OAuth 用戶端：回呼 `https://<專案 ID>.supabase.co/auth/v1/callback`；Google 同意畫面改為「發布」。
 4. Supabase 後台 Authentication：

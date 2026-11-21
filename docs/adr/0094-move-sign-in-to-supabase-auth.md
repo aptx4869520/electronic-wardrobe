@@ -137,6 +137,13 @@ otherwise need a first-sign-in bridge to carry over).
   role's access to `auth.users` were not exercised locally (no Resend key) and must be checked on
   Preview.
 
+- Cloud, 2026-11-21 (owner: "同意，套用雲端 migration"): `20261121090000` applied with `db push --linked`
+  (the only pending one) and read back in `migration list`; the Vault key `sign_up_hash_secret` was made
+  in the database from random bytes, never shown. Read back: the function exists as security definer,
+  only `supabase_auth_admin` may run it; one call inside a rolled-back block returned `{}` and recorded
+  one hashed row (so Vault and pgcrypto work there), and no row was left. The hook is not switched on
+  in the dashboard yet, so nothing uses it.
+
 ## Consequences
 
 - One provider for data, files, Realtime and accounts; RLS can use `auth.uid()` directly.
