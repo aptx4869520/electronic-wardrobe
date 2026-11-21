@@ -191,7 +191,8 @@
 
 @media (max-width: 760px) {
   .shell { grid-template-columns: 1fr; gap: 20px; }
-  .side { position: static; gap: 14px; }
+  /* Room between the name and the section pills (owner, 2026-11-22). */
+  .side { position: static; gap: 24px; }
   /* The menu becomes a row of pills that scrolls sideways. */
   .nav {
     display: flex;

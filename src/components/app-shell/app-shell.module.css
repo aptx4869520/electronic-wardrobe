@@ -180,9 +180,26 @@
    Still under full-screen overlays (80+), which close the menu anyway. */
 .header:has(.profileMenu[data-open="true"]) { z-index: 75; }
 
-/* On a phone the strip spans most of the width over those controls, so it is nearly solid there. */
+/* On a phone the strip opens to the left of the menu button, on the header's row (owner, 2026-11-22),
+   nearly solid over whatever it covers, and scrolls sideways if a waiting item makes it too long. */
 @media (max-width: 720px) {
-  .profileMenuPanel { background: color-mix(in srgb, var(--color-canvas) 94%, transparent); }
+  .profileMenuPanel {
+    top: 50%;
+    right: calc(100% + 6px);
+    flex-wrap: nowrap;
+    justify-content: start;
+    /* It may pass over the logo, leaving 8px at the screen's edge. */
+    max-width: calc(100vw - 44px - var(--page-gutter) - 6px - 8px);
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: color-mix(in srgb, var(--color-canvas) 94%, transparent);
+    translate: 0 -50%;
+    transform-origin: center right;
+  }
+
+  /* Scoped to the header so it outranks the general item rule further down. */
+  .header .profileMenuPanel a,
+  .header .profileMenuPanel button { flex: none; padding: 0 8px; font-size: 0.72rem; }
 }
 
 @keyframes menu-in {

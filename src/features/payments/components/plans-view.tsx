@@ -6,6 +6,7 @@ import { FREE_POINTS, OFFERS, PACKS, PLAN_POINTS, PLANS, POINT_COST, type Produc
 import { cancelPlan, startCheckout } from "@/features/payments/actions/payments";
 import { formatLocal, formatNtd } from "@/features/payments/local-prices";
 import type { PlanEntryView, PlansPageData } from "@/features/payments/plans-data";
+import reveal from "@/components/reveal-label/reveal-label.module.css";
 import styles from "@/features/payments/components/plans-view.module.css";
 
 
@@ -188,7 +189,20 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
         <section className={styles.balance} aria-labelledby="balance-title">
           <div>
             <h2 id="balance-title" className={styles.label}>Your points</h2>
-            <p className={styles.total}>{member.free ? "Unlimited" : member.balance}</p>
+            {member.free ? (
+              // An infinity mark, its word opening on hover or focus (owner, 2026-11-22): the word at
+              // the size of a number filled the card.
+              <p className={styles.total}>
+                <span className={`${styles.unlimited} ${reveal.reveal}`} tabIndex={0}>
+                  <svg viewBox="0 0 48 24" width="56" height="28" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+                    <path d="M24 12c-4.2-5.4-7.6-8-11-8a8 8 0 0 0 0 16c3.4 0 6.8-2.6 11-8zm0 0c4.2 5.4 7.6 8 11 8a8 8 0 0 0 0-16c-3.4 0-6.8 2.6-11 8z" />
+                  </svg>
+                  <span className={`${reveal.label} ${reveal.labelAfter} ${styles.unlimitedWord}`}>Unlimited</span>
+                </span>
+              </p>
+            ) : (
+              <p className={styles.total}>{member.balance}</p>
+            )}
             {member.free ? null : (
               <p className={styles.detail}>{member.planPoints} from free and plan points · {member.paidPoints} bought</p>
             )}
