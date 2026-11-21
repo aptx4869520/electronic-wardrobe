@@ -25,29 +25,61 @@
 
 .methods { display: grid; gap: 8px; }
 
-.googleButton {
+/* Google and GitHub (2026-11-22): ordinary sentence case, quieter than the main button below. */
+.providerButton {
   display: flex;
   justify-content: center;
-  gap: 12px;
+  gap: 10px;
   align-items: center;
   width: 100%;
-  min-height: 46px;
+  min-height: 44px;
   padding: 0 16px;
-  border: 1px solid color-mix(in srgb, var(--color-ink) 10%, transparent);
-  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 12%, transparent);
+  border-radius: 11px;
   background: color-mix(in srgb, var(--color-surface) 82%, transparent);
   color: var(--color-ink);
   cursor: pointer;
-  font-size: 0.68rem;
-  font-weight: 640;
-  letter-spacing: 0.075em;
-  text-transform: uppercase;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 500;
   transition: background-color 180ms ease, border-color 180ms ease;
 }
 
-.googleButton:hover { border-color: color-mix(in srgb, var(--color-ink) 22%, transparent); background: var(--color-surface); }
-.googleButton:disabled { cursor: not-allowed; opacity: 0.42; }
-.googleButton:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; opacity: 1; }
+.providerButton:hover { border-color: color-mix(in srgb, var(--color-ink) 24%, transparent); background: var(--color-surface); }
+.providerButton:disabled { cursor: not-allowed; opacity: 0.42; }
+.providerButton:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; opacity: 1; }
+
+/* Sign in / Create account (2026-11-22): a two-part switch, the chosen side filled. */
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding: 4px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+}
+
+.tabs button {
+  min-height: 36px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 540;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.tabs button[aria-pressed="true"] {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--color-ink) 10%, transparent);
+}
+
+.tabs button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
 .emailForm { display: grid; gap: 12px; }
 
@@ -112,30 +144,28 @@
 
 .sent,
 .notice {
-  margin: 8px 0 0;
+  margin: 2px 0 0;
   color: var(--color-muted);
-  font-size: 0.82rem;
-  line-height: 1.55;
-  text-align: center;
+  font-size: 0.78rem;
+  line-height: 1.5;
 }
-
-.notice { min-height: 1.4em; }
 
 /* Waiting for a new password account's address to be confirmed (2026-10-31). */
 .verify { display: grid; gap: 10px; }
 
 .verify > p:first-child {
-  margin: 0;
-  font-size: 0.86rem;
-  line-height: 1.55;
+  margin: 0 0 6px;
+  font-size: 0.88rem;
+  line-height: 1.6;
   overflow-wrap: anywhere;
+  text-align: center;
 }
 
 /* Messages as soft tinted notes that sit in the neutral palette: warm amber when one more step is
    needed (nothing failed), muted brick red when sign-in failed. */
 .notice[data-tone] {
-  padding: 12px 14px;
-  border-radius: 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
 }
 
 .notice[data-tone="guide"] {
@@ -227,6 +257,8 @@
 .emailForm > .textButton { justify-self: center; }
 
 .primary {
+  display: grid;
+  place-items: center;
   width: 100%;
   min-height: 44px;
   margin-top: 4px;
@@ -242,17 +274,30 @@
 }
 
 .primary:disabled { opacity: 0.35; cursor: default; }
+a.primary { text-decoration: none; }
 .primary:focus-visible { opacity: 0.82; outline: 2px solid var(--color-focus); outline-offset: 3px; }
 
 .switch {
-  margin: 4px 0 0;
+  margin: 2px 0 0;
   color: var(--color-muted);
   font-size: 0.78rem;
   text-align: center;
 }
 
-/* Turnstile's box (ADR 0051), shown on the page like Cloudflare's own sign-in; it fills the
-   column, and its height is kept from the start so nothing jumps when it loads. */
-.humanLabel { margin: 10px 0 0; color: var(--color-muted); font-size: 0.78rem; }
-.turnstile { display: grid; min-height: 65px; }
+/* The terms line closes the card, centred and set apart from the actions above it. */
+.legal {
+  margin: 14px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--color-ink) 8%, transparent);
+  color: var(--color-muted);
+  font-size: 0.72rem;
+  text-align: center;
+}
+
+.legal a { color: inherit; }
+
+/* Turnstile's box (ADR 0051): empty and without height unless Cloudflare asks for a click
+   (interaction-only since 2026-11-22); then the checkbox fills the column. */
+.turnstile { display: grid; }
+.turnstile:empty { display: none; }
 .turnstile iframe { width: 100% !important; }

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { finishSignIn, notifyExistingAccount } from "@/features/auth/actions/sign-in";
 import { useAuthSession } from "@/features/auth/components/auth-session-provider";
+import { mailboxFor } from "@/features/auth/mailbox-link";
 import { mountTurnstile, turnstileSiteKey, type TurnstileWidget } from "@/features/auth/turnstile-client";
 import styles from "@/features/auth/components/login-panel.module.css";
 import { createSupabaseBrowserAuthClient } from "@/lib/supabase-auth/browser";
@@ -252,41 +253,64 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
   }
 
   const disabled = !isConfigured || busy !== null || status === "authenticated";
+  const mailbox = sentTo ? mailboxFor(sentTo.address) : null;
+
+  function switchMode(next: "sign-in" | "create" | "link") {
+    setMode(next);
+    setMessage("");
+    setUnconfirmed(null);
+  }
 
   return (
     <section className={styles.panel} aria-labelledby="login-title" aria-busy={busy !== null}>
       <div className={styles.copy}>
-        <h1 id="login-title">Sign in to your wardrobe.</h1>
+        <h1 id="login-title">{sentTo ? "Check your email." : mode === "create" ? "Create your wardrobe." : "Sign in to your wardrobe."}</h1>
 
-        <div className={styles.methods}>
-          {METHODS.map((method) => (
-            <button key={method.id} className={styles.googleButton} type="button" onClick={() => void signInWith(method.id)} disabled={disabled}>
-              <method.mark />
-              <span>{busy === method.id ? "Connecting…" : method.label}</span>
-            </button>
-          ))}
-        </div>
+        {/* Signing in or making an account (2026-11-22): two tabs at the top, so the current one is plain. */}
+        {sentTo || mode === "link" ? null : (
+          <div className={styles.tabs} role="group" aria-label="Sign in or create an account">
+            <button type="button" aria-pressed={mode === "sign-in"} onClick={() => switchMode("sign-in")}>Sign in</button>
+            <button type="button" aria-pressed={mode === "create"} onClick={() => switchMode("create")}>Create account</button>
+          </div>
+        )}
 
-        <p className={styles.divider}><span>or</span></p>
+        {/* Once a link is on its way, the page shows only that, so the next step is plain. */}
+        {sentTo ? null : (
+          <>
+            <div className={styles.methods}>
+              {METHODS.map((method) => (
+                <button key={method.id} className={styles.providerButton} type="button" onClick={() => void signInWith(method.id)} disabled={disabled}>
+                  <method.mark />
+                  <span>{busy === method.id ? "Connecting…" : method.label}</span>
+                </button>
+              ))}
+            </div>
+
+            <p className={styles.divider}><span>or</span></p>
+          </>
+        )}
 
         {sentTo ? (
           <div className={styles.verify} role="status">
             <p>
               {sentTo.kind === "confirm"
-                ? <>Check <strong>{sentTo.address}</strong>: we sent a link to confirm it. Open it to come in.</>
-                : <>Check <strong>{sentTo.address}</strong> for a sign-in link. Open it in this browser to come straight back in.</>}
+                ? <>We sent a link to <strong>{sentTo.address}</strong>. Open it to confirm your email and come in.</>
+                : <>We sent a sign-in link to <strong>{sentTo.address}</strong>. Open it in this browser to come straight back in.</>}
             </p>
+            {mailbox ? (
+              <a className={styles.primary} href={mailbox.url} target="_blank" rel="noopener noreferrer">{mailbox.label}</a>
+            ) : null}
             <p className={styles.switch}>
+              Not there? Check spam.{" "}
               <button
                 type="button"
                 className={styles.textButton}
                 onClick={() => {
                   setSentTo(null);
-                  setMode("sign-in");
-                  setMessage("");
+                  switchMode("sign-in");
                 }}
               >
-                Use another email
+                Wrong address?
               </button>
             </p>
           </div>
@@ -309,9 +333,6 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
                 {busy === "email" ? "…" : "Send link"}
               </button>
             </div>
-            <button type="button" className={styles.textButton} onClick={() => setMode("sign-in")}>
-              Use a password instead
-            </button>
           </form>
         ) : (
           <form id="password-form" className={styles.passwordForm} onSubmit={withPassword}>
@@ -362,36 +383,11 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
           </form>
         )}
 
-        {showsTurnstile ? <p className={styles.humanLabel}>Let us know you are human</p> : null}
-        {/* Outside the forms, so it stays (and keeps its token) when the member switches between them. */}
+        {/* Outside the forms, so it stays (and keeps its token) when the member switches between them.
+            It takes no room unless Cloudflare asks this visitor to tick it (2026-11-22). */}
         {showsTurnstile ? <div ref={turnstileBox} className={styles.turnstile} /> : null}
 
-        {sentTo || mode === "link" ? null : (
-          <>
-            <button type="submit" form="password-form" className={styles.primary} disabled={disabled || !email.trim() || !password}>
-              {busy === "password" ? "…" : mode === "create" ? "Create account" : "Sign in"}
-            </button>
-            <p className={styles.switch}>
-              {mode === "create" ? "Already have an account?" : "New here?"}{" "}
-              <button
-                type="button"
-                className={styles.textButton}
-                onClick={() => {
-                  setMode(mode === "create" ? "sign-in" : "create");
-                  setMessage("");
-                  setUnconfirmed(null);
-                }}
-              >
-                {mode === "create" ? "Sign in" : "Create an account"}
-              </button>
-              {" · "}
-              <button type="button" className={styles.textButton} onClick={() => setMode("link")}>
-                Email me a link instead
-              </button>
-            </p>
-          </>
-        )}
-
+        {/* Messages sit right above the button they answer (2026-11-22). */}
         {!isConfigured ? (
           <p className={styles.notice} role="status">
             Sign-in has not been configured for this environment yet.
@@ -409,7 +405,27 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
             ) : null}
           </p>
         ) : null}
-        <p className={styles.hint}>
+
+        {sentTo ? null : mode === "link" ? (
+          <p className={styles.switch}>
+            <button type="button" className={styles.textButton} onClick={() => switchMode("sign-in")}>
+              Use a password instead
+            </button>
+          </p>
+        ) : (
+          <>
+            <button type="submit" form="password-form" className={styles.primary} disabled={disabled || !email.trim() || !password}>
+              {busy === "password" ? "…" : mode === "create" ? "Create account" : "Sign in"}
+            </button>
+            <p className={styles.switch}>
+              <button type="button" className={styles.textButton} onClick={() => switchMode("link")}>
+                Email me a sign-in link instead
+              </button>
+            </p>
+          </>
+        )}
+
+        <p className={styles.legal}>
           By continuing you agree to the <Link href="/terms">terms</Link> and{" "}
           <Link href="/privacy">privacy policy</Link>.
         </p>

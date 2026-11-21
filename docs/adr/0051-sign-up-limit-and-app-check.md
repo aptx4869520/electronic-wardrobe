@@ -63,3 +63,10 @@ keeps it. Email and password joins Google, GitHub and the email link (now the th
 create an account (at least 8 characters; a confirmation email is sent but not waited for) and
 Forgot password (the same answer whether or not the address has an account). The Email/Password
 provider must be switched on in Firebase.
+
+## Addendum (2026-11-22): Turnstile only when needed
+
+The owner found the sign-in page busy and chose "需要時才出現". The widget now renders with
+`appearance: "interaction-only"`: it still checks every visitor as the page opens and its token still goes
+with each request, but nothing shows unless Cloudflare asks that visitor for a click. The "Let us know you
+are human" label is gone. Protection is unchanged; visitors no longer see that the page is guarded.

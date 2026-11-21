@@ -44,9 +44,10 @@ export interface TurnstileWidget {
   remove(): void;
 }
 
-// The widget shown on the sign-in page (owner, 2026-10-24), like Cloudflare's own: it checks the
-// visitor as soon as the page opens, usually ticks itself, asks for a click only when unsure, and
-// renews its token before the five minutes run out. Null when Turnstile is not set up or could not load.
+// The widget on the sign-in page: it checks the visitor as soon as the page opens and renews its
+// token before the five minutes run out. Since 2026-11-22 (owner: "需要時才出現") it stays out of
+// sight and appears only when Cloudflare asks this visitor for a click; before, it was always shown
+// (owner, 2026-10-24). Null when Turnstile is not set up or could not load.
 // `signal` stops a mount that is no longer wanted before it draws (a page left, or React's
 // development double run), so two widgets never share the box.
 export async function mountTurnstile(container: HTMLElement, signal: AbortSignal): Promise<TurnstileWidget | null> {
@@ -72,7 +73,7 @@ export async function mountTurnstile(container: HTMLElement, signal: AbortSignal
     widgetId = api.render(container, {
       sitekey: siteKey,
       action: "sign-in",
-      appearance: "always",
+      appearance: "interaction-only",
       theme: "light",
       size: "flexible",
       "refresh-expired": "auto",
