@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { finishSignIn, notifyExistingAccount } from "@/features/auth/actions/sign-in";
@@ -408,6 +409,10 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
             ) : null}
           </p>
         ) : null}
+        <p className={styles.hint}>
+          By continuing you agree to the <Link href="/terms">terms</Link> and{" "}
+          <Link href="/privacy">privacy policy</Link>.
+        </p>
       </div>
     </section>
   );

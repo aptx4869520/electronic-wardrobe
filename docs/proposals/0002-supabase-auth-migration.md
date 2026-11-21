@@ -80,6 +80,7 @@ Supabase 的 API 本身會洩漏帳號是否存在：重複註冊回傳 `user_al
 1. ~~核准後由我把 migration `20261121090000` 套用到雲端，並在 Vault 建立隨機的 `sign_up_hash_secret`。~~ 已完成（2026-11-21），讀回並在雲端實際執行一次（已復原）。
 2. Cloudflare：建立 Turnstile 小工具，網域包含正式網域與 Vercel Preview 網域；取得 site key 與 secret。
 3. 正式用 GitHub OAuth App 與 Google OAuth 用戶端：回呼 `https://<專案 ID>.supabase.co/auth/v1/callback`；Google 同意畫面改為「發布」。
+   - Google 發布需要首頁與隱私權政策網址（在已授權網域下）。已新增 `/privacy`、`/terms`（2026-11-21，聯絡信箱讀 Vercel 的 `CONTACT_EMAIL`，不寫進 repo）。這兩頁上線到正式網域前，同意畫面先維持「測試」並把擁有者加為測試使用者；第 6 階段上線後再填網址、按發布。
 4. Supabase 後台 Authentication：
    - URL Configuration：Site URL `https://electronic-wardrobe-01.vercel.app`；Redirect URLs 加上正式網域與本專案 Preview 網址的 `/auth/callback`（只限本專案的 Vercel 網址格式）。
    - Sign In / Providers：Email 開啟「Confirm email」；GitHub、Google 填入第 3 步的金鑰。
