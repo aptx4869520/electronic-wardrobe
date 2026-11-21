@@ -2,6 +2,21 @@
 
 Updated: 2026-11-21 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
 
+- 2026-11-21 SIGN-IN MOVE + CHAT PLAN (ADR 0094, 0095): owner chose to move sign-in from Firebase to
+  Supabase Auth before friend chat (Realtime private-channel "doorbell"). CLOUD TEST DATA DELETED
+  (owner-approved): all `public` rows and the 146 files in `garment-images` (bucket kept); Firebase's 5
+  users kept for now. Production (`feature/midterm-integration`) still signs in with Firebase, so any
+  sign-in there creates a fresh empty account. Local validation passed: email+password, email link with
+  PKCE, server component and route handler sessions, private `inbox:<uid>` channel heard from the page,
+  GitHub and Google sign-in, one account per email across email/GitHub/Google (production MUST turn on
+  email confirmation)
+  (branch `spike/supabase-auth`, uncommitted spike pages under `src/app/spike-auth`, never pushed).
+  GitHub and Google OAuth secrets live in the git-ignored root `.env` (Supabase CLI v2 reads only it).
+  CAPTCHA (Turnstile), Before User Created sign-up limit, email confirmation and a report-only CSP were
+  checked locally (ADR 0094); a pre-account takeover attempt was blocked. Local config now matches
+  production (confirmations, captcha with Cloudflare's test secret in `.env`, hook function created by
+  hand in the local DB only). Owner chose "already registered" option B. Plan written:
+  `docs/proposals/0002-supabase-auth-migration.md`, waiting for the owner's approval. Spike scripts and the backup live in the session scratchpad.
 - 2026-11-21 FRIEND NOTIFICATIONS (ADR 0093, on `feature/all-fashn-try-on`): requests and suggested
   looks show the sender's name and pixel-character face (`FriendFace`: character head, else picture,
   else initial) in the friends page's waiting rows, the header menu's waiting pills, and a pop-up under
