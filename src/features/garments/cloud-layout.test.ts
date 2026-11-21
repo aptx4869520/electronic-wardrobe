@@ -9,9 +9,10 @@ describe("closet cloud layout", () => {
     expect(cloudPoint("garment_a", 3)).not.toEqual(cloudPoint("garment_b", 3));
   });
 
-  it("fills from the centre outwards: the first piece sits in the middle, later ones further out", () => {
-    expect(shellDistance(0)).toBe(0);
-    expect(length(cloudPoint("garment_a", 0))).toBe(0);
+  it("fills from near the centre outwards, later pieces further out", () => {
+    // No piece sits on the centre the cloud turns about, or it would only spin in place.
+    expect(shellDistance(0)).toBeGreaterThan(0);
+    expect(length(cloudPoint("garment_a", 0))).toBeGreaterThan(1);
     for (let rank = 1; rank < 60; rank += 1) expect(shellDistance(rank)).toBeGreaterThan(shellDistance(rank - 1));
     expect(length(cloudPoint("garment_x", 40))).toBeGreaterThan(length(cloudPoint("garment_y", 2)));
   });

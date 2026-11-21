@@ -26,3 +26,9 @@ The owner saw pieces under the Add button and small wardrobes in clumps. Now:
    id) instead of random draws from the id, so neighbouring pieces point well apart.
 3. Spacing is up to 30 % wider with few pieces, easing to the full density by 40 pieces
    (`cloudSpacing`). Pieces still fill from the centre outwards by age.
+
+## Addendum (2026-11-22): nothing on the centre
+
+The owner saw the middle piece only rock in place while the rest went round: the oldest piece sat at
+distance 0, on the point the cloud turns about. Distances now count from half a step out
+(`cbrt(rank + 0.5)`), so every piece circles; the density and the order are unchanged.

@@ -47,11 +47,14 @@ export function cloudSpacing(count: number): number {
   return SPACING * (1 + SPARSE_EXTRA * sparse);
 }
 
-// How far out the n-th piece sits, counting from 0 at the centre: the cloud fills from the middle
-// outwards at an even density (volume ∝ count), so a small wardrobe is a cluster and each new piece
-// is added on the outside.
+// How far out the n-th piece sits: the cloud fills from the middle outwards at an even density
+// (volume ∝ count), so a small wardrobe is a cluster and each new piece is added on the outside. The
+// half-step keeps the first piece off the centre (owner, 2026-11-22): the cloud turns about its
+// centre, and a piece sitting on it only spun in place while the others went round.
+const OFF_CENTRE = 0.5;
+
 export function shellDistance(rank: number, spacing = SPACING): number {
-  return spacing * Math.cbrt(rank);
+  return spacing * Math.cbrt(rank + OFF_CENTRE);
 }
 
 // The cloud's outer radius for this many pieces (used to frame the camera).
