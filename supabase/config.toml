@@ -280,9 +280,10 @@ max_frequency = "5s"
 
 # This hook runs before a new user is created and allows developers to reject the request based on the incoming user object.
 # Sign-up limit per network before any account is made (ADR 0094, replacing ADR 0051's place).
+# Needs the Vault secret `sign_up_hash_secret`; without it every sign-up is let through.
 [auth.hook.before_user_created]
 enabled = true
-uri = "pg-functions://postgres/public/spike_before_user_created"
+uri = "pg-functions://postgres/public/before_user_created_sign_up_limit"
 
 # This hook runs before a token is issued and allows you to add additional claims based on the authentication method used.
 # [auth.hook.custom_access_token]
