@@ -48,9 +48,12 @@ function createId(prefix: "usr" | "idn" | "wsp"): string {
   return `${prefix}_${randomUUID()}`;
 }
 
+// The name an account gets when its sign-in gave none; a later Google or GitHub sign-in may replace it.
+export const PLACEHOLDER_DISPLAY_NAME = "Wardrobe owner";
+
 function normalizedDisplayName(value: string | null): string {
   const displayName = value?.trim();
-  if (!displayName) return "Wardrobe owner";
+  if (!displayName) return PLACEHOLDER_DISPLAY_NAME;
   return Array.from(displayName).slice(0, MAX_DISPLAY_NAME_CHARACTERS).join("");
 }
 
@@ -64,6 +67,40 @@ function normalizedAvatarUrl(value: string | null): string | null {
   } catch {
     return null;
   }
+}
+
+// An account made with email and password has no name or picture. When the member later signs in with
+// Google or GitHub (Supabase links it to the same account), what that provider gives fills whichever
+// is still missing; a name or picture the member chose is never replaced (owner, 2026-11-22).
+// Reads the provider's profile only when something is missing. Returns whether anything changed.
+export async function fillMissingProfile(
+  runTransaction: TransactionRunner,
+  appUserId: string,
+  loadProfile: () => Promise<{ readonly displayName: string | null; readonly avatarUrl: string | null }>,
+): Promise<boolean> {
+  const current = await runTransaction((transaction) => transaction.query<{ display_name: string; avatar_url: string | null }>(
+    "select display_name, avatar_url from public.app_users where id = $1",
+    [appUserId],
+  ));
+  const row = current.rows[0];
+  if (!row) return false;
+  const needsName = row.display_name === PLACEHOLDER_DISPLAY_NAME;
+  const needsPicture = row.avatar_url === null;
+  if (!needsName && !needsPicture) return false;
+  const profile = await loadProfile();
+  const name = needsName && profile.displayName?.trim() ? normalizedDisplayName(profile.displayName) : null;
+  const picture = needsPicture ? normalizedAvatarUrl(profile.avatarUrl) : null;
+  if (!name && !picture) return false;
+  // The conditions repeat in the update, so a name or picture set meanwhile is kept.
+  const result = await runTransaction((transaction) => transaction.query(
+    `update public.app_users
+        set display_name = case when $2::text is not null and display_name = $4 then $2 else display_name end,
+            avatar_url = coalesce(avatar_url, $3),
+            updated_at = now()
+      where id = $1 and (($2::text is not null and display_name = $4) or ($3::text is not null and avatar_url is null))`,
+    [appUserId, name, picture, PLACEHOLDER_DISPLAY_NAME],
+  ));
+  return (result.rowCount ?? 0) > 0;
 }
 
 function isIdentityRace(error: unknown): boolean {

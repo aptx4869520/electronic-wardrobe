@@ -89,7 +89,7 @@ export function SiteHeader() {
         <WardrobeMark />
         {/* The site's name on the home page; elsewhere the same link reads as the way back. */}
         <span className={pathname === "/" ? styles.markText : `${styles.markText} ${reveal.label} ${reveal.labelAfter}`}>
-          {pathname === "/" ? "E Wardrobe" : "Home"}
+          {pathname === "/" ? "Ordrobe" : "Home"}
         </span>
       </Link>
       <nav className={styles.navigation} aria-label="Primary navigation">

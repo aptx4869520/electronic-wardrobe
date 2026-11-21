@@ -150,26 +150,30 @@
   background: var(--color-danger);
 }
 
-/* A light strip that grows leftwards from under the icon; the page shows through it. */
+/* A strip that grows leftwards from the icon, on the header's own row (owner, 2026-11-22: below the
+   icon it covered the page's controls). Nearly solid over whatever it passes; it scrolls sideways if
+   waiting items make it longer than the room it has, leaving 8px at the screen's edge. */
 .profileMenuPanel {
   position: absolute;
   z-index: 80;
-  top: calc(100% + 6px);
-  right: 0;
+  top: 50%;
+  right: calc(100% + 6px);
   display: flex;
-  flex-wrap: wrap;
-  justify-content: end;
+  flex-wrap: nowrap;
   gap: 2px;
   width: max-content;
-  max-width: calc(100vw - 32px);
+  max-width: calc(100vw - 44px - var(--page-gutter) - 6px - 8px);
+  overflow-x: auto;
+  scrollbar-width: none;
   padding: 4px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--color-canvas) 72%, transparent);
+  background: color-mix(in srgb, var(--color-canvas) 94%, transparent);
   -webkit-backdrop-filter: blur(14px) saturate(1.2);
   backdrop-filter: blur(14px) saturate(1.2);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 8%, transparent);
   color: var(--color-ink);
-  transform-origin: top right;
+  translate: 0 -50%;
+  transform-origin: center right;
   animation: menu-in 180ms ease;
 }
 
@@ -180,34 +184,32 @@
    Still under full-screen overlays (80+), which close the menu anyway. */
 .header:has(.profileMenu[data-open="true"]) { z-index: 75; }
 
-/* On a phone the strip opens to the left of the menu button, on the header's row (owner, 2026-11-22),
-   nearly solid over whatever it covers, and scrolls sideways if a waiting item makes it too long. */
-@media (max-width: 720px) {
-  .profileMenuPanel {
-    top: 50%;
-    right: calc(100% + 6px);
-    flex-wrap: nowrap;
-    justify-content: start;
-    /* It may pass over the logo, leaving 8px at the screen's edge. */
-    max-width: calc(100vw - 44px - var(--page-gutter) - 6px - 8px);
-    overflow-x: auto;
-    scrollbar-width: none;
-    background: color-mix(in srgb, var(--color-canvas) 94%, transparent);
-    translate: 0 -50%;
-    transform-origin: center right;
+/* Between a phone and a wide window the open strip would run into the centred page links, so they
+   fade out while it is open and come back when it closes; nothing is half covered and the layout
+   does not move (owner, 2026-11-22). */
+@media (min-width: 721px) and (max-width: 1090px) {
+  .header:has(.profileMenu[data-open="true"]) .navigation {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease;
   }
+}
 
+/* Up to a wide window the items are a little tighter, so all four fit beside the icon on a phone and
+   stay clear of the centred page links from 1090px up. */
+@media (max-width: 1280px) {
   /* Scoped to the header so it outranks the general item rule further down. */
   .header .profileMenuPanel a,
   .header .profileMenuPanel button { flex: none; padding: 0 8px; font-size: 0.72rem; }
 }
 
 @keyframes menu-in {
-  from { opacity: 0; transform: translateY(-4px) scaleX(0.92); }
+  from { opacity: 0; transform: translateX(6px) scaleX(0.92); }
 }
 
 .profileMenuPanel a,
 .profileMenuPanel button {
+  flex: none;
   display: inline-flex;
   align-items: center;
   min-height: 36px;

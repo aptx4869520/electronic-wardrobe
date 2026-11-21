@@ -230,6 +230,9 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
                   )
                 ) : null}
               </>
+            ) : member.free ? (
+              // An account on the no-charge list spends no points, so the free monthly top-up does not apply.
+              <p>No points needed on this account</p>
             ) : (
               <p>Free · {FREE_POINTS.monthlyTopUp} points each month</p>
             )}
