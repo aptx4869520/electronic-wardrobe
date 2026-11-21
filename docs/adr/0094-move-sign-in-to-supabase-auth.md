@@ -115,6 +115,28 @@ otherwise need a first-sign-in bridge to carry over).
   locally. Production needs its own GitHub and Google OAuth apps, the Google
   consent screen published, real Turnstile keys, and custom SMTP.
 
+## Implementation (2026-11-21, branch `feature/supabase-auth`, local only)
+
+- Phase 1: migration `20261121090000_supabase_auth_sign_up_limit.sql` (Before User Created hook; Vault
+  key `sign_up_hash_secret`), DB-tested. Phase 2: `getClaims()` session, `/auth/callback`, proxy refresh
+  on every route, names and pictures only from Google/GitHub identities, receipts from the confirmed
+  Supabase address. Phase 3: Supabase login page, `/account/new-password`, sign-out, "already
+  registered" mail (option B), report-only CSP; Firebase code and packages removed.
+- Checked in the browser against local Supabase: password sign-up, confirmation link, account with
+  sample pieces; a repeated sign-up shows the same words and its password does not work; sign-out;
+  password sign-in; email link for a new address; password reset to the new page (old password then
+  refused); GitHub with GitHub's name and picture; `/profile` while signed out; callback errors and an
+  expired OAuth state at the home page; a link opened in another browser. CSP with a signed-in member:
+  no violations once Supabase Storage and Google/GitHub pictures were allowed (React's dev build needs
+  `eval`, allowed in development only).
+- Found and handled: Supabase reports a confirmation-link session as `amr` `email/signup` (and a reset
+  as `recovery`); a proxy redirect must be absolute, so it is built from the browser's Host header; two
+  reset requests in a row leave only the newer link usable (PKCE).
+- Known limits: a member who signed up with an email link is shown "Password" as their method on that
+  first visit (Supabase does not tell the two apart); the "already registered" mail and the database
+  role's access to `auth.users` were not exercised locally (no Resend key) and must be checked on
+  Preview.
+
 ## Consequences
 
 - One provider for data, files, Realtime and accounts; RLS can use `auth.uid()` directly.

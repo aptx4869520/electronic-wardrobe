@@ -1,6 +1,6 @@
 # 提案 0002：登入從 Firebase 搬到 Supabase Auth 的實作計畫
 
-狀態：待擁有者確認（2026-11-21）。決策本身見 [ADR 0094](../adr/0094-move-sign-in-to-supabase-auth.md)；本文件是實作順序、驗收條件與風險。完成後聊天功能（[ADR 0095](../adr/0095-friend-chat.md)）才開始。
+狀態：擁有者已確認（2026-11-21）；第 0 至 3 階段已在本機完成（分支 `feature/supabase-auth`，細節見 ADR 0094「Implementation」），等待第 4 階段。決策本身見 [ADR 0094](../adr/0094-move-sign-in-to-supabase-auth.md)；本文件是實作順序、驗收條件與風險。完成後聊天功能（[ADR 0095](../adr/0095-friend-chat.md)）才開始。
 
 ## 目標與不做的事
 
@@ -74,6 +74,19 @@ Supabase 的 API 本身會洩漏帳號是否存在：重複註冊回傳 `user_al
 - Supabase 後台：Site URL 與允許的轉址網址（正式網域；Preview 只允許本專案的 Vercel 網址格式，不用萬用字元）、開啟 Email 驗證、Turnstile 正式金鑰、註冊 hook、自訂 SMTP（Resend）、信件範本。
 - 正式環境的 GitHub OAuth App 與 Google OAuth 用戶端（回呼 `https://<專案 ID>.supabase.co/auth/v1/callback`），Google 同意畫面改為「發布」。
 - Vercel 環境變數：`NEXT_PUBLIC_SUPABASE_URL`、新格式 `sb_publishable_` 金鑰；伺服器端用 `sb_secret_`。全部由擁有者輸入。
+
+#### 第 4 階段清單（依序操作；金鑰一律由擁有者輸入，不貼在對話裡）
+
+1. 核准後由我把 migration `20261121090000` 套用到雲端，並在 Vault 建立隨機的 `sign_up_hash_secret`。
+2. Cloudflare：建立 Turnstile 小工具，網域包含正式網域與 Vercel Preview 網域；取得 site key 與 secret。
+3. 正式用 GitHub OAuth App 與 Google OAuth 用戶端：回呼 `https://<專案 ID>.supabase.co/auth/v1/callback`；Google 同意畫面改為「發布」。
+4. Supabase 後台 Authentication：
+   - URL Configuration：Site URL `https://electronic-wardrobe-01.vercel.app`；Redirect URLs 加上正式網域與本專案 Preview 網址的 `/auth/callback`（只限本專案的 Vercel 網址格式）。
+   - Sign In / Providers：Email 開啟「Confirm email」；GitHub、Google 填入第 3 步的金鑰。
+   - Attack Protection：開啟 CAPTCHA，選 Turnstile，填 secret。
+   - Hooks：Before User Created 指向 `public.before_user_created_sign_up_limit`。
+   - SMTP：改用 Resend（`smtp.resend.com`，連接埠 465，使用者 `resend`，密碼為 Resend API key）。
+5. Vercel 環境變數（Preview 與 Production）：`NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_ANON_KEY`（`sb_publishable_` 金鑰）、`NEXT_PUBLIC_TURNSTILE_SITE_KEY`（正式 site key）；伺服器端 `SUPABASE_SERVICE_ROLE_KEY` 改為 `sb_secret_` 金鑰。Firebase 變數等上線穩定後再移除。
 
 ### 第 5 階段：Preview 驗證（`feature/all-fashn-try-on`）
 
