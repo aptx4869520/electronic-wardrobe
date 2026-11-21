@@ -72,6 +72,9 @@
 .primary:focus-visible, .secondary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
 .price { color: var(--color-muted); font-size: 0.78rem; }
+/* The member's points beside the cost (owner, 2026-11-22). */
+.points { display: inline-flex; align-items: center; color: var(--color-muted); font-size: 0.78rem; border-radius: 6px; }
+.points a { color: var(--color-ink); text-underline-offset: 3px; }
 
 .consent { display: grid; gap: 12px; }
 

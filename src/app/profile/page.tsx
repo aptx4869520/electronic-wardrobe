@@ -7,6 +7,7 @@ import { LinkedMethods } from "@/features/profile/components/linked-methods";
 import { AvatarPicker } from "@/features/profile/components/avatar-picker";
 import { CharacterCard } from "@/features/profile/components/character-card";
 import { POINT_COST } from "@/features/credits/pricing";
+import { createPostgresPointsReader } from "@/features/credits/credit-ledger";
 import { limitsFor } from "@/features/try-on/services/try-on-service";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import Link from "next/link";
@@ -265,6 +266,14 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
         .then((days) => days.map((entry) => ({ day: entry.day, garmentIds: entry.garmentIds })))
         .catch(() => [])
       : [];
+    // The member's points beside the character's cost (owner, 2026-11-22); nothing when unreadable.
+    const points = session.kind !== "authenticated"
+      ? null
+      : !limitsFor(session.viewer).charge
+        ? "unlimited" as const
+        : await createPostgresPointsReader(runPostgresTransaction, session.context.workspaceId).balance()
+          .then((balance) => balance.total)
+          .catch(() => null);
     content = (
       <>
         <div className={styles.overviewIntro}>
@@ -278,6 +287,7 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
           <CharacterCard
             characterUrl={profile?.characterUrl ?? null}
             cost={!limitsFor(session.viewer).charge ? null : profile?.freeCharacter ? "free" : POINT_COST.character}
+            points={points}
           />
         ) : null}
         <WardrobeDashboard
