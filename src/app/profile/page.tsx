@@ -26,6 +26,7 @@ import { isAdmin } from "@/features/admin/admin-access";
 import { MembersList } from "@/features/admin/components/members-list";
 import { listMembers } from "@/features/admin/server/list-members";
 import { ProfileShell } from "@/features/profile/components/profile-shell";
+import { SavedNotice } from "@/features/profile/components/saved-notice";
 import { createPostgresOutfitCalendarRepository } from "@/features/calendar/repositories/postgres-outfit-calendar-repository";
 import { WardrobeDashboard } from "@/features/insights/components/wardrobe-dashboard";
 import { createPostgresProfileRepository } from "@/features/profile/repositories/postgres-profile-repository";
@@ -48,6 +49,7 @@ interface ProfileRouteProps {
     readonly section?: string | string[];
     readonly edit?: string | string[];
     readonly manage?: string | string[];
+    readonly saved?: string | string[];
   }>;
 }
 
@@ -312,6 +314,7 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
       avatarUrl={avatarUrl}
       counts={{}}
       showMembers={admin}
+      notice={section === "overview" && !editing && params.saved ? <SavedNotice /> : null}
       points={points}
     >
       {content}

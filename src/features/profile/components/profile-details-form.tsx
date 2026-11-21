@@ -30,7 +30,7 @@ export function ProfileDetailsForm({ displayName, username, bio, avatarUrl }: Pr
       // Saved: back to the overview, which shows the new name (owner, 2026-11-22: the page used to stay
       // on the form). A refusal stays here with its reason.
       if (result.ok) {
-        router.push("/profile");
+        router.push("/profile?saved=1");
         router.refresh();
         return;
       }

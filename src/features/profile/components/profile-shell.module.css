@@ -39,21 +39,66 @@
 
 /* The name leads; the points under it stay small (owner, 2026-11-22). */
 .name { margin: 0; font-size: 1.04rem; font-weight: 560; }
-.handle { margin: 2px 0 0; color: var(--color-muted); font-size: 0.78rem; }
+/* Under the name: "@handle · 60 points", a small dot between (owner, 2026-11-22). */
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 3px 0 0;
+  color: var(--color-muted);
+  font-size: 0.74rem;
+}
+
+.meta > * + *::before {
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin: 0 7px;
+  border-radius: 50%;
+  background: var(--color-muted);
+  opacity: 0.55;
+  vertical-align: middle;
+  content: "";
+}
+
+.handle { color: var(--color-muted); }
 
 /* Points under the name (owner, 2026-11-22): quiet until pointed at, then they read as the way to Plans. */
 .points {
   display: inline-flex;
   align-items: center;
-  margin-top: 3px;
   border-radius: 6px;
   color: var(--color-muted);
-  font-size: 0.72rem;
+  font-size: inherit;
   text-decoration: none;
 }
 
 .points:hover,
 .points:focus-visible { color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
+.points:hover::before,
+.points:focus-visible::before { text-decoration: none; }
+
+/* "Profile saved" after Edit profile (owner, 2026-11-22): a small pill beside the title that fades. */
+.savedNotice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 0 12px;
+  padding: 5px 11px 5px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-success) 12%, transparent);
+  color: var(--color-success);
+  font-size: 0.74rem;
+  font-weight: 500;
+  vertical-align: middle;
+  animation: saved-notice 3s ease forwards;
+}
+
+@keyframes saved-notice {
+  0% { opacity: 0; transform: translateY(2px); }
+  10%, 75% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
 
 .nav { display: grid; gap: 2px; }
 
