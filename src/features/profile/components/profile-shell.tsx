@@ -1,4 +1,6 @@
 import Image from "next/image";
+import Link from "next/link";
+import reveal from "@/components/reveal-label/reveal-label.module.css";
 import type { ReactNode } from "react";
 import { ProfileNav } from "@/features/profile/components/profile-nav";
 import type { ProfileSection } from "@/features/profile/sections";
@@ -12,12 +14,14 @@ interface ProfileShellProps {
   readonly avatarUrl: string | null;
   readonly counts: Partial<Record<ProfileSection, number>>;
   readonly showMembers?: boolean;
+  // The member's points, under their name (owner, 2026-11-22): a number, "unlimited", or null.
+  readonly points?: number | "unlimited" | null;
   readonly children: ReactNode;
 }
 
 // The signed-in member's page (ADR 0031): who they are and a side menu on the left, the chosen
 // section on the right (stacked on phones).
-export function ProfileShell({ section, title, displayName, username, avatarUrl, counts, showMembers = false, children }: ProfileShellProps) {
+export function ProfileShell({ section, title, displayName, username, avatarUrl, counts, showMembers = false, points = null, children }: ProfileShellProps) {
   return (
     <div className={styles.shell}>
       <aside className={styles.side}>
@@ -30,6 +34,16 @@ export function ProfileShell({ section, title, displayName, username, avatarUrl,
           <div>
             <p className={styles.name}>{displayName}</p>
             {username ? <p className={styles.handle}>@{username}</p> : null}
+            {points === "unlimited" ? (
+              <Link href="/plans" className={`${styles.points} ${reveal.reveal}`}>
+                <svg viewBox="0 0 48 24" width="22" height="11" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round">
+                  <path d="M24 12c-4.2-5.4-7.6-8-11-8a8 8 0 0 0 0 16c3.4 0 6.8-2.6 11-8zm0 0c4.2 5.4 7.6 8 11 8a8 8 0 0 0 0-16c-3.4 0-6.8 2.6-11 8z" />
+                </svg>
+                <span className={`${reveal.label} ${reveal.labelAfter}`}>Unlimited points</span>
+              </Link>
+            ) : typeof points === "number" ? (
+              <Link href="/plans" className={styles.points}>{points} {points === 1 ? "point" : "points"}</Link>
+            ) : null}
           </div>
         </div>
         <ProfileNav current={section} counts={counts} showMembers={showMembers} />

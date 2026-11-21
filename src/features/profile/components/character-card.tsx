@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import type { CharacterStyle } from "@/features/profile/character-style";
 import { advanceCharacter, removeCharacter, startCharacter, type CharacterResult } from "@/features/profile/actions/character";
-import reveal from "@/components/reveal-label/reveal-label.module.css";
 import styles from "@/features/profile/components/character-card.module.css";
 import { shrinkPhoto } from "@/features/profile/components/shrink-photo";
 
@@ -18,9 +17,6 @@ interface CharacterCardProps {
   readonly characterUrl: string | null;
   // What the next run costs: "free" for the first one, a number of points, or null when not charged.
   readonly cost: "free" | number | null;
-  // What the member has to spend, beside the cost (owner, 2026-11-22): a number, "unlimited" for the
-  // no-charge list, or null when it could not be read.
-  readonly points?: number | "unlimited" | null;
 }
 
 type Phase = "idle" | "consent" | "working";
@@ -35,7 +31,7 @@ const costLabel = (cost: CharacterCardProps["cost"]) =>
   cost === "free" ? "Free the first time" : typeof cost === "number" ? `${cost} point${cost === 1 ? "" : "s"}` : null;
 
 // The member's pixel character (ADR 0092): made from one photo, which is not kept.
-export function CharacterCard({ characterUrl, cost, points = null }: CharacterCardProps) {
+export function CharacterCard({ characterUrl, cost }: CharacterCardProps) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [phase, setPhase] = useState<Phase>("idle");
@@ -161,26 +157,7 @@ export function CharacterCard({ characterUrl, cost, points = null }: CharacterCa
             {characterUrl && phase !== "working" ? (
               <button type="button" className={styles.secondary} onClick={remove}>Remove</button>
             ) : null}
-            {/* The cost, what the member has and where to get more, on one quiet line with even dots
-                between (owner, 2026-11-22). */}
-            {phase !== "working" && (price || points !== null) ? (
-              <span className={styles.meta}>
-                {price ? <span>{price}</span> : null}
-                {points === "unlimited" ? (
-                  <span className={`${styles.unlimited} ${reveal.reveal}`} tabIndex={0}>
-                    <svg viewBox="0 0 48 24" width="24" height="12" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round">
-                      <path d="M24 12c-4.2-5.4-7.6-8-11-8a8 8 0 0 0 0 16c3.4 0 6.8-2.6 11-8zm0 0c4.2 5.4 7.6 8 11 8a8 8 0 0 0 0-16c-3.4 0-6.8 2.6-11 8z" />
-                    </svg>
-                    <span className={`${reveal.label} ${reveal.labelAfter}`}>Unlimited points</span>
-                  </span>
-                ) : typeof points === "number" ? (
-                  <>
-                    <span>{points} {points === 1 ? "point" : "points"} left</span>
-                    <Link href="/plans" className={styles.more}>Get more</Link>
-                  </>
-                ) : null}
-              </span>
-            ) : null}
+            {price && phase !== "working" ? <span className={styles.price}>{price}</span> : null}
           </div>
         )}
         <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={choose} />

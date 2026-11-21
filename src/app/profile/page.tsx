@@ -124,6 +124,14 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
   const friends = await getCurrentFriends();
   const displayName = profile?.displayName ?? viewer.displayName ?? "Wardrobe owner";
   const avatarUrl = profile?.avatarUrl ?? viewer.photoUrl;
+  // The member's points under their name on every section (owner, 2026-11-22); nothing when unreadable.
+  const points = session.kind !== "authenticated"
+    ? null
+    : !limitsFor(session.viewer).charge
+      ? "unlimited" as const
+      : await createPostgresPointsReader(runPostgresTransaction, session.context.workspaceId).balance()
+        .then((balance) => balance.total)
+        .catch(() => null);
   const linkedMethods = viewer.linkedMethods ?? [];
 
   let content;
@@ -266,14 +274,6 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
         .then((days) => days.map((entry) => ({ day: entry.day, garmentIds: entry.garmentIds })))
         .catch(() => [])
       : [];
-    // The member's points beside the character's cost (owner, 2026-11-22); nothing when unreadable.
-    const points = session.kind !== "authenticated"
-      ? null
-      : !limitsFor(session.viewer).charge
-        ? "unlimited" as const
-        : await createPostgresPointsReader(runPostgresTransaction, session.context.workspaceId).balance()
-          .then((balance) => balance.total)
-          .catch(() => null);
     content = (
       <>
         <div className={styles.overviewIntro}>
@@ -287,7 +287,6 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
           <CharacterCard
             characterUrl={profile?.characterUrl ?? null}
             cost={!limitsFor(session.viewer).charge ? null : profile?.freeCharacter ? "free" : POINT_COST.character}
-            points={points}
           />
         ) : null}
         <WardrobeDashboard
@@ -317,6 +316,7 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
       avatarUrl={avatarUrl}
       counts={{}}
       showMembers={admin}
+      points={points}
     >
       {content}
     </ProfileShell>
