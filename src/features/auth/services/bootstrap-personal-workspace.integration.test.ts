@@ -40,7 +40,7 @@ const pool = connectionString ? new Pool({ connectionString, max: 12 }) : null;
 
 function identity(suffix: string, displayName = "Cielo Test"): VerifiedIdentityProfile {
   return {
-    provider: "firebase",
+    provider: "supabase",
     providerSubject: `${testPrefix}-${suffix}`,
     displayName,
     avatarUrl: "https://example.test/avatar.png",
@@ -58,7 +58,7 @@ async function cleanupTestRecords(clientPool: Pool): Promise<void> {
   const users = await clientPool.query<{ app_user_id: string }>(
     `select app_user_id
        from public.auth_identities
-      where provider = 'firebase' and provider_subject like $1`,
+      where provider = 'supabase' and provider_subject like $1`,
     [`${testPrefix}%`],
   );
   const appUserIds = users.rows.map((row) => row.app_user_id);
@@ -117,7 +117,7 @@ describeDatabase("bootstrapPersonalWorkspace against local PostgreSQL", () => {
          join public.workspaces as workspace on workspace.created_by_app_user_id = app_user.id
          join public.workspace_memberships as membership
            on membership.workspace_id = workspace.id and membership.app_user_id = app_user.id
-        where identity.provider = 'firebase' and identity.provider_subject = $1
+        where identity.provider = 'supabase' and identity.provider_subject = $1
         group by app_user.id`,
       [profile.providerSubject],
     );
@@ -152,7 +152,26 @@ describeDatabase("bootstrapPersonalWorkspace against local PostgreSQL", () => {
     expect((await bootstrapPersonalWorkspaceReporting(runTransaction, profile)).created).toBe(false);
   });
 
-  it("keeps two verified Firebase subjects in separate personal workspaces", async () => {
+  it("asks for the starting profile only when the account is new, and uses what it gets (ADR 0094)", async () => {
+    let asked = 0;
+    const profile = {
+      ...identity("lazy-profile", "Ignored name"),
+      loadProfile: async () => {
+        asked += 1;
+        return { displayName: "From Google", avatarUrl: "https://example.test/google.png" };
+      },
+    };
+    const first = await bootstrapPersonalWorkspaceReporting(runTransaction, profile);
+    const again = await bootstrapPersonalWorkspaceReporting(runTransaction, profile);
+    expect([first.created, again.created, asked]).toEqual([true, false, 1]);
+    const saved = await clientPool.query<{ display_name: string; avatar_url: string | null }>(
+      "select display_name, avatar_url from public.app_users where id = $1",
+      [first.context.appUserId],
+    );
+    expect(saved.rows[0]).toEqual({ display_name: "From Google", avatar_url: "https://example.test/google.png" });
+  });
+
+  it("keeps two verified Supabase subjects in separate personal workspaces", async () => {
     const [first, second] = await Promise.all([
       bootstrapPersonalWorkspace(runTransaction, identity("account-a")),
       bootstrapPersonalWorkspace(runTransaction, identity("account-b")),
@@ -171,7 +190,7 @@ describeDatabase("bootstrapPersonalWorkspace against local PostgreSQL", () => {
     );
     await clientPool.query(
       `insert into public.auth_identities (id, app_user_id, provider, provider_subject)
-       values ($1, $2, 'firebase', $3)`,
+       values ($1, $2, 'supabase', $3)`,
       [`idn_${randomUUID()}`, appUserId, profile.providerSubject],
     );
 

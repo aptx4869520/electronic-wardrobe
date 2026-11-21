@@ -124,7 +124,7 @@ describeFlow("garment image upload flow (local database and Storage)", () => {
 
   beforeAll(async () => {
     member = await bootstrapPersonalWorkspace(runTransaction, {
-      provider: "firebase",
+      provider: "supabase",
       providerSubject: `${testPrefix}-member`,
       displayName: "Uploader",
       avatarUrl: null,

@@ -41,7 +41,7 @@ describeFlow("sample pieces for a new account (local database and Storage)", () 
 
   it("adds the new-account samples, then only the missing demo pieces, and nothing on a repeat", async () => {
     const member = await bootstrapPersonalWorkspace(runTransaction, {
-      provider: "firebase",
+      provider: "supabase",
       providerSubject: `integration-samples-${randomUUID()}`,
       displayName: "Sample tester",
       avatarUrl: null,

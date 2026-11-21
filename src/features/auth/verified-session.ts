@@ -1,19 +1,12 @@
-import { cookies } from "next/headers";
 import { connection } from "next/server";
-import type { DecodedIdToken } from "firebase-admin/auth";
-import { AuthError } from "@/features/auth/auth-error";
-import { getFirebaseAdminAuth } from "@/features/auth/firebase-admin";
-import { AUTH_SESSION_COOKIE } from "@/features/auth/session-cookie";
 import type { AuthViewer, SignInMethod } from "@/features/auth/types";
+import { createSupabaseServerAuthClient } from "@/lib/supabase-auth/server";
 
-const METHODS: Record<string, SignInMethod> = {
-  "google.com": "google",
-  "github.com": "github",
-  password: "password",
-  emailLink: "email-link",
-};
+// The signed-in member as Supabase Auth's session cookies say (ADR 0094). getClaims() checks the
+// token's signature against the project's public key (ES256) without calling Supabase, and refreshes
+// an expired token when it can. The proxy keeps the cookies fresh between pages.
 
-export type VerifiedFirebaseSessionResult =
+export type VerifiedSessionResult =
   | {
       readonly kind: "authenticated";
       readonly providerSubject: string;
@@ -23,42 +16,58 @@ export type VerifiedFirebaseSessionResult =
   | { readonly kind: "not-configured" }
   | { readonly kind: "unavailable" };
 
-function toViewer(token: DecodedIdToken): AuthViewer {
-  return {
-    uid: token.uid,
-    displayName: typeof token.name === "string" ? token.name : null,
-    photoUrl: typeof token.picture === "string" ? token.picture : null,
-    email: typeof token.email === "string" ? token.email : null,
-    emailVerified: token.email_verified === true,
-    signInMethod: METHODS[token.firebase?.sign_in_provider ?? ""] ?? "other",
-  };
+interface SessionClaims {
+  readonly sub?: unknown;
+  readonly email?: unknown;
+  readonly amr?: unknown;
+  readonly app_metadata?: { readonly provider?: unknown } | null;
+  readonly user_metadata?: { readonly email_verified?: unknown } | null;
 }
 
-export async function getVerifiedFirebaseSession(): Promise<VerifiedFirebaseSessionResult> {
-  const sessionCookie = (await cookies()).get(AUTH_SESSION_COOKIE)?.value;
-  if (!sessionCookie) return { kind: "unauthenticated" };
+// The most recent way this session was signed in, by timestamp (the list's order is not promised).
+function latestMethod(amr: unknown): unknown {
+  if (!Array.isArray(amr)) return undefined;
+  let latest: { method?: unknown; timestamp?: unknown } | undefined;
+  for (const entry of amr as { method?: unknown; timestamp?: unknown }[]) {
+    const time = typeof entry?.timestamp === "number" ? entry.timestamp : -1;
+    const best = typeof latest?.timestamp === "number" ? latest.timestamp : -1;
+    if (!latest || time > best) latest = entry;
+  }
+  return latest?.method;
+}
+
+// How this session was signed in (Settings → Account) and whether the address is the member's own.
+// A password or email-link session exists only after Supabase confirmed the address (confirmation is
+// on); a Google or GitHub session carries what that provider said about the address.
+export function describeSession(claims: SessionClaims): Pick<AuthViewer, "email" | "emailVerified" | "signInMethod"> {
+  const latest = latestMethod(claims.amr);
+  const provider = claims.app_metadata?.provider;
+  let signInMethod: SignInMethod = "other";
+  if (latest === "password") signInMethod = "password";
+  else if (latest === "otp" || latest === "magiclink") signInMethod = "email-link";
+  else if (latest === "oauth" && (provider === "google" || provider === "github")) signInMethod = provider;
+  const emailVerified = signInMethod === "password" || signInMethod === "email-link"
+    || ((signInMethod === "google" || signInMethod === "github") && claims.user_metadata?.email_verified === true);
+  return { email: typeof claims.email === "string" ? claims.email : null, emailVerified, signInMethod };
+}
+
+export async function getVerifiedSession(): Promise<VerifiedSessionResult> {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return { kind: "not-configured" };
   // Verification reads the clock (token expiry), so it must run per request, never in a prerender.
   await connection();
-
   try {
-    const token = await getFirebaseAdminAuth().verifySessionCookie(sessionCookie, true);
+    const supabase = await createSupabaseServerAuthClient();
+    const { data, error } = await supabase.auth.getClaims();
+    const claims = data?.claims as SessionClaims | undefined;
+    if (error || !claims || typeof claims.sub !== "string" || !claims.sub) return { kind: "unauthenticated" };
     return {
       kind: "authenticated",
-      providerSubject: token.uid,
-      viewer: toViewer(token),
+      providerSubject: claims.sub,
+      // Names and pictures come from the member's own profile, never from the token (ADR 0094).
+      viewer: { uid: claims.sub, displayName: null, photoUrl: null, ...describeSession(claims) },
     };
   } catch (error) {
-    if (error instanceof AuthError && error.code === "AUTH_NOT_CONFIGURED") {
-      return { kind: "not-configured" };
-    }
-
-    const code = typeof error === "object" && error && "code" in error
-      ? String(error.code)
-      : "";
-    if (code.startsWith("auth/")) return { kind: "unauthenticated" };
-    // Not a bad cookie: the Admin SDK itself failed (for example a malformed service-account key).
-    // Log the error type and message only; they never contain the key or the cookie.
-    console.error("Firebase session verification unavailable:", code || (error as Error)?.name, (error as Error)?.message);
+    console.error("Supabase session check unavailable:", (error as Error)?.name, (error as Error)?.message);
     return { kind: "unavailable" };
   }
 }

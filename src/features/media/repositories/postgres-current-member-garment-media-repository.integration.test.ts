@@ -98,7 +98,7 @@ describeDatabase("PostgreSQL current-member garment media repository", () => {
 
   beforeAll(async () => {
     const identity = (suffix: string) => ({
-      provider: "firebase" as const,
+      provider: "supabase" as const,
       providerSubject: `${testPrefix}-${suffix}`,
       displayName: `Member ${suffix}`,
       avatarUrl: null,
@@ -113,7 +113,7 @@ describeDatabase("PostgreSQL current-member garment media repository", () => {
   afterAll(async () => {
     const users = await clientPool.query<{ app_user_id: string }>(
       `select app_user_id from public.auth_identities
-        where provider = 'firebase' and provider_subject like $1`,
+        where provider = 'supabase' and provider_subject like $1`,
       [`${testPrefix}%`],
     );
     const appUserIds = users.rows.map((row) => row.app_user_id);

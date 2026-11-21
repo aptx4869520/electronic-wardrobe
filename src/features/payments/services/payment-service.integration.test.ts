@@ -29,7 +29,7 @@ describeFlow("points and payments (local database)", () => {
   const members: AuthorizedPersonalWorkspaceContext[] = [];
   const newMember = async () => {
     const member = await bootstrapPersonalWorkspace(run, {
-      provider: "firebase", providerSubject: `points-${randomUUID()}`, displayName: "Points tester", avatarUrl: null,
+      provider: "supabase", providerSubject: `points-${randomUUID()}`, displayName: "Points tester", avatarUrl: null,
     });
     members.push(member);
     return member;

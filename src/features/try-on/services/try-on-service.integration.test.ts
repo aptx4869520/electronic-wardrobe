@@ -135,7 +135,7 @@ describeFlow("member try-on (local database and Storage)", () => {
 
   beforeAll(async () => {
     member = await bootstrapPersonalWorkspace(runTransaction, {
-      provider: "firebase",
+      provider: "supabase",
       providerSubject: `try-on-${randomUUID()}`,
       displayName: "Try-on tester",
       avatarUrl: null,

@@ -128,7 +128,7 @@ describeFlow("sized looks and the laid-flat preview (local database and Storage)
 
   beforeAll(async () => {
     member = await bootstrapPersonalWorkspace(runTransaction, {
-      provider: "firebase",
+      provider: "supabase",
       providerSubject: `try-on-layered-${randomUUID()}`,
       displayName: "Layered try-on tester",
       avatarUrl: null,

@@ -3,10 +3,14 @@ import { DatabaseDataIntegrityError } from "@/lib/server/database/errors";
 import type { SqlTransaction, TransactionRunner } from "@/lib/server/database/transaction";
 
 export interface VerifiedIdentityProfile {
-  readonly provider: "firebase";
+  // Supabase Auth's user id (ADR 0094); Firebase rows were removed with the old test data.
+  readonly provider: "supabase";
   readonly providerSubject: string;
   readonly displayName: string | null;
   readonly avatarUrl: string | null;
+  // Fetches the name and picture to start a new account with, only when there is no account yet,
+  // outside the transaction (it may call Supabase). Overrides displayName and avatarUrl.
+  readonly loadProfile?: () => Promise<{ readonly displayName: string | null; readonly avatarUrl: string | null }>;
 }
 
 export interface AuthorizedPersonalWorkspaceContext {
@@ -166,12 +170,19 @@ export async function bootstrapPersonalWorkspaceReporting(
     throw new DatabaseDataIntegrityError("Verified identity subject is invalid");
   }
 
+  let profiled = identity;
+  if (identity.loadProfile) {
+    const existing = await runTransaction((transaction) => readExistingContext(transaction, identity));
+    if (existing) return { context: existing, created: false };
+    profiled = { ...identity, ...(await identity.loadProfile()) };
+  }
+
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
       return await runTransaction(async (transaction) => {
-        const existing = await readExistingContext(transaction, identity);
+        const existing = await readExistingContext(transaction, profiled);
         if (existing) return { context: existing, created: false };
-        return { context: await createContext(transaction, identity), created: true };
+        return { context: await createContext(transaction, profiled), created: true };
       });
     } catch (error) {
       if (attempt === 0 && isIdentityRace(error)) continue;

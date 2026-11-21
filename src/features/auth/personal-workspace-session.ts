@@ -1,6 +1,7 @@
 import "server-only";
 import type { AuthViewer } from "@/features/auth/types";
-import { getVerifiedFirebaseSession } from "@/features/auth/verified-session";
+import { getVerifiedSession } from "@/features/auth/verified-session";
+import { providerProfileOf } from "@/lib/supabase-auth/admin";
 import {
   type AuthorizedPersonalWorkspaceContext,
 } from "@/features/auth/services/bootstrap-personal-workspace";
@@ -23,16 +24,18 @@ export type PersonalWorkspaceSessionResult =
   | { readonly kind: "unavailable" };
 
 export async function getPersonalWorkspaceSession(): Promise<PersonalWorkspaceSessionResult> {
-  const session = await getVerifiedFirebaseSession();
+  const session = await getVerifiedSession();
   if (session.kind === "not-configured") return { kind: "auth-not-configured" };
   if (session.kind !== "authenticated") return session;
 
   try {
     const context = await bootstrapPersonalWorkspacePostgres({
-      provider: "firebase",
+      provider: "supabase",
       providerSubject: session.providerSubject,
-      displayName: session.viewer.displayName,
-      avatarUrl: session.viewer.photoUrl,
+      displayName: null,
+      avatarUrl: null,
+      // Only for a first visit: the name and picture Google or GitHub vouched for (ADR 0094).
+      loadProfile: () => providerProfileOf(session.providerSubject),
     });
     return { kind: "authenticated", viewer: session.viewer, context };
   } catch (error) {
