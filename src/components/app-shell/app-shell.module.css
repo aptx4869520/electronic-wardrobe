@@ -175,6 +175,16 @@
 
 .profileMenuPanel[hidden] { display: none; }
 
+/* While the menu is open the header rises above the page's own floating controls (the Closet's
+   Mine / Wishlist and Grid / Cloud sit at 50-60), which otherwise covered the strip (owner, 2026-11-22).
+   Still under full-screen overlays (80+), which close the menu anyway. */
+.header:has(.profileMenu[data-open="true"]) { z-index: 75; }
+
+/* On a phone the strip spans most of the width over those controls, so it is nearly solid there. */
+@media (max-width: 720px) {
+  .profileMenuPanel { background: color-mix(in srgb, var(--color-canvas) 94%, transparent); }
+}
+
 @keyframes menu-in {
   from { opacity: 0; transform: translateY(-4px) scaleX(0.92); }
 }
