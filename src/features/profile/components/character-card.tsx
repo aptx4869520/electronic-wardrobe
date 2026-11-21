@@ -161,17 +161,24 @@ export function CharacterCard({ characterUrl, cost, points = null }: CharacterCa
             {characterUrl && phase !== "working" ? (
               <button type="button" className={styles.secondary} onClick={remove}>Remove</button>
             ) : null}
-            {price && phase !== "working" ? <span className={styles.price}>{price}</span> : null}
-            {points === "unlimited" && phase !== "working" ? (
-              <span className={`${styles.points} ${reveal.reveal}`} tabIndex={0}>
-                <svg viewBox="0 0 48 24" width="26" height="13" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round">
-                  <path d="M24 12c-4.2-5.4-7.6-8-11-8a8 8 0 0 0 0 16c3.4 0 6.8-2.6 11-8zm0 0c4.2 5.4 7.6 8 11 8a8 8 0 0 0 0-16c-3.4 0-6.8 2.6-11 8z" />
-                </svg>
-                <span className={`${reveal.label} ${reveal.labelAfter}`}>Unlimited points</span>
-              </span>
-            ) : typeof points === "number" && phase !== "working" ? (
-              <span className={styles.points}>
-                {price ? "· " : ""}You have {points} · <Link href="/plans">Get more</Link>
+            {/* The cost, what the member has and where to get more, on one quiet line with even dots
+                between (owner, 2026-11-22). */}
+            {phase !== "working" && (price || points !== null) ? (
+              <span className={styles.meta}>
+                {price ? <span>{price}</span> : null}
+                {points === "unlimited" ? (
+                  <span className={`${styles.unlimited} ${reveal.reveal}`} tabIndex={0}>
+                    <svg viewBox="0 0 48 24" width="24" height="12" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round">
+                      <path d="M24 12c-4.2-5.4-7.6-8-11-8a8 8 0 0 0 0 16c3.4 0 6.8-2.6 11-8zm0 0c4.2 5.4 7.6 8 11 8a8 8 0 0 0 0-16c-3.4 0-6.8 2.6-11 8z" />
+                    </svg>
+                    <span className={`${reveal.label} ${reveal.labelAfter}`}>Unlimited points</span>
+                  </span>
+                ) : typeof points === "number" ? (
+                  <>
+                    <span>{points} {points === 1 ? "point" : "points"} left</span>
+                    <Link href="/plans" className={styles.more}>Get more</Link>
+                  </>
+                ) : null}
               </span>
             ) : null}
           </div>

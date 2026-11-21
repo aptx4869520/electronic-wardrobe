@@ -72,9 +72,34 @@
 .primary:focus-visible, .secondary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
 .price { color: var(--color-muted); font-size: 0.78rem; }
-/* The member's points beside the cost (owner, 2026-11-22). */
-.points { display: inline-flex; align-items: center; color: var(--color-muted); font-size: 0.78rem; border-radius: 6px; }
-.points a { color: var(--color-ink); text-underline-offset: 3px; }
+/* Cost · points left · Get more (owner, 2026-11-22): one muted line, a small dot between parts. */
+.meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 4px;
+  color: var(--color-muted);
+  font-size: 0.78rem;
+}
+
+.meta > * + *::before {
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin: 0 9px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.55;
+  vertical-align: middle;
+  content: "";
+}
+
+.more { color: var(--color-ink); text-decoration: none; }
+.more:hover,
+.more:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.more::before { background: var(--color-muted) !important; }
+
+.unlimited { display: inline-flex; align-items: center; border-radius: 6px; }
 
 .consent { display: grid; gap: 12px; }
 
