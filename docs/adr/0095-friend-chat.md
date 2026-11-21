@@ -22,6 +22,12 @@ Accepted in outline by the owner on 2026-11-21 ("用Ｂ 且事先規劃好可以
    windows docked at the bottom right (up to three side by side, more as heads); phones show a small
    round button that opens `/messages`.
 
+## Addendum (2026-11-22): administrators
+
+Administrators (ADR 0097) may message any member, friend or not; the member can still block them. The
+server's friendship check for sending gains this one exception; everything else (doorbell only,
+content through the server) stays.
+
 ## Phases
 
 1. Tables and migration, `/messages`, the menu item and unread count, text messages, read state, the

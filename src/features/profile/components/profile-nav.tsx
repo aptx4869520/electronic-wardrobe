@@ -3,16 +3,19 @@
 import { motion } from "motion/react";
 import Link from "next/link";
 import styles from "@/features/profile/components/profile-shell.module.css";
-import { PROFILE_SECTIONS, type ProfileSection } from "@/features/profile/sections";
+import { MEMBERS_SECTION, PROFILE_SECTIONS, type ProfileSection } from "@/features/profile/sections";
 
 // The profile's side menu (ADR 0031). The current section sits on a pill that slides to the next.
-export function ProfileNav({ current, counts }: {
+export function ProfileNav({ current, counts, showMembers = false }: {
   readonly current: ProfileSection;
   readonly counts: Partial<Record<ProfileSection, number>>;
+  // Administrators also see Members (ADR 0097); the page checks on the server as well.
+  readonly showMembers?: boolean;
 }) {
+  const sections = showMembers ? [...PROFILE_SECTIONS, MEMBERS_SECTION] : PROFILE_SECTIONS;
   return (
     <nav className={styles.nav} aria-label="Profile sections">
-      {PROFILE_SECTIONS.map((section) => (
+      {sections.map((section) => (
         <Link
           key={section.id}
           href={section.id === "overview" ? "/profile" : `/profile?section=${section.id}`}

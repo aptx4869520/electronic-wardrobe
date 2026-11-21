@@ -1,3 +1,4 @@
+import { isAdmin } from "@/features/admin/admin-access";
 import { SAVED_PHOTOS_LIMIT, type SavedPhoto } from "@/features/try-on/photo-try-on-types";
 import type {
   CurrentMemberGarment,
@@ -78,6 +79,9 @@ export function limitsFor(
     .map((entry) => entry.trim().toLowerCase())
     .filter(Boolean);
   if (email && viewer.emailVerified === true && unlimited.includes(email)) return { daily: null, site: null, charge: false };
+  // Administrators (ADR 0097) are held by neither daily limit, but still pay in points unless they are
+  // also on the no-charge list above.
+  if (isAdmin(viewer, environment)) return { daily: null, site: null, charge: true };
   // Since 2026-11-17 (ADR 0082) members pay in points instead of a daily number of try-ons; the site's
   // daily limit stays as a safety net.
   return { daily: null, site: tryOnSiteDailyLimit(environment), charge: true };

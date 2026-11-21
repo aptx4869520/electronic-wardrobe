@@ -1,0 +1,49 @@
+/* Profile → Members (ADR 0097): rows in the settings cards' quiet style. */
+.list { display: grid; gap: 12px; }
+
+.summary { margin: 0; color: var(--color-muted); font-size: 0.8rem; }
+
+.rows { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+
+.row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--color-surface) 85%, transparent);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-inverse);
+  font-weight: 560;
+  object-fit: cover;
+}
+
+.who { min-width: 0; }
+.name { margin: 0; font-size: 0.9rem; font-weight: 560; }
+.email { margin: 2px 0 0; color: var(--color-muted); font-size: 0.8rem; }
+
+.facts {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  color: var(--color-muted);
+  font-size: 0.74rem;
+  text-align: right;
+}
+
+.facts p { margin: 0; }
+
+/* Phones: the facts go under the name. */
+@media (max-width: 760px) {
+  .row { grid-template-columns: 40px minmax(0, 1fr); }
+  .facts { grid-column: 2; justify-items: start; text-align: left; }
+}

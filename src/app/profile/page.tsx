@@ -21,6 +21,9 @@ import { HiddenPieces } from "@/features/profile/components/hidden-pieces";
 import { ProfileDetailsForm } from "@/features/profile/components/profile-details-form";
 import { ProfileGuide } from "@/features/profile/components/profile-guide";
 import { PROFILE_SECTIONS, type ProfileSection } from "@/features/profile/sections";
+import { isAdmin } from "@/features/admin/admin-access";
+import { MembersList } from "@/features/admin/components/members-list";
+import { listMembers } from "@/features/admin/server/list-members";
 import { ProfileShell } from "@/features/profile/components/profile-shell";
 import { createPostgresOutfitCalendarRepository } from "@/features/calendar/repositories/postgres-outfit-calendar-repository";
 import { WardrobeDashboard } from "@/features/insights/components/wardrobe-dashboard";
@@ -51,6 +54,7 @@ const TITLES: Record<ProfileSection, string> = {
   overview: "Overview",
   settings: "Settings",
   guide: "Guide",
+  members: "Members",
 };
 
 const MANAGE_TITLES = { hidden: "Hidden from friends", blocked: "Blocked people" } as const;
@@ -97,9 +101,8 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
   const params = await searchParams;
   const requested = Array.isArray(params.section) ? params.section[0] : params.section;
   if (requested && MOVED[requested]) redirect(MOVED[requested]);
-  const section: ProfileSection = PROFILE_SECTIONS.some((item) => item.id === requested)
-    ? requested as ProfileSection
-    : "overview";
+  const knownSection = PROFILE_SECTIONS.some((item) => item.id === requested) || requested === "members";
+  let section: ProfileSection = knownSection ? requested as ProfileSection : "overview";
   const editing = section === "overview" && (Array.isArray(params.edit) ? params.edit[0] : params.edit) === "1";
   // Settings lists one row per setting; a row opens its own page to manage it (2026-10-24).
   const manageParam = Array.isArray(params.manage) ? params.manage[0] : params.manage;
@@ -114,6 +117,9 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
     ? await createPostgresProfileRepository(runPostgresTransaction, session.context.appUserId).get().catch(() => null)
     : null;
   const { garments, viewer } = wardrobe;
+  // Members is for administrators only (ADR 0097); anyone else asking for it gets the overview.
+  const admin = isAdmin(viewer);
+  if (section === "members" && !admin) section = "overview";
   const friends = await getCurrentFriends();
   const displayName = profile?.displayName ?? viewer.displayName ?? "Wardrobe owner";
   const avatarUrl = profile?.avatarUrl ?? viewer.photoUrl;
@@ -231,6 +237,11 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
     );
   } else if (section === "guide") {
     content = <ProfileGuide />;
+  } else if (section === "members") {
+    const result = await listMembers(viewer);
+    content = result.kind === "ok"
+      ? <MembersList members={result.members} />
+      : <p className={styles.muted}>The members list is unavailable right now. Try again in a moment.</p>;
   } else if (editing) {
     content = (
       <>
@@ -295,6 +306,7 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
       username={profile?.username ?? null}
       avatarUrl={avatarUrl}
       counts={{}}
+      showMembers={admin}
     >
       {content}
     </ProfileShell>

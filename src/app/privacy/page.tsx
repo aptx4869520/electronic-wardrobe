@@ -58,6 +58,11 @@ export default function PrivacyRoute() {
         We do not sell your data, show ads, or use your photos to train AI models. There is no analytics
         or tracking script on the site.
       </p>
+      <p>
+        To run the service, the site&apos;s administrator can see a list of accounts: name and picture,
+        email address, when the account was made and last signed in, how it signs in, how many pieces it
+        holds and its points. The administrator does not see your photos or pieces through this list.
+      </p>
 
       <h2>Who else handles it</h2>
       <p>These services do part of the work for us and only get what that part needs:</p>

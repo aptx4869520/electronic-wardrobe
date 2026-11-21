@@ -5,5 +5,5 @@ export function contactEmail(): string | null {
   return value && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? value : null;
 }
 
-export const LEGAL_UPDATED = "21 November 2026";
-export const LEGAL_UPDATED_ZH = "2026 年 11 月 21 日";
+export const LEGAL_UPDATED = "22 November 2026";
+export const LEGAL_UPDATED_ZH = "2026 年 11 月 22 日";
