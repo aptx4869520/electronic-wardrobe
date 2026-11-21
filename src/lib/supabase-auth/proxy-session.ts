@@ -28,11 +28,14 @@ export async function refreshSupabaseSession(request: NextRequest): Promise<{ re
   }
 }
 
-// A redirect to a same-site path that keeps the cookies the refresh just set (or cleared). The
-// Location is relative, so the browser stays on the host it came from (in development the server's
-// own URL may say "localhost" while the cookies live on 127.0.0.1).
-export function redirectKeepingCookies(from: NextResponse, path: string): NextResponse {
-  const redirect = new NextResponse(null, { status: 307, headers: { Location: path, "Cache-Control": "no-store" } });
+// A redirect to a same-site path that keeps the cookies the refresh just set (or cleared). A proxy
+// redirect must be absolute, and it is built from the Host the browser sent, so the browser stays on
+// the host its cookies belong to (in development the server's own URL may say "localhost" while the
+// page was opened as 127.0.0.1).
+export function redirectKeepingCookies(request: NextRequest, from: NextResponse, path: string): NextResponse {
+  const host = request.headers.get("host") ?? request.nextUrl.host;
+  const redirect = NextResponse.redirect(new URL(path, `${request.nextUrl.protocol}//${host}`), 307);
+  redirect.headers.set("Cache-Control", "no-store");
   for (const cookie of from.cookies.getAll()) redirect.cookies.set(cookie);
   return redirect;
 }

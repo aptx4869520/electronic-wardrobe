@@ -1,69 +1,37 @@
 "use client";
 
-import {
-  createUserWithEmailAndPassword,
-  GithubAuthProvider,
-  GoogleAuthProvider,
-  isSignInWithEmailLink,
-  linkWithCredential,
-  sendEmailVerification,
-  sendPasswordResetEmail,
-  sendSignInLinkToEmail,
-  signInWithEmailAndPassword,
-  signInWithEmailLink,
-  signInWithPopup,
-  signOut,
-  type Auth,
-  type AuthCredential,
-  type AuthProvider,
-  type User,
-} from "firebase/auth";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { finishSignIn, notifyExistingAccount } from "@/features/auth/actions/sign-in";
 import { useAuthSession } from "@/features/auth/components/auth-session-provider";
-import { getFirebaseClientConfig } from "@/features/auth/config/client";
-import { getFirebaseClientAuth } from "@/features/auth/firebase-client";
-import { TURNSTILE_HEADER } from "@/features/auth/turnstile-gate";
 import { mountTurnstile, turnstileSiteKey, type TurnstileWidget } from "@/features/auth/turnstile-client";
-import type { AuthErrorResponse } from "@/features/auth/types";
 import styles from "@/features/auth/components/login-panel.module.css";
+import { createSupabaseBrowserAuthClient } from "@/lib/supabase-auth/browser";
 
 interface LoginPanelProps {
   readonly returnPath: string;
   readonly initialNotice?: string;
 }
 
+// Supabase Auth's error codes (ADR 0094), in the site's words.
 const errorMessages: Record<string, string> = {
-  "auth/popup-blocked": "Your browser blocked the sign-in window. Allow pop-ups and try again.",
-  "auth/network-request-failed": "Check your connection and try again.",
-  "auth/unauthorized-domain": "Sign-in is unavailable on this domain.",
-  "auth/operation-not-allowed": "This sign-in method is not switched on yet. Try another one.",
-  "auth/invalid-email": "Enter a valid email address.",
-  "auth/invalid-action-code": "This sign-in link has expired or was already used. Ask for a new one.",
-  "auth/expired-action-code": "This sign-in link has expired. Ask for a new one.",
-  "auth/invalid-credential": "That email and password do not match. Try again, or reset your password.",
-  "auth/wrong-password": "That email and password do not match. Try again, or reset your password.",
-  "auth/user-not-found": "That email and password do not match. Try again, or reset your password.",
-  "auth/email-already-in-use": "This email already has an account. Sign in instead (or with Google or GitHub, if you used them).",
-  "auth/weak-password": "Choose a longer password: at least 8 characters.",
-  "auth/password-does-not-meet-requirements": "Choose a stronger password: at least 8 characters, with letters and numbers.",
-  "auth/too-many-requests": "Too many tries. Wait a few minutes, or reset your password.",
-  "auth/missing-password": "Enter your password.",
-  AUTH_NOT_CONFIGURED: "Sign-in has not been configured for this environment yet.",
-  AUTH_RECENT_LOGIN_REQUIRED: "Please try signing in again.",
-  AUTH_INVALID_TOKEN: "The sign-in could not be verified. Please try again.",
-  AUTH_UNAVAILABLE: "Sign-in is temporarily unavailable. Please try again.",
-  AUTH_RATE_LIMITED: "Too many new accounts were made from this network. Please try again later.",
-  AUTH_BOT_CHECK_FAILED: "We could not confirm you are not a bot. Reload the page and try again.",
-  AUTH_EMAIL_UNVERIFIED: "Confirm your email first: open the link we sent you, then sign in.",
+  invalid_credentials: "That email and password do not match. Try again, or reset your password.",
+  email_not_confirmed: "Confirm your email first: open the link we sent you, then sign in.",
+  weak_password: "Choose a stronger password: at least 8 characters, with letters and numbers.",
+  email_address_invalid: "Enter a valid email address.",
+  validation_failed: "Check the email address and try again.",
+  captcha_failed: "We could not confirm you are not a bot. Reload the page and try again.",
+  over_email_send_rate_limit: "An email was sent to this address a moment ago. Wait a minute, then try again.",
+  over_request_rate_limit: "Too many tries. Wait a few minutes, then try again.",
+  signup_disabled: "New accounts cannot be made right now.",
+  user_banned: "This account cannot sign in.",
+  network: "Check your connection and try again.",
 };
+// The sign-up limit (Before User Created hook) answers 429 with its own message.
+const SIGN_UP_LIMITED = "Too many new accounts were made from this network. Please try again later.";
 
-function getErrorCode(error: unknown): string {
-  return typeof error === "object" && error && "code" in error ? String(error.code) : "";
-}
-
-// Sign-in methods (ADR 0032; email and password added 2026-10-24). Each ends with a Firebase user
-// whose ID token the server turns into the session; the server does not care which method was used.
+// Sign-in methods (ADR 0032, moved to Supabase Auth in ADR 0094). Google and GitHub leave the page and
+// come back through /auth/callback; Supabase links them to an existing account with the same address.
 type Method = "google" | "github";
 const MIN_PASSWORD = 8;
 
@@ -106,62 +74,44 @@ function EyeMark({ open }: { readonly open: boolean }) {
   );
 }
 
-const METHODS: readonly {
-  readonly id: Method;
-  readonly label: string;
-  readonly mark: () => React.JSX.Element;
-  readonly provider: () => AuthProvider;
-}[] = [
-  { id: "google", label: "Continue with Google", mark: GoogleMark, provider: () => new GoogleAuthProvider() },
-  { id: "github", label: "Continue with GitHub", mark: GitHubMark, provider: () => new GithubAuthProvider() },
+const METHODS: readonly { readonly id: Method; readonly label: string; readonly mark: () => React.JSX.Element }[] = [
+  { id: "google", label: "Continue with Google", mark: GoogleMark },
+  { id: "github", label: "Continue with GitHub", mark: GitHubMark },
 ];
 
-// The address an email link was sent to, kept in this browser so opening the link here completes
-// the sign-in without asking again.
-const EMAIL_KEY = "ew-sign-in-email";
-
-function rememberEmail(email: string | null) {
-  try {
-    if (email) window.localStorage.setItem(EMAIL_KEY, email);
-    else window.localStorage.removeItem(EMAIL_KEY);
-  } catch {
-    // Storage blocked: the member types the address again when they open the link.
-  }
+interface AuthFailure {
+  readonly code?: string;
+  readonly status?: number;
+  readonly name?: string;
 }
 
-function rememberedEmail(): string | null {
-  try {
-    return window.localStorage.getItem(EMAIL_KEY);
-  } catch {
-    return null;
-  }
+function failureMessage(error: AuthFailure): string {
+  if (error.status === 429 && !error.code?.startsWith("over_")) return SIGN_UP_LIMITED;
+  if (error.name === "AuthRetryableFetchError") return errorMessages.network;
+  return (error.code && errorMessages[error.code]) || "Sign-in could not be completed. Please try again.";
 }
 
 export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
   const router = useRouter();
   const { status } = useAuthSession();
-  const [busy, setBusy] = useState<Method | "email" | "password" | "reset" | "verify" | "resend" | null>(null);
+  const isConfigured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+  const supabase = useMemo(() => (isConfigured ? createSupabaseBrowserAuthClient() : null), [isConfigured]);
+  const [busy, setBusy] = useState<Method | "email" | "password" | "reset" | "resend" | null>(null);
   const [message, setMessage] = useState(initialNotice ?? "");
-  // "guide": one more step is needed (linking, an expired session); "error": sign-in failed.
+  // "guide": one more step is needed; "error": the request failed.
   const [tone, setTone] = useState<"guide" | "error">("guide");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   // Signing in with a password, making an account with one, or asking for an email link instead.
   const [mode, setMode] = useState<"sign-in" | "create" | "link">("sign-in");
-  const [linkSentTo, setLinkSentTo] = useState<string | null>(null);
-  // Opened an email link in a browser that did not ask for it: the address is needed again.
-  const [confirmingLink, setConfirmingLink] = useState(false);
-  // A password account whose address is not confirmed yet: the address the link went to. The Firebase
-  // user stays signed in on this page so "I've confirmed it" can carry on without the password.
-  const [verifying, setVerifying] = useState<string | null>(null);
-  // A method refused because the email already signs in another way; it is linked to the account
-  // the next time the member signs in with that other way (in this page).
-  const pending = useRef<{ readonly credential: AuthCredential; readonly label: string } | null>(null);
-  // Turnstile's box, shown on the page while it is open (ADR 0051).
+  // After a sign-up or an email-link request: always the same words (option B, ADR 0094).
+  const [sentTo, setSentTo] = useState<{ readonly address: string; readonly kind: "confirm" | "link" } | null>(null);
+  // A password sign-in refused because the address is not confirmed: offer the link again.
+  const [unconfirmed, setUnconfirmed] = useState<string | null>(null);
+  // Turnstile's box, shown on the page while it is open; its token goes to Supabase (ADR 0094).
   const turnstileBox = useRef<HTMLDivElement>(null);
   const turnstile = useRef<Promise<TurnstileWidget | null> | null>(null);
-  const isConfigured = getFirebaseClientConfig().configured;
   const showsTurnstile = turnstileSiteKey() !== null;
 
   useEffect(() => {
@@ -181,185 +131,103 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
     if (status === "authenticated") router.replace(returnPath);
   }, [returnPath, router, status]);
 
-  // Turns a signed-in Firebase user into the site's session, then loads the page in full so
-  // nothing rendered for the previous visitor survives in the router cache.
-  async function finish(auth: Auth, user: User, refresh = false) {
-    if (pending.current) {
-      await linkWithCredential(user, pending.current.credential).catch(() => undefined);
-      pending.current = null;
-    }
-    // Refreshed after the address is confirmed, so the token says so.
-    const idToken = await user.getIdToken(refresh);
-    const turnstileToken = await (await turnstile.current)?.take() ?? null;
-    const response = await fetch("/api/auth/session", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json", ...(turnstileToken ? { [TURNSTILE_HEADER]: turnstileToken } : {}) },
-      body: JSON.stringify({ idToken }),
-    });
-    if (!response.ok) {
-      const body = await response.json() as AuthErrorResponse;
-      throw Object.assign(new Error(body.error), { code: body.error });
-    }
-    await signOut(auth);
-    window.location.replace(returnPath);
-  }
+  // Each request takes a fresh Turnstile token (each works once).
+  const captchaToken = async () => (await (await turnstile.current)?.take()) ?? undefined;
+  const callback = (next: string) => `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
 
-  function fail(error: unknown) {
-    const code = getErrorCode(error);
-    if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
-      setMessage("");
-    } else {
-      setTone("error");
-      setMessage(errorMessages[code] ?? `Sign-in could not be completed${code ? ` (${code})` : ""}. Please try again.`);
-    }
+  function fail(error: AuthFailure) {
+    setTone("error");
+    setMessage(failureMessage(error));
     setBusy(null);
   }
 
-  async function signInWith(method: (typeof METHODS)[number]) {
-    setBusy(method.id);
+  async function signInWith(method: Method) {
+    if (!supabase) return;
+    setBusy(method);
     setMessage("");
-    let auth: Auth | undefined;
-    try {
-      auth = await getFirebaseClientAuth();
-      const credential = await signInWithPopup(auth, method.provider());
-      await finish(auth, credential.user);
-    } catch (error) {
-      if (auth) await signOut(auth).catch(() => undefined);
-      if (getErrorCode(error) === "auth/account-exists-with-different-credential") {
-        const credential = method.id === "github"
-          ? GithubAuthProvider.credentialFromError(error as never)
-          : GoogleAuthProvider.credentialFromError(error as never);
-        if (credential) pending.current = { credential, label: method.label.replace("Continue with ", "") };
-        setTone("guide");
-        setMessage(
-          `This email already signs in another way. Sign in with that way once (Google, GitHub or an email link)`
-          + ` and ${pending.current?.label ?? "this method"} will be added to the same wardrobe.`,
-        );
-        setBusy(null);
-        return;
-      }
-      fail(error);
-    }
+    const { error } = await supabase.auth.signInWithOAuth({ provider: method, options: { redirectTo: callback(returnPath) } });
+    // On success the browser is already leaving for Google or GitHub.
+    if (error) fail(error);
   }
 
   async function sendLink(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!supabase) return;
     const address = email.trim();
     setBusy("email");
     setMessage("");
-    try {
-      const auth = await getFirebaseClientAuth();
-      await sendSignInLinkToEmail(auth, address, {
-        url: `${window.location.origin}/login?next=${encodeURIComponent(returnPath)}`,
-        handleCodeInApp: true,
-      });
-      rememberEmail(address);
-      setLinkSentTo(address);
-      setBusy(null);
-    } catch (error) {
+    // shouldCreateUser: a member and a new address get the same answer (ADR 0094).
+    const { error } = await supabase.auth.signInWithOtp({
+      email: address,
+      options: { shouldCreateUser: true, emailRedirectTo: callback(returnPath), captchaToken: await captchaToken() },
+    });
+    if (error) {
       fail(error);
+      return;
     }
+    setSentTo({ address, kind: "link" });
+    setBusy(null);
   }
 
   async function withPassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!supabase) return;
     const address = email.trim();
     if (mode === "create" && password.length < MIN_PASSWORD) {
       setTone("error");
-      setMessage(errorMessages["auth/weak-password"]);
+      setMessage(errorMessages.weak_password);
       return;
     }
     setBusy("password");
     setMessage("");
-    let auth: Auth | undefined;
-    try {
-      auth = await getFirebaseClientAuth();
-      const credential = mode === "create"
-        ? await createUserWithEmailAndPassword(auth, address, password)
-        : await signInWithEmailAndPassword(auth, address, password);
-      // A new account gets an email to confirm the address, and comes in once it is confirmed.
-      if (mode === "create") await sendVerification(credential.user).catch(() => undefined);
-      if (!credential.user.emailVerified) {
-        setVerifying(credential.user.email ?? address);
-        setTone("guide");
-        setMessage(mode === "create" ? "" : "This address is not confirmed yet.");
-        setBusy(null);
+    setUnconfirmed(null);
+    if (mode === "create") {
+      const { data, error } = await supabase.auth.signUp({
+        email: address,
+        password,
+        options: { emailRedirectTo: callback(returnPath), captchaToken: await captchaToken() },
+      });
+      if (error) {
+        fail(error);
         return;
       }
-      await finish(auth, credential.user);
-    } catch (error) {
-      if (auth) await signOut(auth).catch(() => undefined);
-      fail(error);
-    }
-  }
-
-  // The link in the email brings the member back here to sign in, wherever they open it.
-  function sendVerification(user: User) {
-    return sendEmailVerification(user, { url: `${window.location.origin}/login?next=${encodeURIComponent(returnPath)}` })
-      // A domain Firebase does not list for return links: the email still confirms, without the way back.
-      .catch((error: unknown) => (getErrorCode(error) === "auth/unauthorized-continue-uri" ? sendEmailVerification(user) : Promise.reject(error)));
-  }
-
-  async function confirmVerified() {
-    setBusy("verify");
-    setMessage("");
-    let auth: Auth | undefined;
-    try {
-      auth = await getFirebaseClientAuth();
-      const user = auth.currentUser;
-      if (!user) {
-        leaveVerification("Your session here ended. Sign in with your password to carry on.");
-        return;
-      }
-      await user.reload();
-      if (!user.emailVerified) {
-        setTone("guide");
-        setMessage("Not confirmed yet. Open the link in the email (look in spam too), then press this again.");
-        setBusy(null);
-        return;
-      }
-      await finish(auth, user, true);
-    } catch (error) {
-      // Confirmed, but the sign-in here is too old to turn into a session: the password once more.
-      if (getErrorCode(error) === "AUTH_RECENT_LOGIN_REQUIRED") {
-        if (auth) await signOut(auth).catch(() => undefined);
-        leaveVerification("Your email is confirmed. Enter your password once more to come in.");
-        return;
-      }
-      fail(error);
-    }
-  }
-
-  async function resendVerification() {
-    setBusy("resend");
-    setMessage("");
-    try {
-      const user = (await getFirebaseClientAuth()).currentUser;
-      if (!user) {
-        leaveVerification("Your session here ended. Sign in with your password to get a new link.");
-        return;
-      }
-      await sendVerification(user);
-      setTone("guide");
-      setMessage(`A new link is on its way to ${verifying}.`);
+      // An address that already has an account comes back with no identities; its owner is told by mail.
+      if (data.user && (data.user.identities?.length ?? 0) === 0) void notifyExistingAccount(address);
+      setPassword("");
+      setSentTo({ address, kind: "confirm" });
       setBusy(null);
-    } catch (error) {
-      fail(error);
+      return;
     }
+    const { error } = await supabase.auth.signInWithPassword({ email: address, password, options: { captchaToken: await captchaToken() } });
+    if (error) {
+      if (error.code === "email_not_confirmed") setUnconfirmed(address);
+      fail(error);
+      return;
+    }
+    await finishSignIn().catch(() => undefined);
+    // A full load, so nothing rendered for the previous visitor survives in the router cache.
+    window.location.replace(returnPath);
   }
 
-  // Back to the password form (another address, or a sign-in that has to be redone).
-  function leaveVerification(notice = "") {
-    setVerifying(null);
-    setMode("sign-in");
-    setPassword("");
+  async function resendConfirmation() {
+    if (!supabase || !unconfirmed) return;
+    setBusy("resend");
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email: unconfirmed,
+      options: { emailRedirectTo: callback(returnPath), captchaToken: await captchaToken() },
+    });
+    if (error) {
+      fail(error);
+      return;
+    }
     setTone("guide");
-    setMessage(notice);
+    setMessage(`A new link is on its way to ${unconfirmed}.`);
     setBusy(null);
   }
 
   async function resetPassword() {
+    if (!supabase) return;
     const address = email.trim();
     if (!address) {
       setTone("guide");
@@ -368,49 +236,19 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
     }
     setBusy("reset");
     setMessage("");
-    try {
-      const auth = await getFirebaseClientAuth();
-      await sendPasswordResetEmail(auth, address);
-      setTone("guide");
-      // The same words whether or not the address has an account, so this cannot be used to find one.
-      setMessage(`If ${address} has a password here, a link to choose a new one is on its way.`);
-      setBusy(null);
-    } catch (error) {
+    const { error } = await supabase.auth.resetPasswordForEmail(address, {
+      redirectTo: callback("/account/new-password"),
+      captchaToken: await captchaToken(),
+    });
+    if (error && error.code !== "over_email_send_rate_limit") {
       fail(error);
+      return;
     }
+    setTone("guide");
+    // The same words whether or not the address has an account, so this cannot be used to find one.
+    setMessage(`If ${address} has a password here, a link to choose a new one is on its way.`);
+    setBusy(null);
   }
-
-  async function completeLink(address: string) {
-    let auth: Auth | undefined;
-    try {
-      auth = await getFirebaseClientAuth();
-      setBusy("email");
-      const credential = await signInWithEmailLink(auth, address, window.location.href);
-      rememberEmail(null);
-      await finish(auth, credential.user);
-    } catch (error) {
-      if (auth) await signOut(auth).catch(() => undefined);
-      fail(error);
-    }
-  }
-
-  // Arriving from the link in the email: finish signing in with the address saved when it was sent.
-  useEffect(() => {
-    if (!isConfigured) return;
-    let active = true;
-    (async () => {
-      const auth = await getFirebaseClientAuth().catch(() => null);
-      if (!active || !auth || !isSignInWithEmailLink(auth, window.location.href)) return;
-      const saved = rememberedEmail();
-      if (saved) await completeLink(saved);
-      else setConfirmingLink(true);
-    })();
-    return () => {
-      active = false;
-    };
-    // completeLink only reads values fixed for this page.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isConfigured]);
 
   const disabled = !isConfigured || busy !== null || status === "authenticated";
 
@@ -421,13 +259,7 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
 
         <div className={styles.methods}>
           {METHODS.map((method) => (
-            <button
-              key={method.id}
-              className={styles.googleButton}
-              type="button"
-              onClick={() => signInWith(method)}
-              disabled={disabled}
-            >
+            <button key={method.id} className={styles.googleButton} type="button" onClick={() => void signInWith(method.id)} disabled={disabled}>
               <method.mark />
               <span>{busy === method.id ? "Connecting…" : method.label}</span>
             </button>
@@ -436,50 +268,30 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
 
         <p className={styles.divider}><span>or</span></p>
 
-        {verifying ? (
+        {sentTo ? (
           <div className={styles.verify} role="status">
             <p>
-              Confirm your email: we sent a link to <strong>{verifying}</strong>. Open it, then come back
-              and press the button below.
+              {sentTo.kind === "confirm"
+                ? <>Check <strong>{sentTo.address}</strong>: we sent a link to confirm it. Open it to come in.</>
+                : <>Check <strong>{sentTo.address}</strong> for a sign-in link. Open it in this browser to come straight back in.</>}
             </p>
-            <button type="button" className={styles.primary} onClick={() => void confirmVerified()} disabled={busy !== null}>
-              {busy === "verify" ? "Checking…" : "I’ve confirmed it"}
-            </button>
             <p className={styles.switch}>
-              <button type="button" className={styles.textButton} onClick={() => void resendVerification()} disabled={busy !== null}>
-                {busy === "resend" ? "Sending…" : "Send the link again"}
-              </button>
-              {" · "}
               <button
                 type="button"
                 className={styles.textButton}
                 onClick={() => {
-                  void getFirebaseClientAuth().then((auth) => signOut(auth)).catch(() => undefined);
-                  leaveVerification();
+                  setSentTo(null);
+                  setMode("sign-in");
+                  setMessage("");
                 }}
-                disabled={busy !== null}
               >
                 Use another email
               </button>
             </p>
           </div>
-        ) : linkSentTo ? (
-          <p className={styles.sent} role="status">
-            Check {linkSentTo} for a sign-in link. Open it in this browser to come straight back in.
-          </p>
-        ) : mode === "link" || confirmingLink ? (
-          <form
-            className={styles.emailForm}
-            onSubmit={confirmingLink
-              ? (event) => {
-                  event.preventDefault();
-                  void completeLink(email.trim());
-                }
-              : sendLink}
-          >
-            <label htmlFor="sign-in-email" className={styles.fieldLabel}>
-              {confirmingLink ? "Enter the email this link was sent to" : "Email"}
-            </label>
+        ) : mode === "link" ? (
+          <form className={styles.emailForm} onSubmit={sendLink}>
+            <label htmlFor="sign-in-email" className={styles.fieldLabel}>Email</label>
             <div className={styles.emailRow}>
               <span className={styles.emailMark}><MailMark /></span>
               <input
@@ -493,14 +305,12 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
                 disabled={disabled}
               />
               <button type="submit" disabled={disabled || !email.trim()}>
-                {busy === "email" ? "…" : confirmingLink ? "Sign in" : "Send link"}
+                {busy === "email" ? "…" : "Send link"}
               </button>
             </div>
-            {confirmingLink ? null : (
-              <button type="button" className={styles.textButton} onClick={() => setMode("sign-in")}>
-                Use a password instead
-              </button>
-            )}
+            <button type="button" className={styles.textButton} onClick={() => setMode("sign-in")}>
+              Use a password instead
+            </button>
           </form>
         ) : (
           <form id="password-form" className={styles.passwordForm} onSubmit={withPassword}>
@@ -555,7 +365,7 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
         {/* Outside the forms, so it stays (and keeps its token) when the member switches between them. */}
         {showsTurnstile ? <div ref={turnstileBox} className={styles.turnstile} /> : null}
 
-        {verifying || linkSentTo || mode === "link" || confirmingLink ? null : (
+        {sentTo || mode === "link" ? null : (
           <>
             <button type="submit" form="password-form" className={styles.primary} disabled={disabled || !email.trim() || !password}>
               {busy === "password" ? "…" : mode === "create" ? "Create account" : "Sign in"}
@@ -568,6 +378,7 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
                 onClick={() => {
                   setMode(mode === "create" ? "sign-in" : "create");
                   setMessage("");
+                  setUnconfirmed(null);
                 }}
               >
                 {mode === "create" ? "Sign in" : "Create an account"}
@@ -585,7 +396,17 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
             Sign-in has not been configured for this environment yet.
           </p>
         ) : message ? (
-          <p className={styles.notice} data-tone={tone} role="alert">{message}</p>
+          <p className={styles.notice} data-tone={tone} role="alert">
+            {message}
+            {unconfirmed ? (
+              <>
+                {" "}
+                <button type="button" className={styles.textButton} onClick={() => void resendConfirmation()} disabled={busy !== null}>
+                  {busy === "resend" ? "Sending…" : "Send the link again"}
+                </button>
+              </>
+            ) : null}
+          </p>
         ) : null}
       </div>
     </section>

@@ -10,11 +10,11 @@ export async function proxy(request: NextRequest) {
 
   // Supabase sends a failed sign-in (for example an expired OAuth state) to the site's home page.
   if (pathname === "/" && (searchParams.has("error_code") || searchParams.has("error_description"))) {
-    return redirectKeepingCookies(response, "/login?reason=sign-in-retry");
+    return redirectKeepingCookies(request, response, "/login?reason=sign-in-retry");
   }
 
   if (!userId && SIGNED_IN_ONLY.includes(pathname)) {
-    return redirectKeepingCookies(response, `/login?${new URLSearchParams({ next: pathname, reason: "session" })}`);
+    return redirectKeepingCookies(request, response, `/login?${new URLSearchParams({ next: pathname, reason: "session" })}`);
   }
   return response;
 }

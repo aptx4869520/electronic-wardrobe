@@ -14,6 +14,14 @@ describe("describeSession (ADR 0094)", () => {
       .toEqual({ email: "a@example.test", emailVerified: true, signInMethod: "email-link" });
   });
 
+  it("treats the links Supabase mails (sign-up confirmation, password reset) as a confirmed address", () => {
+    expect(describeSession({ email: "a@example.test", amr: [{ method: "email/signup", timestamp: 1 }] }))
+      .toEqual({ email: "a@example.test", emailVerified: true, signInMethod: "password" });
+    expect(describeSession({ email: "a@example.test", amr: [{ method: "recovery", timestamp: 1 }] }))
+      .toEqual({ email: "a@example.test", emailVerified: true, signInMethod: "password" });
+    expect(describeSession({ email: "a@example.test", amr: [{ method: "invite", timestamp: 1 }] }).emailVerified).toBe(true);
+  });
+
   it("takes Google's or GitHub's word on the address", () => {
     expect(describeSession({ email: "a@example.test", amr: [{ method: "oauth" }], app_metadata: { provider: "google" }, user_metadata: { email_verified: true } }))
       .toEqual({ email: "a@example.test", emailVerified: true, signInMethod: "google" });

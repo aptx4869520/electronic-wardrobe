@@ -12,6 +12,9 @@ const redirectTo = (path: string) =>
 
 // Sign-in could not finish (an expired link, or too long on Google's or GitHub's screens).
 const SIGN_IN_RETRY = "/login?reason=sign-in-retry";
+// The link was opened in another browser than the one that asked for it: Supabase has already
+// confirmed the address, but the one-time code needs that browser's verifier. Signing in here works.
+const LINK_ELSEWHERE = "/login?reason=link-elsewhere";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -22,7 +25,7 @@ export async function GET(request: Request) {
   try {
     const supabase = await createSupabaseServerAuthClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (error) return redirectTo(SIGN_IN_RETRY);
+    if (error) return redirectTo(error.code === "pkce_code_verifier_not_found" ? LINK_ELSEWHERE : SIGN_IN_RETRY);
     const { data } = await supabase.auth.getClaims();
     const userId = typeof data?.claims?.sub === "string" ? data.claims.sub : null;
     if (userId) {

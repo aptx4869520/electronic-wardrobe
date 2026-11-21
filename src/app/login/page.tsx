@@ -20,6 +20,9 @@ const reasonMessages: Record<string, string> = {
   session: "Your session has ended. Sign in again to continue.",
   unavailable: "Sign-in is temporarily unavailable. Please try again.",
   "not-configured": "Sign-in has not been configured for this environment yet.",
+  // From /auth/callback (ADR 0094).
+  "sign-in-retry": "Sign-in did not finish, perhaps because it took a while or the link expired. Please try again.",
+  "link-elsewhere": "Your email is confirmed. The link was opened in another browser: sign in here with your password, or ask for a new email link.",
 };
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {

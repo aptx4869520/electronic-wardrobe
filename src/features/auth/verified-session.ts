@@ -43,8 +43,11 @@ export function describeSession(claims: SessionClaims): Pick<AuthViewer, "email"
   const latest = latestMethod(claims.amr);
   const provider = claims.app_metadata?.provider;
   let signInMethod: SignInMethod = "other";
-  if (latest === "password") signInMethod = "password";
-  else if (latest === "otp" || latest === "magiclink") signInMethod = "email-link";
+  // Opening the link that confirms a new password account, or a password-reset link, counts as a
+  // password sign-in (the member has one, so Settings offers to change it); every link sent to the
+  // address proves the member owns it.
+  if (latest === "password" || latest === "email/signup" || latest === "recovery") signInMethod = "password";
+  else if (latest === "otp" || latest === "magiclink" || latest === "invite" || latest === "email_change") signInMethod = "email-link";
   else if (latest === "oauth" && (provider === "google" || provider === "github")) signInMethod = provider;
   const emailVerified = signInMethod === "password" || signInMethod === "email-link"
     || ((signInMethod === "google" || signInMethod === "github") && claims.user_metadata?.email_verified === true);
