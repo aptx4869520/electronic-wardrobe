@@ -165,11 +165,19 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
         fail(error);
         return;
       }
-      // An address that already has an account comes back with no identities; its owner is told by mail.
-      if (data.user && (data.user.identities?.length ?? 0) === 0) void notifyExistingAccount(address);
       setPassword("");
-      setSentTo({ address, kind: "confirm" });
       setBusy(null);
+      // An address that already has an account comes back with no identities. Since 2026-11-22 (owner:
+      // "改成直接告知已註冊", ADR 0094) the page says so and turns to signing in, the address kept; the
+      // owner still gets the email naming the ways in, in case it was not them.
+      if (data.user && (data.user.identities?.length ?? 0) === 0) {
+        void notifyExistingAccount(address);
+        setMode("sign-in");
+        setTone("guide");
+        setMessage("This email already has an account. Sign in below, or use Forgot password.");
+        return;
+      }
+      setSentTo({ address, kind: "confirm" });
       return;
     }
     const { error } = await supabase.auth.signInWithPassword({ email: address, password, options: { captchaToken: await captchaToken() } });
@@ -266,9 +274,7 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
           <div className={styles.verify} role="status">
             <p>
               {sentTo.kind === "confirm"
-                // The same words whether or not the address has an account (ADR 0094), now saying both
-                // cases plainly (owner, 2026-11-22), so a member who signs up again knows why they are here.
-                ? <>We sent an email to <strong>{sentTo.address}</strong>. If it is new here, open the link to confirm it and come in. If it already has an account, the email says how to sign in.</>
+                ? <>We sent a link to <strong>{sentTo.address}</strong>. Open it to confirm your email and come in.</>
                 : <>We sent a sign-in link to <strong>{sentTo.address}</strong>. Open it in this browser to come straight back in.</>}
             </p>
             {mailbox ? (

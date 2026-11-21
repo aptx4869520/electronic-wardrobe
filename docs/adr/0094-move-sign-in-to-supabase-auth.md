@@ -165,6 +165,13 @@ otherwise need a first-sign-in bridge to carry over).
 - Owner, 2026-11-22, on signing up again with a registered address: keep one screen for both cases
   ("同一畫面，但文字說清楚"), now saying both: a new address gets a confirmation link, an existing
   account gets an email saying how to sign in. The "already registered" email has the account emails' look.
+- Replaced the same day (owner: "改成直接告知已註冊"), superseding decision B of 2026-11-21 for the
+  sign-up page: signing up with a registered address now says "This email already has an account"
+  and turns to signing in with the address kept; the reminder email is still sent. Why: Supabase's own
+  API already tells whether an address has an account (accepted above), so the uniform answer only
+  hid it from people using the page; a wardrobe account is not sensitive to have; and members who
+  forgot they had signed up were left confused. Each probe still needs a solved Turnstile and is rate
+  limited. Password reset and wrong passwords still do not reveal accounts.
 
 ## Consequences
 
