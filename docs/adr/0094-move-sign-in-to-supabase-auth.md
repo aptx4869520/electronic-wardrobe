@@ -162,6 +162,10 @@ otherwise need a first-sign-in bridge to carry over).
   through an account with both Google and GitHub is "google-or-github". Settings → Account shows every
   linked way in and the address half hidden behind an eye.
 
+- Owner, 2026-11-22, on signing up again with a registered address: keep one screen for both cases
+  ("同一畫面，但文字說清楚"), now saying both: a new address gets a confirmation link, an existing
+  account gets an email saying how to sign in. The "already registered" email has the account emails' look.
+
 ## Consequences
 
 - One provider for data, files, Realtime and accounts; RLS can use `auth.uid()` directly.

@@ -20,3 +20,12 @@ describe("alreadyRegisteredEmail (ADR 0094, option B)", () => {
     expect(mail.html).not.toContain("<x>");
   });
 });
+
+describe("alreadyRegisteredEmail's look (2026-11-22)", () => {
+  it("is a full branded page with a Sign in button to the link", () => {
+    const mail = alreadyRegisteredEmail(["email"], { signInUrl: "https://wardrobe.test/login" });
+    expect(mail.html.startsWith("<!doctype html>")).toBe(true);
+    expect(mail.html).toContain(">Sign in</a>");
+    expect(mail.html).toContain('href="https://wardrobe.test/login"');
+  });
+});
