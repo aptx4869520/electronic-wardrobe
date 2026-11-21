@@ -3,13 +3,35 @@
 Updated: 2026-11-21 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
 
 - 2026-11-21 NAME + DOMAIN (ADR 0096): product renamed Ordrobe in everything members see (39 places, on
-  `feature/supabase-auth`); owner bought `ordrobe.com` at Cloudflare (NS on Cloudflare, no records yet).
-  Phase 4 now uses https://ordrobe.com. NOT done: Vercel domain, Email Routing, Resend domain, CONTACT_EMAIL.
+  `feature/supabase-auth`); owner bought `ordrobe.com` and `ordrobe.app` at Cloudflare. Phase 4 uses
+  https://ordrobe.com. Mail done and read back (dig): `support@ordrobe.com` -> Cloudflare Email Routing ->
+  owner's Gmail; Resend domain `ordrobe.com` Verified (Tokyo, Forge: `send` CNAME, `resend._domainkey`);
+  DMARC `p=none`; Gmail "Send mail as" via smtp.resend.com with its own Sending-only key (test mail OK).
+  `ordrobe.app` sends/receives nothing (null MX, `spf -all`, DMARC reject). Resend receiving stays OFF
+  (it would take the root MX). `CONTACT_EMAIL=support@ordrobe.com` set in Vercel (all 3 envs, read back).
+  Phase 4 OAuth done (cloud /auth/v1/settings: github+google true; authorize redirects checked):
+  GitHub OAuth App "Ordrobe"; Google client "Ordrobe (Production)" (own client, NOT the `1810...` one
+  the local .env uses, now "Ordrobe (Local)"); consent screen "Ordrobe", Testing, 3 basic scopes.
+  Real sign-in (secret check) waits for phase 5 Preview.
+  Turnstile: existing widget renamed "Ordrobe", `ordrobe.com` added (3/10 hostnames); cloud CAPTCHA on
+  with its secret. Checked: sign-up and email link without a token -> captcha_failed; a forged token ->
+  Cloudflare `invalid-input-response` (so the secret itself is accepted). Add the supabase-auth Preview
+  alias to the widget in phase 5.
+  Phase 4 dashboard done by owner 2026-11-22: SMTP via Resend (own key "Supabase SMTP", sender
+  `Ordrobe <support@ordrobe.com>`), password min 8 + letters and digits, Secure password change on,
+  Before User Created hook on, Site URL https://ordrobe.com, Redirect URLs `https://ordrobe.com/**` and
+  `https://electronic-wardrobe-git-*-aptx4869520-8417s-projects.vercel.app/**` (checked with a bogus
+  /verify: both allowed, evil.example and another team's alias fall back to ordrobe.com).
+  Vercel PREVIEW only (Production untouched): NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY
+  (sb_publishable_, accepted by the cloud), SUPABASE_SERVICE_ROLE_KEY (sb_secret_ "vercel-preview",
+  sensitive, unverified), RESEND_API_KEY ("Ordrobe app (Preview)"), EMAIL_FROM. No Development copies.
+  Check in phase 5: SMTP mail, hook IP and limit, password rule, service key (key's "last used").
+  NOT done: Vercel domain + Production env (phase 6).
 - 2026-11-21 SIGN-IN MOVE TO SUPABASE AUTH (ADR 0094, proposal 0002; chat ADR 0095 comes after).
   Branch `feature/supabase-auth` (from `feature/all-fashn-try-on`, NOT pushed): phases 0-3 done and
   checked locally in the browser (all four sign-in methods, linking, reset, sign-out, CSP report-only).
   Added `/privacy` and `/terms` (+ `/privacy/zh`, `/terms/zh`, Chinese prevails; linked under the login form; contact address from env
-  `CONTACT_EMAIL`, set it in Vercel). Google's consent screen can be published only once `/privacy` is
+  `CONTACT_EMAIL`, set in Vercel). Google's consent screen can be published only once `/privacy` is
   live on the production domain (phase 6); until then it stays in Testing with the owner as test user.
   Plans review sheet: Pay stays off until the member ticks the terms / no 7-day cancellation box;
   `startCheckout(product, agreed)` refuses without it (`consent-required`), so every order row means
