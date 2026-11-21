@@ -1,14 +1,17 @@
-// How the member signed in this time (Firebase's sign_in_provider), for Settings → Account.
-export type SignInMethod = "google" | "github" | "password" | "email-link" | "other";
+// How the member signed in this time, for Settings → Account. "google-or-github": an account with both,
+// where the session does not say which (ADR 0094).
+export type SignInMethod = "google" | "github" | "google-or-github" | "password" | "email-link" | "other";
 
 export interface AuthViewer {
   readonly uid: string;
   readonly displayName: string | null;
   readonly photoUrl: string | null;
   readonly email?: string | null;
-  // Firebase has checked the member owns the address (a Google account, or a link they followed).
+  // Supabase or the provider has checked the member owns the address.
   readonly emailVerified?: boolean;
   readonly signInMethod?: SignInMethod;
+  // Every way into the account ("email", "google", "github"), for Settings → Account.
+  readonly linkedMethods?: readonly string[];
 }
 
 export type AuthErrorCode =

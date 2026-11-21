@@ -144,6 +144,24 @@ otherwise need a first-sign-in bridge to carry over).
   one hashed row (so Vault and pgcrypto work there), and no row was left. The hook is not switched on
   in the dashboard yet, so nothing uses it.
 
+## Preview checks (2026-11-22, branch `feature/supabase-auth`, cloud project)
+
+- Turnstile: a real token passes and a forged one is refused (Cloudflare `invalid-input-response`, so
+  the cloud secret itself is right); sign-up and email links without a token get `captcha_failed`.
+- Password rule: 8 letters with no digit refused by the cloud (`weak_password`).
+- Email and password sign-up: confirmation mail from `Ordrobe <support@ordrobe.com>` through Resend,
+  SPF, DKIM (`d=ordrobe.com`) and DMARC pass; the first one landed in spam (new domain), later ones in
+  the inbox. The email link signs in when opened in the same browser.
+- GitHub and Google: both secrets work, and both joined the same account (one row in Users, providers
+  Email, GitHub, Google).
+- Sign-up hook: one row at the sign-up, and its keyed hash equals the owner's own public address, so
+  the hook sees the visitor's real address; linking GitHub and Google added no rows.
+- Found and fixed: `app_metadata.provider` names only the first way into an account, so an email
+  account signed in with GitHub came out as method "other" and lost its confirmed address (which
+  turns off the unlimited try-on list). The session now reads `app_metadata.providers`; a session
+  through an account with both Google and GitHub is "google-or-github". Settings → Account shows every
+  linked way in and the address half hidden behind an eye.
+
 ## Consequences
 
 - One provider for data, files, Realtime and accounts; RLS can use `auth.uid()` directly.

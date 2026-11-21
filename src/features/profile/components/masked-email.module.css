@@ -1,0 +1,25 @@
+.email {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.address { overflow-wrap: anywhere; }
+
+.toggle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.toggle:hover,
+.toggle:focus-visible { color: var(--color-ink); background: color-mix(in srgb, var(--color-ink) 6%, transparent); }
+.toggle:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }

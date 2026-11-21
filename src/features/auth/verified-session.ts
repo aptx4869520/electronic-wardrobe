@@ -20,7 +20,7 @@ interface SessionClaims {
   readonly sub?: unknown;
   readonly email?: unknown;
   readonly amr?: unknown;
-  readonly app_metadata?: { readonly provider?: unknown } | null;
+  readonly app_metadata?: { readonly provider?: unknown; readonly providers?: unknown } | null;
   readonly user_metadata?: { readonly email_verified?: unknown } | null;
 }
 
@@ -36,22 +36,37 @@ function latestMethod(amr: unknown): unknown {
   return latest?.method;
 }
 
+// Every way into this account, as Supabase lists them: "email" (password or email link), "google",
+// "github". `provider` alone is only the first one the account was made with.
+function linkedProviders(appMetadata: SessionClaims["app_metadata"]): readonly string[] {
+  const listed = appMetadata?.providers;
+  const all = Array.isArray(listed) ? listed : [appMetadata?.provider];
+  return [...new Set(all.filter((value): value is string => typeof value === "string" && value.length > 0))];
+}
+
 // How this session was signed in (Settings → Account) and whether the address is the member's own.
 // A password or email-link session exists only after Supabase confirmed the address (confirmation is
 // on); a Google or GitHub session carries what that provider said about the address.
-export function describeSession(claims: SessionClaims): Pick<AuthViewer, "email" | "emailVerified" | "signInMethod"> {
+export function describeSession(claims: SessionClaims): Pick<AuthViewer, "email" | "emailVerified" | "signInMethod" | "linkedMethods"> {
   const latest = latestMethod(claims.amr);
-  const provider = claims.app_metadata?.provider;
+  const linked = linkedProviders(claims.app_metadata);
+  // The session says only "oauth", not which; an account with one of the two must have used that one.
+  // (Found 2026-11-22: an email account that later added GitHub came out as "other".)
+  const oauthProviders = linked.filter((value): value is "google" | "github" => value === "google" || value === "github");
   let signInMethod: SignInMethod = "other";
   // Opening the link that confirms a new password account, or a password-reset link, counts as a
   // password sign-in (the member has one, so Settings offers to change it); every link sent to the
   // address proves the member owns it.
   if (latest === "password" || latest === "email/signup" || latest === "recovery") signInMethod = "password";
   else if (latest === "otp" || latest === "magiclink" || latest === "invite" || latest === "email_change") signInMethod = "email-link";
-  else if (latest === "oauth" && (provider === "google" || provider === "github")) signInMethod = provider;
+  else if (latest === "oauth" && oauthProviders.length === 1) signInMethod = oauthProviders[0];
+  else if (latest === "oauth" && oauthProviders.length > 1) signInMethod = "google-or-github";
+  // A Google or GitHub session: the provider's word, or an email identity on the same account (Supabase
+  // keeps one only once its address was confirmed, and links providers only to confirmed addresses).
+  const viaProvider = signInMethod === "google" || signInMethod === "github" || signInMethod === "google-or-github";
   const emailVerified = signInMethod === "password" || signInMethod === "email-link"
-    || ((signInMethod === "google" || signInMethod === "github") && claims.user_metadata?.email_verified === true);
-  return { email: typeof claims.email === "string" ? claims.email : null, emailVerified, signInMethod };
+    || (viaProvider && (claims.user_metadata?.email_verified === true || linked.includes("email")));
+  return { email: typeof claims.email === "string" ? claims.email : null, emailVerified, signInMethod, linkedMethods: linked };
 }
 
 export async function getVerifiedSession(): Promise<VerifiedSessionResult> {

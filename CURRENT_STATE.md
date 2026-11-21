@@ -25,7 +25,11 @@ Updated: 2026-11-21 · `feature/midterm-integration` · Production follows this 
   Vercel PREVIEW only (Production untouched): NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY
   (sb_publishable_, accepted by the cloud), SUPABASE_SERVICE_ROLE_KEY (sb_secret_ "vercel-preview",
   sensitive, unverified), RESEND_API_KEY ("Ordrobe app (Preview)"), EMAIL_FROM. No Development copies.
-  Check in phase 5: SMTP mail, hook IP and limit, password rule, service key (key's "last used").
+  Phase 5 on Preview (2026-11-22, details in ADR 0094): Turnstile, password rule, SMTP mail, email
+  link, GitHub + Google joined to one account, hook sees the real IP -- all passed. Sign-in page tidied,
+  Open Gmail, branded account emails (`supabase/templates/`, pasted in the dashboard too), Settings
+  shows linked methods + masked email; fixed linked accounts reading as "other" (lost VIP list).
+  Still to check: signed-in pages under CSP, a purchase with the consent tick, service key "last used".
   NOT done: Vercel domain + Production env (phase 6).
 - 2026-11-21 SIGN-IN MOVE TO SUPABASE AUTH (ADR 0094, proposal 0002; chat ADR 0095 comes after).
   Branch `feature/supabase-auth` (from `feature/all-fashn-try-on`, NOT pushed): phases 0-3 done and

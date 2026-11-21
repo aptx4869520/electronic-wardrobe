@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ChangePasswordButton } from "@/features/auth/components/change-password-button";
 import { LogoutButton } from "@/features/auth/components/logout-button";
-import type { SignInMethod } from "@/features/auth/types";
+import { MaskedEmail } from "@/features/profile/components/masked-email";
+import { describeLinkedMethods } from "@/features/profile/masked-email";
 import { AvatarPicker } from "@/features/profile/components/avatar-picker";
 import { CharacterCard } from "@/features/profile/components/character-card";
 import { POINT_COST } from "@/features/credits/pricing";
@@ -50,14 +51,6 @@ const TITLES: Record<ProfileSection, string> = {
   overview: "Overview",
   settings: "Settings",
   guide: "Guide",
-};
-
-const SIGN_IN_LABELS: Record<SignInMethod, string> = {
-  google: "Google",
-  github: "GitHub",
-  password: "Password",
-  "email-link": "Email link",
-  other: "Your sign-in account",
 };
 
 const MANAGE_TITLES = { hidden: "Hidden from friends", blocked: "Blocked people" } as const;
@@ -124,6 +117,7 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
   const friends = await getCurrentFriends();
   const displayName = profile?.displayName ?? viewer.displayName ?? "Wardrobe owner";
   const avatarUrl = profile?.avatarUrl ?? viewer.photoUrl;
+  const linkedMethods = describeLinkedMethods(viewer.linkedMethods ?? []);
 
   let content;
   const hiddenPieces = garments.filter((garment: Garment) => garment.hiddenFromFriends);
@@ -198,15 +192,24 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
               </Link>
             </span>
           </div>
-          {/* One row for who is signed in and how (owner, 2026-10-24): the email, with the way in as a tag. */}
+          {/* Who is signed in, the address half hidden behind an eye, and every way into the account
+              (owner, 2026-11-22). */}
           <div className={styles.settingsRow}>
             <span>Signed in as</span>
             <span className={styles.settingsValue}>
-              {viewer.email ?? null}
-              <span className={styles.settingsTag}>{SIGN_IN_LABELS[viewer.signInMethod ?? "other"]}</span>
+              {viewer.email ? <MaskedEmail email={viewer.email} /> : "Unknown"}
             </span>
           </div>
-          {viewer.signInMethod === "password" && viewer.email ? (
+          {linkedMethods ? (
+            <div className={styles.settingsRow}>
+              <span className={styles.settingsLabel}>
+                Sign-in methods
+                <small>Any of these opens this same account.</small>
+              </span>
+              <span className={styles.settingsValue}>{linkedMethods}</span>
+            </div>
+          ) : null}
+          {viewer.linkedMethods?.includes("email") && viewer.email ? (
             <div className={styles.settingsRow}>
               <span>Password</span>
               <ChangePasswordButton email={viewer.email} />
