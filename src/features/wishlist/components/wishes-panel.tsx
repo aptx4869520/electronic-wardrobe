@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { MorphSelect } from "@/components/morph-select/morph-select";
 import { FeedbackIcon, feedbackHost, useActionFeedback } from "@/components/action-feedback/action-feedback";
 import { CheckIcon, CloseIcon, HeartIcon, OpenIcon, PlusIcon, TrashIcon } from "@/components/icons/action-icons";
@@ -9,7 +9,8 @@ import { localDay } from "@/features/calendar/calendar-day";
 import { formatPrice, GARMENT_CATEGORIES } from "@/features/garments/constants";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import type { GarmentCategory } from "@/features/garments/types";
-import { addWish, boughtWish, removeWish } from "@/features/wishlist/actions/wishes";
+import { shrinkPhoto } from "@/features/profile/components/shrink-photo";
+import { addWish, boughtWish, removeWish, setWishImage } from "@/features/wishlist/actions/wishes";
 import type { Wish } from "@/features/wishlist/repositories/postgres-wish-repository";
 import styles from "@/features/wishlist/components/wishlist.module.css";
 
@@ -23,6 +24,51 @@ function shopName(url: string): string {
   } catch {
     return "Shop";
   }
+}
+
+const PICTURE_TYPES = "image/jpeg,image/png,image/webp,image/heic,image/heif";
+
+// Sends a picture for a wish, shrunk in the browser first. The new address, or a sentence to show.
+async function sendWishImage(id: string, file: File): Promise<{ ok: true; imageUrl: string | null } | { ok: false; message: string }> {
+  const blob = await shrinkPhoto(file);
+  if (!blob) return { ok: false, message: "That picture is too large. Try a JPEG or PNG." };
+  const form = new FormData();
+  form.set("id", id);
+  form.set("image", blob, "wish");
+  const result = await setWishImage(form);
+  return result.ok ? { ok: true, imageUrl: result.imageUrl ?? null } : { ok: false, message: result.message };
+}
+
+// The wish's picture, or a place to add one: from the shop's page or a photo (owner, 2026-11-23).
+function WishPicture({ wish, onFailure }: { readonly wish: Wish; readonly onFailure: (message: string) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [imageUrl, setImageUrl] = useState(wish.imageUrl);
+  const [pending, startTransition] = useTransition();
+
+  function choose(file: File | undefined) {
+    if (!file) return;
+    startTransition(async () => {
+      const result = await sendWishImage(wish.id, file);
+      if (result.ok) setImageUrl(result.imageUrl);
+      else onFailure(result.message);
+    });
+  }
+
+  return (
+    <div className={styles.wishPicture} data-empty={!imageUrl || undefined} aria-busy={pending}>
+      {imageUrl ? (
+        // A private, versioned address served by the app; next/image would only re-encode it.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={imageUrl} alt={wish.name} loading="lazy" />
+      ) : null}
+      <button type="button" className={imageUrl ? styles.wishPictureChange : styles.wishPictureAdd} disabled={pending}
+        onClick={() => input.current?.click()} aria-label={imageUrl ? `Change the picture of ${wish.name}` : `Add a picture of ${wish.name}`}>
+        {pending ? <span className={styles.wishPictureBusy} aria-hidden="true" /> : <PlusIcon />}
+        {imageUrl ? null : <span>{pending ? "Adding…" : "Add a picture"}</span>}
+      </button>
+      <input ref={input} type="file" hidden accept={PICTURE_TYPES} onChange={(event) => { choose(event.target.files?.[0]); event.target.value = ""; }} />
+    </div>
+  );
 }
 
 // One wish: where to buy it, "Bought it" (it becomes a piece, bought today), and remove.
@@ -48,6 +94,7 @@ function WishRow({ wish, onGone }: { readonly wish: Wish; readonly onGone: (mess
 
   return (
     <li className={styles.wish}>
+      <WishPicture wish={wish} onFailure={(message) => onGone(message)} />
       <div className={styles.wishTop}>
         <span className={styles.wishBadge} aria-hidden="true"><HeartIcon /></span>
         {wish.category ? <span className={styles.wishChip}>{GARMENT_FILTER_LABELS[wish.category]}</span> : null}
@@ -100,6 +147,8 @@ function WishRow({ wish, onGone }: { readonly wish: Wish; readonly onGone: (mess
 export function WishesPanel({ wishes: initial }: { readonly wishes: readonly Wish[] }) {
   const [wishes, setWishes] = useState(initial);
   const [draft, setDraft] = useState(EMPTY);
+  const [picture, setPicture] = useState<File | null>(null);
+  const pictureInput = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(initial.length === 0);
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
@@ -112,8 +161,16 @@ export function WishesPanel({ wishes: initial }: { readonly wishes: readonly Wis
       await added.run(async () => {
         const result = await addWish({ ...draft, category: draft.category || null, price: draft.price.trim() === "" ? null : Number(draft.price) });
         if (!result.ok || !result.wish) { setMessage(result.ok ? "That could not be kept." : result.message); return false; }
-        setWishes((current) => [result.wish as Wish, ...current]);
+        let made: Wish = result.wish;
+        // The picture follows the wish; the wish is kept even if its picture could not be.
+        if (picture) {
+          const sent = await sendWishImage(made.id, picture);
+          if (sent.ok) made = { ...made, imageUrl: sent.imageUrl };
+          else setMessage(`The wish is kept, but its picture was not: ${sent.message}`);
+        }
+        setWishes((current) => [made, ...current]);
         setDraft(EMPTY);
+        setPicture(null);
         return true;
       });
     });
@@ -147,6 +204,10 @@ export function WishesPanel({ wishes: initial }: { readonly wishes: readonly Wis
           <input {...field("price")} placeholder="Price, NT$ (optional)" inputMode="numeric" pattern="[0-9]*" aria-label="Price in NT$" />
           <input {...field("url")} placeholder="Where to buy it, https://… (optional)" type="url" maxLength={500} aria-label="Link" className={styles.wishWide} />
           <input {...field("note")} placeholder="Note (optional)" maxLength={280} aria-label="Note" className={styles.wishWide} />
+          <button type="button" className={styles.wishFormPicture} onClick={() => pictureInput.current?.click()}>
+            <PlusIcon /><span>{picture ? picture.name : "Picture (optional)"}</span>
+          </button>
+          <input ref={pictureInput} type="file" hidden accept={PICTURE_TYPES} onChange={(event) => setPicture(event.target.files?.[0] ?? null)} />
           <button type="submit" className={`${styles.wishAdd} ${feedbackHost}`} disabled={!draft.name.trim() || pending}>
             <FeedbackIcon state={added.state} round={added.round}><PlusIcon /></FeedbackIcon>
             <span>Keep this wish</span>

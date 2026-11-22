@@ -16,9 +16,11 @@ export interface Wish {
   readonly price: number | null;
   readonly url: string | null;
   readonly note: string | null;
+  // /api/wish-image/<id>?v=…, or null without a picture (owner, 2026-11-23).
+  readonly imageUrl: string | null;
 }
 
-export type WishInput = Omit<Wish, "id">;
+export type WishInput = Omit<Wish, "id" | "imageUrl">;
 
 const WISH_ID = /^wish_[0-9a-f-]{36}$/;
 export const MAX_WISHES = 200;
@@ -60,7 +62,7 @@ export function createPostgresWishRepository(
     async list(): Promise<readonly Wish[]> {
       return runTransaction(async (transaction) => {
         const result = await transaction.query<Wish>(
-          `select id, name, category, brand, price, url, note from public.wishes
+          `select id, name, category, brand, price, url, note, image_url as "imageUrl" from public.wishes
             where workspace_id = $1 order by created_at desc`,
           [workspaceId],
         );
@@ -72,7 +74,7 @@ export function createPostgresWishRepository(
       if (!WISH_ID.test(id)) return null;
       return runTransaction(async (transaction) => {
         const result = await transaction.query<Wish>(
-          "select id, name, category, brand, price, url, note from public.wishes where id = $1 and workspace_id = $2",
+          `select id, name, category, brand, price, url, note, image_url as "imageUrl" from public.wishes where id = $1 and workspace_id = $2`,
           [id, workspaceId],
         );
         return result.rows[0] ?? null;
@@ -91,7 +93,16 @@ export function createPostgresWishRepository(
            values ($1, $2, $3, $4, $5, $6, $7, $8)`,
           [id, workspaceId, wish.name, wish.category, wish.brand, wish.price, wish.url, wish.note],
         );
-        return { id, ...wish };
+        return { id, ...wish, imageUrl: null };
+      });
+    },
+
+    // Points the wish at its picture's address (or none). False when the wish is not this member's.
+    async setImageUrl(id: string, imageUrl: string | null): Promise<boolean> {
+      if (!WISH_ID.test(id)) return false;
+      return runTransaction(async (transaction) => {
+        const result = await transaction.query("update public.wishes set image_url = $3 where id = $1 and workspace_id = $2", [id, workspaceId, imageUrl]);
+        return (result.rowCount ?? 0) > 0;
       });
     },
 
