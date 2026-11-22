@@ -52,7 +52,12 @@ export function ProfileShell({ section, title, displayName, username, avatarUrl,
             ) : (
               <span className={styles.pointsValue}>{points}</span>
             )}
-            <span className={styles.pointsMore}>Get more →</span>
+            <span className={styles.pointsMore}>
+              Get more
+              <svg className={styles.pointsArrow} viewBox="0 0 10 10" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M2 5h6M5.5 2.5 8 5 5.5 7.5" />
+              </svg>
+            </span>
           </Link>
         ) : null}
         <ProfileNav current={section} counts={counts} showMembers={showMembers} />

@@ -45,10 +45,10 @@
 .pointsCard {
   display: grid;
   grid-template-columns: 1fr auto;
-  align-items: end;
-  gap: 2px 12px;
+  align-items: center;
+  gap: 8px 12px;
   margin: 0 4px;
-  padding: 12px 14px;
+  padding: 12px 14px 13px;
   border-radius: 14px;
   background: color-mix(in srgb, var(--color-surface) 85%, transparent);
   color: var(--color-ink);
@@ -70,16 +70,18 @@
 .pointsValue {
   display: inline-flex;
   align-items: center;
-  margin-top: 6px;
-  font-size: 1.35rem;
-  font-weight: 560;
+  font-size: 1.12rem;
+  font-weight: 580;
+  letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
 
 .pointsWord { font-size: 0.8rem; font-weight: 500; }
 
-.pointsMore { color: var(--color-muted); font-size: 0.72rem; white-space: nowrap; }
+.pointsMore { display: inline-flex; align-items: center; gap: 4px; color: var(--color-muted); font-size: 0.66rem; white-space: nowrap; }
+.pointsArrow { width: 9px; height: 9px; transition: transform 160ms ease; }
+.pointsCard:hover .pointsArrow { transform: translateX(2px); }
 .pointsCard:hover .pointsMore,
 .pointsCard:focus-visible .pointsMore { color: var(--color-ink); }
 
