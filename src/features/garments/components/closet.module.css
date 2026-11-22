@@ -85,7 +85,9 @@
 .filterButton {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* A picture, the name, and the count (owner, 2026-11-23). */
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  column-gap: 10px;
   align-items: center;
   width: 100%;
   min-height: 42px;
@@ -106,10 +108,13 @@
 }
 
 .filterButton small {
-  font: 500 0.46rem/1 var(--font-geist-mono), monospace;
-  letter-spacing: 0.04em;
-  transform: translateY(-0.25em);
+  min-width: 22px;
+  font: 500 0.72rem/1 var(--font-geist-mono), monospace;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
+.filterIcon { display: grid; place-items: center; opacity: 0.75; }
+.filterButton[aria-pressed="true"] .filterIcon { opacity: 1; }
 
 .filterButton[aria-pressed="true"] {
   color: var(--color-ink);
@@ -625,7 +630,7 @@
   }
 
   .filterButton small {
-    font-size: 0.43rem;
+    font-size: 0.66rem;
   }
 
   .viewToggle button {

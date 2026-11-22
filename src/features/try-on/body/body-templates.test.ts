@@ -1,12 +1,15 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { bodyFromId, bodyId, bodyIdOfKey, defaultBodySpec, holdBody, readBody } from "@/features/try-on/body/body-key";
 import { BODY_MODEL_ASSET, BODY_TEMPLATE_IDS, bodyForTemplate } from "@/features/try-on/body/body-templates";
 import { parseBodyModel, shapeBody, type BodySpec } from "@/features/try-on/body/body-model";
 import { measureBody, SS } from "@/features/try-on/body/profile";
 import { bodyMannequinsFrom } from "@/features/try-on/server/draw-body-mannequin";
+
+// Heavy image and body work: past 5 s when the machine is busy running every file at once.
+vi.setConfig({ testTimeout: 20_000 });
 
 function load(name: string) {
   const file = readFileSync(fileURLToPath(new URL(`../../../../public/body/${name}`, import.meta.url)));

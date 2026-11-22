@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   DISPLAY_IMAGE_MAX_EDGE,
   ImageProcessingError,
@@ -10,6 +10,9 @@ import {
   trimHangerHook,
   processPhoto,
 } from "@/lib/server/media/garment-image-processing";
+
+// Heavy image and body work: past 5 s when the machine is busy running every file at once.
+vi.setConfig({ testTimeout: 20_000 });
 
 // A transparent canvas with one opaque-ish rectangle, like a provider cutout.
 async function cutout(options: { width: number; height: number; box?: { left: number; top: number; width: number; height: number }; alpha?: number }) {

@@ -32,6 +32,7 @@ import { createPostgresOutfitCalendarRepository } from "@/features/calendar/repo
 import { WardrobeDashboard } from "@/features/insights/components/wardrobe-dashboard";
 import { CurrencySetting, LanguageSetting, WeatherPlaceSetting } from "@/features/preferences/components/preference-controls";
 import { getMessages } from "@/i18n/server";
+import { HintLabel } from "@/components/hint-label/hint-label";
 import { PriceScope } from "@/features/preferences/components/price-format";
 import { isPriceCurrency } from "@/features/preferences/money";
 import { countryCurrency, createPostgresMemberPreferences } from "@/features/preferences/server/member-preferences";
@@ -199,36 +200,24 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
           ) : null}
           {friends ? (
             <div className={styles.settingsRow}>
-              <span className={styles.settingsLabel}>
-                Add by code without asking
-                <small>Anyone who types your code becomes a friend. Scanning your QR code always does.</small>
-              </span>
+              <HintLabel className={styles.settingsLabel} label={"Add by code without asking"} hint={"Anyone who types your code becomes a friend. Scanning your QR code always does."} />
               <AutoAcceptToggle on={friends.autoAcceptByCode ?? false} />
             </div>
           ) : null}
         </SettingsGroup>
         <SettingsGroup title={t.settings.preferences}>
           <div className={styles.settingsRow}>
-            <span className={styles.settingsLabel}>
-              {t.settings.language}
-              <small>{t.settings.languageHint}</small>
-            </span>
+            <HintLabel className={styles.settingsLabel} label={t.settings.language} hint={t.settings.languageHint} />
             <LanguageSetting />
           </div>
         {session.kind === "authenticated" ? (
           <>
             <div className={styles.settingsRow}>
-              <span className={styles.settingsLabel}>
-                {t.settings.currency}
-                <small>{t.settings.currencyHint}</small>
-              </span>
+              <HintLabel className={styles.settingsLabel} label={t.settings.currency} hint={t.settings.currencyHint} />
               <CurrencySetting currency={currency} chosen={preferences?.currency != null} />
             </div>
             <div className={styles.settingsRow}>
-              <span className={styles.settingsLabel}>
-                {t.settings.weather}
-                <small>{t.settings.weatherHint}</small>
-              </span>
+              <HintLabel className={styles.settingsLabel} label={t.settings.weather} hint={t.settings.weatherHint} />
               <WeatherPlaceSetting place={preferences?.weatherPlace ?? null} />
             </div>
           </>
@@ -259,10 +248,7 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
           </div>
           {linkedMethods.length > 0 ? (
             <div className={styles.settingsRow}>
-              <span className={styles.settingsLabel}>
-                Sign-in methods
-                <small>Any of these opens this same account.</small>
-              </span>
+              <HintLabel className={styles.settingsLabel} label={"Sign-in methods"} hint={"Any of these opens this same account."} />
               <span className={styles.settingsValue}><LinkedMethods methods={linkedMethods} /></span>
             </div>
           ) : null}

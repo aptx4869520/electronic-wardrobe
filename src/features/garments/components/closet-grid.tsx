@@ -31,6 +31,7 @@ import { ownBrands } from "@/features/garments/constants";
 import { GarmentDetailModal } from "@/features/garments/components/garment-detail-modal";
 import { GarmentGridView } from "@/features/garments/components/garment-grid-view";
 import { GarmentListView } from "@/features/garments/components/garment-list-view";
+import { CategoryIcon } from "@/features/garments/components/category-icons";
 import { garmentHasPhoto } from "@/features/wardrobe/member-wardrobe";
 import { resolveGarmentSelection } from "@/features/garments/services/garment-access";
 import { MOTION } from "@/lib/config/motion";
@@ -145,8 +146,9 @@ export function ClosetGrid({ garments, looks, canEdit, initialView = "circle" }:
                   key={filter}
                   onClick={() => selectFilter(filter)}
                 >
+                  <span className={styles.filterIcon}><CategoryIcon filter={filter} /></span>
                   <span>{GARMENT_FILTER_LABELS[filter]}</span>
-                  <small>{String(count).padStart(2, "0")}</small>
+                  <small>{count}</small>
                   {isActive ? (
                     <motion.span
                       className={styles.activeMarker}
