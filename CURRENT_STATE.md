@@ -2,9 +2,12 @@
 
 Updated: 2026-11-23 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
 
-- 2026-11-23 CURRENCY + WEATHER PLACE (ADR 0100; local commit 8b336ec, NOT pushed): migration
-  20261123100000_member_preferences applied LOCALLY only; cloud needs owner approval before pushing
-  (reads fall back, so pages render without it, but saving a choice fails). Settings -> Preferences:
+- 2026-11-23 WEATHER ON COMPOSE (pushed 16333fc): WeatherChip over the look stage, CWA F-C0032-001
+  via `todayWeather` (src/features/weather). Hidden until CWA_API_KEY is set (owner registers it on
+  opendata.cwa.gov.tw and adds it in Vercel). The response parser is UNVERIFIED against a real answer
+  (the CWA OpenAPI doc has no response schema): first thing to check once the key exists.
+- 2026-11-23 CURRENCY + WEATHER PLACE (ADR 0100; pushed, cloud migration
+  20261123100000_member_preferences applied and read back). Settings -> Preferences:
   currency (usePrice/PriceScope on closet, wishes, add form, dashboard; Plans' approximation) and weather
   place. Verified: npm run check (387), browser (USD shows US$ on list, wishes, dashboard). Weather
   itself is NOT built yet: needs the owner's CWA API key (opendata.cwa.gov.tw) as CWA_API_KEY.
