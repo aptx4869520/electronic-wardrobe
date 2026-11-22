@@ -106,18 +106,20 @@ export function ThermometerIcon() {
   );
 }
 
+// The chance of rain: a small cloud with falling lines, so it does not read as humidity (owner,
+// 2026-11-23; a lone drop did).
 export function DropIcon() {
   const id = useId().replace(/:/g, "");
   return (
-    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+    <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
       <defs>
-        <linearGradient id={`${id}-d`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#9ad6ff" />
-          <stop offset="1" stopColor="#1f7fd6" />
+        <linearGradient id={`${id}-c`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="1" stopColor="#c3cad6" />
         </linearGradient>
       </defs>
-      <path d="M8 1.8C5.6 5.2 4 7.6 4 9.6a4 4 0 0 0 8 0c0-2-1.6-4.4-4-7.8z" fill={`url(#${id}-d)`} />
-      <path d="M6.3 9.4c0-.9.5-1.9 1.2-3" stroke="#fff" strokeOpacity="0.7" strokeWidth="0.9" strokeLinecap="round" fill="none" />
+      <path d="M4.6 9.6a2.6 2.6 0 0 1-.3-5.2A3.5 3.5 0 0 1 11 3.6a2.4 2.4 0 0 1 .5 4.8v1.2z" fill={`url(#${id}-c)`} stroke="#8f99aa" strokeWidth="0.7" strokeLinejoin="round" />
+      <path d="M5.4 11.2l-.9 2.4M8.2 11.2l-.9 2.4M11 11.2l-.9 2.4" stroke="#2b86dc" strokeWidth="1.2" strokeLinecap="round" />
     </svg>
   );
 }

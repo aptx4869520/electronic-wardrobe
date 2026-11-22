@@ -23,6 +23,9 @@ button.chip:hover, a.chip:hover { background: var(--color-surface); }
 .chip[data-quiet] { color: var(--color-muted); }
 .chip[aria-busy="true"] { width: 120px; opacity: 0.5; }
 .chip[data-ready] { padding-left: 8px; }
+/* Folded (owner, 2026-11-23): the sky alone, a small round button. */
+.chip[data-folded] { justify-content: center; width: 40px; height: 40px; min-height: 0; padding: 0; }
+.chip[data-folded] .sky { margin: 0; }
 /* The sky stands a little proud of the pill, its own soft shadow under it. */
 .sky { display: inline-grid; place-items: center; margin: -6px -2px -6px 0; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 12%)); }
 .place { font-weight: 560; }
@@ -30,4 +33,3 @@ button.chip:hover, a.chip:hover { background: var(--color-surface); }
 .part { font-variant-numeric: tabular-nums; }
 .hint { color: var(--color-muted); }
 .hint svg { opacity: 0.8; }
-.source { color: var(--color-muted); font: 500 0.56rem/1 var(--font-geist-mono), monospace; letter-spacing: 0.08em; }

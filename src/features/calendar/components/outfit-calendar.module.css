@@ -305,3 +305,14 @@
   .day { padding: 5px; border-radius: 10px; }
   .dayNumber { font-size: 0.7rem; }
 }
+
+/* Today's sky (owner, 2026-11-23): a small picture in the day's top right corner. */
+.dayWeather {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 12%));
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { todayWeather, type WeatherResult } from "@/features/weather/actions/weather";
 import { dressHint, skyKind } from "@/features/weather/forecast";
 import { DropIcon, HangerIcon, SkyIcon, ThermometerIcon } from "@/features/weather/components/weather-icons";
@@ -14,6 +14,7 @@ type Shown = WeatherResult | { readonly status: "loading" } | { readonly status:
 // it, so opening Compose never pops a permission prompt. Nothing shows where there is no forecast.
 export function WeatherChip() {
   const [shown, setShown] = useState<Shown>({ status: "loading" });
+  const [folded, setFolded] = useFolded();
 
   useEffect(() => {
     let live = true;
@@ -47,16 +48,41 @@ export function WeatherChip() {
   const now = shown.forecast.periods[0];
   const range = now.minC !== null && now.maxC !== null ? `${now.minC}–${now.maxC}°C` : null;
   const hint = dressHint(now);
-  const sky = [now.sky, now.feel].filter(Boolean).join(" · ");
+  // The data's licence asks for its source; it is named in the hover text rather than on the pill.
+  const title = [now.sky, now.feel, "Weather from the Central Weather Administration"].filter(Boolean).join(" · ");
+  // Pressing the pill folds it to the sky alone and back (owner, 2026-11-23); remembered per browser.
   return (
-    <span className={styles.chip} data-ready title={sky}>
+    <button type="button" className={styles.chip} data-ready data-folded={folded || undefined} title={title}
+      aria-expanded={!folded} aria-label={folded ? `Today's weather in ${shown.english}, show details` : undefined}
+      onClick={() => setFolded(!folded)}>
       <span className={styles.sky}><SkyIcon kind={skyKind(now.skyCode, now.rainChance)} /></span>
-      <span className={styles.place}>{shown.english}</span>
-      {range ? <span className={styles.part}><ThermometerIcon />{range}</span> : null}
-      {now.rainChance !== null ? <span className={styles.part} aria-label={`${now.rainChance}% chance of rain`}><DropIcon />{now.rainChance}%</span> : null}
-      {hint ? <span className={styles.hint}><HangerIcon />{hint}</span> : null}
-      {/* The data's licence asks for its source. */}
-      <span className={styles.source}>CWA</span>
-    </span>
+      {folded ? null : (
+        <>
+          <span className={styles.place}>{shown.english}</span>
+          {range ? <span className={styles.part}><ThermometerIcon />{range}</span> : null}
+          {now.rainChance !== null ? <span className={styles.part} aria-label={`${now.rainChance}% chance of rain`}><DropIcon />{now.rainChance}%</span> : null}
+          {hint ? <span className={styles.hint}><HangerIcon />{hint}</span> : null}
+        </>
+      )}
+    </button>
   );
+}
+
+const FOLDED_KEY = "ordrobe.weather.folded";
+const foldListeners = new Set<() => void>();
+function readFolded(): boolean {
+  try { return window.localStorage.getItem(FOLDED_KEY) === "1"; } catch { return false; }
+}
+// Whether the pill shows the sky alone; kept in this browser only.
+function useFolded(): [boolean, (next: boolean) => void] {
+  const folded = useSyncExternalStore(
+    (listener) => { foldListeners.add(listener); return () => foldListeners.delete(listener); },
+    readFolded,
+    () => false,
+  );
+  const set = (next: boolean) => {
+    try { window.localStorage.setItem(FOLDED_KEY, next ? "1" : "0"); } catch { /* private window: this visit only */ }
+    foldListeners.forEach((listener) => listener());
+  };
+  return [folded, set];
 }

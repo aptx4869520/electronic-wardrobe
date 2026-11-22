@@ -9,6 +9,22 @@ import { OpenIcon, SwapIcon } from "@/components/icons/action-icons";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import styles from "@/features/calendar/components/outfit-calendar.module.css";
+import { useQuietTodayWeather } from "@/features/weather/components/use-today-weather";
+import { SkyIcon } from "@/features/weather/components/weather-icons";
+import { skyKind } from "@/features/weather/forecast";
+import type { WeatherResult } from "@/features/weather/actions/weather";
+
+// Today's sky in the corner of its day (owner, 2026-11-23): the picture, the range when hovered.
+function DayWeather({ weather }: { readonly weather: Extract<WeatherResult, { status: "ready" }> }) {
+  const now = weather.forecast.periods[0];
+  const range = now.minC !== null && now.maxC !== null ? `${now.minC}–${now.maxC}°C` : null;
+  const label = [weather.english, range, now.rainChance !== null ? `${now.rainChance}% rain` : null].filter(Boolean).join(" · ");
+  return (
+    <span className={styles.dayWeather} title={label} aria-label={label} role="img">
+      <SkyIcon kind={skyKind(now.skyCode, now.rainChance)} size={22} />
+    </span>
+  );
+}
 
 interface CalendarGarment {
   readonly id: string;
@@ -42,6 +58,7 @@ export function OutfitCalendar({ month, grid, days, member, garments, looks }: {
   readonly looks: readonly CalendarLook[];
 }) {
   const today = useToday();
+  const weather = useQuietTodayWeather(member);
   const [entries, setEntries] = useState(() => new Map(days.map((entry) => [entry.day, entry])));
   const [picked, setPicked] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
@@ -131,6 +148,8 @@ export function OutfitCalendar({ month, grid, days, member, garments, looks }: {
                 onClick={() => select(day)}
               >
                 <span className={styles.dayNumber}>{Number(day.slice(8))}</span>
+                {/* Today's sky in the corner (owner, 2026-11-23); the forecast covers today only. */}
+                {day === today && weather ? <DayWeather weather={weather} /> : null}
                 {pieces.length > 0 ? (
                   <span className={styles.dayPieces} aria-hidden="true">
                     {pieces.map((garment) => (
