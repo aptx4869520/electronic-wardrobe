@@ -1424,7 +1424,7 @@
    leaves room for the category rail. */
 .listView { height: 100%; overflow-y: auto; overscroll-behavior: contain; }
 .list {
-  --list-cols: minmax(220px, 2.4fr) minmax(120px, 1.2fr) 96px;
+  --list-cols: minmax(240px, 2.4fr) minmax(130px, 1.2fr) minmax(96px, 1fr);
   display: grid;
   gap: 2px;
   width: 100%;
@@ -1432,14 +1432,14 @@
   /* Room above for the Mine/Wishlist chips that float over the stage. */
   padding: 88px clamp(16px, 2vw, 28px) 120px clamp(16px, 12vw, 300px);
 }
-.list[data-wear] { --list-cols: minmax(220px, 2.4fr) minmax(120px, 1.2fr) 64px 96px 96px 96px; }
+.list[data-wear] { --list-cols: minmax(260px, 2.6fr) minmax(110px, 1fr) repeat(4, minmax(76px, 0.8fr)); }
 .listRow {
   display: grid;
   grid-template-columns: var(--list-cols);
   align-items: center;
-  gap: 16px;
+  gap: 20px;
   width: 100%;
-  padding: 8px 12px;
+  padding: 10px 16px;
   border: 0;
   border-radius: 14px;
   background: transparent;
@@ -1449,8 +1449,20 @@
   cursor: pointer;
   transition: background 160ms ease;
 }
+/* A hairline between rows, inside the padding so it stays straight against the rounded hover. */
+button.listRow { position: relative; }
+button.listRow + button.listRow::before {
+  position: absolute;
+  top: -1px;
+  right: 16px;
+  left: 16px;
+  height: 1px;
+  background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+  content: "";
+}
 button.listRow:hover { background: color-mix(in srgb, var(--color-ink) 5%, transparent); }
-.listRow:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+/* Focus comes back here when a piece's record closes: a soft fill, not the site's dimmed button. */
+button.listRow:focus-visible { opacity: 1; outline: 0; background: color-mix(in srgb, var(--color-ink) 7%, transparent); }
 .listHead {
   position: sticky;
   z-index: 1;
@@ -1462,9 +1474,10 @@ button.listRow:hover { background: color-mix(in srgb, var(--color-ink) 5%, trans
   cursor: default;
 }
 .listCell { display: grid; gap: 2px; min-width: 0; color: var(--color-muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
-.listCell[data-numeric] { justify-items: end; text-align: right; }
+.listCell[data-numeric], .listCell[data-col="lastWorn"] { justify-items: center; text-align: center; }
 .listPiece { display: flex; align-items: center; gap: 14px; color: var(--color-ink); }
 .listSort {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -1478,7 +1491,7 @@ button.listRow:hover { background: color-mix(in srgb, var(--color-ink) 5%, trans
   cursor: pointer;
 }
 .listSort:hover, .listSort[data-active] { color: var(--color-ink); }
-.listSortMark { display: inline-block; width: 0.8em; }
+.listSortMark { position: absolute; left: 100%; margin-left: 4px; }
 .listThumb {
   position: relative;
   display: grid;
