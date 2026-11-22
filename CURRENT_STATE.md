@@ -1,7 +1,21 @@
 # Current State
 
-Updated: 2026-11-21 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
+Updated: 2026-11-22 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
 
+- 2026-11-22 SAVED PIXEL CHARACTERS (ADR 0098, pushed to `feature/supabase-auth`, Preview only):
+  migration 20261122090000 applied to the CLOUD (owner approved) and read back (migration list + schema
+  dump: table, columns, FK set null, RLS on, no anon/authenticated grants). "+" sits in the first empty
+  place (last with no limit); when all 7 are taken the "+" is the 8th place and pressing it offers one
+  more place for 1 point. Guide has a "Pixel character" section. No earlier characters exist anywhere
+  (cloud storage has no `characters/`), so the owner will make some on Preview. NOT verified: a signed-in
+  run on Preview (owner doing it). Points card under the avatar made smaller.
+  Proposals waiting for owner decisions (not built): `docs/proposals/0003-monthly-allowance.md` (option C
+  monthly allowance shown as %; ECPay recurring needs eligibility check), `free-features-inventory.md`
+  (uploads cost 3 points = main paywall; text-only garments backend-ready, form blocks it),
+  `free-photo-cleanup.md` (no clean free in-browser cutout; keep Replicate cutout + tidy layer).
+  Speed measured on Preview (guest): Cloud view loads full-size cutouts as textures (demo PNGs ~2 MB each,
+  11 MB on /closet); /model re-renders once after a client `?look=` redirect; functions bom1 + Supabase
+  ap-south-1 (same region; Taiwan users pay the round trip to Mumbai).
 - 2026-11-21 NAME + DOMAIN (ADR 0096): product renamed Ordrobe in everything members see (39 places, on
   `feature/supabase-auth`); owner bought `ordrobe.com` and `ordrobe.app` at Cloudflare. Phase 4 uses
   https://ordrobe.com. Mail done and read back (dig): `support@ordrobe.com` -> Cloudflare Email Routing ->
