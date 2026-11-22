@@ -27,6 +27,12 @@ html {
   scroll-behavior: smooth;
 }
 
+/* No scroll bars anywhere (owner, 2026-11-22): every area still scrolls by wheel, trackpad, touch and
+   keys, and the browser keeps its own bounce at the ends where it has one (Safari, iOS, a Mac
+   trackpad). Nothing here sets overscroll-behavior on the page, which would turn that bounce off. */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
+
 body {
   margin: 0;
   background: var(--color-canvas);

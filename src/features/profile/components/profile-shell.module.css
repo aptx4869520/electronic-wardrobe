@@ -39,44 +39,49 @@
 
 /* The name leads; the points under it stay small (owner, 2026-11-22). */
 .name { margin: 0; font-size: 1.04rem; font-weight: 560; }
-/* Under the name: "@handle · 60 points", a small dot between (owner, 2026-11-22). */
-.meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  margin: 3px 0 0;
+.handle { margin: 2px 0 0; color: var(--color-muted); font-size: 0.78rem; }
+
+/* Points under the avatar (owner, 2026-11-22): a small card that opens Plans. */
+.pointsCard {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 2px 12px;
+  margin: 0 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-surface) 85%, transparent);
+  color: var(--color-ink);
+  text-decoration: none;
+  transition: background 160ms ease;
+}
+
+.pointsCard:hover,
+.pointsCard:focus-visible { background: var(--color-surface); text-decoration: none; }
+
+.pointsLabel {
+  grid-column: 1 / -1;
   color: var(--color-muted);
-  font-size: 0.74rem;
+  font: 500 0.6rem/1 var(--font-geist-mono), monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
-.meta > * + *::before {
-  display: inline-block;
-  width: 3px;
-  height: 3px;
-  margin: 0 7px;
-  border-radius: 50%;
-  background: var(--color-muted);
-  opacity: 0.55;
-  vertical-align: middle;
-  content: "";
-}
-
-.handle { color: var(--color-muted); }
-
-/* Points under the name (owner, 2026-11-22): quiet until pointed at, then they read as the way to Plans. */
-.points {
+.pointsValue {
   display: inline-flex;
   align-items: center;
-  border-radius: 6px;
-  color: var(--color-muted);
-  font-size: inherit;
-  text-decoration: none;
+  margin-top: 6px;
+  font-size: 1.35rem;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 
-.points:hover,
-.points:focus-visible { color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
-.points:hover::before,
-.points:focus-visible::before { text-decoration: none; }
+.pointsWord { font-size: 0.8rem; font-weight: 500; }
+
+.pointsMore { color: var(--color-muted); font-size: 0.72rem; white-space: nowrap; }
+.pointsCard:hover .pointsMore,
+.pointsCard:focus-visible .pointsMore { color: var(--color-ink); }
 
 /* "Profile saved" after Edit profile (owner, 2026-11-22): a small pill beside the title that fades. */
 .savedNotice {

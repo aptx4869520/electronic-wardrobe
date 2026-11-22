@@ -35,24 +35,26 @@ export function ProfileShell({ section, title, displayName, username, avatarUrl,
           )}
           <div>
             <p className={styles.name}>{displayName}</p>
-            {/* The @username and the points share one line under the name (owner, 2026-11-22). */}
-            {username || points !== null ? (
-              <p className={styles.meta}>
-                {username ? <span className={styles.handle}>@{username}</span> : null}
-                {points === "unlimited" ? (
-                  <Link href="/plans" className={`${styles.points} ${reveal.reveal}`}>
-                    <svg viewBox="0 0 48 24" width="22" height="11" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round">
-                      <path d="M24 12c-4.2-5.4-7.6-8-11-8a8 8 0 0 0 0 16c3.4 0 6.8-2.6 11-8zm0 0c4.2 5.4 7.6 8 11 8a8 8 0 0 0 0-16c-3.4 0-6.8 2.6-11 8z" />
-                    </svg>
-                    <span className={`${reveal.label} ${reveal.labelAfter}`}>Unlimited points</span>
-                  </Link>
-                ) : typeof points === "number" ? (
-                  <Link href="/plans" className={styles.points}>{points} {points === 1 ? "point" : "points"}</Link>
-                ) : null}
-              </p>
-            ) : null}
+            {username ? <p className={styles.handle}>@{username}</p> : null}
           </div>
         </div>
+        {/* Points in their own small block under the avatar, on every section (owner, 2026-11-22). */}
+        {points !== null ? (
+          <Link href="/plans" className={styles.pointsCard}>
+            <span className={styles.pointsLabel}>Points</span>
+            {points === "unlimited" ? (
+              <span className={`${styles.pointsValue} ${reveal.reveal}`}>
+                <svg viewBox="0 0 48 24" width="30" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round">
+                  <path d="M24 12c-4.2-5.4-7.6-8-11-8a8 8 0 0 0 0 16c3.4 0 6.8-2.6 11-8zm0 0c4.2 5.4 7.6 8 11 8a8 8 0 0 0 0-16c-3.4 0-6.8 2.6-11 8z" />
+                </svg>
+                <span className={`${reveal.label} ${reveal.labelAfter} ${styles.pointsWord}`}>Unlimited</span>
+              </span>
+            ) : (
+              <span className={styles.pointsValue}>{points}</span>
+            )}
+            <span className={styles.pointsMore}>Get more →</span>
+          </Link>
+        ) : null}
         <ProfileNav current={section} counts={counts} showMembers={showMembers} />
       </aside>
       <section className={styles.content} aria-labelledby="profile-section-title">
