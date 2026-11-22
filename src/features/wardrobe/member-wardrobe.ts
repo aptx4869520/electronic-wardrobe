@@ -12,6 +12,12 @@ import type { Outfit } from "@/features/outfits/types";
 // Shown until a garment has a ready front image.
 export const GARMENT_IMAGE_PLACEHOLDER = "/garment-placeholder.svg";
 
+// A piece written down without a photo (owner, 2026-11-22), or one whose photo is not ready yet.
+// It lives in the closet's list and detail, but not where a picture is the point (the cloud, try-on).
+export function garmentHasPhoto(garment: { readonly imageUrl: string }): boolean {
+  return garment.imageUrl !== GARMENT_IMAGE_PLACEHOLDER;
+}
+
 // The whole wardrobe is loaded at once while members own only a few dozen pieces. This cap
 // keeps one request bounded; paging in the UI replaces it before wardrobes grow past it.
 export const MEMBER_WARDROBE_MAX_ITEMS = 500;

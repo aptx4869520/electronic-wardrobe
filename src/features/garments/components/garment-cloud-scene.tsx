@@ -39,6 +39,14 @@ function damp(current: number, target: number, rate: number, delta: number) {
   return THREE.MathUtils.damp(current, target, rate, delta);
 }
 
+// The texture source: members' pictures are signed Storage URLs already sized on upload, so they are
+// used as they are (as GarmentImage does); local pictures such as the demo cutouts (2 MB PNGs) go
+// through the Next.js optimizer at 1080px, the width the grid's largest picture uses.
+export function cloudTextureUrl(src: string): string {
+  if (/^https?:\/\//.test(src) || src.startsWith("data:") || src.startsWith("/_next/image")) return src;
+  return `/_next/image?url=${encodeURIComponent(src)}&w=1080&q=75`;
+}
+
 function Piece({ garment, rank, count, facing, highlighted, onHover, onPick, view }: {
   readonly garment: Garment; readonly rank: number; readonly count: number; readonly facing: THREE.Quaternion;
   readonly highlighted: boolean; readonly onHover: (id: string | null) => void;
@@ -54,7 +62,7 @@ function Piece({ garment, rank, count, facing, highlighted, onHover, onPick, vie
     let live = true; let loaded: THREE.Texture | null = null;
     const loader = new THREE.TextureLoader();
     loader.setCrossOrigin("anonymous");
-    loader.load(garment.imageUrl, (value) => {
+    loader.load(cloudTextureUrl(garment.imageUrl), (value) => {
       value.colorSpace = THREE.SRGBColorSpace;
       value.anisotropy = 4;
       loaded = value;

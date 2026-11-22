@@ -2,9 +2,10 @@
 
 import dynamic from "next/dynamic";
 import { motion } from "motion/react";
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import type { CloudView } from "@/features/garments/components/garment-cloud-scene";
 import type { Garment } from "@/features/garments/types";
+import { garmentHasPhoto } from "@/features/wardrobe/member-wardrobe";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/garments/components/closet.module.css";
 
@@ -30,7 +31,9 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 // The Closet's cloud view (ADR 0073): drag to turn it, scroll or pinch to come closer, click a piece
 // to open it. A list of the pieces sits under the canvas for keyboards and screen readers: Tab moves
 // through it, the focused piece grows in the cloud, Enter opens it.
-export function GarmentCloudView({ garments, selectedId, onSelect, onOpen, interactionDisabled = false }: GarmentCloudViewProps) {
+export function GarmentCloudView({ garments: all, selectedId, onSelect, onOpen, interactionDisabled = false }: GarmentCloudViewProps) {
+  // Pieces without a photo would float as blank cards; they stay in the grid and its list.
+  const garments = useMemo(() => all.filter(garmentHasPhoto), [all]);
   const stage = useRef<HTMLDivElement>(null);
   // The hovered piece's name follows the pointer; it is moved directly, without a render per move.
   const nameTag = useRef<HTMLParagraphElement>(null);

@@ -16,6 +16,8 @@ import { garmentBackImageUrl } from "@/features/garments/garment-images";
 import { GarmentTiltView } from "@/features/presentation-3d/components/garment-tilt-view";
 import { PhotoVersionButton, PhotoVersionMessage, usePhotoVersion } from "@/features/garments/components/photo-version-control";
 import { TouchUpActions, TouchUpButton, TouchUpMessage, TouchUpStage, useTouchUp } from "@/features/garments/components/touch-up-control";
+import { GarmentAddPhoto } from "@/features/garments/components/garment-add-photo";
+import { garmentHasPhoto } from "@/features/wardrobe/member-wardrobe";
 import type { Garment, GarmentCategory, GarmentStyle } from "@/features/garments/types";
 import { MorphSelect } from "@/components/morph-select/morph-select";
 import { MOTION } from "@/lib/config/motion";
@@ -613,6 +615,9 @@ export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] 
   const activeImage = images[activeImageIndex] ?? images[0];
   // While a touch-up is running or offered, the photo area belongs to it.
   const touchingUp = touchUp.state.kind !== "idle";
+  // A piece written down without a photo: its owner adds one in the photo's place, and the photo
+  // tools (2D/360°, touch up, versions) wait until there is one.
+  const addingPhoto = canEdit && !garment.isSample && !garmentHasPhoto(garment);
   const kinds = subcategoriesOf(garment.category);
   // Tops, outerwear, dresses, trousers and skirts keep their flat sizes (ADR 0052).
   const sizeKind = sizeKindOf(garment.category, garment.subcategory);
@@ -671,7 +676,7 @@ export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] 
             layoutId={`garment-asset-${garment.id}`}
             transition={{ type: "spring", stiffness: 190, damping: 26, mass: 0.9 }}
           >
-            <AnimatePresence initial={false} mode="wait">
+            {addingPhoto ? <GarmentAddPhoto garmentId={garment.id} /> : <AnimatePresence initial={false} mode="wait">
               <motion.div
                 className={styles.detailImage}
                 // The 3D view stays mounted while it flips between sides.
@@ -700,8 +705,8 @@ export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] 
                   />
                 )}
               </motion.div>
-            </AnimatePresence>
-            {canEdit && !show3d ? <TouchUpStage touchUp={touchUp} /> : null}
+            </AnimatePresence>}
+            {canEdit && !show3d && !addingPhoto ? <TouchUpStage touchUp={touchUp} /> : null}
           </motion.div>
 
           <motion.div
@@ -713,7 +718,7 @@ export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] 
             role="group"
             aria-label="Garment images"
           >
-            {!touchingUp ? images.map((image, index) => (
+            {!touchingUp && !addingPhoto ? images.map((image, index) => (
               <button
                 type="button"
                 className={styles.detailThumbnail}
@@ -727,14 +732,14 @@ export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] 
                 <GarmentImage src={image.src} alt="" fill sizes="72px" />
               </button>
             )) : null}
-            {canEdit && !show3d ? <TouchUpActions touchUp={touchUp} /> : null}
+            {canEdit && !show3d && !addingPhoto ? <TouchUpActions touchUp={touchUp} /> : null}
           </motion.div>
           {canEdit ? <TouchUpMessage touchUp={touchUp} /> : null}
           {canEdit ? <PhotoVersionMessage version={photoVersion} /> : null}
         </div>
 
         {/* A view mode, not another image: placed like Compose's switch, apart from the photos. */}
-        <div className={styles.detailViewSwitch} role="group" aria-label="Garment view">
+        {addingPhoto ? null : <div className={styles.detailViewSwitch} role="group" aria-label="Garment view">
           {/* "360°", as Compose's view of a look (owner, 2026-11-16: "3D" read as a 3D model of the piece). */}
           {([[false, "2D", "Show photo"], [true, "360°", "Show 360° view"]] as const).map(([is3d, text, label]) => (
             <button key={text} type="button" aria-label={label} aria-pressed={show3d === is3d} onClick={() => setShow3d(is3d)}>
@@ -744,12 +749,12 @@ export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] 
               <span className={styles.detailViewLabel}>{text}</span>
             </button>
           ))}
-        </div>
+        </div>}
         {/* Photo tools sit together: the view switch, and under it touch-up. */}
-        <div className={styles.touchUpCorner}>
+        {addingPhoto ? null : <div className={styles.touchUpCorner}>
           {canEdit && !show3d ? <TouchUpButton touchUp={touchUp} role={role} redo={photoVersion.redo} /> : null}
           {canEdit && !show3d && !touchingUp ? <PhotoVersionButton version={photoVersion} /> : null}
-        </div>
+        </div>}
       </div>
 
       <motion.aside

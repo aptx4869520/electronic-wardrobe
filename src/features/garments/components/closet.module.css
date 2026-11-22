@@ -1351,3 +1351,67 @@
 .detailSizeToken > span + span { margin-inline-start: 4px; }
 .detailSizeToken:last-child { margin-inline-end: 0; }
 .detailSizeCode { opacity: 0.7; }
+
+/* A piece without a photo (owner, 2026-11-22): its owner adds one in the photo's place. */
+.addPhoto {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+}
+
+.addPhotoTitle { margin: 0; font-size: 1.05rem; font-weight: 560; }
+.addPhotoHint { max-width: 30ch; margin: 0; color: var(--color-muted); font-size: 0.82rem; line-height: 1.5; }
+.addPhotoPicks { display: flex; gap: 12px; margin-top: 6px; }
+
+.addPhotoPick {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 140px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-ink) 4%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 14%, transparent);
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 1.4rem;
+  cursor: pointer;
+  transition: background 160ms ease, transform 160ms ease;
+}
+
+.addPhotoPick:hover:not(:disabled) { background: color-mix(in srgb, var(--color-ink) 7%, transparent); transform: translateY(-2px); }
+.addPhotoPick:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.addPhotoPick img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.addPhotoPick small {
+  position: absolute;
+  right: 0;
+  bottom: 8px;
+  left: 0;
+  color: var(--color-muted);
+  font-size: 0.68rem;
+}
+.addPhotoPick[data-filled] small { color: var(--color-inverse); text-shadow: 0 1px 2px rgb(0 0 0 / 0.5); }
+
+.addPhotoSave {
+  min-height: 40px;
+  margin-top: 4px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-inverse);
+  font: inherit;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.addPhotoSave:disabled { cursor: default; opacity: 0.4; }
+.addPhotoStatus { min-height: 1.2em; margin: 0; color: var(--color-muted); font-size: 0.78rem; }

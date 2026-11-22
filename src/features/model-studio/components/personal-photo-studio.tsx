@@ -14,6 +14,7 @@ import { preparePhoto } from "@/features/media/client/prepare-photo";
 import { advancePhotoTryOn, listSavedPhotos, photoTryOnAllowance, startPhotoTryOn } from "@/features/try-on/actions/photo-try-on";
 import { PHOTO_INPUT_MAX_BYTES, PHOTO_MAX_PRODUCTS, type PhotoTryOnResult, type SavedPhoto } from "@/features/try-on/photo-try-on-types";
 import { MOTION } from "@/lib/config/motion";
+import { garmentHasPhoto } from "@/features/wardrobe/member-wardrobe";
 import styles from "@/features/model-studio/components/personal-photo-studio.module.css";
 
 type Slot = "person" | "product";
@@ -231,7 +232,7 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
       <dialog ref={dialog} className={styles.gallery} onCancel={() => setGallery(false)} aria-labelledby="photo-wardrobe-title">
         <div className={styles.galleryHead}><h2 id="photo-wardrobe-title">Your wardrobe</h2><button type="button" aria-label="Close wardrobe picker" onClick={() => setGallery(false)}><CloseIcon /></button></div>
         <input type="search" placeholder="Find a piece" aria-label="Find a wardrobe piece" value={search} onChange={e => setSearch(e.target.value)} />
-        <div className={styles.galleryGrid}>{garments.filter(g => `${g.name} ${g.category}`.toLowerCase().includes(search.toLowerCase())).map(g => (
+        <div className={styles.galleryGrid}>{garments.filter(g => garmentHasPhoto(g) && `${g.name} ${g.category}`.toLowerCase().includes(search.toLowerCase())).map(g => (
           <button type="button" key={g.id} aria-pressed={picked.includes(g.id)} onClick={() => setPicked(old => old.includes(g.id) ? old.filter(id => id !== g.id) : old.length < PHOTO_MAX_PRODUCTS ? [...old, g.id] : old)}>
             <span className={styles.galleryImage}><GarmentImage src={g.imageUrl} alt="" fill sizes="140px" /></span><span>{g.name}</span>{picked.includes(g.id) ? <CheckIcon /> : null}
           </button>

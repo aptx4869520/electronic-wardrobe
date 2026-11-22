@@ -175,8 +175,10 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!photos.front && !uploaded.front) {
-      setError("Add a front photo.");
+    // A photo is optional (owner, 2026-11-22): a piece can be written down now and photographed
+    // later from its detail. A back photo still needs the front.
+    if (photos.back && !photos.front && !uploaded.front) {
+      setError("Add the front photo too, or remove the back one.");
       return;
     }
     // The category list is not a native select, so the browser does not check it.
@@ -256,8 +258,8 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
         <p className={styles.eyebrow}>New piece</p>
         <h1>Add to your wardrobe</h1>
         <p>
-          Take one photo of the front and, if you like, one of the back. Your photos are prepared
-          automatically so the piece can stand in your closet and turn around in 3D.
+          Write the piece down, and add a photo of the front now or later from the piece itself. With
+          a photo it is prepared automatically so it can stand in your closet and turn around in 3D.
         </p>
       </header>
 
@@ -289,7 +291,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
         <PhotoField
           role="front"
           label="Front photo"
-          required={!uploaded.front}
+          required={false}
           photo={photos.front}
           disabled={busy || uploaded.front}
           onChange={(file) => choosePhoto("front", file)}
