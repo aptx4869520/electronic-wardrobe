@@ -9,6 +9,8 @@ import { usePrice } from "@/features/preferences/components/price-format";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import type { Garment } from "@/features/garments/types";
 import { garmentHasPhoto } from "@/features/wardrobe/member-wardrobe";
+import { useLocale, useMessages } from "@/i18n/client";
+import { shortDayFormat } from "@/i18n/messages";
 import styles from "@/features/garments/components/closet.module.css";
 
 interface GarmentListViewProps {
@@ -18,8 +20,6 @@ interface GarmentListViewProps {
   readonly withWear?: boolean;
 }
 
-const SHORT_DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
-const shortDay = (value: string) => SHORT_DAY.format(new Date(`${value}T00:00:00Z`));
 const noSubscribe = () => () => {};
 const NO_WEAR: ReadonlyMap<string, PieceWear> = new Map();
 
@@ -29,6 +29,9 @@ const NO_WEAR: ReadonlyMap<string, PieceWear> = new Map();
 // when last, and what each wear cost.
 export function GarmentListView({ garments, onOpen, withWear = false }: GarmentListViewProps) {
   const formatPrice = usePrice();
+  const t = useMessages().list;
+  const dayFormat = shortDayFormat(useLocale());
+  const shortDay = (value: string) => dayFormat.format(new Date(`${value}T00:00:00Z`));
   const [days, setDays] = useState<readonly WornDayLike[] | null>(null);
   const today = useSyncExternalStore(noSubscribe, () => localDay(), () => null);
 
@@ -60,7 +63,7 @@ export function GarmentListView({ garments, onOpen, withWear = false }: GarmentL
           const each = perWear(garment.purchasePrice, worn?.wears ?? 0);
           return (
             <li key={garment.id}>
-              <button type="button" className={styles.listRow} onClick={(event) => onOpen(garment, event.currentTarget)} aria-label={`Open ${garment.name}`}>
+              <button type="button" className={styles.listRow} onClick={(event) => onOpen(garment, event.currentTarget)} aria-label={t.open(garment.name)}>
                 <span className={styles.listThumb} data-empty={!photo || undefined}>
                   {photo ? <GarmentImage src={garment.imageUrl} alt="" fill sizes="48px" /> : <span aria-hidden="true">{garment.name.slice(0, 1).toUpperCase()}</span>}
                 </span>
@@ -69,22 +72,25 @@ export function GarmentListView({ garments, onOpen, withWear = false }: GarmentL
                   <span className={styles.listDetails}>{[garment.brand, details].filter(Boolean).join(" · ")}</span>
                 </span>
                 {withWear ? (
-                  <span className={styles.listWear} aria-busy={!ready}>
-                    {ready ? (
-                      worn ? (
-                        <>
-                          <span className={styles.listWearMain}>
-                            <WornIcon />Worn {worn.wears}× · last {shortDay(worn.lastWorn as string)}
-                          </span>
-                          {each !== null ? <span className={styles.listWearSub}>{formatPrice(each)} a wear</span> : null}
-                        </>
-                      ) : <span className={styles.listWearSub}>Not worn yet</span>
-                    ) : null}
+                  // Three small labelled figures (owner, 2026-11-23): times worn, last worn, cost per wear.
+                  <span className={styles.listWear} aria-busy={!ready} data-never={ready && !worn ? true : undefined}>
+                    <span className={styles.listStat}>
+                      <span className={styles.listStatLabel}><WornIcon />{t.statWorn}</span>
+                      <span className={styles.listStatValue}>{ready ? t.times(worn?.wears ?? 0) : "…"}</span>
+                    </span>
+                    <span className={styles.listStat}>
+                      <span className={styles.listStatLabel}>{t.statLast}</span>
+                      <span className={styles.listStatValue}>{ready ? (worn?.lastWorn ? shortDay(worn.lastWorn) : "—") : "…"}</span>
+                    </span>
+                    <span className={styles.listStat}>
+                      <span className={styles.listStatLabel}>{t.statPerWear}</span>
+                      <span className={styles.listStatValue}>{ready ? (each !== null ? formatPrice(each) : "—") : "…"}</span>
+                    </span>
                   </span>
                 ) : null}
                 <span className={styles.listSide}>
-                  {photo ? null : <span className={styles.listTag}>No photo</span>}
-                  {garment.isSample ? <span className={styles.listTag}>Sample</span> : null}
+                  {photo ? null : <span className={styles.listTag}>{t.noPhoto}</span>}
+                  {garment.isSample ? <span className={styles.listTag}>{t.sample}</span> : null}
                   {garment.purchasePrice != null ? <span className={styles.listPrice}>{formatPrice(garment.purchasePrice)}</span> : null}
                 </span>
               </button>

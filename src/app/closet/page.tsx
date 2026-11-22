@@ -13,6 +13,7 @@ import { runPostgresTransaction } from "@/lib/server/database/postgres";
 import { readMemberBody } from "@/features/try-on/server/member-body";
 import { PriceScope } from "@/features/preferences/components/price-format";
 import { memberCurrency } from "@/features/preferences/server/member-preferences";
+import { getMessages } from "@/i18n/server";
 import { garmentHasPhoto } from "@/features/wardrobe/member-wardrobe";
 import wishlistStyles from "@/features/wishlist/components/wishlist.module.css";
 import styles from "@/features/garments/components/closet.module.css";
@@ -49,7 +50,7 @@ async function CurrentCloset({ searchParams }: { readonly searchParams: ClosetRo
       <div className={wishlistStyles.page}>
         <ClosetSourceSwitch current="wishlist" />
         {wishes ? <PriceScope currency={currency}><WishesPanel wishes={wishes} pieces={ownPieces} body={body} /></PriceScope> : null}
-        {wishes ? <h2 className={wishlistStyles.sectionHead}>Saved from friends</h2> : null}
+        {wishes ? <h2 className={wishlistStyles.sectionHead}>{(await getMessages()).wishes.savedFromFriends}</h2> : null}
         {pieces ? <WishlistGrid pieces={pieces} compact={wishes !== null} /> : <WardrobeUnavailable reason="unavailable" />}
       </div>
     );

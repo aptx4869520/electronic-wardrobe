@@ -4,14 +4,18 @@ import { NavigationProgress } from "@/components/page-loading/navigation-progres
 import { AuthSessionProvider } from "@/features/auth/components/auth-session-provider";
 import styles from "@/components/app-shell/app-shell.module.css";
 
-interface AppShellProps { readonly children: ReactNode; }
+interface AppShellProps {
+  readonly children: ReactNode;
+  // "Skip to content" in the page's language.
+  readonly skipLabel: string;
+}
 
-export function AppShell({ children }: AppShellProps) {
+export function AppShell({ children, skipLabel }: AppShellProps) {
   return (
     <AuthSessionProvider>
       <div className={styles.shell}>
         <NavigationProgress />
-        <a className={styles.skipLink} href="#main-content">Skip to content</a>
+        <a className={styles.skipLink} href="#main-content">{skipLabel}</a>
         <SiteHeader />
         <main id="main-content">{children}</main>
       </div>

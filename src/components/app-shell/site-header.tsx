@@ -8,15 +8,17 @@ import styles from "@/components/app-shell/app-shell.module.css";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { WardrobeMark } from "@/components/app-shell/wardrobe-mark";
 import { AuthNavAction } from "@/features/auth/components/auth-nav-action";
+import { useMessages } from "@/i18n/client";
 import { CalendarTabIcon, ClosetTabIcon, ComposeTabIcon, ModelTabIcon, PhotosTabIcon } from "@/components/app-shell/tab-icons";
 
 // On a phone the same pages move to a tab bar at the bottom of the screen (ADR 0071).
+// Labels come from the page's language (owner, 2026-11-23).
 const navigation = [
-  { href: "/closet", label: "Closet", Icon: ClosetTabIcon },
-  { href: "/outfits", label: "Compose", Icon: ComposeTabIcon },
-  { href: "/model", label: "Model", Icon: ModelTabIcon },
-  { href: "/photos", label: "Photos", Icon: PhotosTabIcon },
-  { href: "/calendar", label: "Calendar", Icon: CalendarTabIcon },
+  { href: "/closet", key: "closet", Icon: ClosetTabIcon },
+  { href: "/outfits", key: "compose", Icon: ComposeTabIcon },
+  { href: "/model", key: "model", Icon: ModelTabIcon },
+  { href: "/photos", key: "photos", Icon: PhotosTabIcon },
+  { href: "/calendar", key: "calendar", Icon: CalendarTabIcon },
 ] as const;
 
 function subscribeToHash(onStoreChange: () => void) {
@@ -39,6 +41,7 @@ function getServerHashSnapshot() {
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const t = useMessages().nav;
   const hash = useSyncExternalStore(subscribeToHash, getHashSnapshot, getServerHashSnapshot);
   const [navigationIntent, setNavigationIntent] = useState<"home" | "section" | null>(null);
   const page = pathname === "/closet"
@@ -80,7 +83,7 @@ export function SiteHeader() {
         // The site's name stays on the home page; elsewhere the logo alone, named on hover.
         className={pathname === "/" ? styles.mark : `${styles.mark} ${reveal.reveal}`}
         href="/"
-        aria-label="Ordrobe home"
+        aria-label={t.homeLabel}
         onClick={(event) => {
           setNavigationIntent("home");
           if (event.detail > 0) event.currentTarget.blur();
@@ -89,10 +92,10 @@ export function SiteHeader() {
         <WardrobeMark />
         {/* The site's name on the home page; elsewhere the same link reads as the way back. */}
         <span className={pathname === "/" ? styles.markText : `${styles.markText} ${reveal.label} ${reveal.labelAfter}`}>
-          {pathname === "/" ? "Ordrobe" : "Home"}
+          {pathname === "/" ? "Ordrobe" : t.home}
         </span>
       </Link>
-      <nav className={styles.navigation} aria-label="Primary navigation">
+      <nav className={styles.navigation} aria-label={t.primary}>
         {navigation.map((item) => (
           <Link
             key={item.href}
@@ -112,7 +115,7 @@ export function SiteHeader() {
                 transition={{ type: "spring", stiffness: 420, damping: 36 }}
               />
             ) : null}
-            <span className={styles.navLabel}>{item.label}</span>
+            <span className={styles.navLabel}>{t[item.key]}</span>
           </Link>
         ))}
       </nav>
@@ -122,15 +125,15 @@ export function SiteHeader() {
       </div>
     </header>
     {/* Phones only (hidden by CSS elsewhere): one tap to any main page, within thumb's reach. */}
-    <nav className={styles.tabBar} aria-label="Primary navigation">
-      {navigation.map(({ href, label, Icon }) => (
+    <nav className={styles.tabBar} aria-label={t.primary}>
+      {navigation.map(({ href, key, Icon }) => (
         <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}
           onClick={(event) => { setNavigationIntent(null); if (event.detail > 0) event.currentTarget.blur(); }}>
           {pathname === href ? (
             <motion.span className={styles.tabActive} layoutId="tab-active" transition={{ type: "spring", stiffness: 420, damping: 36 }} />
           ) : null}
           <Icon />
-          <span>{label}</span>
+          <span>{t[key]}</span>
         </Link>
       ))}
     </nav>

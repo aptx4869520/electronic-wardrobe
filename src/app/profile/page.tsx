@@ -30,7 +30,8 @@ import { ProfileShell } from "@/features/profile/components/profile-shell";
 import { SavedNotice } from "@/features/profile/components/saved-notice";
 import { createPostgresOutfitCalendarRepository } from "@/features/calendar/repositories/postgres-outfit-calendar-repository";
 import { WardrobeDashboard } from "@/features/insights/components/wardrobe-dashboard";
-import { CurrencySetting, WeatherPlaceSetting } from "@/features/preferences/components/preference-controls";
+import { CurrencySetting, LanguageSetting, WeatherPlaceSetting } from "@/features/preferences/components/preference-controls";
+import { getMessages } from "@/i18n/server";
 import { PriceScope } from "@/features/preferences/components/price-format";
 import { isPriceCurrency } from "@/features/preferences/money";
 import { countryCurrency, createPostgresMemberPreferences } from "@/features/preferences/server/member-preferences";
@@ -140,6 +141,8 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
         .then((balance) => balance.total)
         .catch(() => null);
   const linkedMethods = viewer.linkedMethods ?? [];
+  // The page's words in the visitor's language (owner, 2026-11-23); the rest of Settings follows later.
+  const t = await getMessages();
   // The member's currency and weather place (owner, 2026-11-23); unreadable preferences fall back.
   const preferences = session.kind === "authenticated"
     ? await createPostgresMemberPreferences(runPostgresTransaction, session.context.workspaceId).read().catch(() => null)
@@ -204,24 +207,33 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
             </div>
           ) : null}
         </SettingsGroup>
+        <SettingsGroup title={t.settings.preferences}>
+          <div className={styles.settingsRow}>
+            <span className={styles.settingsLabel}>
+              {t.settings.language}
+              <small>{t.settings.languageHint}</small>
+            </span>
+            <LanguageSetting />
+          </div>
         {session.kind === "authenticated" ? (
-          <SettingsGroup title="Preferences">
+          <>
             <div className={styles.settingsRow}>
               <span className={styles.settingsLabel}>
-                Currency
-                <small>Your prices are written and shown in it. Prices already written are not converted.</small>
+                {t.settings.currency}
+                <small>{t.settings.currencyHint}</small>
               </span>
               <CurrencySetting currency={currency} chosen={preferences?.currency != null} />
             </div>
             <div className={styles.settingsRow}>
               <span className={styles.settingsLabel}>
-                Weather
-                <small>The day&apos;s weather is for where you are, unless you choose a place. Taiwan only for now.</small>
+                {t.settings.weather}
+                <small>{t.settings.weatherHint}</small>
               </span>
               <WeatherPlaceSetting place={preferences?.weatherPlace ?? null} />
             </div>
-          </SettingsGroup>
+          </>
         ) : null}
+        </SettingsGroup>
         <SettingsGroup title="Account">
           <div className={styles.settingsRow}>
             <span>Picture</span>

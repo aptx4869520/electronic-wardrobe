@@ -1471,11 +1471,14 @@
 
 /* The member's own list (owner, 2026-11-23): how often a piece was worn, in the middle, quiet. */
 /* Fixed columns past the name, so the middle lines up from row to row. */
-.list[data-wear] .listRow { grid-template-columns: 48px minmax(0, 1fr) 190px 150px; gap: 20px; }
-.listWear { display: grid; gap: 3px; min-width: 0; min-height: 1.2em; }
-.listWearMain { display: inline-flex; align-items: center; gap: 6px; overflow: hidden; font-size: 0.78rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.listWearMain svg { flex: none; color: var(--color-muted); }
-.listWearSub { overflow: hidden; color: var(--color-muted); font-size: 0.72rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.list[data-wear] .listRow { grid-template-columns: 48px minmax(0, 1fr) 300px 140px; gap: 20px; }
+/* Three labelled figures side by side (owner, 2026-11-23): small label over a clear value. */
+.listWear { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; min-width: 0; }
+.listStat { display: grid; gap: 4px; min-width: 0; }
+.listStatLabel { display: inline-flex; align-items: center; gap: 4px; overflow: hidden; color: var(--color-muted); font: 500 0.6rem/1 var(--font-geist-mono), monospace; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+.listStatLabel svg { flex: none; width: 11px; height: 11px; }
+.listStatValue { overflow: hidden; font-size: 0.86rem; font-weight: 500; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+.listWear[data-never] .listStatValue { color: var(--color-muted); font-weight: 400; }
 .listWear[aria-busy="true"] { opacity: 0; }
 
 @media (max-width: 720px) {

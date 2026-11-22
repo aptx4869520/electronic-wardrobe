@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Suspense, type ReactNode } from "react";
 import { AppShell } from "@/components/app-shell/app-shell";
+import { LocaleProvider } from "@/i18n/client";
+import { messagesFor } from "@/i18n/messages";
+import { getLocale } from "@/i18n/server";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -11,11 +15,24 @@ export const metadata: Metadata = {
   description: "A quiet digital archive for the clothes you own and the outfits you compose.",
 };
 
+// The site's language (owner, 2026-11-23) comes from the request (a cookie, else the browser), so the
+// shell is read inside a Suspense boundary, as cacheComponents asks of request data.
+async function LocaleRoot({ children }: { readonly children: ReactNode }) {
+  const locale = await getLocale();
+  return (
+    <LocaleProvider locale={locale}>
+      <AppShell skipLabel={messagesFor(locale).nav.skip}>{children}</AppShell>
+    </LocaleProvider>
+  );
+}
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
+    <html lang="zh-Hant-TW" className={`${geistSans.variable} ${geistMono.variable}`}>
       <body>
-        <AppShell>{children}</AppShell>
+        <Suspense fallback={null}>
+          <LocaleRoot>{children}</LocaleRoot>
+        </Suspense>
       </body>
     </html>
   );

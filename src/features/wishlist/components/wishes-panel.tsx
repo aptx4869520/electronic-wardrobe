@@ -15,6 +15,7 @@ import type { GarmentCategory } from "@/features/garments/types";
 import { shrinkPhoto } from "@/features/profile/components/shrink-photo";
 import { addWish, boughtWish, removeWish, setWishImage } from "@/features/wishlist/actions/wishes";
 import type { Wish } from "@/features/wishlist/repositories/postgres-wish-repository";
+import { useMessages } from "@/i18n/client";
 import styles from "@/features/wishlist/components/wishlist.module.css";
 
 const EMPTY = { name: "", category: "", brand: "", price: "", url: "", note: "" };
@@ -50,6 +51,7 @@ function WishPicture({ wish, imageUrl, onImage, onFailure }: {
   readonly onFailure: (message: string) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const t = useMessages().wishes;
   const [pending, startTransition] = useTransition();
 
   function choose(file: File | undefined) {
@@ -69,9 +71,9 @@ function WishPicture({ wish, imageUrl, onImage, onFailure }: {
         <img src={imageUrl} alt={wish.name} loading="lazy" />
       ) : null}
       <button type="button" className={imageUrl ? styles.wishPictureChange : styles.wishPictureAdd} disabled={pending}
-        onClick={() => input.current?.click()} aria-label={imageUrl ? `Change the picture of ${wish.name}` : `Add a picture of ${wish.name}`}>
+        onClick={() => input.current?.click()} aria-label={imageUrl ? t.pictureChange(wish.name) : `${t.addPicture}: ${wish.name}`}>
         {pending ? <span className={styles.wishPictureBusy} aria-hidden="true" /> : <PlusIcon />}
-        {imageUrl ? null : <span>{pending ? "Adding…" : "Add a picture"}</span>}
+        {imageUrl ? null : <span>{pending ? t.adding : t.addPicture}</span>}
       </button>
       <input ref={input} type="file" hidden accept={PICTURE_TYPES} onChange={(event) => { choose(event.target.files?.[0]); event.target.value = ""; }} />
     </div>
@@ -88,6 +90,7 @@ function WishRow({ wish, onGone, pieces, body }: {
   const [imageUrl, setImageUrl] = useState(wish.imageUrl);
   const [trying, setTrying] = useState(false);
   const formatPrice = usePrice();
+  const t = useMessages().wishes;
   const current = { ...wish, imageUrl };
   const router = useRouter();
   const bought = useActionFeedback();
@@ -119,8 +122,8 @@ function WishRow({ wish, onGone, pieces, body }: {
             <button type="button" className={styles.wishRemove} onClick={async () => {
               const result = await removeWish({ id: wish.id });
               onGone(result.ok ? undefined : result.message);
-            }}>Remove</button>
-            <button type="button" className={styles.wishIcon} aria-label="Keep it" title="Keep it" onClick={() => setConfirmRemove(false)}><CloseIcon /></button>
+            }}>{t.remove}</button>
+            <button type="button" className={styles.wishIcon} aria-label={t.keepIt} title={t.keepIt} onClick={() => setConfirmRemove(false)}><CloseIcon /></button>
           </span>
         ) : (
           <button type="button" className={`${styles.wishIcon} ${styles.wishTrash}`} aria-label={`Remove ${wish.name}`} title="Remove" onClick={() => setConfirmRemove(true)}>
@@ -134,8 +137,8 @@ function WishRow({ wish, onGone, pieces, body }: {
         {wish.note ? <span className={styles.wishNote}>{wish.note}</span> : null}
         {askCategory ? (
           <div className={styles.wishAsk}>
-            <span>What kind of piece is it?</span>
-            <MorphSelect className={styles.wishSelect} ariaLabel="What kind of piece is it?" value={category} placeholder="Choose"
+            <span>{t.whatKind}</span>
+            <MorphSelect className={styles.wishSelect} ariaLabel={t.whatKind} value={category} placeholder={t.choose}
               options={CATEGORY_OPTIONS} onChange={(value) => setCategory(value as GarmentCategory)} />
           </div>
         ) : null}
@@ -144,19 +147,19 @@ function WishRow({ wish, onGone, pieces, body }: {
         {/* The price and "Bought it" on one line; trying it on and the shop under them. */}
         <span className={styles.wishPrice}>{wish.price != null ? formatPrice(wish.price) : "—"}</span>
         <button type="button" className={`${styles.wishBought} ${feedbackHost}`} onClick={() => void buy()} disabled={bought.busy || (askCategory && !category)}
-          title="Bought it: add it to your closet, bought today">
+          title={t.boughtTitle}>
           <FeedbackIcon state={bought.state} round={bought.round}><CheckIcon /></FeedbackIcon>
-          <span>Bought it</span>
+          <span>{t.bought}</span>
         </button>
         {canTryOnWish(current) || wish.url ? (
           <div className={styles.wishActions}>
             {canTryOnWish(current) ? (
-              <button type="button" className={styles.wishShop} onClick={() => setTrying(true)} title="Wear it on your model, with pieces you own">
-                <HeartIcon /><span>Try it on</span>
+              <button type="button" className={styles.wishShop} onClick={() => setTrying(true)} title={t.tryOnTitle}>
+                <HeartIcon /><span>{t.tryOn}</span>
               </button>
             ) : null}
             {wish.url ? (
-              <a className={styles.wishShop} href={wish.url} target="_blank" rel="noopener noreferrer nofollow" aria-label={`Where to buy ${wish.name}: ${shopName(wish.url)}`} title="Where to buy it">
+              <a className={styles.wishShop} href={wish.url} target="_blank" rel="noopener noreferrer nofollow" aria-label={`Where to buy ${wish.name}: ${shopName(wish.url)}`} title={t.whereToBuy}>
                 <OpenIcon /><span>{shopName(wish.url)}</span>
               </a>
             ) : null}
@@ -177,6 +180,7 @@ export function WishesPanel({ wishes: initial, pieces = [], body = null }: {
 }) {
   const [wishes, setWishes] = useState(initial);
   const currencySymbol = useCurrencySymbol();
+  const t = useMessages().wishes;
   const [draft, setDraft] = useState(EMPTY);
   const [picture, setPicture] = useState<File | null>(null);
   const [pictureUrl, setPictureUrl] = useState<string | null>(null);
@@ -223,14 +227,14 @@ export function WishesPanel({ wishes: initial, pieces = [], body = null }: {
   return (
     <section className={styles.wishes} aria-labelledby="wishes-title">
       <div className={styles.wishesHead}>
-        <h2 id="wishes-title">Things I want</h2>
+        <h2 id="wishes-title">{t.title}</h2>
         {open ? (
-          <button type="button" className={styles.wishClose} aria-expanded aria-label="Close the form" title="Close" onClick={() => setOpen(false)}>
+          <button type="button" className={styles.wishClose} aria-expanded aria-label={t.close} title={t.close} onClick={() => setOpen(false)}>
             <CloseIcon />
           </button>
         ) : (
           <button type="button" className={styles.wishToggle} aria-expanded={false} onClick={() => setOpen(true)}>
-            <PlusIcon /><span>Add a wish</span>
+            <PlusIcon /><span>{t.add}</span>
           </button>
         )}
       </div>
@@ -238,28 +242,28 @@ export function WishesPanel({ wishes: initial, pieces = [], body = null }: {
         // Compact (owner, 2026-11-23): the picture as a square on the left, the fields beside it.
         <form className={styles.wishForm} onSubmit={(event) => { event.preventDefault(); add(); }}>
           <button type="button" className={styles.wishFormPicture} data-filled={pictureUrl ? true : undefined}
-            onClick={() => pictureInput.current?.click()} aria-label={picture ? `Picture: ${picture.name}, change` : "Add a picture (optional)"}>
+            onClick={() => pictureInput.current?.click()} aria-label={picture ? t.pictureChange(picture.name) : t.pictureAdd}>
             {pictureUrl ? (
               // A local preview; next/image cannot read blob: addresses.
               // eslint-disable-next-line @next/next/no-img-element
               <img src={pictureUrl} alt="" />
-            ) : (<><PlusIcon /><span>Picture</span></>)}
+            ) : (<><PlusIcon /><span>{t.picture}</span></>)}
           </button>
           <input ref={pictureInput} type="file" hidden accept={PICTURE_TYPES} onChange={(event) => choosePicture(event.target.files?.[0] ?? null)} />
           <div className={styles.wishFormFields}>
-            <input {...field("name")} placeholder="What is it?" maxLength={120} aria-label="Name" className={styles.wishWide} required />
-            <MorphSelect className={styles.wishSelect} ariaLabel="Category" value={draft.category} placeholder="Category"
-              options={[{ value: "", label: "Category" }, ...CATEGORY_OPTIONS]} onChange={(category) => setDraft({ ...draft, category })} />
-            <input {...field("price")} placeholder={`Price, ${currencySymbol}`} inputMode="numeric" pattern="[0-9]*" aria-label={`Price in ${currencySymbol}`} />
-            <input {...field("brand")} placeholder="Brand" maxLength={80} aria-label="Brand" />
-            <input {...field("url")} placeholder="Shop link, https://…" type="url" maxLength={500} aria-label="Where to buy it" />
-            <input {...field("note")} placeholder="Note" maxLength={280} aria-label="Note" className={styles.wishWide} />
+            <input {...field("name")} placeholder={t.name} maxLength={120} aria-label={t.name} className={styles.wishWide} required />
+            <MorphSelect className={styles.wishSelect} ariaLabel={t.category} value={draft.category} placeholder={t.category}
+              options={[{ value: "", label: t.category }, ...CATEGORY_OPTIONS]} onChange={(category) => setDraft({ ...draft, category })} />
+            <input {...field("price")} placeholder={t.price(currencySymbol)} inputMode="numeric" pattern="[0-9]*" aria-label={t.priceLabel(currencySymbol)} />
+            <input {...field("brand")} placeholder={t.brand} maxLength={80} aria-label={t.brand} />
+            <input {...field("url")} placeholder={t.link} type="url" maxLength={500} aria-label={t.linkLabel} />
+            <input {...field("note")} placeholder={t.note} maxLength={280} aria-label={t.note} className={styles.wishWide} />
           </div>
           <div className={styles.wishFormFoot}>
-            <span className={styles.wishFormHint}>Only the name is needed.</span>
+            <span className={styles.wishFormHint}>{t.onlyName}</span>
             <button type="submit" className={`${styles.wishAdd} ${feedbackHost}`} disabled={!draft.name.trim() || pending}>
               <FeedbackIcon state={added.state} round={added.round}><PlusIcon /></FeedbackIcon>
-              <span>Keep this wish</span>
+              <span>{t.keep}</span>
             </button>
           </div>
         </form>
@@ -274,7 +278,7 @@ export function WishesPanel({ wishes: initial, pieces = [], body = null }: {
             }} />
           ))}
         </ul>
-      ) : open ? null : <p className={styles.owner}>Nothing yet. Add the things you are thinking of buying.</p>}
+      ) : open ? null : <p className={styles.owner}>{t.empty}</p>}
     </section>
   );
 }

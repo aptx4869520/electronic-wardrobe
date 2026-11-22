@@ -21,7 +21,7 @@ function DayWeather({ weather }: { readonly weather: Extract<WeatherResult, { st
   const label = [weather.english, range, now.rainChance !== null ? `${now.rainChance}% rain` : null].filter(Boolean).join(" · ");
   return (
     <span className={styles.dayWeather} title={label} aria-label={label} role="img">
-      <SkyIcon kind={skyKind(now.skyCode, now.rainChance)} size={22} />
+      <SkyIcon kind={skyKind(now.skyCode, now.rainChance)} size={17} />
     </span>
   );
 }
@@ -147,9 +147,11 @@ export function OutfitCalendar({ month, grid, days, member, garments, looks }: {
                 aria-label={`${DAY_LABEL.format(asDate(day))}${onDay ? `, ${onDay.lookName}` : ""}`}
                 onClick={() => select(day)}
               >
-                <span className={styles.dayNumber}>{Number(day.slice(8))}</span>
-                {/* Today's sky in the corner (owner, 2026-11-23); the forecast covers today only. */}
-                {day === today && weather ? <DayWeather weather={weather} /> : null}
+                {/* Today's sky beside its date, small (owner, 2026-11-23); the forecast covers today only. */}
+                <span className={styles.dayHead}>
+                  <span className={styles.dayNumber}>{Number(day.slice(8))}</span>
+                  {day === today && weather ? <DayWeather weather={weather} /> : null}
+                </span>
                 {pieces.length > 0 ? (
                   <span className={styles.dayPieces} aria-hidden="true">
                     {pieces.map((garment) => (

@@ -84,14 +84,24 @@ export function skyKind(code: number | null, rainChance: number | null): SkyKind
   return "rain";
 }
 
-// A word on what to wear, from the day's range and rain (free, worked out here, no model).
-export function dressHint(period: Pick<ForecastPeriod, "minC" | "maxC" | "rainChance">): string | null {
+// A word on what to wear, from the day's range and rain (free, worked out here, no model), in the
+// page's language (the English words by default).
+export interface HintWords {
+  readonly warmCoat: string; readonly jacket: string; readonly lightLayer: string; readonly airy: string;
+  readonly shortSleeves: string; readonly swings: string; readonly umbrella: string;
+}
+const ENGLISH_HINT: HintWords = {
+  warmCoat: "A warm coat", jacket: "A jacket", lightLayer: "A light layer", airy: "Light and airy",
+  shortSleeves: "Short sleeves", swings: ", it swings through the day", umbrella: " · take an umbrella",
+};
+
+export function dressHint(period: Pick<ForecastPeriod, "minC" | "maxC" | "rainChance">, words: HintWords = ENGLISH_HINT): string | null {
   const { minC, maxC, rainChance } = period;
   if (minC === null && maxC === null) return null;
   const low = minC ?? maxC ?? 0;
   const high = maxC ?? minC ?? 0;
-  const layers = low < 12 ? "A warm coat" : low < 17 ? "A jacket" : low < 22 ? "A light layer" : high >= 30 ? "Light and airy" : "Short sleeves";
-  const wide = high - low >= 8 ? ", it swings through the day" : "";
-  const rain = rainChance !== null && rainChance >= 50 ? " · take an umbrella" : "";
+  const layers = low < 12 ? words.warmCoat : low < 17 ? words.jacket : low < 22 ? words.lightLayer : high >= 30 ? words.airy : words.shortSleeves;
+  const wide = high - low >= 8 ? words.swings : "";
+  const rain = rainChance !== null && rainChance >= 50 ? words.umbrella : "";
   return `${layers}${wide}${rain}`;
 }
