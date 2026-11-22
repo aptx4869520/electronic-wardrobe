@@ -39,6 +39,8 @@ export interface Tip {
   readonly y: number;
   readonly title: string;
   readonly lines: readonly string[];
+  // Open below the point instead of above it; by default only near the top of the card.
+  readonly below?: boolean;
 }
 
 function Tooltip({ tip, width }: { readonly tip: Tip | null; readonly width: number }) {
@@ -46,7 +48,7 @@ function Tooltip({ tip, width }: { readonly tip: Tip | null; readonly width: num
   // Kept inside the card: it flips below the point near the top and slides in from the edges.
   const left = Math.min(Math.max(tip.x, 70), Math.max(width - 70, 70));
   return (
-    <div className={styles.tooltip} style={{ left, top: tip.y }} data-below={tip.y < 56 || undefined} role="status">
+    <div className={styles.tooltip} style={{ left, top: tip.y }} data-below={(tip.below ?? tip.y < 56) || undefined} role="status">
       <strong>{tip.title}</strong>
       {tip.lines.map((line) => <span key={line}>{line}</span>)}
     </div>
@@ -484,7 +486,7 @@ export function Donut({ parts, label }: { readonly parts: readonly Tile[]; reado
   const part = active === null ? null : parts[active];
   return (
     <div className={styles.donutWrap}><div className={styles.donutBody}>
-      <Frame measureRef={ref} height={size} width={width} label={label} tip={part ? { x: size / 2, y: 8, title: part.label, lines: part.lines } : null}>
+      <Frame measureRef={ref} height={size} width={width} label={label} tip={null}>
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className={styles.svg} data-seen={seen || undefined} aria-hidden="true">
           {parts.map((entry, index) => {
             const length = Math.max((entry.value / Math.max(total, 1)) * circumference - gap, 0.5);
@@ -497,8 +499,15 @@ export function Donut({ parts, label }: { readonly parts: readonly Tile[]; reado
                 onPointerEnter={() => setActive(index)} onPointerLeave={() => setActive(null)} />
             );
           })}
-          <text x={size / 2} y={size / 2 - 4} textAnchor="middle" className={styles.donutTotal}>{total}</text>
-          <text x={size / 2} y={size / 2 + 14} textAnchor="middle" className={styles.axisText}>pieces</text>
+          {/* The part pointed at is read in the centre, in place of the total (owner, 2026-11-22: a
+              floating tip on a ring this small always covered it). */}
+          <text x={size / 2} y={size / 2 - (part ? 10 : 4)} textAnchor="middle" className={styles.donutTotal}>{part ? part.value : total}</text>
+          <text x={size / 2} y={size / 2 + (part ? 8 : 14)} textAnchor="middle" className={styles.axisText}>{part ? part.label : "pieces"}</text>
+          {part ? (
+            <text x={size / 2} y={size / 2 + 22} textAnchor="middle" className={styles.axisText}>
+              {Math.round((part.value / Math.max(total, 1)) * 100)}%
+            </text>
+          ) : null}
         </svg>
       </Frame>
       <ul className={styles.donutLegend}>
