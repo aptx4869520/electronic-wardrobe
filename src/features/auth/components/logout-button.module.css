@@ -16,10 +16,11 @@
   color: var(--color-ink);
   font: inherit;
   font-size: 0.8rem;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 18%, transparent);
+  box-shadow: var(--raise-light);
   cursor: pointer;
   transition: background 160ms ease, box-shadow 160ms ease;
 }
+.logout button:not(:disabled):active { transform: translateY(1px); box-shadow: var(--press); }
 
 .logout button:hover,
 .logout button:focus-visible {

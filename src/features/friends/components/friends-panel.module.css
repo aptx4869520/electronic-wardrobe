@@ -67,7 +67,9 @@
   border-color: var(--color-ink);
   background: var(--color-ink);
   color: var(--color-inverse);
+  box-shadow: var(--raise-dark);
 }
+.panel button.primary:not(:disabled):active { transform: translateY(1px); box-shadow: var(--press); }
 
 .panel button.quiet {
   min-height: 32px;

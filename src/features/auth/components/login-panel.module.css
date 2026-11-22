@@ -138,7 +138,9 @@
   font: inherit;
   font-size: 0.8rem;
   cursor: pointer;
+  box-shadow: var(--raise-dark);
 }
+.emailRow button:not(:disabled):active { transform: translateY(1px); box-shadow: var(--press); }
 
 .emailRow button:disabled { opacity: 0.35; cursor: default; }
 
@@ -271,7 +273,9 @@
   font-weight: 560;
   cursor: pointer;
   transition: opacity 160ms ease;
+  box-shadow: var(--raise-dark);
 }
+.primary:not(:disabled):active { transform: translateY(1px); box-shadow: var(--press); }
 
 .primary:disabled { opacity: 0.35; cursor: default; }
 a.primary { text-decoration: none; }

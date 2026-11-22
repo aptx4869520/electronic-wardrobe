@@ -188,7 +188,9 @@
   text-decoration: none; /* also rendered as the visitor's sign-in link */
   background: var(--color-ink);
   color: var(--color-inverse);
+  box-shadow: var(--raise-dark);
 }
+.saveAction:not(:disabled):active { transform: translateY(1px); box-shadow: var(--press); }
 
 .clearAction {
   border: 1px solid color-mix(in srgb, var(--color-ink) 24%, transparent);

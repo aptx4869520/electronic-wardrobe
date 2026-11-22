@@ -123,7 +123,9 @@
   border-color: var(--color-ink);
   background: var(--color-ink);
   color: var(--color-inverse);
+  box-shadow: var(--raise-dark);
 }
+.buttons .apply:not(:disabled):active { transform: translateY(1px); box-shadow: var(--press); }
 
 /* The body being set, in the picture's place: the mannequin, then the look laid on it, in one 3:4 frame
    (the try-on's), so they line up. */

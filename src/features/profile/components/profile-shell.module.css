@@ -237,7 +237,9 @@
   font: inherit;
   font-size: 0.82rem;
   cursor: pointer;
+  box-shadow: var(--raise-dark);
 }
+.accountActions button:not(:disabled):active { transform: translateY(1px); box-shadow: var(--press); }
 
 .primary:disabled { opacity: 0.35; cursor: default; }
 
@@ -331,7 +333,8 @@
   color: var(--color-ink);
   font-size: 0.8rem;
   text-decoration: none;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 18%, transparent);
+  /* A raised round base (owner, 2026-11-23, style A+B). */
+  box-shadow: var(--raise-light);
   transition: background 180ms ease;
 }
 

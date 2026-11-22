@@ -316,7 +316,9 @@
   background: var(--color-ink);
   border: 0;
   cursor: pointer;
+  box-shadow: var(--raise-dark);
 }
+.empty button:not(:disabled):active { transform: translateY(1px); box-shadow: var(--press); }
 
 .detailOverlay {
   --detail-thumbnail-zone: clamp(92px, 12vh, 120px);
@@ -762,7 +764,9 @@
   font-size: 0.8rem;
   font-weight: 560;
   text-decoration: none;
+  box-shadow: var(--raise-dark);
 }
+.addPiece:not(:disabled):active { transform: translateY(1px); box-shadow: var(--press); }
 
 .emptyWardrobe .addFirst {
   margin-top: 28px;
@@ -1076,7 +1080,9 @@
   border-color: var(--color-ink);
   background: var(--color-ink);
   color: var(--color-inverse);
+  box-shadow: var(--raise-dark);
 }
+.touchUpChoice .touchUpPrimary:not(:disabled):active { transform: translateY(1px); box-shadow: var(--press); }
 
 /* What it is for, shown while the pointer (or keyboard focus) is on the button. */
 .touchUpTip {
@@ -1419,7 +1425,9 @@
   font: inherit;
   font-size: 0.84rem;
   cursor: pointer;
+  box-shadow: var(--raise-dark);
 }
+.addPhotoSave:not(:disabled):active { transform: translateY(1px); box-shadow: var(--press); }
 
 .addPhotoSave:disabled { cursor: default; opacity: 0.4; }
 .addPhotoStatus { min-height: 1.2em; margin: 0; color: var(--color-muted); font-size: 0.78rem; }

@@ -161,13 +161,14 @@
   border-radius: 999px;
   background: transparent;
   color: var(--color-ink);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 16%, transparent);
+  box-shadow: var(--raise-light);
   font: inherit;
   font-size: 0.8rem;
   text-decoration: none;
   cursor: pointer;
   transition: background 160ms ease;
 }
+.wishToggle:not(:disabled):active, .wishShop:not(:disabled):active { transform: translateY(1px); box-shadow: var(--press); }
 .wishToggle:hover, .wishShop:hover { background: color-mix(in srgb, var(--color-ink) 6%, transparent); }
 .wishShop { max-width: 150px; min-height: 32px; padding: 0 12px 0 10px; color: var(--color-muted); font-size: 0.74rem; }
 .wishShop span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -178,12 +179,15 @@
   height: 34px;
   border: 0;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  /* A raised round base (owner, 2026-11-23, style A+B). */
+  background: #fbfaf7;
+  box-shadow: var(--raise-light);
   color: var(--color-ink);
   cursor: pointer;
   transition: background 160ms ease, rotate 200ms ease;
 }
-.wishClose:hover { background: color-mix(in srgb, var(--color-ink) 11%, transparent); rotate: 90deg; }
+.wishClose:hover { background: #fff; rotate: 90deg; }
+.wishClose:active { box-shadow: var(--press); }
 /* Compact (owner, 2026-11-23): a square for the picture on the left, the fields in two columns beside
    it, the button under them; no wider than it needs to be. */
 .wishForm {
@@ -224,7 +228,9 @@
   font: inherit;
   font-size: 0.8rem;
   cursor: pointer;
+  box-shadow: var(--raise-dark);
 }
+.wishAdd:not(:disabled):active, .wishBought:not(:disabled):active { transform: translateY(1px); box-shadow: var(--press); }
 .wishAdd:disabled, .wishBought:disabled { cursor: default; opacity: 0.45; }
 .wishList { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .wish {

@@ -6,14 +6,16 @@ ROADMAP (owner's order of 2026-11-23; ask before each migration):
 1. Chinese/English part 2 (in progress): account menu, closet category names (GARMENT_FILTER_LABELS),
    piece record, Compose, Model, Calendar, Packing, Plans, Settings' other rows, server messages.
    Part 1 pushed (src/i18n: cookie `ordrobe-locale`, read in the root layout inside Suspense).
-2. Button style site-wide: owner chooses from docs/proposals/depth-styles.html (A+B, D or E; C out).
-   Build it on shared tokens that can take a dark set later.
+2. Button style: DONE (ADR 0101; A+B tokens in globals.css on 24 button rules + icon bases; D on the
+   recommended pass's buy button). Other quiet/outlined buttons can move to var(--raise-light) as met.
 3. Direct messages (ADR 0095: Realtime private channel `inbox:<member>` as a doorbell only; content
    always through the server, friendship and blocks checked each time). Needs a messages migration.
 4. Dark mode (System / Light / Dark in Settings; keep garment photos on a light tile; recheck charts).
-5. Weather outfit, paid: rules and points proposed 2026-11-23 (rule pick free once a day, AI pick 1
-   point, try-on at its usual price); waiting for the owner's choice.
-6. Home page: owner asked whether to move to "introduce + sign in" (answered with a recommendation).
+5. Weather outfit, paid: APPROVED as proposed (rule pick free once a day; AI pick 1 point, free once a
+   day on Plus/Pro; try-on at its usual price). Cost check in the 2026-11-23 report: every model tier
+   stays under the lowest point price (NT$4.4 on Pro); measure real tokens with count_tokens first.
+6. Home page: sample docs/proposals/home-sample.html (animation -> intro + sign-in; returning browser ->
+   one-tap continue; signed in -> straight to /closet). Waiting for the owner's look at it.
 
 - 2026-11-23 WEATHER ON COMPOSE (pushed): WeatherChip over the look stage, CWA F-C0032-001 via
   `todayWeather` (src/features/weather), sky pictures with depth by the CWA's Wx number. CWA_API_KEY is

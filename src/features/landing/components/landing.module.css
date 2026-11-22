@@ -346,7 +346,9 @@
   font-size: 0.78rem;
   font-weight: 560;
   text-decoration: none;
+  box-shadow: var(--raise-dark);
 }
+.wardrobeEnd a:not(:disabled):active { transform: translateY(1px); box-shadow: var(--press); }
 
 @media (max-width: 720px) {
   .wardrobe { height: 460svh; }

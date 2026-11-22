@@ -9,6 +9,13 @@
   --color-focus: #0b0b0b;
   --color-danger: #b3261e;
   --color-success: #2f6b3b;
+  /* Buttons (owner, 2026-11-23, style "A+B"): a top highlight and a faint shadow, pressing in by a
+     pixel. Dark mode gets its own values here later. "D" (a moving gradient) is kept for the few
+     calls to action that should stand out. */
+  --raise-dark: inset 0 1px 0 rgb(255 255 255 / 12%), 0 1px 2px rgb(0 0 0 / 12%);
+  --raise-light: inset 0 1px 0 #fff, inset 0 0 0 1px rgb(0 0 0 / 10%), 0 1px 2px rgb(0 0 0 / 5%);
+  --press: inset 0 1px 2px rgb(0 0 0 / 12%);
+  --accent-gradient: linear-gradient(110deg, #c9ff32 0%, #e9ffa8 50%, #b8ef1e 100%);
   --layout-max: 1600px;
   --header-height: 64px;
   /* The phone's bottom tab bar (ADR 0071); nothing on wider screens. */

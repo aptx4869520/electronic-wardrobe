@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>首頁樣張</title>
+<style>
+  :root { --canvas: #f1efe9; --surface: #f8f6f1; --ink: #161512; --muted: #7a766c; --accent: #c9ff32; --ease: cubic-bezier(0.22, 1, 0.36, 1); }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--canvas); color: var(--ink); font: 15px/1.55 -apple-system, "Helvetica Neue", "PingFang TC", sans-serif; overflow-x: hidden; }
+
+  .switcher { position: fixed; z-index: 50; top: 12px; left: 50%; display: flex; gap: 6px; padding: 5px; transform: translateX(-50%); border-radius: 999px; background: rgb(255 255 255 / 80%); box-shadow: 0 2px 10px rgb(0 0 0 / 10%); backdrop-filter: blur(8px); }
+  .switcher button { height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; font: inherit; font-size: 12.5px; cursor: pointer; }
+  .switcher button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .note { position: fixed; z-index: 50; bottom: 14px; left: 50%; max-width: 92vw; padding: 8px 14px; transform: translateX(-50%); border-radius: 12px; background: rgb(22 21 18 / 86%); color: #fff; font-size: 12.5px; text-align: center; }
+
+  .stage { position: relative; min-height: 100vh; display: grid; place-items: center; padding: 72px 24px 64px; }
+
+  /* 動畫：衣服在中間漂浮，結束後縮成右側背景 */
+  .cloud { position: absolute; inset: 0; display: grid; place-items: center; transition: opacity 900ms var(--ease), transform 1100ms var(--ease), filter 900ms ease; }
+  .cloud .ring { position: relative; width: min(520px, 80vw); aspect-ratio: 1; }
+  .piece { position: absolute; width: 22%; aspect-ratio: 3 / 4; border-radius: 18px; background: var(--surface); box-shadow: 0 10px 30px rgb(0 0 0 / 10%); display: grid; place-items: center; font-size: 34px; animation: float 4s ease-in-out infinite; }
+  .piece:nth-child(1) { left: 39%; top: 0; animation-delay: 0s; }
+  .piece:nth-child(2) { left: 76%; top: 22%; animation-delay: .4s; }
+  .piece:nth-child(3) { left: 66%; top: 66%; animation-delay: .8s; }
+  .piece:nth-child(4) { left: 14%; top: 66%; animation-delay: 1.2s; }
+  .piece:nth-child(5) { left: 2%; top: 22%; animation-delay: 1.6s; }
+  .logo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; }
+  .logo b { display: block; font-size: clamp(34px, 6vw, 56px); letter-spacing: -0.02em; }
+  .logo span { color: var(--muted); }
+  @keyframes float { 50% { transform: translateY(-10px) rotate(-2deg); } }
+
+  /* 折衷版：左介紹、右登入 */
+  .split { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(300px, 400px); gap: clamp(24px, 6vw, 80px); align-items: center; width: min(1080px, 100%); opacity: 0; transform: translateY(16px); pointer-events: none; transition: opacity 700ms var(--ease) 250ms, transform 900ms var(--ease) 250ms; }
+  .intro h1 { margin: 0 0 8px; font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.02em; line-height: 1.15; }
+  .intro .sub { margin: 0 0 26px; color: var(--muted); }
+  .points { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+  .points li { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; }
+  .badge { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, #ffffff, #ebe6dc); box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgb(0 0 0 / 7%), 0 2px 5px rgb(0 0 0 / 8%); }
+  .badge svg { width: 18px; height: 18px; fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .points strong { display: block; font-size: 15px; }
+  .points span { color: var(--muted); font-size: 13px; }
+
+  .card { padding: 26px; border-radius: 22px; background: var(--surface); box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgb(0 0 0 / 6%), 0 18px 40px rgb(0 0 0 / 10%); }
+  .card h2 { margin: 0 0 4px; font-size: 20px; text-align: center; }
+  .card .hint { margin: 0 0 18px; color: var(--muted); font-size: 13px; text-align: center; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 44px; margin-top: 10px; border: 0; border-radius: 999px; font: inherit; font-size: 14px; cursor: pointer; }
+  .btn.primary { background: #1d1c19; color: #fff; box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 1px 2px rgb(0 0 0 / 12%); }
+  .btn.quiet { background: #fbfaf7; color: var(--ink); box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgb(0 0 0 / 10%), 0 1px 2px rgb(0 0 0 / 5%); }
+  .btn.accent { background-image: linear-gradient(110deg, #c9ff32 0%, #e9ffa8 50%, #b8ef1e 100%); background-size: 200% 100%; color: #26300a; transition: background-position 400ms ease; }
+  .btn.accent:hover { background-position: 100% 50%; }
+  .or { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; color: var(--muted); font-size: 12px; }
+  .or::before, .or::after { content: ""; flex: 1; height: 1px; background: rgb(0 0 0 / 10%); }
+  .field { width: 100%; height: 44px; margin-top: 8px; padding: 0 14px; border: 1px solid rgb(0 0 0 / 12%); border-radius: 12px; background: #fff; font: inherit; }
+  .small { margin: 14px 0 0; color: var(--muted); font-size: 12px; text-align: center; }
+  .back { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding: 12px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 7%); }
+  .avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 600; }
+  .back b { display: block; font-size: 14px; }
+  .back span { color: var(--muted); font-size: 12px; }
+
+  /* 已登入：直接進衣櫃 */
+  .redirect { position: absolute; z-index: 3; inset: 0; display: none; place-items: center; text-align: center; }
+  .redirect .bar { width: 160px; height: 3px; margin: 14px auto 0; overflow: hidden; border-radius: 999px; background: rgb(0 0 0 / 8%); }
+  .redirect .bar i { display: block; height: 100%; width: 0; background: var(--ink); animation: fill 900ms var(--ease) forwards; }
+  @keyframes fill { to { width: 100%; } }
+
+  /* 狀態 */
+  .stage[data-phase="split"] .cloud { opacity: .18; transform: translateX(26%) scale(1.25); filter: blur(2px); }
+  .stage[data-phase="split"] .split { opacity: 1; transform: none; pointer-events: auto; }
+  .stage[data-phase="split"] .logo { opacity: 0; transition: opacity 400ms ease; }
+  .stage[data-phase="in"] .cloud, .stage[data-phase="in"] .split { opacity: 0; }
+  .stage[data-phase="in"] .redirect { display: grid; }
+  .returning-only, .first-only { display: none; }
+  .stage[data-who="first"] .first-only, .stage[data-who="back"] .returning-only { display: block; }
+
+  @media (max-width: 760px) {
+    .split { grid-template-columns: 1fr; }
+    .stage[data-phase="split"] .cloud { transform: translateY(-30%) scale(.9); }
+    .intro .points span { display: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="switcher" role="group" aria-label="情境">
+    <button type="button" data-scenario="first" aria-pressed="true">第一次來</button>
+    <button type="button" data-scenario="back" aria-pressed="false">曾經登入過</button>
+    <button type="button" data-scenario="in" aria-pressed="false">已登入</button>
+  </div>
+
+  <main class="stage" id="stage" data-phase="intro" data-who="first">
+    <div class="cloud" aria-hidden="true">
+      <div class="ring">
+        <div class="piece">🧥</div><div class="piece">👕</div><div class="piece">👖</div><div class="piece">👟</div><div class="piece">👜</div>
+        <div class="logo"><b>Ordrobe</b><span>你的衣櫃，好好收起來</span></div>
+      </div>
+    </div>
+
+    <section class="split">
+      <div class="intro">
+        <h1>你的衣櫃，<br>每天幫你搭好</h1>
+        <p class="sub">拍下衣服、收進衣櫃，看天氣搭配，再穿到自己的模特兒上。</p>
+        <ul class="points">
+          <li><span class="badge"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-2.5h6L17 7h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><div><strong>拍照就收進衣櫃</strong><span>自動去背，衣服都整整齊齊。</span></div></li>
+          <li><span class="badge"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.5"/><path d="M9 2.5v1.5M2.5 9H4M4.4 4.4l1 1M14 13a4 4 0 0 1 3.9-3A4 4 0 0 1 22 14a3 3 0 0 1-3 3H10a2.5 2.5 0 0 1 0-5"/></svg></span><div><strong>看天氣搭配</strong><span>依今天的溫度和降雨，挑出合適的一套。</span></div></li>
+          <li><span class="badge"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2"/><path d="M12 7v7M8 9.5h8M12 14l-3 7M12 14l3 7"/></svg></span><div><strong>穿到你的模特兒上</strong><span>買之前先試穿，看和衣櫃搭不搭。</span></div></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="first-only">
+          <h2>登入或註冊</h2>
+          <p class="hint">免費開始，拍照收衣服不用點數</p>
+          <button class="btn quiet" type="button">G　使用 Google 繼續</button>
+          <div class="or">或</div>
+          <input class="field" placeholder="電子郵件">
+          <input class="field" type="password" placeholder="密碼">
+          <button class="btn primary" type="button">登入</button>
+          <p class="small">還沒有帳號？<b>註冊</b>　·　忘記密碼</p>
+        </div>
+        <div class="returning-only">
+          <h2>歡迎回來</h2>
+          <p class="hint">上次用 Google 登入</p>
+          <div class="back"><span class="avatar">W</span><div><b>Wardrobe owner</b><span>te••••@ordrobe.test</span></div></div>
+          <button class="btn accent" type="button">→　一鍵繼續，直接進衣櫃</button>
+          <button class="btn quiet" type="button">改用其他帳號</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="redirect">
+      <div><b>正在進入你的衣櫃…</b><div class="bar"><i></i></div></div>
+    </div>
+  </main>
+
+  <p class="note" id="note"></p>
+
+  <script>
+    const stage = document.getElementById("stage");
+    const note = document.getElementById("note");
+    const notes = {
+      first: "第一次來：先播約 2.5 秒動畫，衣服退到背景，介紹和登入卡片滑入。可以按任意處跳過。",
+      back: "曾經登入過（瀏覽器記得上次的登入方式）：不播動畫，直接顯示「一鍵繼續」。",
+      in: "已登入：不顯示首頁，直接進衣櫃（實際網站會在伺服器端直接轉址，不會閃過首頁）。",
+    };
+    let timer = 0;
+    function play(scenario) {
+      clearTimeout(timer);
+      document.querySelectorAll("[data-scenario]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scenario === scenario)));
+      note.textContent = notes[scenario];
+      if (scenario === "in") { stage.dataset.phase = "in"; return; }
+      stage.dataset.who = scenario;
+      if (scenario === "back") { stage.dataset.phase = "split"; return; }
+      stage.dataset.phase = "intro";
+      timer = setTimeout(() => { stage.dataset.phase = "split"; }, 2500);
+    }
+    stage.addEventListener("click", () => { if (stage.dataset.phase === "intro") { clearTimeout(timer); stage.dataset.phase = "split"; } });
+    document.querySelectorAll("[data-scenario]").forEach((b) => b.addEventListener("click", () => play(b.dataset.scenario)));
+    play("first");
+  </script>
+</body>
+</html>

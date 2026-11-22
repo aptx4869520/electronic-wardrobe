@@ -47,7 +47,9 @@
   color: var(--color-canvas); background: var(--color-ink); font: inherit; font-size: .85rem; text-decoration: none; cursor: pointer;
   transition: transform 150ms ease, opacity 150ms ease;
 }
-.featured .buy { color: var(--color-ink); background: var(--color-accent); }
+/* The recommended pass's buy button: style "D", a gradient that drifts on hover (owner, 2026-11-23). */
+.featured .buy { color: #26300a; background: var(--accent-gradient); background-size: 200% 100%; background-position: 0% 50%; box-shadow: var(--raise-dark); transition: background-position 400ms ease; }
+.featured .buy:hover { background-position: 100% 50%; }
 .buy:hover:not(:disabled) { transform: translateY(-1px); }
 .buy:disabled { opacity: .45; cursor: default; }
 .buy:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }

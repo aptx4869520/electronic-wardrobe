@@ -21,10 +21,11 @@
   color: var(--color-ink);
   font: inherit;
   font-size: 0.8rem;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 18%, transparent);
+  box-shadow: var(--raise-light);
   cursor: pointer;
   transition: background 180ms ease;
 }
+.reset:not(:disabled):active { transform: translateY(1px); box-shadow: var(--press); }
 
 .reset:hover,
 .reset:focus-visible { outline: none; background: color-mix(in srgb, var(--color-ink) 6%, transparent); }
