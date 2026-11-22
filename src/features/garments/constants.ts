@@ -224,6 +224,6 @@ export function normalizeSize(input: string, category: string): string | null {
   return sizeChoicesFor(category).find((size) => listKey(size) === listKey(text)) ?? text;
 }
 
-// Prices are whole New Taiwan dollars for now.
+// Prices are whole units of the member's currency (owner, 2026-11-23; see preferences/money.ts and
+// usePrice, which shows them).
 export const MAX_PURCHASE_PRICE = 10_000_000;
-export const formatPrice = (value: number) => `NT$${value.toLocaleString("en-US")}`;

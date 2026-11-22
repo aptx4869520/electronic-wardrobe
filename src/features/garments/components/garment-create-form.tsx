@@ -1,6 +1,7 @@
 "use client";
 
 import { DatePicker, todayIso } from "@/components/date-picker/date-picker";
+import { useCurrencySymbol } from "@/features/preferences/components/price-format";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
@@ -92,6 +93,7 @@ function PhotoField({
 // form stays mounted between pieces, so a brand written in here joins the list for the next one.
 export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly ownBrands?: readonly string[] }) {
   const router = useRouter();
+  const currencySymbol = useCurrencySymbol();
   const [brands, setBrands] = useState<readonly string[]>(initialBrands);
   const [name, setName] = useState("");
   const [category, setCategory] = useState<GarmentCategory | "">("");
@@ -373,7 +375,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
         ) : null}
         {/* Price beside Size, both from the tag (owner, 2026-11-19); a bag's beside Brand. */}
         <label className={styles.field}>
-          <span>Price <small>(optional · NT$, for cost per wear)</small></span>
+          <span>Price <small>(optional · {currencySymbol}, for cost per wear)</small></span>
           <PriceInput
             className={styles.priceField}
             value={price}

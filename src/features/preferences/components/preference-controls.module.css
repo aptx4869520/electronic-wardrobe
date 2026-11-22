@@ -1,0 +1,17 @@
+/* Settings → Preferences (owner, 2026-11-23): a list box at the row's end with its tick beside it. */
+.control { display: inline-flex; flex: none; align-items: center; gap: 8px; }
+.status { position: relative; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 999px; }
+/* One width for every list here, so they line up at the rows' end. */
+.select {
+  flex: none;
+  width: 220px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 14%, transparent);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 0.82rem;
+}
+.select:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+@media (max-width: 560px) { .select { width: 180px; } }

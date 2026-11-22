@@ -6,6 +6,8 @@ import { createPostgresCurrentMemberGarmentRepository } from "@/features/garment
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import { WardrobeUnavailable } from "@/features/wardrobe/components/wardrobe-unavailable";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
+import { PriceScope } from "@/features/preferences/components/price-format";
+import { memberCurrency } from "@/features/preferences/server/member-preferences";
 
 export const metadata: Metadata = {
   title: "Add a piece — Ordrobe",
@@ -30,5 +32,7 @@ export default async function NewGarmentRoute() {
   } catch (error) {
     console.warn("Own brands not loaded:", (error as Error)?.name);
   }
-  return <GarmentCreateForm ownBrands={brands} />;
+  // The price field names the member's currency (owner, 2026-11-23).
+  const currency = await memberCurrency(session.context.workspaceId);
+  return <PriceScope currency={currency}><GarmentCreateForm ownBrands={brands} /></PriceScope>;
 }

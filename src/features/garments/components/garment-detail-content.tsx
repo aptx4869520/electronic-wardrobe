@@ -9,7 +9,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { deleteGarment, lookNamesForGarment, setGarmentDetail, setGarmentPurchaseDate, setGarmentHiddenFromFriends, setGarmentPriceAndStyles, setGarmentSubcategory, type GarmentDetailField } from "@/features/garments/actions/garment-actions";
-import { formatPrice, GARMENT_CATEGORIES, GARMENT_SEASONS, MAX_PURCHASE_PRICE, SEASON_LABELS, sizeLabel, keepsSize, styleLabel, noKindLabel, subcategoryLabel, subcategoriesOf } from "@/features/garments/constants";
+import { useCurrencySymbol, usePrice } from "@/features/preferences/components/price-format";
+import { GARMENT_CATEGORIES, GARMENT_SEASONS, MAX_PURCHASE_PRICE, SEASON_LABELS, sizeLabel, keepsSize, styleLabel, noKindLabel, subcategoryLabel, subcategoriesOf } from "@/features/garments/constants";
 import { StyleSelect } from "@/features/garments/components/style-select";
 import { GarmentSizesControl } from "@/features/garments/components/garment-sizes-control";
 import { sizeKindOf, drawingCutOf } from "@/features/garments/measurements";
@@ -428,6 +429,8 @@ function CategoryControl({ garmentId, initial }: { readonly garmentId: string; r
 // field up in its place (owner, 2026-10-24), saved on Enter or on leaving it, dropped with Escape.
 function PriceControl({ garmentId, initial }: { readonly garmentId: string; readonly initial: number | undefined }) {
   const router = useRouter();
+  const formatPrice = usePrice();
+  const symbol = useCurrencySymbol();
   const [saved, setSaved] = useState(initial != null ? String(initial) : "");
   const [draft, setDraft] = useState(saved);
   const [editing, setEditing] = useState(false);
@@ -475,7 +478,7 @@ function PriceControl({ garmentId, initial }: { readonly garmentId: string; read
             animate={{ opacity: 1, scale: 1, y: 0, transition: { type: "spring", stiffness: 520, damping: 19, mass: 0.7 } }}
             exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.1 } }}
           >
-            NT$
+            {symbol}
             <PriceInput
               ref={field}
               tone="dark"
@@ -483,7 +486,7 @@ function PriceControl({ garmentId, initial }: { readonly garmentId: string; read
               value={draft}
               onChange={setDraft}
               max={MAX_PURCHASE_PRICE}
-              aria-label="Price in NT$"
+              aria-label={`Price in ${symbol}`}
               onBlur={() => void finish(true)}
               onKeyDown={(event) => {
                 if (event.key === "Enter") void finish(true);
@@ -645,6 +648,7 @@ function PieceActions({ garmentId, canSave, children }: {
 }
 
 export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] }: GarmentDetailContentProps) {
+  const formatPrice = usePrice();
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [show3d, setShow3d] = useState(false);
   const listed = getGarmentImages(garment);

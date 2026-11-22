@@ -11,6 +11,8 @@ import { createPostgresWishRepository } from "@/features/wishlist/repositories/p
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
 import { readMemberBody } from "@/features/try-on/server/member-body";
+import { PriceScope } from "@/features/preferences/components/price-format";
+import { memberCurrency } from "@/features/preferences/server/member-preferences";
 import { garmentHasPhoto } from "@/features/wardrobe/member-wardrobe";
 import wishlistStyles from "@/features/wishlist/components/wishlist.module.css";
 import styles from "@/features/garments/components/closet.module.css";
@@ -42,20 +44,23 @@ async function CurrentCloset({ searchParams }: { readonly searchParams: ClosetRo
     const body = wishes ? await readMemberBody({ workspaceId: wardrobe.ownerId }) : null;
     const ownPieces = wardrobe.garments.filter(garmentHasPhoto)
       .map((garment) => ({ id: garment.id, name: garment.name, category: garment.category, imageUrl: garment.imageUrl }));
+    const currency = await memberCurrency(wardrobe.ownerId);
     return (
       <div className={wishlistStyles.page}>
         <ClosetSourceSwitch current="wishlist" />
-        {wishes ? <WishesPanel wishes={wishes} pieces={ownPieces} body={body} /> : null}
+        {wishes ? <PriceScope currency={currency}><WishesPanel wishes={wishes} pieces={ownPieces} body={body} /></PriceScope> : null}
         {wishes ? <h2 className={wishlistStyles.sectionHead}>Saved from friends</h2> : null}
         {pieces ? <WishlistGrid pieces={pieces} compact={wishes !== null} /> : <WardrobeUnavailable reason="unavailable" />}
       </div>
     );
   }
+  // The member's prices in the currency they chose (owner, 2026-11-23).
+  const currency = await memberCurrency(wardrobe.ownerId);
   return (
-    <>
+    <PriceScope currency={currency}>
       <ClosetSourceSwitch current="mine" />
       <ClosetPage garments={wardrobe.garments} looks={wardrobe.outfits} mode="member" />
-    </>
+    </PriceScope>
   );
 }
 

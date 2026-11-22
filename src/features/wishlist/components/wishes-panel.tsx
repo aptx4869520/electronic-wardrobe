@@ -8,7 +8,8 @@ import { CheckIcon, CloseIcon, HeartIcon, OpenIcon, PlusIcon, TrashIcon } from "
 import type { BodySpec } from "@/features/try-on/body/body-model";
 import { canTryOnWish, WishTryOn, type WishPairPiece } from "@/features/wishlist/components/wish-try-on";
 import { localDay } from "@/features/calendar/calendar-day";
-import { formatPrice, GARMENT_CATEGORIES } from "@/features/garments/constants";
+import { GARMENT_CATEGORIES } from "@/features/garments/constants";
+import { useCurrencySymbol, usePrice } from "@/features/preferences/components/price-format";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import type { GarmentCategory } from "@/features/garments/types";
 import { shrinkPhoto } from "@/features/profile/components/shrink-photo";
@@ -86,6 +87,7 @@ function WishRow({ wish, onGone, pieces, body }: {
 }) {
   const [imageUrl, setImageUrl] = useState(wish.imageUrl);
   const [trying, setTrying] = useState(false);
+  const formatPrice = usePrice();
   const current = { ...wish, imageUrl };
   const router = useRouter();
   const bought = useActionFeedback();
@@ -171,6 +173,7 @@ export function WishesPanel({ wishes: initial, pieces = [], body = null }: {
   readonly body?: BodySpec | null;
 }) {
   const [wishes, setWishes] = useState(initial);
+  const currencySymbol = useCurrencySymbol();
   const [draft, setDraft] = useState(EMPTY);
   const [picture, setPicture] = useState<File | null>(null);
   const pictureInput = useRef<HTMLInputElement>(null);
@@ -226,7 +229,7 @@ export function WishesPanel({ wishes: initial, pieces = [], body = null }: {
           <MorphSelect className={styles.wishSelect} ariaLabel="Category" value={draft.category} placeholder="Category (optional)"
             options={[{ value: "", label: "Category (optional)" }, ...CATEGORY_OPTIONS]} onChange={(category) => setDraft({ ...draft, category })} />
           <input {...field("brand")} placeholder="Brand (optional)" maxLength={80} aria-label="Brand" />
-          <input {...field("price")} placeholder="Price, NT$ (optional)" inputMode="numeric" pattern="[0-9]*" aria-label="Price in NT$" />
+          <input {...field("price")} placeholder={`Price, ${currencySymbol} (optional)`} inputMode="numeric" pattern="[0-9]*" aria-label={`Price in ${currencySymbol}`} />
           <input {...field("url")} placeholder="Where to buy it, https://… (optional)" type="url" maxLength={500} aria-label="Link" className={styles.wishWide} />
           <input {...field("note")} placeholder="Note (optional)" maxLength={280} aria-label="Note" className={styles.wishWide} />
           <button type="button" className={styles.wishFormPicture} onClick={() => pictureInput.current?.click()}>

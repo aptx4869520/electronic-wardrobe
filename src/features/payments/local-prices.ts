@@ -18,6 +18,24 @@ const CURRENCY_OF: Readonly<Record<string, string>> = {
   LI: "CHF", IN: "INR", ...Object.fromEntries(EURO.map((country) => [country, "EUR"])),
 };
 
+// The currencies the site can show (ADR 0082 addendum): New Taiwan dollars and those with a rate here.
+export const SHOWN_CURRENCIES: readonly string[] = ["TWD", ...Object.keys(RATE_FROM_TWD)];
+
+// A country's currency (two-letter code), or null for an unknown or bad code; US dollars for a country
+// whose currency is not listed.
+export function currencyOfCountry(country: string | null | undefined): string | null {
+  const code = country?.trim().toUpperCase();
+  if (!code || !/^[A-Z]{2}$/.test(code)) return null;
+  return CURRENCY_OF[code] ?? "USD";
+}
+
+// The rate for a currency code, for showing NT$ prices in it; null for NT$ itself or an unlisted one.
+export function localCurrencyOf(code: string | null | undefined): LocalCurrency | null {
+  if (!code || code === "TWD") return null;
+  const rate = RATE_FROM_TWD[code];
+  return rate ? { code, rate } : null;
+}
+
 export interface LocalCurrency {
   readonly code: string;
   // How many of it one NT$ is.

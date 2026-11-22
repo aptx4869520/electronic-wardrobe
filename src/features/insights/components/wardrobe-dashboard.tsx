@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
 import { localDay } from "@/features/calendar/calendar-day";
-import { formatPrice, GARMENT_CATEGORIES, styleLabel } from "@/features/garments/constants";
+import { GARMENT_CATEGORIES, styleLabel } from "@/features/garments/constants";
+import { useCurrencySymbol, usePrice } from "@/features/preferences/components/price-format";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import type { GarmentCategory } from "@/features/garments/types";
@@ -50,10 +51,12 @@ const monthShort = (month: string) => MONTH_NAMES[Number(month.slice(5, 7)) - 1]
 const monthLong = (month: string) => `${monthShort(month)} ${month.slice(0, 4)}`;
 const percent = (share: number) => `${Math.round(share * 100)}%`;
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
-const ntd = (value: number) => `NT$${compact(value)}`;
-
 export function WardrobeDashboard({ garments, days }: { readonly garments: readonly StatsGarment[]; readonly days: readonly WornDay[] }) {
   const today = useToday();
+  // Prices in the wardrobe's currency; the charts' short amounts too ("US$1.2k").
+  const formatPrice = usePrice();
+  const symbol = useCurrencySymbol();
+  const ntd = (value: number) => `${symbol}${compact(value)}`;
   const stats = useMemo(() => (today ? wardrobeStats(garments, days, today) : null), [garments, days, today]);
   const insights = useMemo(() => (today ? wardrobeInsights(garments, days, today) : null), [garments, days, today]);
   if (!stats || !insights) return <div className={styles.dashboard} aria-busy="true" />;

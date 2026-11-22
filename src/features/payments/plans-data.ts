@@ -3,7 +3,8 @@ import { headers } from "next/headers";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import { createPostgresPointsReader, type PointEntry } from "@/features/credits/credit-ledger";
 import { PASSES, passOf, type PassTier, type PlanProduct } from "@/features/credits/pricing";
-import { localCurrencyFor, type LocalCurrency } from "@/features/payments/local-prices";
+import { localCurrencyFor, localCurrencyOf, type LocalCurrency } from "@/features/payments/local-prices";
+import { createPostgresMemberPreferences } from "@/features/preferences/server/member-preferences";
 import { paymentsConfigured } from "@/features/payments/server/payment-service-for";
 import { limitsFor } from "@/features/try-on/services/try-on-service";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
@@ -70,9 +71,15 @@ function labelOf(entry: PointEntry): string {
 export async function loadPlansPage(): Promise<PlansPageData> {
   const config = readEcpayConfig();
   const payments = !paymentsConfigured() ? "off" : config?.stage ? "test" : "on";
-  const currency = localCurrencyFor((await headers()).get("x-vercel-ip-country"));
+  const byCountry = localCurrencyFor((await headers()).get("x-vercel-ip-country"));
   const session = await getPersonalWorkspaceSession();
-  if (session.kind !== "authenticated") return { member: null, signedIn: false, payments, currency };
+  if (session.kind !== "authenticated") return { member: null, signedIn: false, payments, currency: byCountry };
+  // A member who chose a currency in Settings (owner, 2026-11-23) sees the approximation in it; NT$
+  // chosen shows NT$ alone. Without a choice, their country decides as for visitors.
+  const chosen = await createPostgresMemberPreferences(runPostgresTransaction, session.context.workspaceId).read()
+    .then((preferences) => preferences.currency)
+    .catch(() => null);
+  const currency = chosen ? localCurrencyOf(chosen) : byCountry;
   try {
     const summary = await createPostgresPointsReader(runPostgresTransaction, session.context.workspaceId).summary(12);
     const subscription = summary.subscription;

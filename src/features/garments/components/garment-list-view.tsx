@@ -1,6 +1,7 @@
 import { motion } from "motion/react";
 import { GarmentImage } from "@/features/garments/components/garment-image";
-import { formatPrice, sizeLabel, subcategoryLabel } from "@/features/garments/constants";
+import { sizeLabel, subcategoryLabel } from "@/features/garments/constants";
+import { usePrice } from "@/features/preferences/components/price-format";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import type { Garment } from "@/features/garments/types";
 import { garmentHasPhoto } from "@/features/wardrobe/member-wardrobe";
@@ -14,6 +15,7 @@ interface GarmentListViewProps {
 // The closet as a written list (ADR 0099): every piece, with or without a photo, one row each. Views
 // follow the data, not payment: Grid and Cloud show the pieces with a photo, this shows them all.
 export function GarmentListView({ garments, onOpen }: GarmentListViewProps) {
+  const formatPrice = usePrice();
   return (
     <motion.div
       className={styles.listView}
