@@ -37,6 +37,15 @@ export async function createPackingList(input: unknown): Promise<PackingActionRe
   }), "Give the list a name, and an end day after its start.");
 }
 
+// A past trip packed again: a new list with the same pieces, none ticked.
+export async function repackPackingList(input: unknown): Promise<PackingActionResult> {
+  const draft = (input ?? {}) as Record<string, unknown>;
+  return withRepository(async (repository) => ({
+    ok: true,
+    id: await repository.copy(text(draft.listId), { name: text(draft.name), startsOn: text(draft.startsOn), endsOn: text(draft.endsOn) }),
+  }), "That list could not be packed again.");
+}
+
 export async function updatePackingList(input: unknown): Promise<PackingActionResult> {
   const draft = (input ?? {}) as Record<string, unknown>;
   return withRepository(async (repository) => {

@@ -1,8 +1,17 @@
 # Current State
 
-Updated: 2026-11-22 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
+Updated: 2026-11-23 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
 
-- 2026-11-22 POLISH after owner's Preview check (local commit, NOT pushed): site date field
+- 2026-11-23 PAST TRIPS + LIST TABLE (no migration): /packing splits lists whose last day (end, else
+  start) is before the browser's today into "Past trips" (read-only record; "Pack this again" copies
+  the pieces still owned into "<name> (again)", none ticked, via repository.copy). Closet List is a
+  left-aligned sortable table on desktop (Piece, Kind, Worn, Per wear, Last worn, Price; wear columns
+  only on the member's own closet, read from the calendar by `listWornDays` when List opens); phones
+  keep one column. Helpers + tests in `src/features/garments/list-columns.ts`. Verified: npm run check
+  (387), browser on the local test account (repack wrote 2 unticked items; Worn sort). Known gap: a
+  list's days cannot be edited after creation (updatePackingList has no UI yet). Waiting for owner:
+  wish image column (migration) before "try a wish with my wardrobe"; weather idea.
+- 2026-11-22 POLISH after owner's Preview check (pushed 63cdf49 to `feature/supabase-auth`, Preview): site date field
   `src/components/date-picker/` (icon at rest or "22 Nov 2026", own month in a native popover so it sits
   above the piece record's modal <dialog>; follows the field each frame) on piece record, add form and
   packing From/To; feedback shows a turning arc from the press (`.spin`) before the tick/cross; wishes

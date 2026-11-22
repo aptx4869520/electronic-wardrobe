@@ -87,6 +87,30 @@ export function createPostgresPackingRepository(
       return id;
     },
 
+    // A new list from an old one (a past trip packed again): the same pieces still in the wardrobe,
+    // none ticked yet.
+    async copy(listId: string, input: PackingListInput): Promise<string> {
+      const { name, startsOn, endsOn } = cleanInput(input);
+      const id = `pack_${randomUUID()}`;
+      await runTransaction(async (transaction) => {
+        await own(transaction, listId);
+        await transaction.query(
+          `insert into public.packing_lists (id, workspace_id, name, starts_on, ends_on) values ($1, $2, $3, $4::date, $5::date)`,
+          [id, workspaceId, name, startsOn, endsOn],
+        );
+        await transaction.query(
+          `insert into public.packing_list_items (list_id, garment_id)
+             select $1, i.garment_id from public.packing_list_items i
+               join public.garments g on g.id = i.garment_id and g.workspace_id = $3
+              where i.list_id = $2
+              order by i.added_at, i.garment_id
+              limit ${MAX_PACKING_ITEMS}`,
+          [id, listId, workspaceId],
+        );
+      });
+      return id;
+    },
+
     async update(listId: string, input: PackingListInput): Promise<void> {
       const { name, startsOn, endsOn } = cleanInput(input);
       await runTransaction(async (transaction) => {

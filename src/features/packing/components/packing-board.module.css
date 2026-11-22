@@ -32,6 +32,8 @@
 .listName { font-size: 0.9rem; font-weight: 500; }
 .listMeta { margin: 0; color: var(--color-muted); font-size: 0.74rem; }
 
+.pastGroup { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid color-mix(in srgb, var(--color-ink) 8%, transparent); }
+.pastGroup .listName { color: var(--color-muted); }
 .newList { display: grid; gap: 10px; padding: 14px; border-radius: 14px; background: color-mix(in srgb, var(--color-ink) 4%, transparent); }
 .newList input, .add input {
   width: 100%;

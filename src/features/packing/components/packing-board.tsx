@@ -3,11 +3,12 @@
 import { DatePicker } from "@/components/date-picker/date-picker";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import type { GarmentCategory } from "@/features/garments/types";
-import { createPackingList, deletePackingList, setPackingPacked, setPackingPiece } from "@/features/packing/actions/packing";
+import { localDay } from "@/features/calendar/calendar-day";
+import { createPackingList, deletePackingList, repackPackingList, setPackingPacked, setPackingPiece } from "@/features/packing/actions/packing";
 import type { PackingList } from "@/features/packing/repositories/postgres-packing-repository";
 import { garmentHasPhoto } from "@/features/wardrobe/member-wardrobe";
 import styles from "@/features/packing/components/packing-board.module.css";
@@ -26,6 +27,14 @@ function dates(list: Pick<PackingList, "startsOn" | "endsOn">): string | null {
   return list.startsOn ? `From ${day(list.startsOn)}` : list.endsOn ? `Until ${day(list.endsOn)}` : null;
 }
 
+// A trip is over once its last day (or, without one, its first) is before the member's today. The
+// day is the browser's own, so it is known only after hydration; until then every list is current.
+const noop = () => () => {};
+export function isPastTrip(list: Pick<PackingList, "startsOn" | "endsOn">, today: string | null): boolean {
+  const last = list.endsOn ?? list.startsOn;
+  return today !== null && last !== null && last < today;
+}
+
 // Packing lists (ADR 0099): lists on the left, the chosen one on the right with its pieces to tick off
 // and the wardrobe to add from. Changes show at once and are saved behind them.
 export function PackingBoard({ lists: initial, pieces }: { readonly lists: readonly PackingList[]; readonly pieces: readonly PackingPiece[] }) {
@@ -39,6 +48,10 @@ export function PackingBoard({ lists: initial, pieces }: { readonly lists: reado
   const [confirmDelete, setConfirmDelete] = useState(false);
   const byId = useMemo(() => new Map(pieces.map((piece) => [piece.id, piece])), [pieces]);
   const chosen = lists.find((list) => list.id === chosenId) ?? null;
+  const today = useSyncExternalStore(noop, () => localDay(), () => null);
+  const current = lists.filter((list) => !isPastTrip(list, today));
+  const past = lists.filter((list) => isPastTrip(list, today));
+  const chosenPast = chosen ? isPastTrip(chosen, today) : false;
 
   // Shows the change, saves it, and puts the page back if saving failed.
   function change(next: (current: readonly PackingList[]) => readonly PackingList[], save: () => Promise<{ ok: boolean; message?: string }>) {
@@ -71,6 +84,20 @@ export function PackingBoard({ lists: initial, pieces }: { readonly lists: reado
     });
   }
 
+  // A past trip packed again: same pieces, no days yet, nothing ticked.
+  function repack(list: PackingList) {
+    setMessage("");
+    const name = `${list.name} (again)`.slice(0, 80);
+    startTransition(async () => {
+      const result = await repackPackingList({ listId: list.id, name });
+      if (!result.ok || !result.id) { setMessage(result.ok ? "The list could not be made." : result.message); return; }
+      const made: PackingList = { id: result.id, name, startsOn: null, endsOn: null, items: list.items.filter((item) => byId.has(item.garmentId)).map((item) => ({ ...item, packed: false })) };
+      setLists((all) => [made, ...all]);
+      setChosenId(made.id);
+      router.refresh();
+    });
+  }
+
   function remove(listId: string) {
     setConfirmDelete(false);
     const rest = lists.filter((list) => list.id !== listId);
@@ -88,19 +115,13 @@ export function PackingBoard({ lists: initial, pieces }: { readonly lists: reado
     <div className={styles.board} aria-busy={pending}>
       <aside className={styles.rail}>
         <h1 className={styles.title}>Packing</h1>
-        <ul className={styles.lists}>
-          {lists.map((list) => (
-            <li key={list.id}>
-              <button type="button" className={styles.listButton} aria-pressed={list.id === chosenId}
-                onClick={() => { setChosenId(list.id); setConfirmDelete(false); }}>
-                <span className={styles.listName}>{list.name}</span>
-                <span className={styles.listMeta}>
-                  {[dates(list), `${list.items.filter((item) => item.packed).length}/${list.items.length} packed`].filter(Boolean).join(" · ")}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        {current.length ? <ListGroup lists={current} chosenId={chosenId} onChoose={(id) => { setChosenId(id); setConfirmDelete(false); }} /> : null}
+        {past.length ? (
+          <div className={styles.pastGroup}>
+            <p className={styles.label}>Past trips</p>
+            <ListGroup lists={past} chosenId={chosenId} onChoose={(id) => { setChosenId(id); setConfirmDelete(false); }} />
+          </div>
+        ) : null}
         <form className={styles.newList} onSubmit={(event) => { event.preventDefault(); create(); }}>
           <p className={styles.label}>New list</p>
           <input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="Weekend in Tainan" maxLength={80} aria-label="List name" />
@@ -118,9 +139,16 @@ export function PackingBoard({ lists: initial, pieces }: { readonly lists: reado
           <>
             <header className={styles.head}>
               <div>
+                {chosenPast ? <p className={styles.label}>Past trip</p> : null}
                 <h2>{chosen.name}</h2>
                 {dates(chosen) ? <p className={styles.listMeta}>{dates(chosen)}</p> : null}
               </div>
+              <div className={styles.confirm}>
+              {chosenPast && !confirmDelete ? (
+                <button type="button" className={styles.primary} onClick={() => repack(chosen)} disabled={pending || chosen.items.length === 0}>
+                  Pack this again
+                </button>
+              ) : null}
               {confirmDelete ? (
                 <div className={styles.confirm}>
                   <button type="button" className={styles.danger} onClick={() => remove(chosen.id)}>Delete list</button>
@@ -129,6 +157,7 @@ export function PackingBoard({ lists: initial, pieces }: { readonly lists: reado
               ) : (
                 <button type="button" className={styles.quiet} onClick={() => setConfirmDelete(true)}>Delete</button>
               )}
+              </div>
             </header>
 
             <div className={styles.progress}>
@@ -146,7 +175,7 @@ export function PackingBoard({ lists: initial, pieces }: { readonly lists: reado
                   return (
                     <li key={item.garmentId} className={styles.item} data-packed={item.packed || undefined}>
                       <label className={styles.tick}>
-                        <input type="checkbox" checked={item.packed}
+                        <input type="checkbox" checked={item.packed} disabled={chosenPast}
                           onChange={(event) => {
                             const value = event.target.checked;
                             change(onList(chosen.id, (items) => items.map((entry) => (entry.garmentId === item.garmentId ? { ...entry, packed: value } : entry))),
@@ -155,17 +184,20 @@ export function PackingBoard({ lists: initial, pieces }: { readonly lists: reado
                         <span className={styles.thumb}>{garmentHasPhoto(piece) ? <GarmentImage src={piece.imageUrl} alt="" fill sizes="40px" /> : piece.name.slice(0, 1).toUpperCase()}</span>
                         <span className={styles.itemName}>{piece.name}</span>
                       </label>
-                      <button type="button" className={styles.removeItem} aria-label={`Take ${piece.name} off the list`}
+                      {chosenPast ? null : <button type="button" className={styles.removeItem} aria-label={`Take ${piece.name} off the list`}
                         onClick={() => change(onList(chosen.id, (items) => items.filter((entry) => entry.garmentId !== item.garmentId)),
                           () => setPackingPiece({ listId: chosen.id, garmentId: item.garmentId, onList: false }))}>
                         ×
-                      </button>
+                      </button>}
                     </li>
                   );
                 })}
               </ul>
             ) : <p className={styles.empty}>Nothing on this list yet. Add pieces from your wardrobe below.</p>}
 
+            {chosenPast ? (
+              <p className={styles.empty}>This trip is over, so its list is kept as it was. Pack it again to reuse these pieces.</p>
+            ) : (
             <div className={styles.add}>
               <p className={styles.label}>Add from your wardrobe</p>
               <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find a piece" aria-label="Find a piece to add" />
@@ -187,11 +219,29 @@ export function PackingBoard({ lists: initial, pieces }: { readonly lists: reado
                 </ul>
               )}
             </div>
+            )}
           </>
         ) : (
           <p className={styles.empty}>Make a list for your next trip, then add the pieces to take and tick them off as you pack.</p>
         )}
       </section>
     </div>
+  );
+}
+
+function ListGroup({ lists, chosenId, onChoose }: { readonly lists: readonly PackingList[]; readonly chosenId: string | null; readonly onChoose: (id: string) => void }) {
+  return (
+    <ul className={styles.lists}>
+      {lists.map((list) => (
+        <li key={list.id}>
+          <button type="button" className={styles.listButton} aria-pressed={list.id === chosenId} onClick={() => onChoose(list.id)}>
+            <span className={styles.listName}>{list.name}</span>
+            <span className={styles.listMeta}>
+              {[dates(list), `${list.items.filter((item) => item.packed).length}/${list.items.length} packed`].filter(Boolean).join(" · ")}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
