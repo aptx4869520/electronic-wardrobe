@@ -81,17 +81,3 @@ export async function clearCalendarDay(input: unknown): Promise<CalendarActionRe
     return UNAVAILABLE;
   }
 }
-
-// Every day on the member's calendar with its pieces, for the closet list's wear columns. Empty for a
-// visitor or when the calendar cannot be read; the list then leaves those columns blank.
-export async function listWornDays(): Promise<readonly { readonly day: string; readonly garmentIds: readonly string[] }[]> {
-  const context = await memberContext();
-  if (!context) return [];
-  try {
-    const days = await createPostgresOutfitCalendarRepository(runPostgresTransaction, context).listBetween("2000-01-01", "2100-12-31");
-    return days.map((entry) => ({ day: entry.day, garmentIds: entry.garmentIds }));
-  } catch (error) {
-    console.warn("Worn days could not be read:", (error as Error)?.name, (error as Error)?.message);
-    return [];
-  }
-}

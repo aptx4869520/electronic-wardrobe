@@ -169,7 +169,7 @@ export function ClosetGrid({ garments, looks, canEdit, initialView = "circle" }:
           {shownCount ? (
             <AnimatePresence initial={false} mode="popLayout">
               {viewMode === "list" ? (
-                <GarmentListView key="list" garments={visibleGarments} onOpen={openGarment} withWear={canEdit} />
+                <GarmentListView key="list" garments={visibleGarments} onOpen={openGarment} />
               ) : viewMode === "circle" ? (
                 <GarmentCloudView
                   key="circle"

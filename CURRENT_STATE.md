@@ -2,15 +2,20 @@
 
 Updated: 2026-11-23 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
 
-- 2026-11-23 PAST TRIPS + LIST TABLE (no migration): /packing splits lists whose last day (end, else
-  start) is before the browser's today into "Past trips" (read-only record; "Pack this again" copies
-  the pieces still owned into "<name> (again)", none ticked, via repository.copy). Closet List is a
-  left-aligned sortable table on desktop (Piece, Kind, Worn, Per wear, Last worn, Price; wear columns
-  only on the member's own closet, read from the calendar by `listWornDays` when List opens); phones
-  keep one column. Helpers + tests in `src/features/garments/list-columns.ts`. Verified: npm run check
-  (387), browser on the local test account (repack wrote 2 unticked items; Worn sort). Known gap: a
-  list's days cannot be edited after creation (updatePackingList has no UI yet). Waiting for owner:
-  wish image column (migration) before "try a wish with my wardrobe"; weather idea.
+- 2026-11-23 WISH PICTURES + TRY A WISH (local commits after 21d6f31, NOT pushed): migration
+  20261123090000_wish_image (wishes.image_url) applied LOCALLY only; the cloud needs it (owner approval,
+  asked) BEFORE pushing, or Closet -> Wishlist fails (it selects image_url). Pictures: shrunk in the
+  browser, sharp WebP at workspaces/<ws>/wishes/<id>.webp in garment-images, served by
+  /api/wish-image/<id> (session workspace only; other ids 404). "Try it on" on a wish card (picture +
+  kind) opens WishTryOn: TryOnView with [wishId, up to 4 owned pieces]; try-on accepts wish_ ids
+  (planFor resolves them via the wishes dependency). Verified: npm run check (384), browser upload +
+  dialog peek (3 points shown); a real FASHN try-on of a wish was NOT run (paid).
+  Closet List is back to the original centred rows, wider (880px), per owner; the table version and
+  its helpers were removed. Wish category uses MorphSelect.
+- 2026-11-23 PAST TRIPS (pushed 44d5679): lists whose last day is before the browser's today sit under
+  "Past trips" (read-only; "Pack this again" copies owned pieces, unticked). Known gap: a list's days
+  cannot be edited after creation. Waiting for owner: weather (Open-Meteo free tier is non-commercial
+  only; Ordrobe has paid passes, so it needs a paid plan or another source) and currency (NT$/USD).
 - 2026-11-22 POLISH after owner's Preview check (pushed 63cdf49 to `feature/supabase-auth`, Preview): site date field
   `src/components/date-picker/` (icon at rest or "22 Nov 2026", own month in a native popover so it sits
   above the piece record's modal <dialog>; follows the field each frame) on piece record, add form and
