@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import { dressHint, forecastUrl, readForecast } from "@/features/weather/forecast";
+
+// The answer's shape as the CWA's F-C0032-001 is known to send it (its OpenAPI document gives no schema;
+// to be checked against a real answer once the key is set).
+const period = (start: string, end: string, value: string, unit?: string) => ({
+  startTime: start, endTime: end, parameter: { parameterName: value, ...(unit ? { parameterUnit: unit } : {}) },
+});
+const ANSWER = {
+  success: "true",
+  records: {
+    datasetDescription: "三十六小時天氣預報",
+    location: [{
+      locationName: "臺北市",
+      weatherElement: [
+        { elementName: "Wx", time: [period("2026-11-23 18:00:00", "2026-11-24 06:00:00", "多雲時陰")] },
+        { elementName: "PoP", time: [period("2026-11-23 18:00:00", "2026-11-24 06:00:00", "60", "百分比")] },
+        { elementName: "MinT", time: [period("2026-11-23 18:00:00", "2026-11-24 06:00:00", "16", "C")] },
+        { elementName: "CI", time: [period("2026-11-23 18:00:00", "2026-11-24 06:00:00", "稍有寒意")] },
+        { elementName: "MaxT", time: [period("2026-11-23 18:00:00", "2026-11-24 06:00:00", "21", "C")] },
+      ],
+    }],
+  },
+};
+
+describe("the day's weather from the CWA", () => {
+  it("asks for one county with the key as a query parameter", () => {
+    const url = new URL(forecastUrl("KEY", "臺北市"));
+    expect(url.pathname).toBe("/api/v1/rest/datastore/F-C0032-001");
+    expect(url.searchParams.get("Authorization")).toBe("KEY");
+    expect(url.searchParams.get("locationName")).toBe("臺北市");
+  });
+
+  it("reads each period's sky, rain, temperatures and feel", () => {
+    expect(readForecast(ANSWER, "臺北市")).toEqual({
+      place: "臺北市",
+      periods: [{ start: "2026-11-23 18:00:00", end: "2026-11-24 06:00:00", sky: "多雲時陰", rainChance: 60, minC: 16, maxC: 21, feel: "稍有寒意" }],
+    });
+  });
+
+  it("is null for another place or an answer it cannot read", () => {
+    expect(readForecast(ANSWER, "高雄市")).toBeNull();
+    expect(readForecast({ success: "false" }, "臺北市")).toBeNull();
+    expect(readForecast(null, "臺北市")).toBeNull();
+  });
+
+  it("suggests layers from the range and an umbrella from the rain", () => {
+    expect(dressHint({ minC: 16, maxC: 21, rainChance: 60 })).toBe("A jacket · take an umbrella");
+    expect(dressHint({ minC: 9, maxC: 19, rainChance: 10 })).toBe("A warm coat, it swings through the day");
+    expect(dressHint({ minC: 27, maxC: 32, rainChance: 0 })).toBe("Light and airy");
+    expect(dressHint({ minC: null, maxC: null, rainChance: 20 })).toBeNull();
+  });
+});

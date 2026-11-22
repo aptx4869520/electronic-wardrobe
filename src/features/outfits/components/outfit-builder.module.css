@@ -74,6 +74,15 @@
 
 /* 2D / 3D switch for the look stage; same label style as other quiet controls. */
 /* Flush with the column's edge, level with Clear below and the search field beside it. */
+/* The day's weather (ADR 0100), top left, level with the view switch. */
+.weather {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  max-width: calc(100% - 140px);
+}
+
 .viewSwitch {
   position: absolute;
   top: 0;

@@ -26,6 +26,7 @@ import { BookmarkIcon, ResetIcon, SendIcon } from "@/components/icons/action-ico
 import { MorphSelect } from "@/components/morph-select/morph-select";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import styles from "@/features/outfits/components/outfit-builder.module.css";
+import { WeatherChip } from "@/features/weather/components/weather-chip";
 
 interface OutfitBuilderProps {
   readonly workspace: OutfitWorkspace;
@@ -273,6 +274,8 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
           </p>
 
           <div className={styles.lookStage} data-empty={selectedGarments.length === 0}>
+            {/* The day's weather for the member (ADR 0100), level with the view switch on the right. */}
+            {mode === "member" ? <div className={styles.weather}><WeatherChip /></div> : null}
             {selectedGarments.length > 0 ? (
               <div className={styles.viewSwitch} role="group" aria-label="Look view">
                 {VIEWS.map((option) => (

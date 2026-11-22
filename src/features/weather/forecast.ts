@@ -1,0 +1,81 @@
+// The day's weather (ADR 0100) from the Central Weather Administration's 36-hour county forecast,
+// F-C0032-001: three 12-hour periods per county, each with the sky (Wx), the chance of rain (PoP, %),
+// the lowest and highest temperatures (MinT, MaxT, °C) and how it feels (CI).
+//
+// The request (path, the key as the `Authorization` query parameter, locationName, elementName) is from
+// the CWA's own OpenAPI document. Its responses carry no schema, so the reading below is defensive:
+// anything missing becomes null rather than failing the page.
+
+export interface ForecastPeriod {
+  readonly start: string; // "2026-11-23 18:00:00", Taiwan time
+  readonly end: string;
+  readonly sky: string | null; // "多雲時陰"
+  readonly rainChance: number | null; // 0..100
+  readonly minC: number | null;
+  readonly maxC: number | null;
+  readonly feel: string | null; // "稍有寒意"
+}
+
+export interface Forecast {
+  readonly place: string;
+  readonly periods: readonly ForecastPeriod[];
+}
+
+export const CWA_FORECAST_URL = "https://opendata.cwa.gov.tw/api/v1/rest/datastore/F-C0032-001";
+
+export function forecastUrl(key: string, place: string): string {
+  const url = new URL(CWA_FORECAST_URL);
+  url.searchParams.set("Authorization", key);
+  url.searchParams.set("format", "JSON");
+  url.searchParams.set("locationName", place);
+  return url.toString();
+}
+
+type Loose = Record<string, unknown>;
+const record = (value: unknown): Loose | null => (value && typeof value === "object" && !Array.isArray(value) ? value as Loose : null);
+const list = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);
+const text = (value: unknown): string | null => (typeof value === "string" && value.trim() ? value.trim() : null);
+const number = (value: unknown): number | null => {
+  const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
+  return Number.isFinite(parsed) ? parsed : null;
+};
+
+// The forecast for `place` in a CWA answer, or null when it holds none.
+export function readForecast(body: unknown, place: string): Forecast | null {
+  const records = record(record(body)?.records);
+  const location = list(records?.location).map(record).find((entry) => entry?.locationName === place);
+  if (!location) return null;
+  const elements = new Map<string, readonly unknown[]>();
+  for (const element of list(location.weatherElement).map(record)) {
+    const name = text(element?.elementName);
+    if (name) elements.set(name, list(element?.time));
+  }
+  const times = elements.get("Wx") ?? elements.get("MinT") ?? [];
+  const periods = times.map((_, index) => {
+    const at = (name: string) => record(elements.get(name)?.[index]);
+    const parameter = (name: string) => record(at(name)?.parameter);
+    const first = record(times[index]);
+    return {
+      start: text(first?.startTime) ?? "",
+      end: text(first?.endTime) ?? "",
+      sky: text(parameter("Wx")?.parameterName),
+      rainChance: number(parameter("PoP")?.parameterName),
+      minC: number(parameter("MinT")?.parameterName),
+      maxC: number(parameter("MaxT")?.parameterName),
+      feel: text(parameter("CI")?.parameterName),
+    };
+  }).filter((period) => period.start);
+  return periods.length ? { place, periods } : null;
+}
+
+// A word on what to wear, from the day's range and rain (free, worked out here, no model).
+export function dressHint(period: Pick<ForecastPeriod, "minC" | "maxC" | "rainChance">): string | null {
+  const { minC, maxC, rainChance } = period;
+  if (minC === null && maxC === null) return null;
+  const low = minC ?? maxC ?? 0;
+  const high = maxC ?? minC ?? 0;
+  const layers = low < 12 ? "A warm coat" : low < 17 ? "A jacket" : low < 22 ? "A light layer" : high >= 30 ? "Light and airy" : "Short sleeves";
+  const wide = high - low >= 8 ? ", it swings through the day" : "";
+  const rain = rainChance !== null && rainChance >= 50 ? " · take an umbrella" : "";
+  return `${layers}${wide}${rain}`;
+}
