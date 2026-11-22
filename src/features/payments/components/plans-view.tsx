@@ -191,7 +191,7 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
   return (
     <main className={styles.page}>
       <header className={styles.head}>
-        <h1>Points &amp; passes</h1>
+        <h1>Points</h1>
         <p>
           Keeping your wardrobe is free. Making pictures costs points: a top and trousers on the mannequin take {LOOK_POINTS} points;
           looks you already made open for free.

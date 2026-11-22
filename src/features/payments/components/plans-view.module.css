@@ -1,4 +1,4 @@
-/* Points & plans (ADR 0082): the site's canvas, ink and one accent card. */
+/* The Points page (ADR 0082, 0099): the site's canvas, ink and one accent card. */
 .page { width: min(1080px, 100%); margin: 0 auto; padding: 32px 16px 72px; display: grid; gap: 40px; }
 .head { display: grid; gap: 8px; }
 .head h1 { margin: 0; font-size: 1.5rem; font-weight: 500; letter-spacing: -0.01em; }

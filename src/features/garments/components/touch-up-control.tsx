@@ -19,7 +19,7 @@ const MESSAGES: Partial<Record<TouchUpResult["status"], string>> = {
   "not-found": "This photo could not be found. Refresh the page and try again.",
   "limit-reached": "You have reached today's photo limit. Try again tomorrow.",
   "nothing-to-fix": "No hanger or clip marks found on this photo, so nothing was changed. No points were used.",
-  "points-short": "You need more points to touch up this photo. Get more on the Points & passes page.",
+  "points-short": "You need more points to touch up this photo. Get more on the Points page.",
   unavailable: "Touch-up is unavailable right now.",
 };
 

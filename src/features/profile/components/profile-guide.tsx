@@ -87,7 +87,7 @@ const GUIDE: readonly GuideGroup[] = [
                 <div key={what}><dt>{what}</dt><dd>{points}</dd></div>
               ))}
             </dl>
-            Your balance, passes and point packs are on <Link href="/plans">Points &amp; passes</Link>.
+            Your balance, passes and point packs are on <Link href="/plans">Points</Link>.
           </>
         ),
       },
@@ -97,7 +97,7 @@ const GUIDE: readonly GuideGroup[] = [
       },
       {
         question: "How do passes work?",
-        answer: `A pass (Standard, Plus or Pro) is one payment for a month or a year, and your card is never charged again. Each month of it fills your points up to the pass's amount, so unused points do not pile up; Points & passes shows how much of this month you have used. Bought points never expire and are used after the pass's. Buy another month or year before it ends to add it after the time you have.`,
+        answer: `A pass (Standard, Plus or Pro) is one payment for a month or a year, and your card is never charged again. Each month of it fills your points up to the pass's amount, so unused points do not pile up; the Points page shows how much of this month you have used. Bought points never expire and are used after the pass's. Buy another month or year before it ends to add it after the time you have.`,
       },
       {
         question: "Which currency am I charged in?",
