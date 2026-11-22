@@ -2,10 +2,11 @@
 
 Updated: 2026-11-23 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
 
-- 2026-11-23 WEATHER ON COMPOSE (pushed 16333fc): WeatherChip over the look stage, CWA F-C0032-001
-  via `todayWeather` (src/features/weather). Hidden until CWA_API_KEY is set (owner registers it on
-  opendata.cwa.gov.tw and adds it in Vercel). The response parser is UNVERIFIED against a real answer
-  (the CWA OpenAPI doc has no response schema): first thing to check once the key exists.
+- 2026-11-23 WEATHER ON COMPOSE (pushed): WeatherChip over the look stage, CWA F-C0032-001 via
+  `todayWeather` (src/features/weather), sky pictures with depth by the CWA's Wx number. CWA_API_KEY is
+  set (local + Vercel, by the owner); parser checked against a real answer for 臺北市; the owner saw
+  Taichung on Preview. Closet List shows "Worn N× · last <day>" and cost per wear in the middle (own
+  closet only, hidden on phones). Wish form compact (picture square + two columns, 680px).
 - 2026-11-23 CURRENCY + WEATHER PLACE (ADR 0100; pushed, cloud migration
   20261123100000_member_preferences applied and read back). Settings -> Preferences:
   currency (usePrice/PriceScope on closet, wishes, add form, dashboard; Plans' approximation) and weather
