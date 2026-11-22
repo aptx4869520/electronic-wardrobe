@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { MorphSelect } from "@/components/morph-select/morph-select";
 import { FeedbackIcon, feedbackHost, useActionFeedback } from "@/components/action-feedback/action-feedback";
 import { CheckIcon, CloseIcon, HeartIcon, OpenIcon, PlusIcon, TrashIcon } from "@/components/icons/action-icons";
 import { localDay } from "@/features/calendar/calendar-day";
@@ -13,6 +14,7 @@ import type { Wish } from "@/features/wishlist/repositories/postgres-wish-reposi
 import styles from "@/features/wishlist/components/wishlist.module.css";
 
 const EMPTY = { name: "", category: "", brand: "", price: "", url: "", note: "" };
+const CATEGORY_OPTIONS = GARMENT_CATEGORIES.map((value) => ({ value, label: GARMENT_FILTER_LABELS[value] }));
 
 // "uniqlo.com" from a shop link, for the link's label.
 function shopName(url: string): string {
@@ -68,13 +70,11 @@ function WishRow({ wish, onGone }: { readonly wish: Wish; readonly onGone: (mess
         {wish.brand ? <span className={styles.owner}>{wish.brand}</span> : null}
         {wish.note ? <span className={styles.wishNote}>{wish.note}</span> : null}
         {askCategory ? (
-          <label className={styles.wishAsk}>
+          <div className={styles.wishAsk}>
             <span>What kind of piece is it?</span>
-            <select value={category} onChange={(event) => setCategory(event.target.value as GarmentCategory)}>
-              <option value="">Choose</option>
-              {GARMENT_CATEGORIES.map((value) => <option key={value} value={value}>{GARMENT_FILTER_LABELS[value]}</option>)}
-            </select>
-          </label>
+            <MorphSelect className={styles.wishSelect} ariaLabel="What kind of piece is it?" value={category} placeholder="Choose"
+              options={CATEGORY_OPTIONS} onChange={(value) => setCategory(value as GarmentCategory)} />
+          </div>
         ) : null}
       </div>
       <div className={styles.wishFoot}>
@@ -141,10 +141,8 @@ export function WishesPanel({ wishes: initial }: { readonly wishes: readonly Wis
       {open ? (
         <form className={styles.wishForm} onSubmit={(event) => { event.preventDefault(); add(); }}>
           <input {...field("name")} placeholder="What is it?" maxLength={120} aria-label="Name" className={styles.wishWide} required />
-          <select {...field("category")} aria-label="Category">
-            <option value="">Category (optional)</option>
-            {GARMENT_CATEGORIES.map((value) => <option key={value} value={value}>{GARMENT_FILTER_LABELS[value]}</option>)}
-          </select>
+          <MorphSelect className={styles.wishSelect} ariaLabel="Category" value={draft.category} placeholder="Category (optional)"
+            options={[{ value: "", label: "Category (optional)" }, ...CATEGORY_OPTIONS]} onChange={(category) => setDraft({ ...draft, category })} />
           <input {...field("brand")} placeholder="Brand (optional)" maxLength={80} aria-label="Brand" />
           <input {...field("price")} placeholder="Price, NT$ (optional)" inputMode="numeric" pattern="[0-9]*" aria-label="Price in NT$" />
           <input {...field("url")} placeholder="Where to buy it, https://… (optional)" type="url" maxLength={500} aria-label="Link" className={styles.wishWide} />
