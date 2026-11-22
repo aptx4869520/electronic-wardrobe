@@ -1,4 +1,5 @@
 import { CalendarIcon, HeartIcon, LinkIcon, TrashIcon } from "@/components/icons/action-icons";
+import { DatePicker, todayIso } from "@/components/date-picker/date-picker";
 import { wearPieceOnDay } from "@/features/calendar/actions/calendar";
 import { FeedbackIcon, feedbackHost, useActionFeedback } from "@/components/action-feedback/action-feedback";
 import { localDay } from "@/features/calendar/calendar-day";
@@ -532,8 +533,7 @@ function PurchaseDateControl({ garmentId, initial }: { readonly garmentId: strin
   }
   return (
     <>
-      <input type="date" className={styles.detailDate} value={value} max={new Date().toISOString().slice(0, 10)}
-        aria-label="Bought on" onChange={(event) => void change(event.target.value)} />
+      <DatePicker tone="dark" label="Bought on" value={value} max={todayIso()} emptyText="Add date" onChange={(next) => void change(next)} />
       {error ? <small className={styles.detailFieldError}>{error}</small> : null}
     </>
   );

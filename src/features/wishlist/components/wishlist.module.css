@@ -148,10 +148,42 @@
 
 /* The member's own wishes (ADR 0099), above friends' saved pieces. */
 .wishes { display: grid; gap: 14px; margin-bottom: 40px; }
-.wishesHead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.wishesHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .wishesHead h2, .sectionHead { margin: 0; font-size: 1rem; font-weight: 560; }
 .sectionHead { margin-bottom: 14px; }
-.wishToggle { padding: 0; border: 0; background: none; color: var(--color-ink); font: inherit; font-size: 0.82rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.wishToggle, .wishShop {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 14px 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 16%, transparent);
+  font: inherit;
+  font-size: 0.8rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+.wishToggle:hover, .wishShop:hover { background: color-mix(in srgb, var(--color-ink) 6%, transparent); }
+.wishShop { max-width: 150px; min-height: 32px; padding: 0 12px 0 10px; color: var(--color-muted); font-size: 0.74rem; }
+.wishShop span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wishClose {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  color: var(--color-ink);
+  cursor: pointer;
+  transition: background 160ms ease, rotate 200ms ease;
+}
+.wishClose:hover { background: color-mix(in srgb, var(--color-ink) 11%, transparent); rotate: 90deg; }
 .wishForm {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -188,13 +220,41 @@
   cursor: pointer;
 }
 .wishAdd:disabled, .wishBought:disabled { cursor: default; opacity: 0.45; }
-.wishList { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.wish { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 14px; border-radius: 14px; }
-.wish:hover { background: color-mix(in srgb, var(--color-ink) 4%, transparent); }
-.wishMain { display: grid; gap: 3px; min-width: 0; }
-.wishNote { color: var(--color-muted); font-size: 0.76rem; font-style: italic; }
+.wishList { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.wish {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 12px;
+  min-height: 180px;
+  padding: 14px 14px 12px;
+  border-radius: 18px;
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 8%, transparent);
+  transition: box-shadow 160ms ease, translate 160ms ease;
+}
+.wish:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 16%, transparent), 0 10px 28px rgb(0 0 0 / 6%); translate: 0 -1px; }
+.wishTop { display: flex; align-items: center; gap: 8px; }
+.wishBadge {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-accent) 55%, transparent);
+  color: var(--color-ink);
+}
+.wishBadge :global(svg) { width: 13px; height: 13px; opacity: 1; }
+.wishChip { padding: 4px 9px; border-radius: 999px; background: color-mix(in srgb, var(--color-ink) 6%, transparent); color: var(--color-muted); font: 500 0.62rem/1 var(--font-geist-mono), monospace; letter-spacing: 0.06em; text-transform: uppercase; }
+.wishTrash { margin-left: auto; opacity: 0; transition: opacity 160ms ease; }
+.wish:hover .wishTrash, .wishTrash:focus-visible { opacity: 1; }
+.wishConfirm { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.wishMain { display: grid; align-content: start; gap: 4px; min-width: 0; }
+.wishName { font-size: 0.98rem; font-weight: 560; letter-spacing: -0.005em; overflow-wrap: anywhere; }
+.wishNote { color: var(--color-muted); font-size: 0.76rem; line-height: 1.45; }
 .wishAsk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; color: var(--color-muted); font-size: 0.76rem; }
-.wishActions { display: flex; align-items: center; gap: 8px; }
+.wishFoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--color-ink) 7%, transparent); }
+.wishPrice { font-size: 0.92rem; font-weight: 560; font-variant-numeric: tabular-nums; }
+.wishActions { display: flex; align-items: center; gap: 6px; }
 .wishBought { min-height: 34px; padding: 0 14px; background: transparent; color: var(--color-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 18%, transparent); }
 .wishIcon {
   display: grid;
@@ -208,11 +268,13 @@
   cursor: pointer;
 }
 .wishIcon:hover { background: color-mix(in srgb, var(--color-ink) 6%, transparent); color: var(--color-ink); }
-.wishRemove { min-height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--color-danger); color: #fff; font: inherit; font-size: 0.76rem; cursor: pointer; }
+.wishRemove { min-height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--color-danger); color: #fff; font: inherit; font-size: 0.76rem; cursor: pointer; }
 
 /* With wishes above, no friends' pieces saved is one quiet line, not a page. */
 .emptyLine { margin: 0; color: var(--color-muted); font-size: 0.84rem; }
 .emptyLine a { color: var(--color-ink); text-underline-offset: 3px; }
+
+@media (hover: none) { .wishTrash { opacity: 1; } }
 
 @media (max-width: 640px) {
   .wishForm { grid-template-columns: 1fr; }

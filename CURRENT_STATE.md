@@ -2,7 +2,17 @@
 
 Updated: 2026-11-22 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
 
-- 2026-11-22 FREE TIER PART 2 (ADR 0099), local commits f0a0d4e..97ee478 NOT pushed: ring-and-tick feedback
+- 2026-11-22 POLISH after owner's Preview check (local commit, NOT pushed): site date field
+  `src/components/date-picker/` (icon at rest or "22 Nov 2026", own month in a native popover so it sits
+  above the piece record's modal <dialog>; follows the field each frame) on piece record, add form and
+  packing From/To; feedback shows a turning arc from the press (`.spin`) before the tick/cross; wishes
+  are cards (heart badge, category chip, price, shop domain link, Bought it, trash on hover) and the
+  form's Close is an x icon. Verified: npm run check (381 + 3 new date-picker tests), browser on the
+  local test account (date saved to purchased_on). NOT reproduced: "a line on the piece image" after a
+  feedback press (asked owner for a screenshot). Waiting for owner: packing archive / paid ideas, List
+  view layout (proposed table columns on desktop).
+- 2026-11-22 FREE TIER PART 2 (ADR 0099), pushed to `feature/supabase-auth` (de238a5, Preview) with the
+  migration applied to the cloud and read back: ring-and-tick feedback
   (`src/components/action-feedback/`) on in-place buttons; purchase date (garments.purchased_on, form +
   record, spending by month); /packing lists (from Calendar); own wishes on Closet -> Wishlist with
   "Bought it" -> piece bought today. Migration 20261122110000_purchase_date_packing_wishes applied

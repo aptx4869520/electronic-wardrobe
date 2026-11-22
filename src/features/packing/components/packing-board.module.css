@@ -44,9 +44,8 @@
   font: inherit;
   font-size: 0.84rem;
 }
-.dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.dates label { display: grid; gap: 4px; color: var(--color-muted); font-size: 0.72rem; }
-.dates input { padding: 0 8px; }
+.dates { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.dates > div { display: flex; align-items: center; gap: 8px; color: var(--color-muted); font-size: 0.72rem; }
 
 .primary, .danger, .quiet {
   min-height: 36px;

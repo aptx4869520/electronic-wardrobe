@@ -9,6 +9,8 @@
 }
 
 .host { position: relative; }
+/* A button waiting for its answer stays at full strength (not dimmed as disabled), so the press reads. */
+.host.host:has(> .spin) { opacity: 1; cursor: progress; }
 
 .ring {
   --feedback-color: var(--color-success, #2f6b3b);
@@ -23,6 +25,22 @@
   pointer-events: none;
   animation: feedback-sweep 520ms cubic-bezier(.2, .7, .2, 1) forwards, feedback-fade 320ms ease 880ms forwards;
 }
+
+/* Waiting for the answer: a short arc turning round the edge from the moment of the press. */
+.spin {
+  position: absolute;
+  inset: -3px;
+  padding: 2px;
+  border-radius: inherit;
+  background: conic-gradient(from 0deg, transparent 0 62%, currentColor 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: .7;
+  pointer-events: none;
+  animation: feedback-turn 800ms linear infinite;
+}
+@keyframes feedback-turn { to { rotate: 360deg; } }
 
 .ring[data-answer="error"] { --feedback-color: var(--color-danger, #b3261e); }
 

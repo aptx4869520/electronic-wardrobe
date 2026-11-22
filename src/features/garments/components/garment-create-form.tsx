@@ -1,5 +1,6 @@
 "use client";
 
+import { DatePicker, todayIso } from "@/components/date-picker/date-picker";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
@@ -382,11 +383,10 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
             disabled={detailsLocked}
           />
         </label>
-        <label className={styles.field}>
+        <div className={styles.field}>
           <span>Bought on <small>(optional · for spending by month)</small></span>
-          <input type="date" value={purchasedOn} max={new Date().toISOString().slice(0, 10)}
-            onChange={(event) => setPurchasedOn(event.target.value)} disabled={detailsLocked} />
-        </label>
+          <DatePicker label="Bought on" value={purchasedOn} max={todayIso()} onChange={setPurchasedOn} disabled={detailsLocked} />
+        </div>
         <label className={styles.field}>
           <span>Color <small>(optional)</small></span>
           <ColorSelect className={styles.select} value={color || null} onChange={(next) => setColor(next ?? "")} disabled={detailsLocked} />

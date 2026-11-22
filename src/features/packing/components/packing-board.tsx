@@ -1,5 +1,6 @@
 "use client";
 
+import { DatePicker } from "@/components/date-picker/date-picker";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
@@ -104,8 +105,8 @@ export function PackingBoard({ lists: initial, pieces }: { readonly lists: reado
           <p className={styles.label}>New list</p>
           <input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="Weekend in Tainan" maxLength={80} aria-label="List name" />
           <div className={styles.dates}>
-            <label><span>From</span><input type="date" value={draft.startsOn} onChange={(event) => setDraft({ ...draft, startsOn: event.target.value })} /></label>
-            <label><span>To</span><input type="date" value={draft.endsOn} min={draft.startsOn || undefined} onChange={(event) => setDraft({ ...draft, endsOn: event.target.value })} /></label>
+            <div><span>From</span><DatePicker label="From" value={draft.startsOn} max={draft.endsOn || undefined} onChange={(startsOn) => setDraft({ ...draft, startsOn })} /></div>
+            <div><span>To</span><DatePicker label="To" value={draft.endsOn} min={draft.startsOn || undefined} onChange={(endsOn) => setDraft({ ...draft, endsOn })} /></div>
           </div>
           <button type="submit" className={styles.primary} disabled={!draft.name.trim() || pending}>Make the list</button>
         </form>

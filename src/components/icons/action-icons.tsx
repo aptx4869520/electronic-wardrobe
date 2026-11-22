@@ -183,3 +183,8 @@ export function PhotoGalleryIcon() {
 export function DownloadIcon() {
   return <svg {...PROPS} width={16} height={16}><path d="M8 2v9M4.5 7.5 8 11l3.5-3.5M2.5 11v2.5h11V11" /></svg>;
 }
+
+// Adds something (a wish): a plain plus.
+export function PlusIcon() {
+  return <svg {...PROPS} width={14} height={14}><path d="M8 3v10M3 8h10" /></svg>;
+}

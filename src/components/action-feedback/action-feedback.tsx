@@ -47,7 +47,8 @@ export function useActionFeedback(hold = HOLD_MS) {
 // The class a button needs for the ring to sit on its edge.
 export const feedbackHost = styles.host;
 
-// Inside the button: its own icon, or the tick or cross, and the ring. `round` from the hook.
+// Inside the button: its own icon, or the tick or cross, and the ring. While the answer is on its way
+// an arc already turns round the edge, so the press shows at once. `round` from the hook.
 export function FeedbackIcon({ state, round, children }: { readonly state: Feedback; readonly round: number; readonly children: ReactNode }) {
   const answer = state === "ok" || state === "error" ? state : null;
   return (
@@ -58,6 +59,7 @@ export function FeedbackIcon({ state, round, children }: { readonly state: Feedb
         </span>
       ) : children}
       {answer ? <span key={`ring-${round}`} className={styles.ring} data-answer={answer} aria-hidden="true" /> : null}
+      {state === "busy" ? <span className={styles.spin} aria-hidden="true" /> : null}
     </>
   );
 }

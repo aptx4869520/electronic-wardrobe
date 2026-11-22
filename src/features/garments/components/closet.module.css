@@ -1478,14 +1478,4 @@
 .gridFootnote button { padding: 0; border: 0; background: none; color: var(--color-ink); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 /* When a piece was bought (ADR 0099), in its record: a quiet day picker on the dark panel. */
-.detailDate {
-  padding: 2px 0;
-  border: 0;
-  border-bottom: 1px solid rgb(244 242 237 / 24%);
-  background: transparent;
-  color: inherit;
-  color-scheme: dark;
-  font: inherit;
-}
-.detailDate:focus-visible { outline: none; border-bottom-color: rgb(244 242 237 / 70%); }
 .detailFieldError { display: block; margin-top: 4px; color: #ff9a8f; font-size: .72rem; }

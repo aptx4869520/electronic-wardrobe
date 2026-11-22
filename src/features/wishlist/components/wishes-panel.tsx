@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { FeedbackIcon, feedbackHost, useActionFeedback } from "@/components/action-feedback/action-feedback";
-import { CheckIcon, OpenIcon, TrashIcon } from "@/components/icons/action-icons";
+import { CheckIcon, CloseIcon, HeartIcon, OpenIcon, PlusIcon, TrashIcon } from "@/components/icons/action-icons";
 import { localDay } from "@/features/calendar/calendar-day";
 import { formatPrice, GARMENT_CATEGORIES } from "@/features/garments/constants";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
@@ -13,6 +13,15 @@ import type { Wish } from "@/features/wishlist/repositories/postgres-wish-reposi
 import styles from "@/features/wishlist/components/wishlist.module.css";
 
 const EMPTY = { name: "", category: "", brand: "", price: "", url: "", note: "" };
+
+// "uniqlo.com" from a shop link, for the link's label.
+function shopName(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "Shop";
+  }
+}
 
 // One wish: where to buy it, "Bought it" (it becomes a piece, bought today), and remove.
 function WishRow({ wish, onGone }: { readonly wish: Wish; readonly onGone: (message?: string) => void }) {
@@ -37,11 +46,26 @@ function WishRow({ wish, onGone }: { readonly wish: Wish; readonly onGone: (mess
 
   return (
     <li className={styles.wish}>
+      <div className={styles.wishTop}>
+        <span className={styles.wishBadge} aria-hidden="true"><HeartIcon /></span>
+        {wish.category ? <span className={styles.wishChip}>{GARMENT_FILTER_LABELS[wish.category]}</span> : null}
+        {confirmRemove ? (
+          <span className={styles.wishConfirm}>
+            <button type="button" className={styles.wishRemove} onClick={async () => {
+              const result = await removeWish({ id: wish.id });
+              onGone(result.ok ? undefined : result.message);
+            }}>Remove</button>
+            <button type="button" className={styles.wishIcon} aria-label="Keep it" title="Keep it" onClick={() => setConfirmRemove(false)}><CloseIcon /></button>
+          </span>
+        ) : (
+          <button type="button" className={`${styles.wishIcon} ${styles.wishTrash}`} aria-label={`Remove ${wish.name}`} title="Remove" onClick={() => setConfirmRemove(true)}>
+            <TrashIcon />
+          </button>
+        )}
+      </div>
       <div className={styles.wishMain}>
-        <span className={styles.name}>{wish.name}</span>
-        <span className={styles.owner}>
-          {[wish.category ? GARMENT_FILTER_LABELS[wish.category] : null, wish.brand, wish.price != null ? formatPrice(wish.price) : null].filter(Boolean).join(" · ") || "No details"}
-        </span>
+        <span className={styles.wishName}>{wish.name}</span>
+        {wish.brand ? <span className={styles.owner}>{wish.brand}</span> : null}
         {wish.note ? <span className={styles.wishNote}>{wish.note}</span> : null}
         {askCategory ? (
           <label className={styles.wishAsk}>
@@ -53,27 +77,20 @@ function WishRow({ wish, onGone }: { readonly wish: Wish; readonly onGone: (mess
           </label>
         ) : null}
       </div>
-      <div className={styles.wishActions}>
-        {wish.url ? (
-          <a className={styles.wishIcon} href={wish.url} target="_blank" rel="noopener noreferrer nofollow" aria-label={`Where to buy ${wish.name}`} title="Where to buy it">
-            <OpenIcon />
-          </a>
-        ) : null}
-        <button type="button" className={`${styles.wishBought} ${feedbackHost}`} onClick={() => void buy()} disabled={bought.busy || (askCategory && !category)}
-          title="Bought it: add it to your closet, bought today">
-          <FeedbackIcon state={bought.state} round={bought.round}><CheckIcon /></FeedbackIcon>
-          <span>Bought it</span>
-        </button>
-        {confirmRemove ? (
-          <button type="button" className={styles.wishRemove} onClick={async () => {
-            const result = await removeWish({ id: wish.id });
-            onGone(result.ok ? undefined : result.message);
-          }}>Remove</button>
-        ) : (
-          <button type="button" className={styles.wishIcon} aria-label={`Remove ${wish.name}`} title="Remove" onClick={() => setConfirmRemove(true)}>
-            <TrashIcon />
+      <div className={styles.wishFoot}>
+        <span className={styles.wishPrice}>{wish.price != null ? formatPrice(wish.price) : "—"}</span>
+        <div className={styles.wishActions}>
+          {wish.url ? (
+            <a className={styles.wishShop} href={wish.url} target="_blank" rel="noopener noreferrer nofollow" aria-label={`Where to buy ${wish.name}: ${shopName(wish.url)}`} title="Where to buy it">
+              <OpenIcon /><span>{shopName(wish.url)}</span>
+            </a>
+          ) : null}
+          <button type="button" className={`${styles.wishBought} ${feedbackHost}`} onClick={() => void buy()} disabled={bought.busy || (askCategory && !category)}
+            title="Bought it: add it to your closet, bought today">
+            <FeedbackIcon state={bought.state} round={bought.round}><CheckIcon /></FeedbackIcon>
+            <span>Bought it</span>
           </button>
-        )}
+        </div>
       </div>
     </li>
   );
@@ -111,9 +128,15 @@ export function WishesPanel({ wishes: initial }: { readonly wishes: readonly Wis
     <section className={styles.wishes} aria-labelledby="wishes-title">
       <div className={styles.wishesHead}>
         <h2 id="wishes-title">Things I want</h2>
-        <button type="button" className={styles.wishToggle} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-          {open ? "Close" : "Add a wish"}
-        </button>
+        {open ? (
+          <button type="button" className={styles.wishClose} aria-expanded aria-label="Close the form" title="Close" onClick={() => setOpen(false)}>
+            <CloseIcon />
+          </button>
+        ) : (
+          <button type="button" className={styles.wishToggle} aria-expanded={false} onClick={() => setOpen(true)}>
+            <PlusIcon /><span>Add a wish</span>
+          </button>
+        )}
       </div>
       {open ? (
         <form className={styles.wishForm} onSubmit={(event) => { event.preventDefault(); add(); }}>
@@ -127,7 +150,7 @@ export function WishesPanel({ wishes: initial }: { readonly wishes: readonly Wis
           <input {...field("url")} placeholder="Where to buy it, https://… (optional)" type="url" maxLength={500} aria-label="Link" className={styles.wishWide} />
           <input {...field("note")} placeholder="Note (optional)" maxLength={280} aria-label="Note" className={styles.wishWide} />
           <button type="submit" className={`${styles.wishAdd} ${feedbackHost}`} disabled={!draft.name.trim() || pending}>
-            <FeedbackIcon state={added.state} round={added.round}><span aria-hidden="true">+</span></FeedbackIcon>
+            <FeedbackIcon state={added.state} round={added.round}><PlusIcon /></FeedbackIcon>
             <span>Keep this wish</span>
           </button>
         </form>
