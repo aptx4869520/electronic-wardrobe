@@ -2,6 +2,12 @@
 
 Updated: 2026-11-22 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
 
+- 2026-11-22 FREE TIER PART 2 (ADR 0099), local commits f0a0d4e..97ee478 NOT pushed: ring-and-tick feedback
+  (`src/components/action-feedback/`) on in-place buttons; purchase date (garments.purchased_on, form +
+  record, spending by month); /packing lists (from Calendar); own wishes on Closet -> Wishlist with
+  "Bought it" -> piece bought today. Migration 20261122110000_purchase_date_packing_wishes applied
+  LOCALLY only; cloud needs owner approval BEFORE pushing (pages would fail without the tables).
+  Verified: npm run check (381), test:db 95, browser on the local test account.
 - 2026-11-22 PASSES + FREE TIER (ADR 0099), local commits 44329ab..cb08099 NOT pushed: Standard/Plus/Pro
   passes NT$199/399/799 (year = 10 months) filling plan points to 42/86/180 each month (grant reference
   carries plus:/pro: so moving up mid-month refills); "% used" on Points & passes; sign-up 30; uploads
