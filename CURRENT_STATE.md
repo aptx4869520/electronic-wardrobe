@@ -2,9 +2,14 @@
 
 Updated: 2026-11-23 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
 
-- 2026-11-23 WISH PICTURES + TRY A WISH (local commits after 21d6f31, NOT pushed): migration
-  20261123090000_wish_image (wishes.image_url) applied LOCALLY only; the cloud needs it (owner approval,
-  asked) BEFORE pushing, or Closet -> Wishlist fails (it selects image_url). Pictures: shrunk in the
+- 2026-11-23 CURRENCY + WEATHER PLACE (ADR 0100; local commit 8b336ec, NOT pushed): migration
+  20261123100000_member_preferences applied LOCALLY only; cloud needs owner approval before pushing
+  (reads fall back, so pages render without it, but saving a choice fails). Settings -> Preferences:
+  currency (usePrice/PriceScope on closet, wishes, add form, dashboard; Plans' approximation) and weather
+  place. Verified: npm run check (387), browser (USD shows US$ on list, wishes, dashboard). Weather
+  itself is NOT built yet: needs the owner's CWA API key (opendata.cwa.gov.tw) as CWA_API_KEY.
+- 2026-11-23 WISH PICTURES + TRY A WISH (pushed 4c1707f; cloud migration 20261123090000_wish_image
+  applied and read back). Pictures: shrunk in the
   browser, sharp WebP at workspaces/<ws>/wishes/<id>.webp in garment-images, served by
   /api/wish-image/<id> (session workspace only; other ids 404). "Try it on" on a wish card (picture +
   kind) opens WishTryOn: TryOnView with [wishId, up to 4 owned pieces]; try-on accepts wish_ ids
