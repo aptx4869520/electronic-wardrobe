@@ -2,6 +2,17 @@
 
 Updated: 2026-11-22 · `feature/midterm-integration` · Production follows this branch (see the warning; check `get_deployment electronic-wardrobe-01.vercel.app`).
 
+- 2026-11-22 PASSES + FREE TIER (ADR 0099), local commits 44329ab..cb08099 NOT pushed: Standard/Plus/Pro
+  passes NT$199/399/799 (year = 10 months) filling plan points to 42/86/180 each month (grant reference
+  carries plus:/pro: so moving up mid-month refills); "% used" on Points & passes; sign-up 30; uploads
+  free (Replicate cutout, original kept when FASHN is set, packshot = 3-point touch-up). Closet List/
+  Grid/Cloud (grid+cloud photo-only), "Worn today" on a piece (outfit_days, no migration), "Not worn
+  lately" card, photo dark/blur hint, donut reads the hovered part in its centre. Migration
+  20261122100000_pass_tiers applied LOCALLY only; must go to the cloud (owner approval) BEFORE pushing,
+  or Plus/Pro checkout fails. Verified: npm run check (376), test:db 90+calendar, browser checks on a
+  local test account (textonly@ordrobe.test; its samples' created_at moved to 2026-06 and a fake local
+  Plus pass sub_localtest1, local only). Still to build (each needs a migration, ask first): purchase
+  date, packing lists, own wishlist.
 - 2026-11-22 SAVED PIXEL CHARACTERS (ADR 0098, pushed to `feature/supabase-auth`, Preview only):
   migration 20261122090000 applied to the CLOUD (owner approved) and read back (migration list + schema
   dump: table, columns, FK set null, RLS on, no anon/authenticated grants). "+" sits in the first empty
