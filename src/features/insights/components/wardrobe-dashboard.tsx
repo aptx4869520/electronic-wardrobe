@@ -7,12 +7,26 @@ import { formatPrice, GARMENT_CATEGORIES, styleLabel } from "@/features/garments
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import type { GarmentCategory } from "@/features/garments/types";
-import { wardrobeStats, type ColorFamily, type PieceWear, type Share, type StatsGarment, type WornDay } from "@/features/insights/wardrobe-stats";
+import {
+  AreaChart,
+  ColumnChart,
+  compact,
+  Donut,
+  GroupedColumns,
+  PaletteStrip,
+  RankedBars,
+  Scatter,
+  Sparkline,
+  Treemap,
+} from "@/features/insights/components/charts";
+import { wardrobeInsights } from "@/features/insights/wardrobe-insights";
+import { wardrobeStats, type ColorFamily, type PieceWear, type StatsGarment, type WornDay } from "@/features/insights/wardrobe-stats";
 import styles from "@/features/insights/components/wardrobe-dashboard.module.css";
 
-// Profile → Overview (ADR 0048): the wardrobe in numbers. Every card has the same frame (a small
-// title, then a number, a ranked list or a chart); proportions are horizontal bars, and only the
-// categories, a few parts of one whole, are a ring. Today is the member's own date, as on the calendar.
+// Profile → Overview (ADR 0048, redesigned 2026-11-22 at the owner's request): the wardrobe read three
+// ways. Money: what it cost, where the value sits, which pieces earn their price. Wardrobe: how it grew
+// and what it is made of. Wearing: whether what is owned is what is worn. Each chart has a tooltip and
+// plays a short entrance once; charts that need logged wears say where wears come from until then.
 const subscribeNever = () => () => undefined;
 const useToday = () => useSyncExternalStore(subscribeNever, () => localDay(), () => "");
 
@@ -20,102 +34,232 @@ const COLOR_LABELS: Record<ColorFamily, string> = {
   black: "Black", white: "White", grey: "Grey", blue: "Blue", brown: "Brown", green: "Green",
   red: "Red", pink: "Pink", yellow: "Yellow", purple: "Purple", other: "Other",
 };
-// A swatch beside each colour's name; the bars themselves stay in ink.
+// The colours themselves, for the strip.
 const COLOR_SWATCHES: Record<ColorFamily, string> = {
   black: "#111111", white: "#ffffff", grey: "#8c8c8c", blue: "#2f5d9e", brown: "#8a6440", green: "#4f7d3a",
-  red: "#b3261e", pink: "#e08aa8", yellow: "#d9a500", purple: "#6b4fa0", other: "transparent",
+  red: "#b3261e", pink: "#e08aa8", yellow: "#d9a500", purple: "#6b4fa0", other: "#c9c4ba",
 };
-// Categorical slots in the fixed order of the categories, so a category keeps its colour whatever is
-// shown (validated: CVD and normal-vision separation pass; three slots sit under 3:1 on the surface,
-// so every segment is named in the legend beside the ring).
+// Categorical slots in the fixed order of the categories, so a category keeps its colour on every chart
+// (validated: CVD and normal-vision separation pass; names always sit beside them in a legend).
 const CATEGORY_COLORS: Record<GarmentCategory, string> = Object.fromEntries(
   GARMENT_CATEGORIES.map((category, index) => [category, ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6"][index]]),
 ) as Record<GarmentCategory, string>;
 
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const monthShort = (month: string) => MONTH_NAMES[Number(month.slice(5, 7)) - 1];
+const monthLong = (month: string) => `${monthShort(month)} ${month.slice(0, 4)}`;
 const percent = (share: number) => `${Math.round(share * 100)}%`;
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+const ntd = (value: number) => `NT$${compact(value)}`;
 
 export function WardrobeDashboard({ garments, days }: { readonly garments: readonly StatsGarment[]; readonly days: readonly WornDay[] }) {
   const today = useToday();
   const stats = useMemo(() => (today ? wardrobeStats(garments, days, today) : null), [garments, days, today]);
-  if (!stats) return <div className={styles.dashboard} aria-busy="true" />;
+  const insights = useMemo(() => (today ? wardrobeInsights(garments, days, today) : null), [garments, days, today]);
+  if (!stats || !insights) return <div className={styles.dashboard} aria-busy="true" />;
 
   const wearsLogged = stats.loggedDays > 0;
+  const priced = stats.pricedItems > 0;
+  const logWears = <Link href="/calendar" className={styles.tileLink}>Log wears on the calendar →</Link>;
+  const categoryName = (category: GarmentCategory) => GARMENT_FILTER_LABELS[category];
+
   return (
     <div className={styles.dashboard}>
       {stats.summary.length > 0 ? (
         <p className={styles.summary}>
-          Your wardrobe is mostly{" "}
-          <strong>{stats.summary.map((word) => styleLabel(word)).join(" / ")}</strong>
+          Your wardrobe is mostly <strong>{stats.summary.map((word) => styleLabel(word)).join(" / ")}</strong>
         </p>
       ) : null}
 
       <dl className={styles.tiles}>
-        <Tile label="Total items" value={String(stats.totalItems)} />
-        <Tile
-          label="Total value"
-          value={stats.pricedItems > 0 ? formatPrice(stats.totalValue) : "—"}
-          note={stats.pricedItems < stats.totalItems ? `${stats.pricedItems} of ${stats.totalItems} priced` : undefined}
-        />
-        {/* Before any wear is logged, the wear tiles say where wears come from instead of a banner
-            across the page (owner, 2026-10-24). */}
-        <Tile
-          label="Worn this month"
-          value={wearsLogged ? String(stats.wornThisMonth) : "—"}
-          note={wearsLogged ? "pieces" : <Link href="/calendar" className={styles.tileLink}>Log wears on the calendar →</Link>}
-        />
-        <Tile label="Unused > 6 months" value={wearsLogged ? String(stats.unusedSixMonths) : "—"} note={wearsLogged ? "pieces" : "Once wears are logged"} />
+        <StatTile label="Pieces" value={String(stats.totalItems)} note={`${plural(insights.months.at(-1)?.added ?? 0, "piece")} added this month`}>
+          <Sparkline values={insights.months.map((month) => month.total)} />
+        </StatTile>
+        <StatTile label="Wardrobe value" value={priced ? formatPrice(stats.totalValue) : "—"}
+          note={priced ? `${stats.pricedItems} of ${stats.totalItems} priced` : "Add prices in each piece's record"}>
+          <Sparkline values={insights.months.map((month) => month.spent)} />
+        </StatTile>
+        <StatTile label="Worn this month" value={wearsLogged ? String(stats.wornThisMonth) : "—"} note={wearsLogged ? "pieces" : logWears} />
+        <StatTile label="Used in 90 days" value={insights.usedRecently === null ? "—" : percent(insights.usedRecently)}
+          note={insights.usedRecently === null ? "Once wears are logged" : "of your pieces were worn"} />
       </dl>
 
-      <div className={styles.cards}>
-        {wearsLogged ? (
-          <>
-            <Card title="Most worn">
-              <PieceList pieces={stats.mostWorn} detail={(piece) => plural(piece.wears, "wear")} />
-            </Card>
-            <Card title="Least worn">
-              <PieceList pieces={stats.leastWorn} detail={(piece) => (piece.wears === 0 ? "Not worn yet" : plural(piece.wears, "wear"))} />
-            </Card>
-            <Card title="Cost per wear" note="Price ÷ wears, lowest first">
-              {stats.costPerWear.length > 0 ? (
-                <PieceList
-                  pieces={stats.costPerWear.slice(0, 3)}
-                  detail={(piece) => `${formatPrice((piece as typeof stats.costPerWear[number]).perWear)} · ${plural(piece.wears, "wear")}`}
-                />
-              ) : (
-                <p className={styles.empty}>Add a price to a worn piece (in its record) to see what each wear cost.</p>
-              )}
-            </Card>
-          </>
-        ) : null}
+      {/* ---------- Money ---------- */}
+      <section className={styles.section} aria-labelledby="money-title">
+        <h2 id="money-title" className={styles.sectionTitle}>Money</h2>
+        <div className={styles.grid}>
+          <Card title="Spending by month" note="What the pieces added each month cost" wide>
+            {priced ? (
+              <ColumnChart
+                label="Spending by month"
+                format={ntd}
+                emphasis={insights.months.length - 1}
+                columns={insights.months.map((month) => ({
+                  label: monthShort(month.month),
+                  value: month.spent,
+                  title: monthLong(month.month),
+                  lines: [formatPrice(month.spent), plural(month.added, "piece") + " added"],
+                }))}
+              />
+            ) : <Empty>Add a price to pieces (in their record) to see what you spend each month.</Empty>}
+          </Card>
+          <Card title="Where the value sits" note="Area is the total price of each category" wide>
+            {priced ? (
+              <Treemap
+                label="Wardrobe value by category"
+                tiles={insights.categoryValues.filter((entry) => entry.value > 0).map((entry) => ({
+                  key: entry.category,
+                  label: categoryName(entry.category),
+                  value: entry.value,
+                  color: CATEGORY_COLORS[entry.category],
+                  lines: [formatPrice(entry.value), `${percent(entry.value / Math.max(stats.totalValue, 1))} of the value · ${plural(entry.count, "piece")}`],
+                }))}
+              />
+            ) : <Empty>Prices show here as areas, the most valuable categories largest.</Empty>}
+          </Card>
+          <Card title="Price against wears" note="Each dot is a piece with a price" wide>
+            {priced && wearsLogged ? (
+              <Scatter
+                label="Price against wears for each priced piece"
+                xName="Wears"
+                yName="Price"
+                formatY={ntd}
+                legend={[...new Set(insights.pricedWears.map((entry) => entry.category))].map((category) => ({ label: categoryName(category), color: CATEGORY_COLORS[category] }))}
+                dots={insights.pricedWears.map((entry) => ({
+                  key: entry.id,
+                  x: entry.wears,
+                  y: entry.price,
+                  color: CATEGORY_COLORS[entry.category],
+                  title: entry.name,
+                  lines: [formatPrice(entry.price), entry.wears > 0 ? `${plural(entry.wears, "wear")} · ${formatPrice(Math.round(entry.price / entry.wears))} a wear` : "Not worn yet"],
+                }))}
+              />
+            ) : <Empty>{priced ? <>Once wears are logged, each priced piece shows here by price and wears. {logWears}</> : "Pieces with a price and some wears show here, so you can see which earn their price."}</Empty>}
+          </Card>
+          <Card title="Money at a glance">
+            <dl className={styles.facts}>
+              <Fact label="Average price" value={insights.averagePrice === null ? "—" : formatPrice(insights.averagePrice)} />
+              <Fact label="Never worn" value={wearsLogged && insights.idlePriced > 0 ? formatPrice(insights.idleValue) : "—"}
+                note={wearsLogged && insights.idlePriced > 0 ? `in ${plural(insights.idlePriced, "priced piece")}` : undefined} />
+              <Fact label="Cheapest per wear" value={stats.costPerWear[0] ? formatPrice(stats.costPerWear[0].perWear) : "—"}
+                note={stats.costPerWear[0]?.garment.name} />
+            </dl>
+          </Card>
+          <Card title="Cost per wear" note="Price ÷ wears, lowest first">
+            {stats.costPerWear.length > 0 ? (
+              <PieceList pieces={stats.costPerWear.slice(0, 4)}
+                detail={(piece) => `${formatPrice((piece as typeof stats.costPerWear[number]).perWear)} · ${plural(piece.wears, "wear")}`} />
+            ) : <Empty>Add a price to a worn piece to see what each wear cost.</Empty>}
+          </Card>
+        </div>
+      </section>
 
-        <Card title="Categories">
-          <CategoryRing shares={stats.categories} />
-        </Card>
-        <Card title="Colors">
-          <Bars
-            shares={stats.colors}
-            label={(key) => COLOR_LABELS[key]}
-            swatch={(key) => COLOR_SWATCHES[key]}
-            unit="piece"
-          />
-        </Card>
-        <Card title="Brands" note={stats.brands.length === 0 ? undefined : "Of pieces with a brand"}>
-          {stats.brands.length > 0 ? <Bars shares={stats.brands} label={(key) => key} unit="piece" /> : <p className={styles.empty}>No brands recorded yet.</p>}
-        </Card>
-        <Card title="Style" note={stats.styledItems > 0 ? `Of ${plural(stats.styledItems, "styled piece")}` : undefined}>
-          {stats.styles.length > 0 ? (
-            <Bars shares={stats.styles} label={(key) => styleLabel(key)} unit="piece" />
-          ) : (
-            <p className={styles.empty}>Give pieces a style in their record to see your style here.</p>
-          )}
-        </Card>
-      </div>
+      {/* ---------- Wardrobe ---------- */}
+      <section className={styles.section} aria-labelledby="wardrobe-title">
+        <h2 id="wardrobe-title" className={styles.sectionTitle}>Wardrobe</h2>
+        <div className={styles.grid}>
+          <Card title="How it grew" note="Pieces owned at the end of each month" wide>
+            <AreaChart
+              label="Pieces owned over the last twelve months"
+              format={(value) => String(Math.round(value))}
+              points={insights.months.map((month) => ({
+                label: monthShort(month.month),
+                value: month.total,
+                title: monthLong(month.month),
+                lines: [plural(month.total, "piece"), month.added > 0 ? `+${month.added} added` : "None added"],
+              }))}
+            />
+          </Card>
+          <Card title="Categories">
+            {stats.categories.length > 0 ? (
+              <Donut
+                label="Pieces by category"
+                parts={stats.categories.map((share) => ({
+                  key: share.key,
+                  label: categoryName(share.key),
+                  value: share.count,
+                  color: CATEGORY_COLORS[share.key],
+                  lines: [`${plural(share.count, "piece")} · ${percent(share.share)}`],
+                }))}
+              />
+            ) : <Empty>No pieces yet.</Empty>}
+          </Card>
+          <Card title="Colours">
+            {stats.colors.length > 0 ? (
+              <PaletteStrip
+                label={stats.colors.map((share) => `${COLOR_LABELS[share.key]} ${percent(share.share)}`).join(", ")}
+                parts={stats.colors.map((share) => ({
+                  key: share.key,
+                  label: COLOR_LABELS[share.key],
+                  value: share.count,
+                  color: COLOR_SWATCHES[share.key],
+                  lines: [plural(share.count, "piece"), percent(share.share)],
+                }))}
+              />
+            ) : <Empty>No pieces yet.</Empty>}
+          </Card>
+          <Card title="Brands" note={stats.brands.length > 0 ? "Of pieces with a brand" : undefined} wide>
+            {stats.brands.length > 0 ? (
+              <RankedBars label="Brands" items={stats.brands.map((share) => ({ key: share.key, label: share.key, value: share.share, detail: plural(share.count, "piece") }))} />
+            ) : <Empty>No brands recorded yet.</Empty>}
+          </Card>
+          <Card title="Style" note={stats.styledItems > 0 ? `Of ${plural(stats.styledItems, "styled piece")}` : undefined} wide>
+            {stats.styles.length > 0 ? (
+              <RankedBars label="Styles" items={stats.styles.map((share) => ({ key: share.key, label: styleLabel(share.key), value: share.share, detail: plural(share.count, "piece") }))} />
+            ) : <Empty>Give pieces a style in their record to see your style here.</Empty>}
+          </Card>
+        </div>
+      </section>
+
+      {/* ---------- Wearing ---------- */}
+      <section className={styles.section} aria-labelledby="wearing-title">
+        <h2 id="wearing-title" className={styles.sectionTitle}>Wearing</h2>
+        <div className={styles.grid}>
+          <Card title="Owned against worn" note="Share of your pieces, and share of your wears, by category" wide>
+            {wearsLogged ? (
+              <GroupedColumns
+                label="Share owned and share worn by category"
+                names={["Owned", "Worn"]}
+                pairs={insights.ownedWorn.map((entry) => ({ label: categoryName(entry.category), a: entry.owned, b: entry.worn }))}
+              />
+            ) : <Empty>Once wears are logged, this shows whether you wear what you own. {logWears}</Empty>}
+          </Card>
+          <Card title="How often pieces are worn" note="Number of pieces by times worn" wide>
+            {wearsLogged ? (
+              <ColumnChart
+                label="Pieces by times worn"
+                format={(value) => String(Math.round(value))}
+                columns={insights.wearBuckets.map((bucket) => ({
+                  label: bucket.label,
+                  value: bucket.count,
+                  title: bucket.label === "Not worn" ? "Not worn yet" : `Worn ${bucket.label} times`,
+                  lines: [plural(bucket.count, "piece")],
+                }))}
+              />
+            ) : <Empty>Once wears are logged, this shows how many pieces sit unworn. {logWears}</Empty>}
+          </Card>
+          {wearsLogged ? (
+            <>
+              <Card title="Most worn" wide>
+                <PieceList pieces={stats.mostWorn} detail={(piece) => plural(piece.wears, "wear")} />
+              </Card>
+              <Card title="Least worn" wide>
+                <PieceList pieces={stats.leastWorn} detail={(piece) => (piece.wears === 0 ? "Not worn yet" : plural(piece.wears, "wear"))} />
+              </Card>
+            </>
+          ) : null}
+        </div>
+      </section>
     </div>
   );
 }
 
-function Tile({ label, value, note }: { readonly label: string; readonly value: string; readonly note?: React.ReactNode }) {
+function StatTile({ label, value, note, children }: {
+  readonly label: string;
+  readonly value: string;
+  readonly note?: React.ReactNode;
+  readonly children?: React.ReactNode;
+}) {
   return (
     <div className={styles.tile}>
       <dt>{label}</dt>
@@ -123,13 +267,28 @@ function Tile({ label, value, note }: { readonly label: string; readonly value: 
         {value}
         {note ? <small>{note}</small> : null}
       </dd>
+      {children}
     </div>
   );
 }
 
-function Card({ title, note, children }: { readonly title: string; readonly note?: string; readonly children: React.ReactNode }) {
+function Fact({ label, value, note }: { readonly label: string; readonly value: string; readonly note?: string }) {
   return (
-    <section className={styles.card} aria-label={title}>
+    <div className={styles.fact}>
+      <dt>{label}</dt>
+      <dd>{value}{note ? <small>{note}</small> : null}</dd>
+    </div>
+  );
+}
+
+function Card({ title, note, wide = false, children }: {
+  readonly title: string;
+  readonly note?: string;
+  readonly wide?: boolean;
+  readonly children: React.ReactNode;
+}) {
+  return (
+    <section className={styles.card} aria-label={title} data-wide={wide || undefined}>
       <header>
         <h3>{title}</h3>
         {note ? <p>{note}</p> : null}
@@ -137,6 +296,10 @@ function Card({ title, note, children }: { readonly title: string; readonly note
       {children}
     </section>
   );
+}
+
+function Empty({ children }: { readonly children: React.ReactNode }) {
+  return <p className={styles.empty}>{children}</p>;
 }
 
 function PieceList({ pieces, detail }: { readonly pieces: readonly PieceWear[]; readonly detail: (piece: PieceWear) => string }) {
@@ -152,78 +315,5 @@ function PieceList({ pieces, detail }: { readonly pieces: readonly PieceWear[]; 
         </li>
       ))}
     </ol>
-  );
-}
-
-// Proportions as thin ink bars, longest first, each named and labelled with its share; its count on hover.
-function Bars<Key extends string>({ shares, label, swatch, unit }: {
-  readonly shares: readonly Share<Key>[];
-  readonly label: (key: Key) => string;
-  readonly swatch?: (key: Key) => string;
-  readonly unit: string;
-}) {
-  const largest = Math.max(...shares.map((share) => share.share), 0.0001);
-  return (
-    <ul className={styles.bars}>
-      {shares.map((share) => (
-        <li key={share.key} tabIndex={0} aria-label={`${label(share.key)}: ${plural(share.count, unit)}, ${percent(share.share)}`}>
-          <span className={styles.barName}>
-            {swatch ? <span className={styles.swatch} style={{ background: swatch(share.key) }} aria-hidden="true" /> : null}
-            {label(share.key)}
-          </span>
-          <span className={styles.barTrack} aria-hidden="true">
-            <span className={styles.barFill} style={{ width: `${(share.share / largest) * 100}%` }} />
-          </span>
-          <span className={styles.barValue} aria-hidden="true">{percent(share.share)}</span>
-          <span className={styles.tip} role="tooltip">{plural(share.count, unit)}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-// The categories as a ring: one segment each, a surface gap between them, every one named beside it.
-function CategoryRing({ shares }: { readonly shares: readonly Share<GarmentCategory>[] }) {
-  if (shares.length === 0) return <p className={styles.empty}>No pieces yet.</p>;
-  const radius = 42;
-  const circumference = 2 * Math.PI * radius;
-  const gap = shares.length > 1 ? 2.5 : 0;
-  // Where each segment starts: the shares before it, around the ring.
-  const starts = shares.map((_, index) => shares.slice(0, index).reduce((sum, share) => sum + share.share, 0) * circumference);
-  return (
-    <div className={styles.ring}>
-      <div className={styles.ringBody}>
-        <svg viewBox="0 0 100 100" role="img" aria-label={shares.map((share) => `${GARMENT_FILTER_LABELS[share.key]} ${percent(share.share)}`).join(", ")}>
-          {shares.map((share, index) => {
-            const length = Math.max(share.share * circumference - gap, 0.5);
-            return (
-              <circle
-                key={share.key}
-                cx="50"
-                cy="50"
-                r={radius}
-                fill="none"
-                stroke={CATEGORY_COLORS[share.key]}
-                strokeWidth="12"
-                strokeDasharray={`${length} ${circumference - length}`}
-                strokeDashoffset={-starts[index]}
-                transform="rotate(-90 50 50)"
-              >
-                <title>{`${GARMENT_FILTER_LABELS[share.key]}: ${plural(share.count, "piece")} (${percent(share.share)})`}</title>
-              </circle>
-            );
-          })}
-        </svg>
-        <ul className={styles.legend}>
-          {shares.map((share) => (
-            <li key={share.key}>
-              <span className={styles.swatch} style={{ background: CATEGORY_COLORS[share.key] }} aria-hidden="true" />
-              <span>{GARMENT_FILTER_LABELS[share.key]}</span>
-              <span className={styles.barValue}>{percent(share.share)}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
   );
 }

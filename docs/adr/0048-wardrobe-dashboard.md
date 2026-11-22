@@ -48,3 +48,16 @@ common ones (brands from fast fashion to luxury; colours with a square of each, 
 reads their family) and "Another brand…" / "Another color…" to write one in. Words naming a listed one,
 in any case or spacing, are stored as the list writes it. Both stay free text (no schema change).
 "Colour" reads "Color" on the page.
+
+## Addendum (2026-11-22): redesign with more chart forms
+
+The owner asked for a redesign using charts suited to each question, more on money, and no names
+squeezed by long text. Drawn as SVG at the card's measured width (no chart library: smaller pages, the
+site's own look), each with a hover tooltip and a short entrance played once when scrolled into view.
+Three sections: Money (spending by month as columns, value by category as a squarified treemap, price
+against wears as a scatter, average price / value never worn / cheapest per wear, cost per wear list),
+Wardrobe (pieces owned over twelve months as a line with an area wash, categories as a donut, colours
+as a strip of their real hues, brands and styles as bars with the name on its own line), Wearing (share
+owned against share worn by category as paired columns, pieces by times worn as a histogram, most and
+least worn). Tiles gain sparklines and "used in 90 days". Charts that need wears explain where wears
+come from until some are logged. Numbers: `wardrobe-insights.ts` (tested).
