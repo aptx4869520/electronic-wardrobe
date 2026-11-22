@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { dressHint, forecastUrl, readForecast } from "@/features/weather/forecast";
 
-// The answer's shape as the CWA's F-C0032-001 is known to send it (its OpenAPI document gives no schema;
-// to be checked against a real answer once the key is set).
+// The answer's shape as the CWA's F-C0032-001 sends it (its OpenAPI document gives no schema; checked
+// against a real answer for 臺北市 on 2026-11-23: success, records.location[].weatherElement[].time[]).
 const period = (start: string, end: string, value: string, unit?: string) => ({
   startTime: start, endTime: end, parameter: { parameterName: value, ...(unit ? { parameterUnit: unit } : {}) },
 });

@@ -3,8 +3,8 @@
 // the lowest and highest temperatures (MinT, MaxT, °C) and how it feels (CI).
 //
 // The request (path, the key as the `Authorization` query parameter, locationName, elementName) is from
-// the CWA's own OpenAPI document. Its responses carry no schema, so the reading below is defensive:
-// anything missing becomes null rather than failing the page.
+// the CWA's own OpenAPI document. Its responses carry no schema; the reading below follows a real
+// answer (checked 2026-11-23) and stays defensive: anything missing becomes null rather than failing.
 
 export interface ForecastPeriod {
   readonly start: string; // "2026-11-23 18:00:00", Taiwan time
