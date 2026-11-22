@@ -21,6 +21,8 @@ export interface CurrentMemberGarment {
   readonly notes: string | null;
   // ADR 0048: whole New Taiwan dollars, and up to three style tags.
   readonly purchasePrice: number | null;
+  // When it was bought (ADR 0099), YYYY-MM-DD, if the member knows.
+  readonly purchasedOn: string | null;
   readonly styles: readonly GarmentStyle[];
   // Flat sizes in cm (ADR 0052), checked by parseMeasurements before they are saved.
   readonly measurements: GarmentMeasurements | null;
@@ -46,6 +48,7 @@ export interface CreateCurrentMemberGarmentInput {
   readonly season?: GarmentSeason | null;
   readonly notes?: string | null;
   readonly purchasePrice?: number | null;
+  readonly purchasedOn?: string | null;
   readonly styles?: readonly GarmentStyle[];
   readonly measurements?: GarmentMeasurements | null;
 }

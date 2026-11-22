@@ -15,6 +15,7 @@ import {
   RepositoryValidationError,
 } from "@/lib/errors/repository-error";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
+import { purchaseDate } from "@/features/garments/purchase-date";
 
 export type ActionResult<Data = Record<never, never>> =
   | ({ readonly ok: true } & Data)
@@ -69,6 +70,7 @@ export async function createGarment(input: unknown): Promise<ActionResult<{ read
   const season = draft.season === undefined || draft.season === "" ? null : draft.season;
   const subcategory = typeof draft.subcategory === "string" && draft.subcategory !== "" ? draft.subcategory : null;
   const purchasePrice = optionalPrice(draft.purchasePrice);
+  const purchasedOn = purchaseDate(draft.purchasedOn);
   const styles = styleList(draft.styles);
   // Flat sizes (ADR 0052): the kinds the try-on lays on by code, and dresses.
   const sizeKind = GARMENT_CATEGORIES.includes(draft.category as GarmentCategory)
@@ -84,6 +86,7 @@ export async function createGarment(input: unknown): Promise<ActionResult<{ read
     || !GARMENT_CATEGORIES.includes(draft.category as GarmentCategory)
     || !isSubcategoryOf(draft.category as string, subcategory)
     || purchasePrice === undefined
+    || purchasedOn === undefined
     || styles === undefined
     || brand === undefined
     || color === undefined
@@ -102,6 +105,7 @@ export async function createGarment(input: unknown): Promise<ActionResult<{ read
       category: draft.category as GarmentCategory,
       subcategory,
       purchasePrice,
+      purchasedOn,
       styles,
       brand,
       color,
@@ -282,6 +286,27 @@ export async function setGarmentPriceAndStyles(input: unknown): Promise<ActionRe
     });
   } catch (error) {
     if (error instanceof RepositoryValidationError) return { ok: false, message: "That could not be saved. Check the values." };
+    return { ok: false, message: UNAVAILABLE };
+  }
+  revalidatePath("/closet");
+  revalidatePath("/profile");
+  return { ok: true };
+}
+
+// When a piece was bought (ADR 0099), changed from its record; "" clears it.
+export async function setGarmentPurchaseDate(input: unknown): Promise<ActionResult> {
+  const draft = (input ?? {}) as { garmentId?: unknown; purchasedOn?: unknown };
+  if (typeof draft.garmentId !== "string" || !/^garment_[0-9a-f-]{36}$/.test(draft.garmentId)) {
+    return { ok: false, message: "This piece could not be found." };
+  }
+  const purchasedOn = purchaseDate(draft.purchasedOn);
+  if (purchasedOn === undefined) return { ok: false, message: "Choose a day that has passed, or leave it empty." };
+  const context = await memberContext();
+  if (!context) return signInRequired();
+  try {
+    await createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context).updateMetadata(draft.garmentId, { purchasedOn });
+  } catch (error) {
+    if (error instanceof RepositoryValidationError) return { ok: false, message: "That could not be saved. Check the day." };
     return { ok: false, message: UNAVAILABLE };
   }
   revalidatePath("/closet");

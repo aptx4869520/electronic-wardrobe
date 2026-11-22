@@ -1,0 +1,50 @@
+/* The answer of a button that does something in place (owner, 2026-11-22): a ring runs round its edge
+   once, green or red, and the icon becomes a tick or a cross for a moment. The ring follows the
+   button's own corners, so round and pill buttons both work. */
+
+@property --feedback-sweep {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.host { position: relative; }
+
+.ring {
+  --feedback-color: var(--color-success, #2f6b3b);
+  position: absolute;
+  inset: -3px;
+  padding: 2px;
+  border-radius: inherit;
+  background: conic-gradient(from 0deg, var(--feedback-color) var(--feedback-sweep), transparent 0);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+  animation: feedback-sweep 520ms cubic-bezier(.2, .7, .2, 1) forwards, feedback-fade 320ms ease 880ms forwards;
+}
+
+.ring[data-answer="error"] { --feedback-color: var(--color-danger, #b3261e); }
+
+.mark {
+  display: inline-grid;
+  place-items: center;
+  color: var(--color-success, #2f6b3b);
+  animation: feedback-pop 420ms cubic-bezier(.3, 1.6, .5, 1) both;
+}
+
+.mark[data-answer="error"] { color: var(--color-danger, #b3261e); }
+
+/* On a dark button the plain colours are too dim: a lighter green and red. */
+:global([data-feedback-on="dark"]) .ring { --feedback-color: #5fd08a; }
+:global([data-feedback-on="dark"]) .ring[data-answer="error"] { --feedback-color: #ff7a6e; }
+:global([data-feedback-on="dark"]) .mark { color: #5fd08a; }
+:global([data-feedback-on="dark"]) .mark[data-answer="error"] { color: #ff7a6e; }
+
+@keyframes feedback-sweep { to { --feedback-sweep: 360deg; } }
+@keyframes feedback-fade { to { opacity: 0; } }
+@keyframes feedback-pop {
+  0% { opacity: 0; transform: scale(.4); }
+  60% { opacity: 1; transform: scale(1.18); }
+  100% { opacity: 1; transform: scale(1); }
+}

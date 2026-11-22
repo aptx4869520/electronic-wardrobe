@@ -304,6 +304,7 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
             styles: garment.styles,
             imageUrl: garment.imageUrl,
             createdAt: garment.createdAt,
+            purchasedOn: garment.purchasedOn,
           }))}
           days={wornDays}
         />

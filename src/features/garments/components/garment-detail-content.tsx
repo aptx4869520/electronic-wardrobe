@@ -1,12 +1,13 @@
-import { CalendarIcon, CheckIcon, HeartIcon, LinkIcon, TrashIcon } from "@/components/icons/action-icons";
+import { CalendarIcon, HeartIcon, LinkIcon, TrashIcon } from "@/components/icons/action-icons";
 import { wearPieceOnDay } from "@/features/calendar/actions/calendar";
+import { FeedbackIcon, feedbackHost, useActionFeedback } from "@/components/action-feedback/action-feedback";
 import { localDay } from "@/features/calendar/calendar-day";
 import { useSavedPieces } from "@/features/wishlist/components/saved-pieces-context";
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { deleteGarment, lookNamesForGarment, setGarmentDetail, setGarmentHiddenFromFriends, setGarmentPriceAndStyles, setGarmentSubcategory, type GarmentDetailField } from "@/features/garments/actions/garment-actions";
+import { deleteGarment, lookNamesForGarment, setGarmentDetail, setGarmentPurchaseDate, setGarmentHiddenFromFriends, setGarmentPriceAndStyles, setGarmentSubcategory, type GarmentDetailField } from "@/features/garments/actions/garment-actions";
 import { formatPrice, GARMENT_CATEGORIES, GARMENT_SEASONS, MAX_PURCHASE_PRICE, SEASON_LABELS, sizeLabel, keepsSize, styleLabel, noKindLabel, subcategoryLabel, subcategoriesOf } from "@/features/garments/constants";
 import { StyleSelect } from "@/features/garments/components/style-select";
 import { GarmentSizesControl } from "@/features/garments/components/garment-sizes-control";
@@ -516,6 +517,28 @@ function PriceControl({ garmentId, initial }: { readonly garmentId: string; read
 
 // The piece's style (ADR 0048 and its addendum): one from the list or the member's own, saved on
 // each change. A piece saved earlier with several shows its first until changed.
+// When the piece was bought (ADR 0099): a day picker saved as soon as a day is chosen or cleared.
+function PurchaseDateControl({ garmentId, initial }: { readonly garmentId: string; readonly initial: string | undefined }) {
+  const router = useRouter();
+  const [value, setValue] = useState(initial ?? "");
+  const [error, setError] = useState("");
+  async function change(next: string) {
+    const previous = value;
+    setValue(next);
+    setError("");
+    const result = await setGarmentPurchaseDate({ garmentId, purchasedOn: next });
+    if (result.ok) router.refresh();
+    else { setValue(previous); setError(result.message); }
+  }
+  return (
+    <>
+      <input type="date" className={styles.detailDate} value={value} max={new Date().toISOString().slice(0, 10)}
+        aria-label="Bought on" onChange={(event) => void change(event.target.value)} />
+      {error ? <small className={styles.detailFieldError}>{error}</small> : null}
+    </>
+  );
+}
+
 function StyleControl({ garmentId, initial }: { readonly garmentId: string; readonly initial: readonly GarmentStyle[] }) {
   const router = useRouter();
   const [value, setValue] = useState<string | null>(initial[0] ?? null);
@@ -547,26 +570,23 @@ function StyleControl({ garmentId, initial }: { readonly garmentId: string; read
 // "Worn today" on the member's own piece (ADR 0099): the piece goes on today's calendar day, alone or
 // with what is there, so wear counts and cost per wear grow without saving a look first.
 function WornToday({ garmentId }: { readonly garmentId: string }) {
-  const [state, setState] = useState<"idle" | "busy" | "done" | "failed">("idle");
-  async function wear() {
-    setState("busy");
-    const result = await wearPieceOnDay({ day: localDay(), garmentId }).catch(() => ({ ok: false as const }));
-    setState(result.ok ? "done" : "failed");
-  }
+  const feedback = useActionFeedback();
+  const wear = () => feedback.run(async () => (await wearPieceOnDay({ day: localDay(), garmentId })).ok);
   return (
     <>
       <button
         type="button"
-        className={styles.detailIcon}
+        className={`${styles.detailIcon} ${feedbackHost}`}
         onClick={wear}
-        disabled={state === "busy" || state === "done"}
-        aria-label={state === "done" ? "On today's calendar" : "Worn today"}
-        title={state === "done" ? "On today's calendar" : "Worn today: put it on today's calendar"}
+        disabled={feedback.busy}
+        aria-label="Worn today"
+        title="Worn today: put it on today's calendar"
       >
-        {state === "done" ? <CheckIcon /> : <CalendarIcon />}
+        <FeedbackIcon state={feedback.state} round={feedback.round}><CalendarIcon /></FeedbackIcon>
       </button>
-      {state === "done" ? <p role="status">On today&apos;s calendar</p> : null}
-      {state === "failed" ? <p role="status">Not added. Try again</p> : null}
+      <span className={styles.srOnly} role="status">
+        {feedback.state === "ok" ? "On today's calendar" : feedback.state === "error" ? "Not added. Try again" : ""}
+      </span>
     </>
   );
 }
@@ -576,23 +596,16 @@ function PieceActions({ garmentId, canSave, children }: {
   readonly canSave: boolean;
   readonly children?: React.ReactNode;
 }) {
-  const [copied, setCopied] = useState(false);
+  const copied = useActionFeedback();
+  const saving = useActionFeedback();
   const saved = useSavedPieces();
   const [saveMessage, setSaveMessage] = useState("");
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 2000);
-    return () => clearTimeout(timer);
-  }, [copied]);
 
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(`${window.location.origin}/piece/${encodeURIComponent(garmentId)}`);
-      setCopied(true);
-    } catch {
-      // Clipboard refused (an insecure page or a denied permission): nothing to undo.
-    }
-  }
+  // Clipboard refused (an insecure page or a denied permission) shows as a failure.
+  const copy = () => copied.run(async () => {
+    await navigator.clipboard.writeText(`${window.location.origin}/piece/${encodeURIComponent(garmentId)}`);
+    return true;
+  });
 
   const isSaved = saved?.isSaved(garmentId) ?? false;
   return (
@@ -601,26 +614,31 @@ function PieceActions({ garmentId, canSave, children }: {
       {saved && canSave ? (
         <button
           type="button"
-          className={styles.detailIcon}
+          className={`${styles.detailIcon} ${feedbackHost}`}
           aria-pressed={isSaved}
           aria-label={isSaved ? "Saved to your Wishlist" : "Save to your Wishlist"}
           title={isSaved ? "Remove from your Wishlist" : "Save to your Wishlist (Closet → Wishlist)"}
-          onClick={async () => setSaveMessage((await saved.toggle(garmentId)) ?? "")}
+          disabled={saving.busy}
+          onClick={() => saving.run(async () => {
+            const message = (await saved.toggle(garmentId)) ?? "";
+            setSaveMessage(message);
+            return message === "";
+          })}
         >
-          <HeartIcon filled={isSaved} />
+          <FeedbackIcon state={saving.state} round={saving.round}><HeartIcon filled={isSaved} /></FeedbackIcon>
         </button>
       ) : null}
       <button
         type="button"
-        className={styles.detailIcon}
+        className={`${styles.detailIcon} ${feedbackHost}`}
         onClick={copy}
-        aria-label={copied ? "Link copied" : "Copy link"}
-        title={copied ? "Link copied" : "Copy a link to this piece. Friends who can see your closet can open it."}
+        aria-label="Copy link"
+        title="Copy a link to this piece. Friends who can see your closet can open it."
       >
-        {copied ? <CheckIcon /> : <LinkIcon />}
+        <FeedbackIcon state={copied.state} round={copied.round}><LinkIcon /></FeedbackIcon>
       </button>
       {children}
-      {copied ? <p role="status">Link copied</p> : null}
+      {copied.state === "ok" ? <p role="status">Link copied</p> : null}
       {saveMessage ? <p role="status">{saveMessage}</p> : null}
     </div>
   );
@@ -688,6 +706,9 @@ export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] 
     ...(sizeKind
       ? [["Sizes", <GarmentSizesControl key={`${garment.id}-${sizeKind}`} garmentId={garment.id} kind={sizeKind} shirt={garment.category === "tops"} cut={drawingCutOf(garment.subcategory)} initial={garment.measurements} canEdit={canEdit} />] as const]
       : []),
+    ["Bought", canEdit
+      ? <PurchaseDateControl key={`${garment.id}-bought`} garmentId={garment.id} initial={garment.purchasedOn} />
+      : garment.purchasedOn ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${garment.purchasedOn}T00:00:00Z`)) : "Not recorded"],
     // Price just above Notes (owner, 2026-10-27), last of the fields, as on adding a piece.
     ["Price", canEdit
       ? <PriceControl key={garment.id} garmentId={garment.id} initial={garment.purchasePrice} />
@@ -788,6 +809,7 @@ export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] 
 
       <motion.aside
         className={styles.detailPanel}
+        data-feedback-on="dark"
         initial={{ x: "104%" }}
         animate={{ x: 0 }}
         exit={{ x: "104%" }}

@@ -23,6 +23,7 @@ function garment(id: string, overrides: Partial<CurrentMemberGarment> = {}): Cur
     hiddenFromFriends: false,
     isSample: false,
     purchasePrice: null,
+    purchasedOn: null,
     styles: [],
     measurements: null,
     createdAt: "2026-10-15T00:00:00.000Z",

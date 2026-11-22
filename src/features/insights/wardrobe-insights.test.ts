@@ -68,6 +68,13 @@ describe("wardrobeInsights (2026-11-22)", () => {
     ]);
   });
 
+  it("counts a piece from the day it was bought when that is written down (ADR 0099)", () => {
+    const bought = wardrobeInsights([piece("bag", { purchasePrice: 5000, purchasedOn: "2026-02-10", createdAt: "2026-11-01T00:00:00.000Z" })], [], "2026-11-22");
+    expect(bought.months.find((month) => month.month === "2026-02")).toMatchObject({ added: 1, spent: 5000 });
+    expect(bought.months.find((month) => month.month === "2026-11")).toMatchObject({ added: 0 });
+    expect(bought.idlePieces.map((idle) => idle.garment.id)).toEqual(["bag"]);
+  });
+
   it("says nothing about recent use before any wear", () => {
     expect(wardrobeInsights(garments, [], "2026-11-22").usedRecently).toBeNull();
   });

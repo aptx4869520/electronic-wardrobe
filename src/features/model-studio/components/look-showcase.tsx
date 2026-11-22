@@ -22,6 +22,7 @@ import { useBodyModel } from "@/features/try-on/components/use-body-model";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/model-studio/components/look-showcase.module.css";
 import { CalendarIcon, LinkIcon, OpenIcon } from "@/components/icons/action-icons";
+import { FeedbackIcon, feedbackHost, useActionFeedback } from "@/components/action-feedback/action-feedback";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { setCalendarDay } from "@/features/calendar/actions/calendar";
 import { localDay } from "@/features/calendar/calendar-day";
@@ -54,7 +55,7 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
   const askedPhoto = mode === "member" ? params.get("photo") : null;
   const [target, setTarget] = useState<"mannequin" | "photo">(askedPhoto ? "photo" : "mannequin");
   const [photoOpened, setPhotoOpened] = useState(Boolean(askedPhoto));
-  const [copied, setCopied] = useState(false);
+  const copied = useActionFeedback();
   // Members' looks can be seen from the back too (ADR 0041): its own picture, made on request.
   const [side, setSide] = useState<"front" | "back">("front");
   // The mannequin's sizes (ADR 0054): the applied body (its own pictures) and, while the sliders are
@@ -88,14 +89,10 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
     window.history.replaceState(window.history.state, "", `${basePath}look=${encodeURIComponent(lookId)}`);
   }, [basePath, lookId]);
 
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  }
+  const copyLink = () => copied.run(async () => {
+    await navigator.clipboard.writeText(window.location.href);
+    return true;
+  });
 
   return (
     <div className={styles.page} data-mode-switch={mode === "member" || undefined}>
@@ -172,8 +169,9 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
                   </Link>
                 ) : null}
                 {mode === "member" ? <WearToday key={look.id} lookId={look.id} /> : null}
-                <button type="button" className={reveal.reveal} onClick={copyLink}>
-                  <span className={reveal.label}>{copied ? "Copied" : "Copy link"}</span><LinkIcon />
+                <button type="button" className={`${reveal.reveal} ${feedbackHost}`} onClick={copyLink}>
+                  <span className={reveal.label}>{copied.state === "ok" ? "Copied" : "Copy link"}</span>
+                  <FeedbackIcon state={copied.state} round={copied.round}><LinkIcon /></FeedbackIcon>
                 </button>
               </div>
             </div>
@@ -251,7 +249,6 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
                     aria-pressed={candidate.id === lookId}
                     onClick={() => {
                       setLookId(candidate.id);
-                      setCopied(false);
                     }}
                   >
                     {candidate.id === lookId ? (
@@ -433,25 +430,16 @@ function RemoveLook({ look, onDeleted }: { readonly look: Outfit; readonly onDel
 }
 
 // Puts the look on today in the outfit calendar (ADR 0043); then links there.
+// The look goes on today's calendar; the ring answers (owner, 2026-11-22), then the button is back.
 function WearToday({ lookId }: { readonly lookId: string }) {
-  const [state, setState] = useState<"idle" | "busy" | "done" | "failed">("idle");
-
-  async function wear() {
-    setState("busy");
-    const result = await setCalendarDay({ day: localDay(), lookId });
-    setState(result.ok ? "done" : "failed");
-  }
-
-  if (state === "done") {
-    return <Link className={reveal.reveal} href="/calendar"><span className={reveal.label}>On today</span><OpenIcon /></Link>;
-  }
-  // A failure stays spelled out until it is tried again.
+  const feedback = useActionFeedback();
+  const wear = () => feedback.run(async () => (await setCalendarDay({ day: localDay(), lookId })).ok);
   return (
-    <button type="button" className={state === "failed" ? undefined : reveal.reveal} onClick={wear} disabled={state === "busy"}>
-      <span className={state === "failed" ? undefined : reveal.label}>
-        {state === "failed" ? "Not added. Try again" : state === "busy" ? "Adding…" : "Wear today"}
+    <button type="button" className={`${reveal.reveal} ${feedbackHost}`} onClick={wear} disabled={feedback.busy}>
+      <span className={reveal.label}>
+        {feedback.state === "ok" ? "On today's calendar" : feedback.state === "error" ? "Not added" : "Wear today"}
       </span>
-      <CalendarIcon />
+      <FeedbackIcon state={feedback.state} round={feedback.round}><CalendarIcon /></FeedbackIcon>
     </button>
   );
 }

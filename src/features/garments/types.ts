@@ -23,6 +23,8 @@ export interface Garment {
   readonly notes?: string;
   // What it cost, in New Taiwan dollars, and up to three style tags (ADR 0048).
   readonly purchasePrice?: number;
+  // When it was bought (ADR 0099), YYYY-MM-DD.
+  readonly purchasedOn?: string;
   readonly styles?: readonly GarmentStyle[];
   // Flat sizes in cm (ADR 0052).
   readonly measurements?: GarmentMeasurements;

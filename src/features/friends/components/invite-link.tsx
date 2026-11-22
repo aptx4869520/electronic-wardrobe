@@ -2,7 +2,8 @@
 
 import { AnimatePresence } from "motion/react";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { CheckIcon, CopyIcon, QrIcon } from "@/components/icons/action-icons";
+import { CopyIcon, QrIcon } from "@/components/icons/action-icons";
+import { FeedbackIcon, feedbackHost, useActionFeedback } from "@/components/action-feedback/action-feedback";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { createQrPass } from "@/features/friends/actions/friends";
 import { InviteQr } from "@/features/friends/components/invite-qr";
@@ -11,7 +12,6 @@ import { formatInviteCode } from "@/features/friends/invite-code";
 import styles from "@/features/friends/components/invite-link.module.css";
 
 const noSubscribe = () => () => {};
-const COPIED_FOR_MS = 1600;
 // A new pass is fetched this long before the one in the QR code stops making friends at once.
 const RENEW_BEFORE_MS = 2 * 60 * 1000;
 
@@ -19,7 +19,7 @@ const RENEW_BEFORE_MS = 2 * 60 * 1000;
 // account, large enough to read out; copying puts just the code on the clipboard, and the QR code
 // carries the link for scanning; then a field for a friend's code. Resetting the code lives in Settings → Privacy, since it is needed only when it has spread.
 export function InviteLink({ inviteCode, autoAccept }: { readonly inviteCode: string; readonly autoAccept: boolean }) {
-  const [copied, setCopied] = useState(false);
+  const copied = useActionFeedback();
   const [showQr, setShowQr] = useState(false);
   const [message, setMessage] = useState("");
   // The site's address is known only in the browser.
@@ -51,21 +51,16 @@ export function InviteLink({ inviteCode, autoAccept }: { readonly inviteCode: st
     };
   }, [showQr]);
 
-  useEffect(() => {
-    if (!copied) return;
-    const timer = window.setTimeout(() => setCopied(false), COPIED_FOR_MS);
-    return () => window.clearTimeout(timer);
-  }, [copied]);
-
-  async function copy() {
+  const copy = () => copied.run(async () => {
     try {
       await navigator.clipboard.writeText(formatInviteCode(inviteCode));
-      setCopied(true);
       setMessage("Code copied. Send it to a friend.");
+      return true;
     } catch {
       setMessage("Copying did not work here. Select the code and copy it.");
+      return false;
     }
-  }
+  });
 
   return (
     <section className={styles.invite} aria-labelledby="invite-heading">
@@ -76,9 +71,9 @@ export function InviteLink({ inviteCode, autoAccept }: { readonly inviteCode: st
           <span className={styles.code}>{formatInviteCode(inviteCode)}</span>
         </div>
         <div className={styles.actions}>
-          <button type="button" className={`${styles.action} ${reveal.reveal}`} onClick={copy} aria-label="Copy friend code">
-            <span className={reveal.label}>{copied ? "Copied" : "Copy code"}</span>
-            {copied ? <CheckIcon /> : <CopyIcon />}
+          <button type="button" className={`${styles.action} ${reveal.reveal} ${feedbackHost}`} onClick={copy} aria-label="Copy friend code">
+            <span className={reveal.label}>{copied.state === "ok" ? "Copied" : "Copy code"}</span>
+            <FeedbackIcon state={copied.state} round={copied.round}><CopyIcon /></FeedbackIcon>
           </button>
           <button
             type="button"

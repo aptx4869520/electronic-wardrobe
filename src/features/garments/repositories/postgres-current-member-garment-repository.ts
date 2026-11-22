@@ -38,6 +38,7 @@ const METADATA_COLUMNS = {
   season: "season",
   notes: "notes",
   purchasePrice: "purchase_price",
+  purchasedOn: "purchased_on",
   styles: "styles",
   measurements: "measurements",
 } as const satisfies Record<keyof UpdateCurrentMemberGarmentMetadataInput, string>;
@@ -54,6 +55,7 @@ interface GarmentRow {
   readonly season: GarmentSeason | null;
   readonly notes: string | null;
   readonly purchase_price: number | null;
+  readonly purchased_on: string | null;
   readonly styles: GarmentStyle[];
   readonly measurements: GarmentMeasurements | null;
   readonly primary_media_id: string | null;
@@ -69,7 +71,7 @@ interface GarmentRow {
 // Every read goes through this select, scoped by `g.workspace_id = $1`. The cover is the
 // garment's front image whose upload has finished; a pending or failed image is not a cover.
 const SELECT_GARMENTS = `
-  select g.id, g.name, g.brand, g.category, g.subcategory, g.color, g.material, g.size, g.season, g.notes, g.purchase_price, g.styles, g.measurements,
+  select g.id, g.name, g.brand, g.category, g.subcategory, g.color, g.material, g.size, g.season, g.notes, g.purchase_price, g.purchased_on::text as purchased_on, g.styles, g.measurements,
          g.hidden_from_friends, g.is_sample, g.created_at, g.updated_at,
          ${exactCreatedAtSql("g")} as created_at_exact,
          (select ga.asset_id
@@ -97,6 +99,7 @@ function toGarment(row: GarmentRow): CurrentMemberGarment {
     season: row.season,
     notes: row.notes,
     purchasePrice: row.purchase_price,
+    purchasedOn: row.purchased_on,
     styles: row.styles ?? [],
     measurements: row.measurements,
     primaryMediaId: row.primary_media_id,
@@ -171,8 +174,8 @@ export function createPostgresCurrentMemberGarmentRepository(
           await transaction.query(
             `insert into public.garments
                (id, workspace_id, name, brand, category, color, material, season, notes,
-                is_sample, hidden_from_friends, subcategory, purchase_price, styles, measurements, size)
-             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10, $11, $12, $13, $14, $15)`,
+                is_sample, hidden_from_friends, subcategory, purchase_price, styles, measurements, size, purchased_on)
+             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10, $11, $12, $13, $14, $15, $16::date)`,
             [
               id,
               workspaceId,
@@ -189,6 +192,7 @@ export function createPostgresCurrentMemberGarmentRepository(
               [...(input.styles ?? [])],
               input.measurements ?? null,
               input.size ?? null,
+              input.purchasedOn ?? null,
             ],
           );
           const row = await selectOne(transaction, workspaceId, id);

@@ -1,5 +1,5 @@
 import type { GarmentCategory } from "@/features/garments/types";
-import type { StatsGarment, WornDay } from "@/features/insights/wardrobe-stats";
+import { ownedSince, type StatsGarment, type WornDay } from "@/features/insights/wardrobe-stats";
 
 // The redesigned dashboard's charts (owner, 2026-11-22): how the wardrobe grew and what it cost, what
 // it is made of by value, which pieces earn their price, and whether what is owned is what is worn.
@@ -102,10 +102,10 @@ export function wardrobeInsights(garments: readonly StatsGarment[], days: readon
   const thisMonth = today.slice(0, 7);
   const firstShown = shiftMonth(thisMonth, -(MONTHS_SHOWN - 1));
   const months: MonthPoint[] = [];
-  let total = garments.filter((garment) => garment.createdAt.slice(0, 7) < firstShown).length;
+  let total = garments.filter((garment) => ownedSince(garment).slice(0, 7) < firstShown).length;
   for (let offset = 0; offset < MONTHS_SHOWN; offset += 1) {
     const month = shiftMonth(firstShown, offset);
-    const added = garments.filter((garment) => garment.createdAt.slice(0, 7) === month);
+    const added = garments.filter((garment) => ownedSince(garment).slice(0, 7) === month);
     total += added.length;
     months.push({
       month,
@@ -145,7 +145,7 @@ export function wardrobeInsights(garments: readonly StatsGarment[], days: readon
   }));
   const idle = priced.filter((garment) => !wears.has(garment.id));
 
-  const owned90 = garments.filter((garment) => dayNumber(today) - dayNumber(garment.createdAt.slice(0, 10)) >= 0);
+  const owned90 = garments.filter((garment) => dayNumber(today) - dayNumber(ownedSince(garment)) >= 0);
   return {
     months,
     categoryValues,
@@ -164,10 +164,10 @@ export function wardrobeInsights(garments: readonly StatsGarment[], days: readon
     usedRecently: owned90.length > 0 && totalWears > 0 ? recentlyWorn.size / owned90.length : null,
     totalWears,
     idlePieces: garments
-      .filter((garment) => dayNumber(today) - dayNumber(garment.createdAt.slice(0, 10)) >= RECENT_DAYS && !recentlyWorn.has(garment.id))
+      .filter((garment) => dayNumber(today) - dayNumber(ownedSince(garment)) >= RECENT_DAYS && !recentlyWorn.has(garment.id))
       .map((garment) => {
         const last = lastWorn.get(garment.id) ?? null;
-        return { garment, lastWorn: last, daysIdle: dayNumber(today) - dayNumber(last ?? garment.createdAt.slice(0, 10)) };
+        return { garment, lastWorn: last, daysIdle: dayNumber(today) - dayNumber(last ?? ownedSince(garment)) };
       })
       .sort((a, b) => Number(a.lastWorn !== null) - Number(b.lastWorn !== null) || b.daysIdle - a.daysIdle),
   };

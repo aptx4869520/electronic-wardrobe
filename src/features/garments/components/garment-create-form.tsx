@@ -106,6 +106,8 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
   const [season, setSeason] = useState("");
   // ADR 0048: what it cost (whole New Taiwan dollars) and up to three styles, both optional.
   const [price, setPrice] = useState("");
+  // When it was bought (ADR 0099), optional; spending by month counts from it.
+  const [purchasedOn, setPurchasedOn] = useState("");
   const [pickedStyle, setPickedStyle] = useState<string | null>(null);
   const [photos, setPhotos] = useState<Record<Role, ChosenPhoto | null>>({ front: null, back: null });
   const [advice, setAdvice] = useState<Record<Role, string | null>>({ front: null, back: null });
@@ -162,6 +164,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
     setMaterial("");
     setSize("");
     setSeason("");
+    setPurchasedOn("");
     setGarmentId(null);
     setUploaded({ front: false, back: false });
     setStatus("");
@@ -212,7 +215,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
       if (!id) {
         setStatus("Saving details");
         const created = await createGarment({
-          name, category, subcategory, brand, color, material, size, season, purchasePrice: price.trim(), styles: pickedStyle ? [pickedStyle] : [],
+          name, category, subcategory, brand, color, material, size, season, purchasePrice: price.trim(), purchasedOn, styles: pickedStyle ? [pickedStyle] : [],
           measurements,
         });
         if (!created.ok) throw new Error(created.message);
@@ -378,6 +381,11 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
             placeholder="6000"
             disabled={detailsLocked}
           />
+        </label>
+        <label className={styles.field}>
+          <span>Bought on <small>(optional · for spending by month)</small></span>
+          <input type="date" value={purchasedOn} max={new Date().toISOString().slice(0, 10)}
+            onChange={(event) => setPurchasedOn(event.target.value)} disabled={detailsLocked} />
         </label>
         <label className={styles.field}>
           <span>Color <small>(optional)</small></span>

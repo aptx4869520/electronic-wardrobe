@@ -12,7 +12,12 @@ export interface WornDay {
 export type StatsGarment = Pick<
   Garment,
   "id" | "name" | "brand" | "category" | "color" | "purchasePrice" | "styles" | "imageUrl" | "createdAt"
->;
+> & Partial<Pick<Garment, "purchasedOn">>;
+
+// The day a piece became the member's (ADR 0099): when it was bought if they wrote it down, otherwise
+// when it was added. YYYY-MM-DD.
+export const ownedSince = (garment: Pick<StatsGarment, "createdAt" | "purchasedOn">): string =>
+  garment.purchasedOn ?? garment.createdAt.slice(0, 10);
 
 export interface PieceWear {
   readonly garment: StatsGarment;
@@ -111,7 +116,7 @@ export function wardrobeStats(garments: readonly StatsGarment[], days: readonly 
   }));
   const todayNumber = dayNumber(today);
   const unusedSixMonths = pieces.filter(({ garment, lastWorn }) => {
-    const since = lastWorn ?? garment.createdAt.slice(0, 10);
+    const since = lastWorn ?? ownedSince(garment);
     return todayNumber - dayNumber(since) > SIX_MONTHS_DAYS;
   }).length;
 

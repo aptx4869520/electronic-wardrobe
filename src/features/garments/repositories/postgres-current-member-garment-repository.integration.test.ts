@@ -159,6 +159,14 @@ describeDatabase("PostgreSQL CurrentMemberGarmentRepository", () => {
     await expect(repoA.create({ name: "Long size", category: "tops", size: "x".repeat(21) })).rejects.toBeInstanceOf(RepositoryValidationError);
   });
 
+  it("keeps the day a piece was bought, changes and clears it (ADR 0099)", async () => {
+    const coat = await repoA.create({ name: "Camel coat", category: "outerwear", purchasedOn: "2025-12-24" });
+    expect(coat).toMatchObject({ purchasedOn: "2025-12-24" });
+    expect(await repoA.updateMetadata(coat.id, { purchasedOn: "2026-01-02" })).toMatchObject({ purchasedOn: "2026-01-02" });
+    expect(await repoA.updateMetadata(coat.id, { purchasedOn: null })).toMatchObject({ purchasedOn: null });
+    expect(await repoA.create({ name: "Tee", category: "tops" })).toMatchObject({ purchasedOn: null });
+  });
+
   it("keeps long and short sleeves on tops, blazers and jackets in outerwear (ADR 0088)", async () => {
     expect(await repoA.create({ name: "Tee", category: "tops", subcategory: "short-sleeve" })).toMatchObject({ subcategory: "short-sleeve" });
     expect(await repoA.create({ name: "Oxford", category: "tops", subcategory: "long-sleeve" })).toMatchObject({ subcategory: "long-sleeve" });
