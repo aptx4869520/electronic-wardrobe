@@ -1469,10 +1469,20 @@
 .listTag { padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--color-ink) 6%, transparent); color: var(--color-muted); font-size: 0.66rem; white-space: nowrap; }
 .listPrice { color: var(--color-muted); font-size: 0.78rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
+/* The member's own list (owner, 2026-11-23): how often a piece was worn, in the middle, quiet. */
+/* Fixed columns past the name, so the middle lines up from row to row. */
+.list[data-wear] .listRow { grid-template-columns: 48px minmax(0, 1fr) 190px 150px; gap: 20px; }
+.listWear { display: grid; gap: 3px; min-width: 0; min-height: 1.2em; }
+.listWearMain { display: inline-flex; align-items: center; gap: 6px; overflow: hidden; font-size: 0.78rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.listWearMain svg { flex: none; color: var(--color-muted); }
+.listWearSub { overflow: hidden; color: var(--color-muted); font-size: 0.72rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.listWear[aria-busy="true"] { opacity: 0; }
+
 @media (max-width: 720px) {
   .list { padding: 64px 12px 120px; }
   .gridFootnote { padding: 0 16px 120px; }
-  .listRow { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; padding: 8px; }
+  .listRow, .list[data-wear] .listRow { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; padding: 8px; }
+  .listWear { display: none; }
 }
 
 .gridFootnote { margin: 0; padding: 0 clamp(12px, 1.5vw, 28px) 120px clamp(140px, 12vw, 300px); color: var(--color-muted); font-size: 0.78rem; text-align: center; }

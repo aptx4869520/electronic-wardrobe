@@ -1,6 +1,10 @@
 import { motion } from "motion/react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { listWornDays } from "@/features/calendar/actions/calendar";
+import { localDay } from "@/features/calendar/calendar-day";
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import { sizeLabel, subcategoryLabel } from "@/features/garments/constants";
+import { perWear, wearByPiece, type PieceWear, type WornDayLike } from "@/features/garments/piece-wear";
 import { usePrice } from "@/features/preferences/components/price-format";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import type { Garment } from "@/features/garments/types";
@@ -10,12 +14,35 @@ import styles from "@/features/garments/components/closet.module.css";
 interface GarmentListViewProps {
   readonly garments: readonly Garment[];
   readonly onOpen: (garment: Garment, trigger: HTMLButtonElement) => void;
+  // The member's own closet: how often each piece was worn, from their calendar (owner, 2026-11-23).
+  readonly withWear?: boolean;
 }
+
+const SHORT_DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const shortDay = (value: string) => SHORT_DAY.format(new Date(`${value}T00:00:00Z`));
+const noSubscribe = () => () => {};
+const NO_WEAR: ReadonlyMap<string, PieceWear> = new Map();
 
 // The closet as a written list (ADR 0099): every piece, with or without a photo, one row each. Views
 // follow the data, not payment: Grid and Cloud show the pieces with a photo, this shows them all.
-export function GarmentListView({ garments, onOpen }: GarmentListViewProps) {
+// The middle holds what helps most in choosing and keeping (owner, 2026-11-23): how often it was worn,
+// when last, and what each wear cost.
+export function GarmentListView({ garments, onOpen, withWear = false }: GarmentListViewProps) {
   const formatPrice = usePrice();
+  const [days, setDays] = useState<readonly WornDayLike[] | null>(null);
+  const today = useSyncExternalStore(noSubscribe, () => localDay(), () => null);
+
+  // The calendar is read only when the list is shown, so the other views do not wait for it.
+  useEffect(() => {
+    if (!withWear) return;
+    let live = true;
+    void listWornDays().then((found) => { if (live) setDays(found); });
+    return () => { live = false; };
+  }, [withWear]);
+
+  const wear = useMemo(() => (days && today ? wearByPiece(days, today) : NO_WEAR), [days, today]);
+  const ready = withWear && days !== null && today !== null;
+
   return (
     <motion.div
       className={styles.listView}
@@ -24,11 +51,13 @@ export function GarmentListView({ garments, onOpen }: GarmentListViewProps) {
       exit={{ opacity: 0, y: 6 }}
       transition={{ duration: 0.22 }}
     >
-      <ul className={styles.list} role="list">
+      <ul className={styles.list} role="list" data-wear={withWear || undefined}>
         {garments.map((garment) => {
           const kind = garment.subcategory ? subcategoryLabel(garment.category, garment.subcategory) : GARMENT_FILTER_LABELS[garment.category];
           const details = [kind, garment.color, garment.size ? sizeLabel(garment.size) : null].filter(Boolean).join(" · ");
           const photo = garmentHasPhoto(garment);
+          const worn = wear.get(garment.id);
+          const each = perWear(garment.purchasePrice, worn?.wears ?? 0);
           return (
             <li key={garment.id}>
               <button type="button" className={styles.listRow} onClick={(event) => onOpen(garment, event.currentTarget)} aria-label={`Open ${garment.name}`}>
@@ -39,6 +68,20 @@ export function GarmentListView({ garments, onOpen }: GarmentListViewProps) {
                   <span className={styles.listName}>{garment.name}</span>
                   <span className={styles.listDetails}>{[garment.brand, details].filter(Boolean).join(" · ")}</span>
                 </span>
+                {withWear ? (
+                  <span className={styles.listWear} aria-busy={!ready}>
+                    {ready ? (
+                      worn ? (
+                        <>
+                          <span className={styles.listWearMain}>
+                            <WornIcon />Worn {worn.wears}× · last {shortDay(worn.lastWorn as string)}
+                          </span>
+                          {each !== null ? <span className={styles.listWearSub}>{formatPrice(each)} a wear</span> : null}
+                        </>
+                      ) : <span className={styles.listWearSub}>Not worn yet</span>
+                    ) : null}
+                  </span>
+                ) : null}
                 <span className={styles.listSide}>
                   {photo ? null : <span className={styles.listTag}>No photo</span>}
                   {garment.isSample ? <span className={styles.listTag}>Sample</span> : null}
@@ -50,5 +93,15 @@ export function GarmentListView({ garments, onOpen }: GarmentListViewProps) {
         })}
       </ul>
     </motion.div>
+  );
+}
+
+// A small calendar tick: a day the piece was worn.
+function WornIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="2.5" y="3.5" width="11" height="10" rx="2" />
+      <path d="M2.5 6.5h11M5.5 2v3M10.5 2v3M6 10l1.5 1.5L10.5 8.5" />
+    </svg>
   );
 }
