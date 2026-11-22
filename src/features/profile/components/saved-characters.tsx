@@ -22,13 +22,16 @@ export function SavedCharactersPanel({ saved, activeId, capacity, onMake, busy =
   const [pending, startTransition] = useTransition();
   const [confirming, setConfirming] = useState<string | null>(null);
   const [note, setNote] = useState<React.ReactNode>("");
+  // With every place taken, "+" first offers one more place; nothing is charged until "Add a place".
+  const [offering, setOffering] = useState(false);
   if (saved.length === 0) return null;
 
   const full = capacity !== null && saved.length >= capacity;
   // Empty places still free, drawn faintly so the limit is visible.
   const open = capacity === null ? 0 : Math.max(capacity - saved.length, 0);
-  // A "+" place makes a new one: always there with no limit, otherwise in the first empty place.
-  const canMake = capacity === null || open > 0;
+  // "+" sits in the first empty place (always last with no limit); with every place taken it is
+  // one more place, and pressing it offers that place for a point.
+  const press = full ? () => { setNote(""); setOffering(true); } : onMake;
 
   const run = (work: () => Promise<boolean>, failure: string) =>
     startTransition(async () => {
@@ -40,6 +43,7 @@ export function SavedCharactersPanel({ saved, activeId, capacity, onMake, busy =
   function addPlace() {
     startTransition(async () => {
       setNote("");
+      setOffering(false);
       const result = await buyCharacterSlot();
       if (result.status === "added" || result.status === "unlimited") router.refresh();
       else if (result.status === "points-short") setNote(<>A place costs {result.cost} point; you have {result.balance}. <Link href="/plans">Get points</Link></>);
@@ -81,21 +85,24 @@ export function SavedCharactersPanel({ saved, activeId, capacity, onMake, busy =
             )}
           </li>
         ))}
-        {canMake ? (
-          <li className={styles.savedItem}>
-            <button type="button" className={styles.savedMake} aria-label="Make a new character" disabled={pending || busy} onClick={onMake}>
+        <li className={styles.savedItem}>
+            <button type="button" className={styles.savedMake} aria-label={full ? "Add a place" : "Make a new character"}
+              aria-expanded={full ? offering : undefined} disabled={pending || busy} onClick={press}>
               <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
                 <path d="M8 3v10M3 8h10" />
               </svg>
             </button>
           </li>
-        ) : null}
         {Array.from({ length: Math.min(Math.max(open - 1, 0), 8) }, (_, index) => <li key={`open-${index}`} className={styles.savedOpen} aria-hidden="true" />)}
       </ul>
-      {full ? (
-        <button type="button" className={styles.savedAdd} disabled={pending} onClick={addPlace}>
-          Add a place · {POINT_COST.characterSlot} point
-        </button>
+      {full && offering ? (
+        <div className={styles.savedOffer} role="group" aria-label="Add a place">
+          <p>All {capacity} places are taken. One more place costs {POINT_COST.characterSlot} point and stays yours.</p>
+          <div className={styles.savedOfferActions}>
+            <button type="button" className={styles.savedAdd} disabled={pending} onClick={addPlace}>Add a place · {POINT_COST.characterSlot} point</button>
+            <button type="button" className={styles.savedCancel} onClick={() => setOffering(false)}>Cancel</button>
+          </div>
+        </div>
       ) : null}
       {note ? <p className={styles.savedNote} role="status">{note}</p> : null}
     </div>

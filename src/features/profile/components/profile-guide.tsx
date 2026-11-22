@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { POINT_COST } from "@/features/credits/pricing";
 import { GuideAccordion, type GuideGroup } from "@/features/profile/components/guide-accordion";
+import { FREE_CHARACTER_SLOTS } from "@/features/profile/services/member-character";
 import styles from "@/features/profile/components/profile-guide.module.css";
 
 // What each picture step costs, read from the prices so the guide never drifts from them.
@@ -12,6 +13,8 @@ const COSTS: readonly (readonly [string, number])[] = [
   ["A photo uploaded to your closet", POINT_COST.upload],
   ["Touch up: redrawing a packshot", POINT_COST.touchUpPackshot],
   ["Touch up: removing a hanger or clips", POINT_COST.touchUpRepair],
+  ["A pixel character (your first one is free)", POINT_COST.character],
+  ["One more place for saved pixel characters, kept for good", POINT_COST.characterSlot],
   ["A look already made, or a laid-on preview", 0],
 ];
 
@@ -44,6 +47,31 @@ const GUIDE: readonly GuideGroup[] = [
       {
         question: "What does Touch up do?",
         answer: "For a piece photographed on a hanger or held by clips: AI paints out the hanger and clips and fills in the fabric they covered. You compare both versions and choose which to keep.",
+      },
+    ],
+  },
+  {
+    title: "Pixel character",
+    entries: [
+      {
+        question: "What is the pixel character?",
+        answer: "A small pixel figure of you, drawn from one full-length photo, on your profile Overview. Friends see the one you are using beside your name. Choose a look first: Chibi (big head, standing, facing you) or My pose (slimmer, in the pose from your photo). The photo is sent to our image model to draw it and is not kept.",
+      },
+      {
+        question: "Are my earlier characters kept?",
+        answer: (
+          <>
+            Yes. Every character you make is saved beside the one in use. Press a saved one to use it; only you see the saved ones. You have {FREE_CHARACTER_SLOTS} places free. The <strong>+</strong> in the first empty place makes a new one.
+          </>
+        ),
+      },
+      {
+        question: "What happens when every place is taken?",
+        answer: `Nothing is ever deleted to make room. Making a new one waits until you delete a saved one (hover it and press ×, then Delete) or add a place: press the + after your saved characters, and it offers one more place for ${POINT_COST.characterSlot} point, yours for good.`,
+      },
+      {
+        question: "What does a character cost?",
+        answer: `Your first one is free; each one after costs ${POINT_COST.character} point. A drawing that fails gives the point back. Switching between saved ones and deleting them is free.`,
       },
     ],
   },
