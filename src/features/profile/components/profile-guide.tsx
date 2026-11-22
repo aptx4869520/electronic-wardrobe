@@ -27,10 +27,11 @@ const GUIDE: readonly GuideGroup[] = [
         question: "What is each page for?",
         answer: (
           <ul>
-            <li><Link href="/closet">Closet</Link>: every piece you own. Add one with a photo (the background is removed for you, free) or just write it down and add the photo later. Wishlist, beside it, keeps friends&rsquo; pieces you saved.</li>
+            <li><Link href="/closet">Closet</Link>: every piece you own. Add one with a photo (the background is removed for you, free) or just write it down and add the photo later. Wishlist, beside it, keeps things you want to buy (press Bought it and one becomes a piece, bought today) and friends&rsquo; pieces you saved.</li>
             <li><Link href="/outfits">Compose</Link>: put pieces together in 2D or turn them in 360°, then save the look.</li>
             <li><Link href="/model">Model</Link>: your saved looks on a mannequin, front and back.</li>
             <li><Link href="/calendar">Calendar</Link>: what you wore each day, and what you plan to wear.</li>
+            <li><Link href="/packing">Packing</Link> (from Calendar): lists for a trip, from your own pieces, ticked off as you pack.</li>
             <li><Link href="/friends">Friends</Link>: your friends, requests, and looks you send each other.</li>
             <li>Profile: your name and bio, settings (privacy, blocks, sign-out), and this guide.</li>
           </ul>

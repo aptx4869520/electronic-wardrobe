@@ -6,6 +6,10 @@ import { WardrobeUnavailable } from "@/features/wardrobe/components/wardrobe-una
 import { ClosetSourceSwitch } from "@/features/wishlist/components/closet-source-switch";
 import { WishlistGrid } from "@/features/wishlist/components/wishlist-grid";
 import { getWishlist } from "@/features/wishlist/server/wishlist";
+import { WishesPanel } from "@/features/wishlist/components/wishes-panel";
+import { createPostgresWishRepository } from "@/features/wishlist/repositories/postgres-wish-repository";
+import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
+import { runPostgresTransaction } from "@/lib/server/database/postgres";
 import wishlistStyles from "@/features/wishlist/components/wishlist.module.css";
 import styles from "@/features/garments/components/closet.module.css";
 
@@ -27,10 +31,17 @@ async function CurrentCloset({ searchParams }: { readonly searchParams: ClosetRo
 
   if ((await searchParams).view === "wishlist") {
     const pieces = await getWishlist();
+    // The member's own wishes (ADR 0099) come first; friends' saved pieces below.
+    const session = await getPersonalWorkspaceSession();
+    const wishes = session.kind === "authenticated"
+      ? await createPostgresWishRepository(runPostgresTransaction, session.context).list().catch(() => null)
+      : null;
     return (
       <div className={wishlistStyles.page}>
         <ClosetSourceSwitch current="wishlist" />
-        {pieces ? <WishlistGrid pieces={pieces} /> : <WardrobeUnavailable reason="unavailable" />}
+        {wishes ? <WishesPanel wishes={wishes} /> : null}
+        {wishes ? <h2 className={wishlistStyles.sectionHead}>Saved from friends</h2> : null}
+        {pieces ? <WishlistGrid pieces={pieces} compact={wishes !== null} /> : <WardrobeUnavailable reason="unavailable" />}
       </div>
     );
   }

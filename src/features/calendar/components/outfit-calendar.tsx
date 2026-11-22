@@ -98,6 +98,8 @@ export function OutfitCalendar({ month, grid, days, member, garments, looks }: {
           <MonthPicker month={month} label={MONTH_LABEL.format(asDate(`${month}-01`))} today={today} />
           {/* Today apart from the arrows: stepping and jumping back are different moves. */}
           <nav className={styles.monthNav} aria-label="Months">
+            {/* Packing lists (ADR 0099) start from here: trips are planned by the calendar. */}
+            <Link href="/packing" className={styles.todayLink}>Packing</Link>
             {today.startsWith(month) ? (
               <span className={styles.todayLink} aria-disabled="true">Today</span>
             ) : (

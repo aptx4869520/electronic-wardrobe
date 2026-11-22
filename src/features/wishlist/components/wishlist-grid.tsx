@@ -10,7 +10,8 @@ import styles from "@/features/wishlist/components/wishlist.module.css";
 
 // Closet → Wishlist (ADR 0045): friends' pieces the member saved. A piece opens in its owner's
 // closet; the heart takes it off the list.
-export function WishlistGrid({ pieces }: { readonly pieces: readonly WishlistPiece[] }) {
+// `compact`: under the member's own wishes (ADR 0099), an empty list is one line instead of a page.
+export function WishlistGrid({ pieces, compact = false }: { readonly pieces: readonly WishlistPiece[]; readonly compact?: boolean }) {
   const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
   const [message, setMessage] = useState("");
   const [, startTransition] = useTransition();
@@ -40,6 +41,9 @@ export function WishlistGrid({ pieces }: { readonly pieces: readonly WishlistPie
     });
   }
 
+  if (kept.length === 0 && compact) {
+    return <p className={styles.emptyLine}>Nothing saved from friends yet. Press Save on a piece in a <Link href="/friends">friend&rsquo;s closet</Link>.</p>;
+  }
   if (kept.length === 0) {
     return (
       <div className={styles.empty}>

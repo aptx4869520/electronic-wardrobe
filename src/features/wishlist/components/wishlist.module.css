@@ -145,3 +145,75 @@
 
 .owners button span { color: var(--color-muted); font: 500 0.66rem/1 var(--font-geist-mono), monospace; }
 .owners button[aria-pressed="true"] { border-color: transparent; background: color-mix(in srgb, var(--color-ink) 9%, transparent); }
+
+/* The member's own wishes (ADR 0099), above friends' saved pieces. */
+.wishes { display: grid; gap: 14px; margin-bottom: 40px; }
+.wishesHead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.wishesHead h2, .sectionHead { margin: 0; font-size: 1rem; font-weight: 560; }
+.sectionHead { margin-bottom: 14px; }
+.wishToggle { padding: 0; border: 0; background: none; color: var(--color-ink); font: inherit; font-size: 0.82rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.wishForm {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 16px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--color-ink) 4%, transparent);
+}
+.wishForm input, .wishForm select, .wishAsk select {
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 14%, transparent);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.84rem;
+}
+.wishWide { grid-column: 1 / -1; }
+.wishAdd, .wishBought {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-inverse);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.wishAdd:disabled, .wishBought:disabled { cursor: default; opacity: 0.45; }
+.wishList { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.wish { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 14px; border-radius: 14px; }
+.wish:hover { background: color-mix(in srgb, var(--color-ink) 4%, transparent); }
+.wishMain { display: grid; gap: 3px; min-width: 0; }
+.wishNote { color: var(--color-muted); font-size: 0.76rem; font-style: italic; }
+.wishAsk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; color: var(--color-muted); font-size: 0.76rem; }
+.wishActions { display: flex; align-items: center; gap: 8px; }
+.wishBought { min-height: 34px; padding: 0 14px; background: transparent; color: var(--color-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 18%, transparent); }
+.wishIcon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+.wishIcon:hover { background: color-mix(in srgb, var(--color-ink) 6%, transparent); color: var(--color-ink); }
+.wishRemove { min-height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--color-danger); color: #fff; font: inherit; font-size: 0.76rem; cursor: pointer; }
+
+/* With wishes above, no friends' pieces saved is one quiet line, not a page. */
+.emptyLine { margin: 0; color: var(--color-muted); font-size: 0.84rem; }
+.emptyLine a { color: var(--color-ink); text-underline-offset: 3px; }
+
+@media (max-width: 640px) {
+  .wishForm { grid-template-columns: 1fr; }
+}
