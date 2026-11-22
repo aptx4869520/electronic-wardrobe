@@ -6,6 +6,7 @@ import { MaskedEmail } from "@/features/profile/components/masked-email";
 import { LinkedMethods } from "@/features/profile/components/linked-methods";
 import { AvatarPicker } from "@/features/profile/components/avatar-picker";
 import { CharacterCard } from "@/features/profile/components/character-card";
+import { memberCharacterFor } from "@/features/profile/server/member-character-for";
 import { POINT_COST } from "@/features/credits/pricing";
 import { createPostgresPointsReader } from "@/features/credits/credit-ledger";
 import { limitsFor } from "@/features/try-on/services/try-on-service";
@@ -272,6 +273,10 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
         .then((days) => days.map((entry) => ({ day: entry.day, garmentIds: entry.garmentIds })))
         .catch(() => [])
       : [];
+    // The saved characters beside the one in use (ADR 0098); nothing when they cannot be read.
+    const savedCharacters = session.kind === "authenticated"
+      ? await memberCharacterFor(session.context, { charge: limitsFor(session.viewer).charge })?.saved().catch(() => undefined)
+      : undefined;
     content = (
       <>
         <div className={styles.overviewIntro}>
@@ -285,6 +290,7 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
           <CharacterCard
             characterUrl={profile?.characterUrl ?? null}
             cost={!limitsFor(session.viewer).charge ? null : profile?.freeCharacter ? "free" : POINT_COST.character}
+            saved={savedCharacters}
           />
         ) : null}
         <WardrobeDashboard

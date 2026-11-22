@@ -3,6 +3,7 @@ import sharp from "sharp";
 import type { PointsAccount } from "@/features/credits/credit-ledger";
 import { POINT_COST } from "@/features/credits/pricing";
 import { CHARACTER_MODEL, CHARACTER_PROMPTS, type CharacterStyle } from "@/features/profile/character-style";
+import type { CharacterHistoryRepository, SavedCharacter } from "@/features/profile/repositories/postgres-character-history-repository";
 import type { ProfileRepository } from "@/features/profile/repositories/postgres-profile-repository";
 import type { MediaObjectStore } from "@/lib/server/media/media-object-store";
 import type { ReplicatePredictions } from "@/lib/server/media/replicate-predictions";
@@ -18,8 +19,14 @@ export const CHARACTER_JOB_MS = 15 * 60 * 1000;
 const MAX_INPUT_PIXELS = 40_000_000;
 
 export const characterObjectKey = (appUserId: string) => `characters/${appUserId}.png`;
-export const characterAddress = (appUserId: string, bytes: Uint8Array) =>
-  `/api/character/${appUserId}?v=${createHash("sha256").update(bytes).digest("hex").slice(0, 12)}`;
+const pictureVersion = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex").slice(0, 12);
+export const characterAddress = (appUserId: string, bytes: Uint8Array) => `/api/character/${appUserId}?v=${pictureVersion(bytes)}`;
+
+// Saved characters (ADR 0098): each in its own file, seen only by its owner; seven kept free.
+export const FREE_CHARACTER_SLOTS = 7;
+export const savedCharacterKey = (appUserId: string, id: string) => `characters/${appUserId}/${id}.png`;
+export const savedCharacterAddress = (appUserId: string, saved: Pick<SavedCharacter, "id" | "version">) =>
+  `/api/character/${appUserId}/saved/${saved.id}?v=${saved.version}`;
 
 export interface CharacterJob {
   readonly userId: string;
@@ -27,6 +34,7 @@ export interface CharacterJob {
   // How the run was paid, so a run that does not finish gives it back.
   readonly paid: "free" | "points" | "none";
   readonly charge?: string;
+  readonly style?: CharacterStyle;
   readonly issuedAt: number;
 }
 
@@ -41,7 +49,17 @@ export type CharacterView =
   | { readonly status: "failed" }
   | { readonly status: "points-short"; readonly cost: number; readonly balance: number }
   | { readonly status: "not-a-photo" }
-  | { readonly status: "not-found" };
+  | { readonly status: "not-found" }
+  // Every place is taken: delete a saved character, or buy one more place (ADR 0098).
+  | { readonly status: "full"; readonly saved: number; readonly capacity: number };
+
+// What Profile shows of the saved characters.
+export interface SavedCharacters {
+  readonly saved: readonly { readonly id: string; readonly url: string; readonly style: CharacterStyle | null; readonly createdAt: string }[];
+  readonly activeId: string | null;
+  // Null when the member is never charged: no limit.
+  readonly capacity: number | null;
+}
 
 export interface MemberCharacterDependencies {
   readonly userId: string;
@@ -49,7 +67,9 @@ export interface MemberCharacterDependencies {
   // Null for a member the owner lets try on freely.
   readonly points: PointsAccount | null;
   readonly predictions: ReplicatePredictions;
-  readonly store: Pick<MediaObjectStore, "write" | "remove">;
+  readonly store: Pick<MediaObjectStore, "write" | "remove"> & Partial<Pick<MediaObjectStore, "read">>;
+  // Saved characters (ADR 0098); without it a new character replaces the old one, as before.
+  readonly history?: CharacterHistoryRepository;
   readonly signer: CharacterSigner;
   readonly pixelate: (bytes: Uint8Array) => Promise<Uint8Array | null>;
   readonly now?: () => number;
@@ -120,10 +140,33 @@ export function createMemberCharacterService(d: MemberCharacterDependencies) {
     }
   }
 
+  // A character made before saved characters existed: kept as the first saved one, once.
+  async function adopt() {
+    const history = await (d.history as CharacterHistoryRepository).read();
+    if (history.saved.length > 0 || !history.currentUrl || !d.store.read) return history;
+    try {
+      const bytes = await d.store.read(characterObjectKey(d.userId));
+      const id = `chr_${randomUUID()}`;
+      await d.store.write(savedCharacterKey(d.userId, id), bytes, "image/png");
+      await d.history?.add({ id, objectKey: savedCharacterKey(d.userId, id), style: null, version: pictureVersion(bytes) });
+      await d.history?.setActive(id, history.currentUrl);
+      return (d.history as CharacterHistoryRepository).read();
+    } catch (error) {
+      console.warn("Earlier character could not be saved:", (error as Error)?.message);
+      return history;
+    }
+  }
+
   return {
     async start(photo: Uint8Array, style: CharacterStyle = "pose"): Promise<CharacterView> {
       const prepared = await prepareCharacterPhoto(photo);
       if (!prepared) return { status: "not-a-photo" };
+      // Nothing saved is ever deleted for a new one: a full set asks the member first (ADR 0098).
+      if (d.history && d.points) {
+        const history = await adopt();
+        const capacity = FREE_CHARACTER_SLOTS + history.slots;
+        if (history.saved.length >= capacity) return { status: "full", saved: history.saved.length, capacity };
+      }
       let paid: CharacterJob["paid"] = "none";
       let charge: string | undefined;
       if (d.points) {
@@ -145,7 +188,7 @@ export function createMemberCharacterService(d: MemberCharacterDependencies) {
             output_format: "png",
           },
         });
-        return { status: "working", token: d.signer.sign({ userId: d.userId, predictionId, paid, ...(charge ? { charge } : {}), issuedAt: now() }) };
+        return { status: "working", token: d.signer.sign({ userId: d.userId, predictionId, paid, ...(charge ? { charge } : {}), style, issuedAt: now() }) };
       } catch (error) {
         console.warn("Character run could not start:", (error as Error)?.message);
         await giveBack({ paid, charge });
@@ -170,11 +213,77 @@ export function createMemberCharacterService(d: MemberCharacterDependencies) {
       }
       await d.store.write(characterObjectKey(d.userId), sprite, "image/png");
       const url = characterAddress(d.userId, sprite);
-      await d.profile.setCharacterUrl(url);
+      if (d.history) {
+        // Kept in its own file too, and put in use.
+        const id = `chr_${randomUUID()}`;
+        await d.store.write(savedCharacterKey(d.userId, id), sprite, "image/png");
+        await d.history.add({ id, objectKey: savedCharacterKey(d.userId, id), style: job.style ?? null, version: pictureVersion(sprite) });
+        await d.history.setActive(id, url);
+      } else {
+        await d.profile.setCharacterUrl(url);
+      }
       return { status: "ready", url };
     },
 
+    // The saved characters for Profile, newest first.
+    async saved(): Promise<SavedCharacters> {
+      if (!d.history) return { saved: [], activeId: null, capacity: null };
+      const history = await adopt();
+      return {
+        saved: history.saved.map((entry) => ({ id: entry.id, url: savedCharacterAddress(d.userId, entry), style: entry.style, createdAt: entry.createdAt })),
+        activeId: history.activeId,
+        capacity: d.points ? FREE_CHARACTER_SLOTS + history.slots : null,
+      };
+    },
+
+    // Puts a saved character in use: its picture goes back to the usual place friends read.
+    async choose(id: string): Promise<boolean> {
+      if (!d.history || !d.store.read) return false;
+      const entry = (await d.history.read()).saved.find((saved) => saved.id === id);
+      if (!entry) return false;
+      const bytes = await d.store.read(entry.objectKey);
+      await d.store.write(characterObjectKey(d.userId), bytes, "image/png");
+      await d.history.setActive(id, characterAddress(d.userId, bytes));
+      return true;
+    },
+
+    // Deletes one saved character, at the member's request only. When it was in use, the newest
+    // remaining one takes its place, or none.
+    async discard(id: string): Promise<boolean> {
+      if (!d.history) return false;
+      const history = await d.history.read();
+      const entry = history.saved.find((saved) => saved.id === id);
+      if (!entry) return false;
+      const next = history.saved.find((saved) => saved.id !== id) ?? null;
+      if (history.activeId === id) {
+        if (next) await this.choose(next.id);
+        else {
+          await d.history.setActive(null, null);
+          await d.store.remove([characterObjectKey(d.userId)]);
+        }
+      }
+      await d.history.remove(id);
+      await d.store.remove([entry.objectKey]);
+      return true;
+    },
+
+    // One more place for saved characters, for good, for POINT_COST.characterSlot points.
+    async addSlot(): Promise<{ readonly status: "added"; readonly capacity: number } | { readonly status: "points-short"; readonly cost: number; readonly balance: number } | { readonly status: "unlimited" }> {
+      if (!d.history) return { status: "unlimited" };
+      if (!d.points) return { status: "unlimited" };
+      const spent = await d.points.spend(POINT_COST.characterSlot, `character-slot:${randomUUID()}`);
+      if (!spent.ok) return { status: "points-short", cost: POINT_COST.characterSlot, balance: spent.balance };
+      return { status: "added", capacity: FREE_CHARACTER_SLOTS + (await d.history.addSlot()) };
+    },
+
     async remove(): Promise<void> {
+      if (d.history) {
+        const { activeId } = await adopt();
+        if (activeId) {
+          await this.discard(activeId);
+          return;
+        }
+      }
       await d.profile.setCharacterUrl(null);
       await d.store.remove([characterObjectKey(d.userId)]);
     },

@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import type { AuthorizedPersonalWorkspaceContext } from "@/features/auth/services/bootstrap-personal-workspace";
 import { createPostgresPointsAccount } from "@/features/credits/credit-ledger";
+import { createPostgresCharacterHistoryRepository } from "@/features/profile/repositories/postgres-character-history-repository";
 import { createPostgresProfileRepository } from "@/features/profile/repositories/postgres-profile-repository";
 import { pixelateCharacter } from "@/features/profile/server/character-pixels";
 import {
@@ -52,5 +53,6 @@ export function memberCharacterFor(context: AuthorizedPersonalWorkspaceContext, 
     store: createSupabaseMediaObjectStore(storage),
     signer: characterSigner(storage.serviceKey),
     pixelate: pixelateCharacter,
+    history: createPostgresCharacterHistoryRepository(runPostgresTransaction, context.appUserId),
   });
 }

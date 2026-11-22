@@ -7,6 +7,8 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import type { CharacterStyle } from "@/features/profile/character-style";
 import { advanceCharacter, removeCharacter, startCharacter, type CharacterResult } from "@/features/profile/actions/character";
 import styles from "@/features/profile/components/character-card.module.css";
+import { SavedCharactersPanel } from "@/features/profile/components/saved-characters";
+import type { SavedCharacters } from "@/features/profile/services/member-character";
 import { shrinkPhoto } from "@/features/profile/components/shrink-photo";
 
 const POLL_MS = 2500;
@@ -17,6 +19,8 @@ interface CharacterCardProps {
   readonly characterUrl: string | null;
   // What the next run costs: "free" for the first one, a number of points, or null when not charged.
   readonly cost: "free" | number | null;
+  // The saved characters (ADR 0098), shown on the right of the card.
+  readonly saved?: SavedCharacters;
 }
 
 type Phase = "idle" | "consent" | "working";
@@ -31,7 +35,7 @@ const costLabel = (cost: CharacterCardProps["cost"]) =>
   cost === "free" ? "Free the first time" : typeof cost === "number" ? `${cost} point${cost === 1 ? "" : "s"}` : null;
 
 // The member's pixel character (ADR 0092): made from one photo, which is not kept.
-export function CharacterCard({ characterUrl, cost }: CharacterCardProps) {
+export function CharacterCard({ characterUrl, cost, saved }: CharacterCardProps) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [phase, setPhase] = useState<Phase>("idle");
@@ -76,6 +80,10 @@ export function CharacterCard({ characterUrl, cost }: CharacterCardProps) {
         return;
       case "points-short":
         setMessage(<>This needs {result.cost} point{result.cost === 1 ? "" : "s"}; you have {result.balance}. <Link href="/plans">Get points</Link></>);
+        return;
+      case "full":
+        // Nothing saved is deleted for a new one (ADR 0098): the member decides.
+        setMessage(`All ${result.capacity} places are taken. Delete a saved character, or add a place beside them.`);
         return;
       case "not-a-photo":
         setMessage("That file is not a photo we can read. Try a JPEG or PNG.");
@@ -165,6 +173,7 @@ export function CharacterCard({ characterUrl, cost }: CharacterCardProps) {
           {phase === "working" ? "Drawing your character… this takes about half a minute." : message}
         </p>
       </div>
+      {saved ? <SavedCharactersPanel {...saved} /> : null}
     </section>
   );
 }
