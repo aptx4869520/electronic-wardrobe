@@ -357,3 +357,49 @@
 .wishFormPicture span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wishFormPicture svg { flex: none; width: 16px; height: 16px; }
 @media (hover: none) { .wishPictureChange { opacity: 1; } }
+
+/* Try a wish on (owner, 2026-11-23): the model on the left, pieces to wear it with on the right. */
+.tryDialog {
+  width: min(960px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+}
+.tryDialog::backdrop { background: rgb(20 18 14 / 38%); backdrop-filter: blur(4px); }
+.tryBody { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); min-height: min(640px, calc(100dvh - 32px)); }
+.tryStage { position: relative; min-height: 420px; background: color-mix(in srgb, var(--color-ink) 4%, var(--color-surface)); }
+.trySide { display: grid; align-content: start; gap: 14px; padding: 22px; overflow-y: auto; }
+.tryHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.tryHead h2 { margin: 4px 0 0; font-size: 1.15rem; font-weight: 560; }
+.tryLabel { margin: 0; color: var(--color-muted); font: 500 0.6rem/1 var(--font-geist-mono), monospace; letter-spacing: 0.1em; text-transform: uppercase; }
+.tryHint { margin: 0; color: var(--color-muted); font-size: 0.8rem; line-height: 1.5; }
+.tryPieces { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tryPiece {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  padding: 6px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 8%, transparent);
+  transition: box-shadow 160ms ease, background 160ms ease;
+}
+.tryPiece:hover { background: color-mix(in srgb, var(--color-ink) 4%, transparent); }
+.tryPiece[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--color-ink); }
+.tryPiece:disabled { cursor: default; opacity: 0.4; }
+.tryThumb { position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 10px; background: #fff; }
+.tryThumb img { object-fit: contain; }
+.tryName { overflow: hidden; font-size: 0.72rem; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 720px) {
+  .tryBody { grid-template-columns: 1fr; }
+  .tryStage { min-height: 56dvh; }
+}

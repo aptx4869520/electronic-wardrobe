@@ -1,3 +1,4 @@
+import type { GarmentCategory } from "@/features/garments/types";
 import { isAdmin } from "@/features/admin/admin-access";
 import { SAVED_PHOTOS_LIMIT, type SavedPhoto } from "@/features/try-on/photo-try-on-types";
 import type {
@@ -173,6 +174,12 @@ export interface TryOnServiceDependencies {
   readonly tryOns: TryOnRepository;
   readonly garments: Pick<CurrentMemberGarmentRepository, "getById">;
   readonly media: Pick<CurrentMemberGarmentMediaRepository, "listGarmentImages">;
+  // The member's wishes (owner, 2026-11-23): a wish with a picture and a kind is worn like a piece,
+  // from its picture's key, to see it with the wardrobe before buying. Left out, wishes are not worn.
+  readonly wishes?: {
+    get(id: string): Promise<{ readonly name: string; readonly category: GarmentCategory | null; readonly imageUrl: string | null } | null>;
+    imageKey(id: string): string;
+  };
   readonly store: MediaObjectStore;
   // FASHN's predictions (ADR 0081): every step's model is a "fashn/" one.
   readonly predictions: ReplicatePredictions;
@@ -188,7 +195,7 @@ export interface TryOnServiceDependencies {
   readonly points?: { balance(): Promise<{ readonly total: number }> } | null;
 }
 
-const LOOK_PART = /^[a-z]+:(garment_[0-9a-f-]{36})@/;
+const LOOK_PART = /^[a-z]+:((?:garment|wish)_[0-9a-f-]{36})@/;
 
 export function createTryOnService(dependencies: TryOnServiceDependencies) {
   const { workspaceId, tryOns, garments, media, store, predictions } = dependencies;
@@ -206,10 +213,20 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
   const progress = (plan: TryOnPlan, step: number) => ({ step, steps: plan.steps.length });
 
   async function planFor(garmentIds: readonly string[], side: TryOnSide, body: string, preview = false): Promise<TryOnPlan | null> {
-    const found = (await Promise.all([...new Set(garmentIds)].map((id) => garments.getById(id))))
+    const unique = [...new Set(garmentIds)];
+    const wished = dependencies.wishes;
+    const wishPieces = wished
+      ? (await Promise.all(unique.filter((id) => id.startsWith("wish_")).map(async (id) => {
+          const wish = await wished.get(id);
+          return wish?.imageUrl && wish.category && TRY_ON_CATEGORIES.has(wish.category)
+            ? [{ id, category: wish.category, name: wish.name, color: null, material: null, imageKey: wished.imageKey(id) }]
+            : [];
+        }))).flat()
+      : [];
+    const found = (await Promise.all(unique.filter((id) => !id.startsWith("wish_")).map((id) => garments.getById(id))))
       .filter((garment): garment is CurrentMemberGarment => garment !== null && TRY_ON_CATEGORIES.has(garment.category));
     const images = await media.listGarmentImages(found.map((garment) => garment.id));
-    return planTryOn(found.flatMap((garment) => {
+    return planTryOn([...found.flatMap((garment) => {
       // The back is turned from the front picture, so both are keyed by the pieces' front images.
       const imageKey = images.get(garment.id)?.front?.storageKey;
       return imageKey
@@ -224,7 +241,7 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
             measurements: garment.measurements,
           }]
         : [];
-    }), side, { id: body }, { preview });
+    }), ...wishPieces], side, { id: body }, { preview });
   }
 
   // Each look starts from the light mannequin (ADR 0057); the back from the bare back one.

@@ -5,6 +5,8 @@ import { useRef, useState, useTransition } from "react";
 import { MorphSelect } from "@/components/morph-select/morph-select";
 import { FeedbackIcon, feedbackHost, useActionFeedback } from "@/components/action-feedback/action-feedback";
 import { CheckIcon, CloseIcon, HeartIcon, OpenIcon, PlusIcon, TrashIcon } from "@/components/icons/action-icons";
+import type { BodySpec } from "@/features/try-on/body/body-model";
+import { canTryOnWish, WishTryOn, type WishPairPiece } from "@/features/wishlist/components/wish-try-on";
 import { localDay } from "@/features/calendar/calendar-day";
 import { formatPrice, GARMENT_CATEGORIES } from "@/features/garments/constants";
 import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
@@ -40,16 +42,20 @@ async function sendWishImage(id: string, file: File): Promise<{ ok: true; imageU
 }
 
 // The wish's picture, or a place to add one: from the shop's page or a photo (owner, 2026-11-23).
-function WishPicture({ wish, onFailure }: { readonly wish: Wish; readonly onFailure: (message: string) => void }) {
+function WishPicture({ wish, imageUrl, onImage, onFailure }: {
+  readonly wish: Wish;
+  readonly imageUrl: string | null;
+  readonly onImage: (imageUrl: string | null) => void;
+  readonly onFailure: (message: string) => void;
+}) {
   const input = useRef<HTMLInputElement>(null);
-  const [imageUrl, setImageUrl] = useState(wish.imageUrl);
   const [pending, startTransition] = useTransition();
 
   function choose(file: File | undefined) {
     if (!file) return;
     startTransition(async () => {
       const result = await sendWishImage(wish.id, file);
-      if (result.ok) setImageUrl(result.imageUrl);
+      if (result.ok) onImage(result.imageUrl);
       else onFailure(result.message);
     });
   }
@@ -72,7 +78,15 @@ function WishPicture({ wish, onFailure }: { readonly wish: Wish; readonly onFail
 }
 
 // One wish: where to buy it, "Bought it" (it becomes a piece, bought today), and remove.
-function WishRow({ wish, onGone }: { readonly wish: Wish; readonly onGone: (message?: string) => void }) {
+function WishRow({ wish, onGone, pieces, body }: {
+  readonly wish: Wish;
+  readonly onGone: (message?: string) => void;
+  readonly pieces: readonly WishPairPiece[];
+  readonly body: BodySpec | null;
+}) {
+  const [imageUrl, setImageUrl] = useState(wish.imageUrl);
+  const [trying, setTrying] = useState(false);
+  const current = { ...wish, imageUrl };
   const router = useRouter();
   const bought = useActionFeedback();
   const [category, setCategory] = useState<GarmentCategory | "">(wish.category ?? "");
@@ -94,7 +108,7 @@ function WishRow({ wish, onGone }: { readonly wish: Wish; readonly onGone: (mess
 
   return (
     <li className={styles.wish}>
-      <WishPicture wish={wish} onFailure={(message) => onGone(message)} />
+      <WishPicture wish={wish} imageUrl={imageUrl} onImage={setImageUrl} onFailure={(message) => onGone(message)} />
       <div className={styles.wishTop}>
         <span className={styles.wishBadge} aria-hidden="true"><HeartIcon /></span>
         {wish.category ? <span className={styles.wishChip}>{GARMENT_FILTER_LABELS[wish.category]}</span> : null}
@@ -127,6 +141,11 @@ function WishRow({ wish, onGone }: { readonly wish: Wish; readonly onGone: (mess
       <div className={styles.wishFoot}>
         <span className={styles.wishPrice}>{wish.price != null ? formatPrice(wish.price) : "—"}</span>
         <div className={styles.wishActions}>
+          {canTryOnWish(current) ? (
+            <button type="button" className={styles.wishShop} onClick={() => setTrying(true)} title="Wear it on your model, with pieces you own">
+              <HeartIcon /><span>Try it on</span>
+            </button>
+          ) : null}
           {wish.url ? (
             <a className={styles.wishShop} href={wish.url} target="_blank" rel="noopener noreferrer nofollow" aria-label={`Where to buy ${wish.name}: ${shopName(wish.url)}`} title="Where to buy it">
               <OpenIcon /><span>{shopName(wish.url)}</span>
@@ -139,12 +158,18 @@ function WishRow({ wish, onGone }: { readonly wish: Wish; readonly onGone: (mess
           </button>
         </div>
       </div>
+      {trying ? <WishTryOn wish={current} pieces={pieces} body={body} onClose={() => setTrying(false)} /> : null}
     </li>
   );
 }
 
 // Closet → Wishlist, the member's own wishes (ADR 0099): things to buy, written down like a piece.
-export function WishesPanel({ wishes: initial }: { readonly wishes: readonly Wish[] }) {
+export function WishesPanel({ wishes: initial, pieces = [], body = null }: {
+  readonly wishes: readonly Wish[];
+  // The member's pieces with a photo, to wear a wish with (owner, 2026-11-23), and their body.
+  readonly pieces?: readonly WishPairPiece[];
+  readonly body?: BodySpec | null;
+}) {
   const [wishes, setWishes] = useState(initial);
   const [draft, setDraft] = useState(EMPTY);
   const [picture, setPicture] = useState<File | null>(null);
@@ -218,7 +243,7 @@ export function WishesPanel({ wishes: initial }: { readonly wishes: readonly Wis
       {wishes.length ? (
         <ul className={styles.wishList}>
           {wishes.map((wish) => (
-            <WishRow key={wish.id} wish={wish} onGone={(failure) => {
+            <WishRow key={wish.id} wish={wish} pieces={pieces} body={body} onGone={(failure) => {
               if (failure) { setMessage(failure); return; }
               setWishes((current) => current.filter((entry) => entry.id !== wish.id));
             }} />

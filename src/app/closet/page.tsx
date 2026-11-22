@@ -10,6 +10,8 @@ import { WishesPanel } from "@/features/wishlist/components/wishes-panel";
 import { createPostgresWishRepository } from "@/features/wishlist/repositories/postgres-wish-repository";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
+import { readMemberBody } from "@/features/try-on/server/member-body";
+import { garmentHasPhoto } from "@/features/wardrobe/member-wardrobe";
 import wishlistStyles from "@/features/wishlist/components/wishlist.module.css";
 import styles from "@/features/garments/components/closet.module.css";
 
@@ -36,10 +38,14 @@ async function CurrentCloset({ searchParams }: { readonly searchParams: ClosetRo
     const wishes = session.kind === "authenticated"
       ? await createPostgresWishRepository(runPostgresTransaction, session.context).list().catch(() => null)
       : null;
+    // To wear a wish with (owner, 2026-11-23): the member's pieces that have a photo, on their own body.
+    const body = wishes ? await readMemberBody({ workspaceId: wardrobe.ownerId }) : null;
+    const ownPieces = wardrobe.garments.filter(garmentHasPhoto)
+      .map((garment) => ({ id: garment.id, name: garment.name, category: garment.category, imageUrl: garment.imageUrl }));
     return (
       <div className={wishlistStyles.page}>
         <ClosetSourceSwitch current="wishlist" />
-        {wishes ? <WishesPanel wishes={wishes} /> : null}
+        {wishes ? <WishesPanel wishes={wishes} pieces={ownPieces} body={body} /> : null}
         {wishes ? <h2 className={wishlistStyles.sectionHead}>Saved from friends</h2> : null}
         {pieces ? <WishlistGrid pieces={pieces} compact={wishes !== null} /> : <WardrobeUnavailable reason="unavailable" />}
       </div>

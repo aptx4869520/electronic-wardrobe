@@ -16,7 +16,8 @@ export type TryOnActionResult =
   | { readonly status: "sign-in-required" }
   | { readonly status: "unavailable" };
 
-const GARMENT_ID = /^garment_[0-9a-f-]{36}$/;
+// A wish with a picture can be worn too (owner, 2026-11-23).
+const GARMENT_ID = /^(?:garment|wish)_[0-9a-f-]{36}$/;
 const TRY_ON_ID = /^tryon_[0-9a-f-]{36}$/;
 const MAX_GARMENTS = 8;
 

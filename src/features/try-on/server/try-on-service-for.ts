@@ -3,6 +3,8 @@ import type { AuthorizedPersonalWorkspaceContext } from "@/features/auth/service
 import { createPostgresCurrentMemberGarmentRepository } from "@/features/garments/repositories/postgres-current-member-garment-repository";
 import { createPostgresCurrentMemberGarmentMediaRepository } from "@/features/media/repositories/postgres-current-member-garment-media-repository";
 import { createPostgresPointsReader } from "@/features/credits/credit-ledger";
+import { createPostgresWishRepository } from "@/features/wishlist/repositories/postgres-wish-repository";
+import { wishImageKey } from "@/features/wishlist/server/wish-image";
 import { createPostgresTryOnRepository } from "@/features/try-on/repositories/postgres-try-on-repository";
 import { bodyMannequin } from "@/features/try-on/server/body-mannequin";
 import { createTryOnService, type TryOnService } from "@/features/try-on/services/try-on-service";
@@ -28,6 +30,10 @@ export function tryOnServiceFor(
     tryOns: createPostgresTryOnRepository(runPostgresTransaction, context.workspaceId),
     garments: createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context),
     media: createPostgresCurrentMemberGarmentMediaRepository(runPostgresTransaction, context),
+    wishes: {
+      get: (id) => createPostgresWishRepository(runPostgresTransaction, context).get(id),
+      imageKey: (id) => wishImageKey(context.workspaceId, id),
+    },
     store: createSupabaseMediaObjectStore(storage),
     predictions: createFashnPredictions({ apiKey: fashnKey }),
     mannequins: bodyMannequin,
