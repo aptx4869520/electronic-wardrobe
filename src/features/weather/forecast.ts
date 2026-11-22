@@ -10,6 +10,7 @@ export interface ForecastPeriod {
   readonly start: string; // "2026-11-23 18:00:00", Taiwan time
   readonly end: string;
   readonly sky: string | null; // "多雲時陰"
+  readonly skyCode: number | null; // the CWA's number for it, e.g. 2 for 晴時多雲
   readonly rainChance: number | null; // 0..100
   readonly minC: number | null;
   readonly maxC: number | null;
@@ -59,6 +60,7 @@ export function readForecast(body: unknown, place: string): Forecast | null {
       start: text(first?.startTime) ?? "",
       end: text(first?.endTime) ?? "",
       sky: text(parameter("Wx")?.parameterName),
+      skyCode: number(parameter("Wx")?.parameterValue),
       rainChance: number(parameter("PoP")?.parameterName),
       minC: number(parameter("MinT")?.parameterName),
       maxC: number(parameter("MaxT")?.parameterName),
@@ -66,6 +68,20 @@ export function readForecast(body: unknown, place: string): Forecast | null {
     };
   }).filter((period) => period.start);
   return periods.length ? { place, periods } : null;
+}
+
+export type SkyKind = "sun" | "partly" | "cloud" | "rain" | "storm";
+
+// Which picture the sky gets, from the CWA's weather number (1 clear; 2–3 sun and cloud; 4–7 cloud;
+// thunder in 15–18, 21–22 and 33–41; fog 24–28 reads as cloud; the rest is rain). Without a number,
+// the chance of rain decides.
+export function skyKind(code: number | null, rainChance: number | null): SkyKind {
+  if (code === null) return rainChance !== null && rainChance >= 50 ? "rain" : "partly";
+  if (code === 1) return "sun";
+  if (code <= 3) return "partly";
+  if (code <= 7 || (code >= 24 && code <= 28)) return "cloud";
+  if ((code >= 15 && code <= 18) || code === 21 || code === 22 || (code >= 33 && code <= 41)) return "storm";
+  return "rain";
 }
 
 // A word on what to wear, from the day's range and rain (free, worked out here, no model).

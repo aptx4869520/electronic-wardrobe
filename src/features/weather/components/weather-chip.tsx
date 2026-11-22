@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { todayWeather, type WeatherResult } from "@/features/weather/actions/weather";
-import { dressHint } from "@/features/weather/forecast";
+import { dressHint, skyKind } from "@/features/weather/forecast";
+import { DropIcon, HangerIcon, SkyIcon, ThermometerIcon } from "@/features/weather/components/weather-icons";
 import styles from "@/features/weather/components/weather-chip.module.css";
 
 type Shown = WeatherResult | { readonly status: "loading" } | { readonly status: "denied" };
@@ -33,37 +34,29 @@ export function WeatherChip() {
   if (shown.status === "loading") return <span className={styles.chip} aria-busy="true" data-quiet />;
   if (shown.status === "unavailable") return null;
   if (shown.status === "needs-location") {
-    return <button type="button" className={styles.chip} onClick={locate}><SunIcon /><span>Today&apos;s weather</span></button>;
+    return <button type="button" className={styles.chip} onClick={locate}><SkyIcon kind="partly" size={20} /><span>Today&apos;s weather</span></button>;
   }
   if (shown.status === "denied" || shown.status === "outside") {
     return (
       <Link href="/profile?section=settings" className={styles.chip} data-quiet>
-        <SunIcon /><span>{shown.status === "outside" ? "Weather is for Taiwan only" : "Choose a place for the weather"}</span>
+        <SkyIcon kind="cloud" size={20} /><span>{shown.status === "outside" ? "Weather is for Taiwan only" : "Choose a place for the weather"}</span>
       </Link>
     );
   }
 
   const now = shown.forecast.periods[0];
   const range = now.minC !== null && now.maxC !== null ? `${now.minC}–${now.maxC}°C` : null;
-  const rain = now.rainChance !== null ? `${now.rainChance}% rain` : null;
   const hint = dressHint(now);
+  const sky = [now.sky, now.feel].filter(Boolean).join(" · ");
   return (
-    <span className={styles.chip} title={[now.sky, now.feel].filter(Boolean).join(" · ")}>
-      <SunIcon />
+    <span className={styles.chip} data-ready title={sky}>
+      <span className={styles.sky}><SkyIcon kind={skyKind(now.skyCode, now.rainChance)} /></span>
       <span className={styles.place}>{shown.english}</span>
-      {[range, rain].filter(Boolean).map((part) => <span key={part} className={styles.part}>{part}</span>)}
-      {hint ? <span className={styles.hint}>{hint}</span> : null}
+      {range ? <span className={styles.part}><ThermometerIcon />{range}</span> : null}
+      {now.rainChance !== null ? <span className={styles.part} aria-label={`${now.rainChance}% chance of rain`}><DropIcon />{now.rainChance}%</span> : null}
+      {hint ? <span className={styles.hint}><HangerIcon />{hint}</span> : null}
       {/* The data's licence asks for its source. */}
       <span className={styles.source}>CWA</span>
     </span>
-  );
-}
-
-function SunIcon() {
-  return (
-    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true">
-      <circle cx="8" cy="8" r="3" />
-      <path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1" />
-    </svg>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dressHint, forecastUrl, readForecast } from "@/features/weather/forecast";
+import { dressHint, forecastUrl, readForecast, skyKind } from "@/features/weather/forecast";
 
 // The answer's shape as the CWA's F-C0032-001 sends it (its OpenAPI document gives no schema; checked
 // against a real answer for 臺北市 on 2026-11-23: success, records.location[].weatherElement[].time[]).
@@ -13,7 +13,7 @@ const ANSWER = {
     location: [{
       locationName: "臺北市",
       weatherElement: [
-        { elementName: "Wx", time: [period("2026-11-23 18:00:00", "2026-11-24 06:00:00", "多雲時陰")] },
+        { elementName: "Wx", time: [{ ...period("2026-11-23 18:00:00", "2026-11-24 06:00:00", "多雲時陰"), parameter: { parameterName: "多雲時陰", parameterValue: "5" } }] },
         { elementName: "PoP", time: [period("2026-11-23 18:00:00", "2026-11-24 06:00:00", "60", "百分比")] },
         { elementName: "MinT", time: [period("2026-11-23 18:00:00", "2026-11-24 06:00:00", "16", "C")] },
         { elementName: "CI", time: [period("2026-11-23 18:00:00", "2026-11-24 06:00:00", "稍有寒意")] },
@@ -34,7 +34,7 @@ describe("the day's weather from the CWA", () => {
   it("reads each period's sky, rain, temperatures and feel", () => {
     expect(readForecast(ANSWER, "臺北市")).toEqual({
       place: "臺北市",
-      periods: [{ start: "2026-11-23 18:00:00", end: "2026-11-24 06:00:00", sky: "多雲時陰", rainChance: 60, minC: 16, maxC: 21, feel: "稍有寒意" }],
+      periods: [{ start: "2026-11-23 18:00:00", end: "2026-11-24 06:00:00", sky: "多雲時陰", skyCode: 5, rainChance: 60, minC: 16, maxC: 21, feel: "稍有寒意" }],
     });
   });
 
@@ -49,5 +49,15 @@ describe("the day's weather from the CWA", () => {
     expect(dressHint({ minC: 9, maxC: 19, rainChance: 10 })).toBe("A warm coat, it swings through the day");
     expect(dressHint({ minC: 27, maxC: 32, rainChance: 0 })).toBe("Light and airy");
     expect(dressHint({ minC: null, maxC: null, rainChance: 20 })).toBeNull();
+  });
+  it("gives the sky a picture from the CWA's number, or from the rain without one", () => {
+    expect(skyKind(1, 0)).toBe("sun");
+    expect(skyKind(2, 10)).toBe("partly");
+    expect(skyKind(5, 20)).toBe("cloud");
+    expect(skyKind(26, 20)).toBe("cloud");
+    expect(skyKind(8, 70)).toBe("rain");
+    expect(skyKind(15, 80)).toBe("storm");
+    expect(skyKind(null, 70)).toBe("rain");
+    expect(skyKind(null, 10)).toBe("partly");
   });
 });
