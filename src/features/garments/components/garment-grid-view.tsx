@@ -8,9 +8,11 @@ interface GarmentGridViewProps {
   readonly garments: readonly Garment[];
   readonly archive: readonly Garment[];
   readonly onOpen: (garment: Garment, trigger: HTMLButtonElement) => void;
+  // A line under the pieces, such as how many are in the list without a photo.
+  readonly footnote?: React.ReactNode;
 }
 
-export function GarmentGridView({ garments, archive, onOpen }: GarmentGridViewProps) {
+export function GarmentGridView({ garments, archive, onOpen, footnote = null }: GarmentGridViewProps) {
   const transition = { duration: 0.46, ease: MOTION.easing.enter };
 
   return (
@@ -64,6 +66,7 @@ export function GarmentGridView({ garments, archive, onOpen }: GarmentGridViewPr
           })}
         </AnimatePresence>
       </motion.ul>
+      {footnote ? <p className={styles.gridFootnote}>{footnote}</p> : null}
     </motion.div>
   );
 }

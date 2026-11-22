@@ -30,6 +30,8 @@ import { CLOUD_LIMIT } from "@/features/garments/cloud-layout";
 import { ownBrands } from "@/features/garments/constants";
 import { GarmentDetailModal } from "@/features/garments/components/garment-detail-modal";
 import { GarmentGridView } from "@/features/garments/components/garment-grid-view";
+import { GarmentListView } from "@/features/garments/components/garment-list-view";
+import { garmentHasPhoto } from "@/features/wardrobe/member-wardrobe";
 import { resolveGarmentSelection } from "@/features/garments/services/garment-access";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/garments/components/closet.module.css";
@@ -71,7 +73,11 @@ export function ClosetGrid({ garments, looks, canEdit, initialView = "circle" }:
   // Brands written in on these pieces, offered in the open piece's Brand list.
   const brands = useMemo(() => ownBrands(garments.map((garment) => garment.brand)), [garments]);
   // The cloud (ADR 0073) shows up to CLOUD_LIMIT pieces; past that, the most worn and opened.
-  const circleGarments = circlePicks(visibleGarments, lookCounts, openCounts, CLOUD_LIMIT);
+  // Grid and Cloud show the pieces with a photo; the list shows them all (ADR 0099).
+  const photoGarments = visibleGarments.filter(garmentHasPhoto);
+  const withoutPhoto = visibleGarments.length - photoGarments.length;
+  const circleGarments = circlePicks(photoGarments, lookCounts, openCounts, CLOUD_LIMIT);
+  const shownCount = viewMode === "list" ? visibleGarments.length : photoGarments.length;
   const visibleSelectedId = visibleDetailId
     ?? (visibleGarments.some((garment) => garment.id === selectedGarmentId)
       ? selectedGarmentId
@@ -160,9 +166,11 @@ export function ClosetGrid({ garments, looks, canEdit, initialView = "circle" }:
         <div className={styles.stage}>
           <ClosetViewToggle value={viewMode} onChange={setViewMode} />
 
-          {visibleGarments.length ? (
+          {shownCount ? (
             <AnimatePresence initial={false} mode="popLayout">
-              {viewMode === "circle" ? (
+              {viewMode === "list" ? (
+                <GarmentListView key="list" garments={visibleGarments} onOpen={openGarment} />
+              ) : viewMode === "circle" ? (
                 <GarmentCloudView
                   key="circle"
                   garments={circleGarments}
@@ -176,17 +184,30 @@ export function ClosetGrid({ garments, looks, canEdit, initialView = "circle" }:
               ) : (
                 <GarmentGridView
                   key="grid"
-                  garments={visibleGarments}
+                  garments={photoGarments}
                   archive={garments}
                   onOpen={openGarment}
+                  footnote={withoutPhoto > 0 ? (
+                    <>
+                      {withoutPhoto} {withoutPhoto === 1 ? "piece has" : "pieces have"} no photo yet.{" "}
+                      <button type="button" onClick={() => setViewMode("list")}>Show the list</button>
+                    </>
+                  ) : null}
                 />
               )}
             </AnimatePresence>
           ) : (
-            <div className={styles.empty}>
-              <p>No pieces in this view.</p>
-              <button type="button" onClick={() => selectFilter("all")}>Show all</button>
-            </div>
+            withoutPhoto > 0 ? (
+              <div className={styles.empty}>
+                <p>{withoutPhoto === 1 ? "This piece has" : "These pieces have"} no photo yet.</p>
+                <button type="button" onClick={() => setViewMode("list")}>Show the list</button>
+              </div>
+            ) : (
+              <div className={styles.empty}>
+                <p>No pieces in this view.</p>
+                <button type="button" onClick={() => selectFilter("all")}>Show all</button>
+              </div>
+            )
           )}
         </div>
 

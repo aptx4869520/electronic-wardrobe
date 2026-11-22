@@ -19,7 +19,7 @@ import {
   Sparkline,
   Treemap,
 } from "@/features/insights/components/charts";
-import { wardrobeInsights } from "@/features/insights/wardrobe-insights";
+import { wardrobeInsights, type IdlePiece } from "@/features/insights/wardrobe-insights";
 import { wardrobeStats, type ColorFamily, type PieceWear, type StatsGarment, type WornDay } from "@/features/insights/wardrobe-stats";
 import styles from "@/features/insights/components/wardrobe-dashboard.module.css";
 
@@ -246,6 +246,11 @@ export function WardrobeDashboard({ garments, days }: { readonly garments: reado
               <Card title="Least worn" wide>
                 <PieceList pieces={stats.leastWorn} detail={(piece) => (piece.wears === 0 ? "Not worn yet" : plural(piece.wears, "wear"))} />
               </Card>
+              {insights.idlePieces.length > 0 ? (
+                <Card title="Not worn lately" note="Owned 90 days or more, not worn in the last 90" wide>
+                  <IdleList pieces={insights.idlePieces.slice(0, 8)} more={Math.max(0, insights.idlePieces.length - 8)} />
+                </Card>
+              ) : null}
             </>
           ) : null}
         </div>
@@ -300,6 +305,26 @@ function Card({ title, note, wide = false, children }: {
 
 function Empty({ children }: { readonly children: React.ReactNode }) {
   return <p className={styles.empty}>{children}</p>;
+}
+
+// Pieces not worn lately (ADR 0099): a nudge to wear them, pass them on, or leave them be.
+function IdleList({ pieces, more }: { readonly pieces: readonly IdlePiece[]; readonly more: number }) {
+  return (
+    <>
+      <ol className={styles.pieces}>
+        {pieces.map((idle) => (
+          <li key={idle.garment.id}>
+            <Link href={`/closet?item=${encodeURIComponent(idle.garment.id)}`}>
+              <span className={styles.thumb}><GarmentImage src={idle.garment.imageUrl} alt="" fill sizes="44px" /></span>
+              <span className={styles.pieceName}>{idle.garment.name}</span>
+              <span className={styles.pieceDetail}>{idle.lastWorn ? `Last worn ${plural(idle.daysIdle, "day")} ago` : "Never worn"}</span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+      {more > 0 ? <p className={styles.pieceMore}>And {plural(more, "more piece")}</p> : null}
+    </>
+  );
 }
 
 function PieceList({ pieces, detail }: { readonly pieces: readonly PieceWear[]; readonly detail: (piece: PieceWear) => string }) {

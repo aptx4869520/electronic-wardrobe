@@ -4,14 +4,15 @@ import { createPortal } from "react-dom";
 import { motion } from "motion/react";
 import styles from "@/features/garments/components/closet.module.css";
 
-export type ClosetViewMode = "circle" | "grid";
+// "list" (ADR 0099) shows every piece written out; grid and cloud show the pieces with a photo.
+export type ClosetViewMode = "circle" | "grid" | "list";
 
 interface ClosetViewToggleProps {
   readonly value: ClosetViewMode;
   readonly onChange: (value: ClosetViewMode) => void;
 }
 
-const modes: readonly ClosetViewMode[] = ["grid", "circle"];
+const modes: readonly ClosetViewMode[] = ["list", "grid", "circle"];
 const portalTargetId = "closet-view-toggle-slot";
 const subscribeToClient = () => () => {};
 const narrowViewportQuery = "(max-width: 720px)";

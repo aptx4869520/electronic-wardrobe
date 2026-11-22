@@ -100,6 +100,17 @@ describeDatabase("PostgreSQL outfit calendar (ADR 0043)", () => {
     expect((await calendar.listBetween("2026-10-01", "2026-10-31")).map((day) => day.day)).toEqual(["2026-10-31"]);
   });
 
+  it("marks one piece worn on a day: a new day named after it, then added to the day, once (ADR 0099)", async () => {
+    const calendar = createPostgresOutfitCalendarRepository(runTransaction, memberA);
+    expect(await calendar.addPiece("2026-09-01", coat)).toEqual({ day: "2026-09-01", garmentIds: [coat], outfitId: null, lookName: "Coat", note: null });
+    await calendar.setDay({ day: "2026-09-02", garmentIds: [coat], outfitId: "outfit_y", lookName: "Errands", note: "Wind" });
+    // A piece outside the day's look makes the day its own mix: the look's link goes, the rest stays.
+    expect(await calendar.addPiece("2026-09-02", jeans)).toEqual({ day: "2026-09-02", garmentIds: [coat, jeans], outfitId: null, lookName: "Errands", note: "Wind" });
+    expect((await calendar.addPiece("2026-09-02", jeans)).garmentIds).toEqual([coat, jeans]);
+    await expect(createPostgresOutfitCalendarRepository(runTransaction, memberB).addPiece("2026-09-03", coat))
+      .rejects.toBeInstanceOf(RepositoryValidationError);
+  });
+
   it("refuses pieces from another wardrobe and impossible dates, and keeps members apart", async () => {
     const calendarB = createPostgresOutfitCalendarRepository(runTransaction, memberB);
     await expect(calendarB.setDay({ day: "2026-10-06", garmentIds: [coat], outfitId: null, lookName: "Stolen", note: null }))

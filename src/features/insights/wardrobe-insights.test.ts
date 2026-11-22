@@ -55,6 +55,19 @@ describe("wardrobeInsights (2026-11-22)", () => {
     expect(insights.pricedWears.find((entry) => entry.id === "boots")).toMatchObject({ price: 18000, wears: 2 });
   });
 
+  it("lists pieces owned 90 days and not worn in them, never-worn first (ADR 0099)", () => {
+    const more = wardrobeInsights(
+      [...garments, piece("jacket", { createdAt: "2026-01-01T00:00:00.000Z" })],
+      [...days, { day: "2026-03-01", garmentIds: ["jacket"] }],
+      "2026-11-22",
+    );
+    // boots and shirt are under 90 days old; coat is newer still.
+    expect(more.idlePieces.map((idle) => [idle.garment.id, idle.lastWorn, idle.daysIdle])).toEqual([
+      ["old", null, 539],
+      ["jacket", "2026-03-01", 266],
+    ]);
+  });
+
   it("says nothing about recent use before any wear", () => {
     expect(wardrobeInsights(garments, [], "2026-11-22").usedRecently).toBeNull();
   });

@@ -11,6 +11,7 @@ import { StyleSelect } from "@/features/garments/components/style-select";
 import { BrandSelect, ColorSelect, MaterialSelect, SizeSelect } from "@/features/garments/components/brand-color-select";
 import { PriceInput } from "@/components/price-input/price-input";
 import { uploadGarmentPhoto, type UploadStage } from "@/features/media/client/upload-garment-photo";
+import { checkPhoto, photoAdvice } from "@/features/media/client/photo-check";
 import { SHAPE_NOTE_MAX_LENGTH } from "@/features/media/shape-note";
 import { MeasureDiagram } from "@/features/garments/components/measure-diagram";
 import { SizeTip } from "@/features/garments/components/size-tip";
@@ -107,6 +108,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
   const [price, setPrice] = useState("");
   const [pickedStyle, setPickedStyle] = useState<string | null>(null);
   const [photos, setPhotos] = useState<Record<Role, ChosenPhoto | null>>({ front: null, back: null });
+  const [advice, setAdvice] = useState<Record<Role, string | null>>({ front: null, back: null });
   // Optional, for unusual cuts the packshot could redraw as the common shape (ADR 0075).
   const [shapeNote, setShapeNote] = useState("");
   // Flat sizes (ADR 0052), typed here or later on the record. Only this kind's keys are sent.
@@ -142,11 +144,15 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
     if (previous) URL.revokeObjectURL(previous.previewUrl);
     const next = file ? { file, previewUrl: URL.createObjectURL(file) } : null;
     setPhotos((current) => ({ ...current, [role]: next }));
+    // A dark or blurred photo cuts out badly: say so while another can still be taken (ADR 0099).
+    setAdvice((current) => ({ ...current, [role]: null }));
+    if (file) void checkPhoto(file).then((check) => setAdvice((current) => ({ ...current, [role]: photoAdvice(check) })));
   }
 
   function reset() {
     for (const photo of Object.values(photos)) if (photo) URL.revokeObjectURL(photo.previewUrl);
     setPhotos({ front: null, back: null });
+    setAdvice({ front: null, back: null });
     setShapeNote("");
     setSizes({});
     setName("");
@@ -305,6 +311,11 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
           onChange={(file) => choosePhoto("back", file)}
         />
       </div>
+      {advice.front || advice.back ? (
+        <p className={styles.photoAdvice} role="status">
+          {[advice.front ? `Front: ${advice.front}` : null, advice.back ? `Back: ${advice.back}` : null].filter(Boolean).join(" ")}
+        </p>
+      ) : null}
 
       <div className={styles.fields}>
         <label className={`${styles.field} ${styles.wide}`}>

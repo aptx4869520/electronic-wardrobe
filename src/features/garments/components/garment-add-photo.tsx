@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { uploadGarmentPhoto, type UploadStage } from "@/features/media/client/upload-garment-photo";
+import { checkPhoto, photoAdvice } from "@/features/media/client/photo-check";
 import styles from "@/features/garments/components/closet.module.css";
 
 const STAGE_LABELS: Record<UploadStage, string> = {
@@ -14,7 +15,7 @@ const STAGE_LABELS: Record<UploadStage, string> = {
 type Role = "front" | "back";
 
 // A piece written down without a photo (owner, 2026-11-22) gets one here, in the photo's place: the
-// same upload as adding a piece (prepared in the browser, background removed, the usual cost).
+// same upload as adding a piece (prepared in the browser, background removed, free since ADR 0099).
 export function GarmentAddPhoto({ garmentId }: { readonly garmentId: string }) {
   const router = useRouter();
   const inputs = { front: useRef<HTMLInputElement>(null), back: useRef<HTMLInputElement>(null) };
@@ -22,6 +23,7 @@ export function GarmentAddPhoto({ garmentId }: { readonly garmentId: string }) {
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [advice, setAdvice] = useState("");
 
   // Previews are local object URLs; they are let go when replaced or when this closes.
   useEffect(() => () => {
@@ -31,6 +33,8 @@ export function GarmentAddPhoto({ garmentId }: { readonly garmentId: string }) {
   function choose(role: Role, file: File | null) {
     setError("");
     setFiles((current) => ({ ...current, [role]: file ? { file, url: URL.createObjectURL(file) } : null }));
+    setAdvice("");
+    if (file) void checkPhoto(file).then((check) => setAdvice(photoAdvice(check) ?? ""));
   }
 
   async function save() {
@@ -81,7 +85,7 @@ export function GarmentAddPhoto({ garmentId }: { readonly garmentId: string }) {
       <button type="button" className={styles.addPhotoSave} disabled={!files.front || busy} onClick={save}>
         {busy ? "Adding…" : "Add photo"}
       </button>
-      <p className={styles.addPhotoStatus} role="status" aria-live="polite">{error || status}</p>
+      <p className={styles.addPhotoStatus} role="status" aria-live="polite">{error || status || advice}</p>
     </div>
   );
 }

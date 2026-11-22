@@ -1,4 +1,6 @@
-import { CheckIcon, HeartIcon, LinkIcon, TrashIcon } from "@/components/icons/action-icons";
+import { CalendarIcon, CheckIcon, HeartIcon, LinkIcon, TrashIcon } from "@/components/icons/action-icons";
+import { wearPieceOnDay } from "@/features/calendar/actions/calendar";
+import { localDay } from "@/features/calendar/calendar-day";
 import { useSavedPieces } from "@/features/wishlist/components/saved-pieces-context";
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import { AnimatePresence, motion } from "motion/react";
@@ -542,6 +544,33 @@ function StyleControl({ garmentId, initial }: { readonly garmentId: string; read
 // their own closet or a friend's, and nowhere for anyone else.
 // The record's actions, one row of round icons (each named on hover and to screen readers): save to
 // the Wishlist (a friend's piece), copy its link, and delete (the member's own, passed as children).
+// "Worn today" on the member's own piece (ADR 0099): the piece goes on today's calendar day, alone or
+// with what is there, so wear counts and cost per wear grow without saving a look first.
+function WornToday({ garmentId }: { readonly garmentId: string }) {
+  const [state, setState] = useState<"idle" | "busy" | "done" | "failed">("idle");
+  async function wear() {
+    setState("busy");
+    const result = await wearPieceOnDay({ day: localDay(), garmentId }).catch(() => ({ ok: false as const }));
+    setState(result.ok ? "done" : "failed");
+  }
+  return (
+    <>
+      <button
+        type="button"
+        className={styles.detailIcon}
+        onClick={wear}
+        disabled={state === "busy" || state === "done"}
+        aria-label={state === "done" ? "On today's calendar" : "Worn today"}
+        title={state === "done" ? "On today's calendar" : "Worn today: put it on today's calendar"}
+      >
+        {state === "done" ? <CheckIcon /> : <CalendarIcon />}
+      </button>
+      {state === "done" ? <p role="status">On today&apos;s calendar</p> : null}
+      {state === "failed" ? <p role="status">Not added. Try again</p> : null}
+    </>
+  );
+}
+
 function PieceActions({ garmentId, canSave, children }: {
   readonly garmentId: string;
   readonly canSave: boolean;
@@ -782,6 +811,7 @@ export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] 
         </dl>
 
         <PieceActions garmentId={garment.id} canSave={!canEdit}>
+          {canEdit ? <WornToday garmentId={garment.id} /> : null}
           {canEdit ? <DeleteGarmentControl garmentId={garment.id} /> : null}
         </PieceActions>
 

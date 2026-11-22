@@ -639,7 +639,8 @@
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
-    padding: 18px 8px 48px 34px;
+    /* Room above for the Mine/Wishlist chips and the view switch that float over the stage. */
+    padding: 64px 8px 48px 34px;
   }
 
   .detailOverlay {
@@ -1174,6 +1175,8 @@
 }
 
 .detailShare p {
+  /* Messages go under every button, whichever control wrote them. */
+  order: 1;
   flex-basis: 100%;
   margin: 0;
   color: rgb(244 242 237 / 70%);
@@ -1415,3 +1418,61 @@
 
 .addPhotoSave:disabled { cursor: default; opacity: 0.4; }
 .addPhotoStatus { min-height: 1.2em; margin: 0; color: var(--color-muted); font-size: 0.78rem; }
+
+/* The closet as a written list (ADR 0099): every piece, one row each. */
+.listView { height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+.list {
+  display: grid;
+  gap: 2px;
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: clamp(24px, 3vw, 48px) clamp(16px, 2vw, 28px) 120px clamp(16px, 12vw, 300px);
+  list-style: none;
+}
+.listRow {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+.listRow:hover { background: color-mix(in srgb, var(--color-ink) 5%, transparent); }
+.listRow:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.listThumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-ink) 5%, transparent);
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+.listThumb img { object-fit: contain; }
+.listMain { display: grid; gap: 3px; min-width: 0; }
+.listName { overflow: hidden; font-size: 0.9rem; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.listDetails { overflow: hidden; color: var(--color-muted); font-size: 0.76rem; text-overflow: ellipsis; white-space: nowrap; }
+.listSide { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 10px; }
+.listTag { padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--color-ink) 6%, transparent); color: var(--color-muted); font-size: 0.66rem; white-space: nowrap; }
+.listPrice { color: var(--color-muted); font-size: 0.78rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+@media (max-width: 720px) {
+  .list { padding: 64px 12px 120px; }
+  .gridFootnote { padding: 0 16px 120px; }
+  .listRow { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; padding: 8px; }
+}
+
+.gridFootnote { margin: 0; padding: 0 clamp(12px, 1.5vw, 28px) 120px clamp(140px, 12vw, 300px); color: var(--color-muted); font-size: 0.78rem; text-align: center; }
+.gridFootnote button { padding: 0; border: 0; background: none; color: var(--color-ink); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

@@ -70,6 +70,38 @@ export function createPostgresOutfitCalendarRepository(
       });
     },
 
+    // One piece worn on a day (ADR 0099), without a saved look: added to what the day has, or the day's
+    // first piece, named after it. A piece outside the day's look makes the day its own mix, so the
+    // link to that look goes. Nothing changes when the piece is there already.
+    async addPiece(day: string, garmentId: string): Promise<CalendarDay> {
+      if (!isCalendarDay(day)) throw new RepositoryValidationError("Unknown day");
+      return runTransaction(async (transaction) => {
+        const piece = await transaction.query<{ name: string }>(
+          "select name from public.garments where workspace_id = $1 and id = $2",
+          [workspaceId, garmentId],
+        );
+        const name = piece.rows[0]?.name;
+        if (!name) throw new RepositoryValidationError("A piece is not in this wardrobe");
+        const current = await transaction.query<DayRow>(
+          `select day::text as day, garment_ids, outfit_id, look_name, note
+             from public.outfit_days where workspace_id = $1 and day = $2::date for update`,
+          [workspaceId, day],
+        );
+        const existing = current.rows[0];
+        if (existing?.garment_ids.includes(garmentId)) return toDay(existing);
+        if (existing && existing.garment_ids.length >= 20) throw new RepositoryValidationError("A day needs 1 to 20 pieces");
+        const result = await transaction.query<DayRow>(
+          `insert into public.outfit_days (workspace_id, day, garment_ids, outfit_id, look_name)
+           values ($1, $2::date, array[$3]::text[], null, $4)
+           on conflict (workspace_id, day) do update
+             set garment_ids = public.outfit_days.garment_ids || $3::text, outfit_id = null, updated_at = now()
+           returning day::text as day, garment_ids, outfit_id, look_name, note`,
+          [workspaceId, day, garmentId, name.trim().slice(0, 80) || "Worn"],
+        );
+        return toDay(result.rows[0] as DayRow);
+      });
+    },
+
     // Clears a day. False when nothing was on it.
     async clearDay(day: string): Promise<boolean> {
       if (!isCalendarDay(day)) throw new RepositoryValidationError("Unknown day");

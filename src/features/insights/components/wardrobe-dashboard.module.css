@@ -138,3 +138,6 @@
   .grid { grid-template-columns: minmax(0, 1fr); }
   .grid > [data-wide] { grid-column: auto; }
 }
+
+/* "And N more" under a list of pieces. */
+.pieceMore { margin: 8px 0 0; color: var(--color-muted); font-size: .76rem; }

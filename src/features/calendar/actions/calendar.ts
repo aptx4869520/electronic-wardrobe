@@ -48,6 +48,25 @@ export async function setCalendarDay(input: unknown): Promise<CalendarActionResu
   }
 }
 
+// One piece marked worn on a day (ADR 0099), from the piece itself, without saving a look first.
+export async function wearPieceOnDay(input: unknown): Promise<CalendarActionResult> {
+  const { day, garmentId } = (input ?? {}) as { day?: unknown; garmentId?: unknown };
+  if (!isCalendarDay(day) || typeof garmentId !== "string" || garmentId.length > 128) {
+    return { ok: false, message: "That day or piece could not be found." };
+  }
+  const context = await memberContext();
+  if (!context) return SIGN_IN;
+  try {
+    const saved = await createPostgresOutfitCalendarRepository(runPostgresTransaction, context).addPiece(day, garmentId);
+    revalidatePath("/calendar");
+    return { ok: true, day: saved };
+  } catch (error) {
+    if (error instanceof RepositoryValidationError) return { ok: false, message: "That piece could not be put on this day." };
+    console.warn("Calendar update failed:", (error as Error)?.name, (error as Error)?.message);
+    return UNAVAILABLE;
+  }
+}
+
 export async function clearCalendarDay(input: unknown): Promise<CalendarActionResult> {
   const day = (input as { day?: unknown } | null)?.day;
   if (!isCalendarDay(day)) return { ok: false, message: "That day could not be found." };

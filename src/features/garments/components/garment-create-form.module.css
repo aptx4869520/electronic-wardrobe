@@ -325,3 +325,6 @@
   color: var(--color-muted);
   font-size: 0.74rem;
 }
+
+/* A hint about a chosen photo, such as a dark or blurred one (ADR 0099). */
+.photoAdvice { margin: -4px 0 0; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--color-ink) 5%, transparent); color: var(--color-muted); font-size: .8rem; line-height: 1.45; }

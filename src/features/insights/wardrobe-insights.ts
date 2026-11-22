@@ -37,6 +37,14 @@ export interface WearBucket {
   readonly count: number;
 }
 
+// A piece not worn lately (ADR 0099): owned for 90 days or more and not worn in the last 90.
+export interface IdlePiece {
+  readonly garment: StatsGarment;
+  // The last day it was worn, or null when it never was.
+  readonly lastWorn: string | null;
+  readonly daysIdle: number;
+}
+
 export interface WardrobeInsights {
   readonly months: readonly MonthPoint[];
   readonly categoryValues: readonly CategoryValue[];
@@ -50,6 +58,8 @@ export interface WardrobeInsights {
   // Of the pieces owned 90 days ago or more recently, the share worn in the last 90 days.
   readonly usedRecently: number | null;
   readonly totalWears: number;
+  // Longest idle first (never worn before worn long ago).
+  readonly idlePieces: readonly IdlePiece[];
 }
 
 const MONTHS_SHOWN = 12;
@@ -75,6 +85,7 @@ export function wardrobeInsights(garments: readonly StatsGarment[], days: readon
   const ids = new Set(garments.map((garment) => garment.id));
   const wears = new Map<string, number>();
   const recentlyWorn = new Set<string>();
+  const lastWorn = new Map<string, string>();
   let totalWears = 0;
   for (const entry of days) {
     if (entry.day > today) continue;
@@ -83,6 +94,7 @@ export function wardrobeInsights(garments: readonly StatsGarment[], days: readon
       wears.set(id, (wears.get(id) ?? 0) + 1);
       totalWears += 1;
       if (dayNumber(today) - dayNumber(entry.day) <= RECENT_DAYS) recentlyWorn.add(id);
+      if ((lastWorn.get(id) ?? "") < entry.day) lastWorn.set(id, entry.day);
     }
   }
 
@@ -151,5 +163,12 @@ export function wardrobeInsights(garments: readonly StatsGarment[], days: readon
     idlePriced: idle.length,
     usedRecently: owned90.length > 0 && totalWears > 0 ? recentlyWorn.size / owned90.length : null,
     totalWears,
+    idlePieces: garments
+      .filter((garment) => dayNumber(today) - dayNumber(garment.createdAt.slice(0, 10)) >= RECENT_DAYS && !recentlyWorn.has(garment.id))
+      .map((garment) => {
+        const last = lastWorn.get(garment.id) ?? null;
+        return { garment, lastWorn: last, daysIdle: dayNumber(today) - dayNumber(last ?? garment.createdAt.slice(0, 10)) };
+      })
+      .sort((a, b) => Number(a.lastWorn !== null) - Number(b.lastWorn !== null) || b.daysIdle - a.daysIdle),
   };
 }
