@@ -11,7 +11,13 @@ import styles from "@/features/profile/components/character-card.module.css";
 
 // The saved characters beside the one in use (ADR 0098): press one to use it; delete asks once more.
 // When every place is taken, one more can be bought for a point, for good.
-export function SavedCharactersPanel({ saved, activeId, capacity }: SavedCharacters) {
+interface SavedCharactersPanelProps extends SavedCharacters {
+  // Opens the card's own "make a character" steps; the "+" place calls it.
+  readonly onMake: () => void;
+  readonly busy?: boolean;
+}
+
+export function SavedCharactersPanel({ saved, activeId, capacity, onMake, busy = false }: SavedCharactersPanelProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -21,6 +27,8 @@ export function SavedCharactersPanel({ saved, activeId, capacity }: SavedCharact
   const full = capacity !== null && saved.length >= capacity;
   // Empty places still free, drawn faintly so the limit is visible.
   const open = capacity === null ? 0 : Math.max(capacity - saved.length, 0);
+  // A "+" place makes a new one: always there with no limit, otherwise in the first empty place.
+  const canMake = capacity === null || open > 0;
 
   const run = (work: () => Promise<boolean>, failure: string) =>
     startTransition(async () => {
@@ -73,7 +81,16 @@ export function SavedCharactersPanel({ saved, activeId, capacity }: SavedCharact
             )}
           </li>
         ))}
-        {Array.from({ length: Math.min(open, 8) }, (_, index) => <li key={`open-${index}`} className={styles.savedOpen} aria-hidden="true" />)}
+        {canMake ? (
+          <li className={styles.savedItem}>
+            <button type="button" className={styles.savedMake} aria-label="Make a new character" disabled={pending || busy} onClick={onMake}>
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+                <path d="M8 3v10M3 8h10" />
+              </svg>
+            </button>
+          </li>
+        ) : null}
+        {Array.from({ length: Math.min(Math.max(open - 1, 0), 8) }, (_, index) => <li key={`open-${index}`} className={styles.savedOpen} aria-hidden="true" />)}
       </ul>
       {full ? (
         <button type="button" className={styles.savedAdd} disabled={pending} onClick={addPlace}>

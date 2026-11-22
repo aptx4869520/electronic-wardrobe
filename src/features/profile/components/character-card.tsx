@@ -173,7 +173,7 @@ export function CharacterCard({ characterUrl, cost, saved }: CharacterCardProps)
           {phase === "working" ? "Drawing your character… this takes about half a minute." : message}
         </p>
       </div>
-      {saved ? <SavedCharactersPanel {...saved} /> : null}
+      {saved ? <SavedCharactersPanel {...saved} busy={phase === "working"} onMake={() => { setMessage(""); setPhase("consent"); }} /> : null}
     </section>
   );
 }
