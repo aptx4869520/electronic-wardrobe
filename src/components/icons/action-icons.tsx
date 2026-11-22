@@ -111,13 +111,13 @@ export function LeaveIcon() {
   return <svg {...PROPS} width={14} height={14}><path d="M9.5 3H4a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h5.5M7 8h6.5M11 5.5L13.5 8 11 10.5" /></svg>;
 }
 
-// A key standing upright, ring at the top and teeth at the bottom: change the password
-// (Settings → Account; owner, 2026-11-22).
+// A key lying flat, ring on the left and the blade to the right with its teeth hanging down ("o-"):
+// change the password (Settings → Account; owner, 2026-11-22, turned 2026-11-23).
 export function KeyIcon() {
   return (
     <svg {...PROPS} width={14} height={14}>
-      <circle cx="8" cy="4.5" r="3" />
-      <path d="M8 7.5v7M8 11.5h2.5M8 13.8h2" />
+      <circle cx="4.5" cy="8" r="3" />
+      <path d="M7.5 8h7M11.5 8v2.5M13.8 8v2" />
     </svg>
   );
 }

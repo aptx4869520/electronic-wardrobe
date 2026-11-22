@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { MorphSelect } from "@/components/morph-select/morph-select";
 import { FeedbackIcon, feedbackHost, useActionFeedback } from "@/components/action-feedback/action-feedback";
 import { CheckIcon, CloseIcon, HeartIcon, OpenIcon, PlusIcon, TrashIcon } from "@/components/icons/action-icons";
@@ -141,24 +141,27 @@ function WishRow({ wish, onGone, pieces, body }: {
         ) : null}
       </div>
       <div className={styles.wishFoot}>
+        {/* The price and "Bought it" on one line; trying it on and the shop under them. */}
         <span className={styles.wishPrice}>{wish.price != null ? formatPrice(wish.price) : "—"}</span>
-        <div className={styles.wishActions}>
-          {canTryOnWish(current) ? (
-            <button type="button" className={styles.wishShop} onClick={() => setTrying(true)} title="Wear it on your model, with pieces you own">
-              <HeartIcon /><span>Try it on</span>
-            </button>
-          ) : null}
-          {wish.url ? (
-            <a className={styles.wishShop} href={wish.url} target="_blank" rel="noopener noreferrer nofollow" aria-label={`Where to buy ${wish.name}: ${shopName(wish.url)}`} title="Where to buy it">
-              <OpenIcon /><span>{shopName(wish.url)}</span>
-            </a>
-          ) : null}
-          <button type="button" className={`${styles.wishBought} ${feedbackHost}`} onClick={() => void buy()} disabled={bought.busy || (askCategory && !category)}
-            title="Bought it: add it to your closet, bought today">
-            <FeedbackIcon state={bought.state} round={bought.round}><CheckIcon /></FeedbackIcon>
-            <span>Bought it</span>
-          </button>
-        </div>
+        <button type="button" className={`${styles.wishBought} ${feedbackHost}`} onClick={() => void buy()} disabled={bought.busy || (askCategory && !category)}
+          title="Bought it: add it to your closet, bought today">
+          <FeedbackIcon state={bought.state} round={bought.round}><CheckIcon /></FeedbackIcon>
+          <span>Bought it</span>
+        </button>
+        {canTryOnWish(current) || wish.url ? (
+          <div className={styles.wishActions}>
+            {canTryOnWish(current) ? (
+              <button type="button" className={styles.wishShop} onClick={() => setTrying(true)} title="Wear it on your model, with pieces you own">
+                <HeartIcon /><span>Try it on</span>
+              </button>
+            ) : null}
+            {wish.url ? (
+              <a className={styles.wishShop} href={wish.url} target="_blank" rel="noopener noreferrer nofollow" aria-label={`Where to buy ${wish.name}: ${shopName(wish.url)}`} title="Where to buy it">
+                <OpenIcon /><span>{shopName(wish.url)}</span>
+              </a>
+            ) : null}
+          </div>
+        ) : null}
       </div>
       {trying ? <WishTryOn wish={current} pieces={pieces} body={body} onClose={() => setTrying(false)} /> : null}
     </li>
@@ -176,7 +179,15 @@ export function WishesPanel({ wishes: initial, pieces = [], body = null }: {
   const currencySymbol = useCurrencySymbol();
   const [draft, setDraft] = useState(EMPTY);
   const [picture, setPicture] = useState<File | null>(null);
+  const [pictureUrl, setPictureUrl] = useState<string | null>(null);
   const pictureInput = useRef<HTMLInputElement>(null);
+
+  // The chosen picture's preview; the old one is let go when replaced or when this closes.
+  useEffect(() => () => { if (pictureUrl) URL.revokeObjectURL(pictureUrl); }, [pictureUrl]);
+  function choosePicture(file: File | null) {
+    setPicture(file);
+    setPictureUrl(file ? URL.createObjectURL(file) : null);
+  }
   const [open, setOpen] = useState(initial.length === 0);
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
@@ -198,7 +209,7 @@ export function WishesPanel({ wishes: initial, pieces = [], body = null }: {
         }
         setWishes((current) => [made, ...current]);
         setDraft(EMPTY);
-        setPicture(null);
+        choosePicture(null);
         return true;
       });
     });
@@ -224,22 +235,33 @@ export function WishesPanel({ wishes: initial, pieces = [], body = null }: {
         )}
       </div>
       {open ? (
+        // Compact (owner, 2026-11-23): the picture as a square on the left, the fields beside it.
         <form className={styles.wishForm} onSubmit={(event) => { event.preventDefault(); add(); }}>
-          <input {...field("name")} placeholder="What is it?" maxLength={120} aria-label="Name" className={styles.wishWide} required />
-          <MorphSelect className={styles.wishSelect} ariaLabel="Category" value={draft.category} placeholder="Category (optional)"
-            options={[{ value: "", label: "Category (optional)" }, ...CATEGORY_OPTIONS]} onChange={(category) => setDraft({ ...draft, category })} />
-          <input {...field("brand")} placeholder="Brand (optional)" maxLength={80} aria-label="Brand" />
-          <input {...field("price")} placeholder={`Price, ${currencySymbol} (optional)`} inputMode="numeric" pattern="[0-9]*" aria-label={`Price in ${currencySymbol}`} />
-          <input {...field("url")} placeholder="Where to buy it, https://… (optional)" type="url" maxLength={500} aria-label="Link" className={styles.wishWide} />
-          <input {...field("note")} placeholder="Note (optional)" maxLength={280} aria-label="Note" className={styles.wishWide} />
-          <button type="button" className={styles.wishFormPicture} onClick={() => pictureInput.current?.click()}>
-            <PlusIcon /><span>{picture ? picture.name : "Picture (optional)"}</span>
+          <button type="button" className={styles.wishFormPicture} data-filled={pictureUrl ? true : undefined}
+            onClick={() => pictureInput.current?.click()} aria-label={picture ? `Picture: ${picture.name}, change` : "Add a picture (optional)"}>
+            {pictureUrl ? (
+              // A local preview; next/image cannot read blob: addresses.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={pictureUrl} alt="" />
+            ) : (<><PlusIcon /><span>Picture</span></>)}
           </button>
-          <input ref={pictureInput} type="file" hidden accept={PICTURE_TYPES} onChange={(event) => setPicture(event.target.files?.[0] ?? null)} />
-          <button type="submit" className={`${styles.wishAdd} ${feedbackHost}`} disabled={!draft.name.trim() || pending}>
-            <FeedbackIcon state={added.state} round={added.round}><PlusIcon /></FeedbackIcon>
-            <span>Keep this wish</span>
-          </button>
+          <input ref={pictureInput} type="file" hidden accept={PICTURE_TYPES} onChange={(event) => choosePicture(event.target.files?.[0] ?? null)} />
+          <div className={styles.wishFormFields}>
+            <input {...field("name")} placeholder="What is it?" maxLength={120} aria-label="Name" className={styles.wishWide} required />
+            <MorphSelect className={styles.wishSelect} ariaLabel="Category" value={draft.category} placeholder="Category"
+              options={[{ value: "", label: "Category" }, ...CATEGORY_OPTIONS]} onChange={(category) => setDraft({ ...draft, category })} />
+            <input {...field("price")} placeholder={`Price, ${currencySymbol}`} inputMode="numeric" pattern="[0-9]*" aria-label={`Price in ${currencySymbol}`} />
+            <input {...field("brand")} placeholder="Brand" maxLength={80} aria-label="Brand" />
+            <input {...field("url")} placeholder="Shop link, https://…" type="url" maxLength={500} aria-label="Where to buy it" />
+            <input {...field("note")} placeholder="Note" maxLength={280} aria-label="Note" className={styles.wishWide} />
+          </div>
+          <div className={styles.wishFormFoot}>
+            <span className={styles.wishFormHint}>Only the name is needed.</span>
+            <button type="submit" className={`${styles.wishAdd} ${feedbackHost}`} disabled={!draft.name.trim() || pending}>
+              <FeedbackIcon state={added.state} round={added.round}><PlusIcon /></FeedbackIcon>
+              <span>Keep this wish</span>
+            </button>
+          </div>
         </form>
       ) : null}
       {message ? <p className={styles.message} role="alert">{message}</p> : null}
