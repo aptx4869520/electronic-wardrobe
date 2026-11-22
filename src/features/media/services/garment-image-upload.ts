@@ -64,6 +64,9 @@ export interface GarmentImageServiceDependencies {
   // the faithful version too: kept as the image when the packshot changed the piece's outline,
   // otherwise kept beside it so the member can switch.
   readonly photoRemover?: BackgroundRemover | null;
+  // Keep the uploaded original privately beside a plain cutout too (ADR 0099), so the member can have
+  // it redrawn as a packshot later (a paid touch-up). A generative remover's original is always kept.
+  readonly keepOriginal?: boolean;
   // Removes hangers and clips (ADR 0011 addendum). Null skips that step.
   readonly masker?: GarmentMasker | null;
   // Depth map for the 3D relief (ADR 0025). Null or absent skips that step.
@@ -415,7 +418,8 @@ export function createGarmentImageService(dependencies: GarmentImageServiceDepen
       if (alternate && alternateKey) await store.write(alternateKey, alternate.image.bytes, alternate.image.mimeType);
       // A generative packshot can change details: preserve the original privately beside its asset.
       const generated = remover?.reframesSubject && (processorVersion === remover.version || alternate !== undefined);
-      const originalKey = generated ? originalSourceKeyOf(displayKey) : null;
+      const keep = generated || (dependencies.keepOriginal === true && processorVersion !== MEDIA_POLICY.photoProcessorVersion);
+      const originalKey = keep ? originalSourceKeyOf(displayKey) : null;
       if (originalKey) await store.write(originalKey, source, pending.mimeType);
       // Only a cutout has an outline to build a relief from.
       if (processorVersion !== MEDIA_POLICY.photoProcessorVersion) await storeDepthMap(displayKey, image.bytes);

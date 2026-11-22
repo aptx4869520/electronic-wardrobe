@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { FREE_POINTS, monthKey, PLAN_POINTS } from "@/features/credits/pricing";
+import { FREE_POINTS, monthKey, PASSES, passOf, type PlanProduct } from "@/features/credits/pricing";
 import type { SqlTransaction, TransactionRunner } from "@/lib/server/database/transaction";
 
 // A member's points (ADR 0082): an append-only ledger, credit_entries. Every function here runs inside
@@ -14,7 +14,7 @@ export interface PointBalance {
 
 export interface LiveSubscription {
   readonly id: string;
-  readonly plan: "monthly" | "yearly";
+  readonly plan: PlanProduct;
   readonly status: "active" | "canceled";
   readonly currentPeriodEnd: Date;
 }
@@ -77,25 +77,29 @@ export function monthsLeft(now: Date, end: Date): number {
   return 1200;
 }
 
-// Gives what is due and not yet given: the sign-up points once, then each month either a plan's
-// points (topped up to the cap) or the free top-up. Call with the workspace locked.
+// Gives what is due and not yet given: the sign-up points once, then each month either a pass's
+// allowance (plan points filled up to it, ADR 0099) or the free top-up. Call with the workspace locked.
 export async function grantDue(transaction: SqlTransaction, workspaceId: string, now: Date): Promise<void> {
   await insertEntry(transaction, workspaceId, { pool: "plan", delta: FREE_POINTS.signup, reason: "signup_grant", reference: "signup", at: now });
   const month = monthKey(now);
   const subscription = await readLiveSubscription(transaction, workspaceId, now);
   const { plan } = await readBalance(transaction, workspaceId);
   if (subscription) {
-    // Once a month: a plan's points, as many as fit under the cap (none when the cap is reached yet).
+    // Once a month: plan points filled up to the pass's allowance, so unused ones do not pile up.
     // A renewing plan (定期定額, before ADR 0084) counts calendar months; a prepaid one its months left.
+    // Plus and Pro name their pass too, so moving up mid-month fills up to the new allowance at once
+    // (Standard keeps the references from before ADR 0099).
+    const tier = passOf(subscription.plan);
+    const pass = tier === "standard" ? "" : `${tier}:`;
     const reference = subscription.status === "active"
-      ? `${subscription.id}:${month}`
-      : `${subscription.id}:left${monthsLeft(now, subscription.currentPeriodEnd)}`;
+      ? `${subscription.id}:${pass}${month}`
+      : `${subscription.id}:${pass}left${monthsLeft(now, subscription.currentPeriodEnd)}`;
     const given = await transaction.query(
       "select 1 from public.credit_entries where workspace_id = $1 and reason = 'subscription_grant' and reference = $2",
       [workspaceId, reference],
     );
     if (given.rowCount) return;
-    const due = Math.min(PLAN_POINTS.monthly, Math.max(0, PLAN_POINTS.cap - plan));
+    const due = Math.max(0, PASSES[tier].points - plan);
     await insertEntry(transaction, workspaceId, { pool: "plan", delta: due, reason: "subscription_grant", reference, at: now });
     return;
   }

@@ -2,6 +2,7 @@ import "server-only";
 import { headers } from "next/headers";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import { createPostgresPointsReader, type PointEntry } from "@/features/credits/credit-ledger";
+import { PASSES, passOf, type PassTier, type PlanProduct } from "@/features/credits/pricing";
 import { localCurrencyFor, type LocalCurrency } from "@/features/payments/local-prices";
 import { paymentsConfigured } from "@/features/payments/server/payment-service-for";
 import { limitsFor } from "@/features/try-on/services/try-on-service";
@@ -24,7 +25,10 @@ export interface MemberPlansView {
   readonly paidPoints: number;
   // renews: a 定期定額 plan of ADR 0082; daysLeft: whole days until a prepaid plan ends (ADR 0084).
   readonly plan: {
-    readonly product: "monthly" | "yearly";
+    readonly product: PlanProduct;
+    readonly tier: PassTier;
+    // The pass's points each month (ADR 0099): plan points are filled up to this.
+    readonly allowance: number;
     readonly name: string;
     readonly renews: boolean;
     readonly until: string;
@@ -55,7 +59,7 @@ function labelOf(entry: PointEntry): string {
   switch (entry.reason) {
     case "signup_grant": return "Welcome points";
     case "monthly_grant": return "Free points this month";
-    case "subscription_grant": return "Plan points this month";
+    case "subscription_grant": return "Pass points this month";
     case "purchase": return "Points bought";
     case "adjustment": return "Adjusted";
     case "refund": return `${spendLabel(entry.reference)} given back`;
@@ -83,7 +87,9 @@ export async function loadPlansPage(): Promise<PlansPageData> {
         plan: subscription
           ? {
             product: subscription.plan,
-            name: subscription.plan === "yearly" ? "Yearly plan" : "Monthly plan",
+            tier: passOf(subscription.plan),
+            allowance: PASSES[passOf(subscription.plan)].points,
+            name: `${PASSES[passOf(subscription.plan)].name} pass`,
             renews: subscription.status === "active",
             until: day(subscription.currentPeriodEnd),
             daysLeft: Math.max(0, Math.ceil((subscription.currentPeriodEnd.getTime() - Date.now()) / 86_400_000)),

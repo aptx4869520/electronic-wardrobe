@@ -29,9 +29,11 @@ export function garmentImageServiceFor(context: AuthorizedPersonalWorkspaceConte
     context,
     media: createPostgresCurrentMemberGarmentMediaRepository(runPostgresTransaction, context),
     store: createSupabaseMediaObjectStore(readSupabaseStorageConfig()),
-    remover: fashn ? createFashnPackshotRemover({ apiKey: fashn }) : token ? createReplicateBackgroundRemover({ token }) : null,
-    // Beside a packshot, the photo's own cutout is made too, to check the packshot's outline (ADR 0074).
-    photoRemover: fashn && token ? createReplicateBackgroundRemover({ token }) : null,
+    // Uploads are free (ADR 0099): the photo is cut out, not redrawn; a packshot is a paid touch-up,
+    // made from the original kept beside the cutout. Without Replicate, FASHN's packshot is the fallback.
+    remover: token ? createReplicateBackgroundRemover({ token }) : fashn ? createFashnPackshotRemover({ apiKey: fashn }) : null,
+    photoRemover: null,
+    keepOriginal: fashn !== null,
     masker: token ? createReplicateGarmentMasker({ token }) : null,
     depth: token ? createReplicateDepthEstimator({ token }) : null,
     garments: createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context),

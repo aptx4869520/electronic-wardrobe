@@ -26,7 +26,7 @@ async function PaymentResult({ searchParams }: { readonly searchParams: Promise<
   const offer = payment ? OFFERS[payment.product] : null;
 
   let title = "We could not find this payment";
-  let detail = "If you were charged, it will appear on your Points & plans page shortly.";
+  let detail = "If you were charged, it will appear on your Points & passes page shortly.";
   if (payment?.status === "paid" && offer) {
     title = "Payment complete";
     detail = offer.kind === "pack"
@@ -48,7 +48,7 @@ async function PaymentResult({ searchParams }: { readonly searchParams: Promise<
         <p>{detail}</p>
         {payment && offer ? <p>{offer.name} · NT${payment.amountNtd.toLocaleString("en-US")} · order {payment.merchantTradeNo}</p> : null}
       </header>
-      <p><Link className={styles.buy} href="/plans">Back to Points &amp; plans</Link></p>
+      <p><Link className={styles.buy} href="/plans">Back to Points &amp; passes</Link></p>
     </main>
   );
 }

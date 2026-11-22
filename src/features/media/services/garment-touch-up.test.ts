@@ -162,20 +162,20 @@ function fakePoints(balance: number) {
 }
 
 describe("touch-up points (ADR 0082)", () => {
-  it("charges 2 for a packshot redo when it starts, and keeps them once it finished, even if the result is discarded", async () => {
+  it("charges 3 for a packshot redo when it starts (ADR 0099), and keeps them once it finished, even if the result is discarded", async () => {
     const points = fakePoints(10);
     const { service, objects } = await setup("ws_a", true, points.account);
     objects.set("workspaces/ws_a/front/original-source", new Uint8Array([9]));
     const first = await service.start({ garmentId: GARMENT, role: "front", note: null });
     expect(first).toMatchObject({ status: "working" });
-    expect(points.balance()).toBe(8);
+    expect(points.balance()).toBe(7);
     const second = await service.advance((first as { token: string }).token);
     const ready = await service.advance((second as { token: string }).token);
     expect(ready).toMatchObject({ status: "ready" });
     // Discarded, then the finished token asked about again: it is gone, but still paid for.
     await service.discard((ready as { token: string }).token);
     expect(await service.advance((ready as { token: string }).token)).toEqual({ status: "not-found" });
-    expect(points.balance()).toBe(8);
+    expect(points.balance()).toBe(7);
   });
 
   it("charges 1 for a repair, and gives it back once when a model fails", async () => {
@@ -195,7 +195,7 @@ describe("touch-up points (ADR 0082)", () => {
     const points = fakePoints(1);
     const { service, objects, started } = await setup("ws_a", true, points.account);
     objects.set("workspaces/ws_a/front/original-source", new Uint8Array([9]));
-    expect(await service.start({ garmentId: GARMENT, role: "front", note: null })).toEqual({ status: "points-short", cost: 2, balance: 1 });
+    expect(await service.start({ garmentId: GARMENT, role: "front", note: null })).toEqual({ status: "points-short", cost: 3, balance: 1 });
     expect(started).toEqual([]);
     expect(points.balance()).toBe(1);
   });

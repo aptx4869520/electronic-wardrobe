@@ -50,7 +50,8 @@ describe("packshot outline check and photo versions", () => {
   const JACKET: readonly (readonly [number, number, number, number])[] = [[90, 30, 120, 130]];
   const LONG_PANEL: readonly (readonly [number, number, number, number])[] = [[90, 30, 120, 130], [90, 160, 50, 120]];
 
-  async function setUp(packshot: Uint8Array, photo: Uint8Array) {
+  // `free`: the free upload of ADR 0099, a plain cutout with the original kept for a later packshot.
+  async function setUp(packshot: Uint8Array, photo: Uint8Array, free = false) {
     const id = `asset_${randomUUID()}`;
     const sourceKey = `workspaces/owner/garments/garment_00000000-0000-4000-8000-000000000001/front/${id}/source.jpg`;
     const source = new Uint8Array(await sharp({ create: { width: 200, height: 200, channels: 3, background: "white" } }).jpeg().toBuffer());
@@ -83,12 +84,21 @@ describe("packshot outline check and photo versions", () => {
     const service = createGarmentImageService({
       context: { workspaceId: "owner" } as AuthorizedPersonalWorkspaceContext, media, store,
       garments: { getById: async () => ({ id: "piece", category: "outerwear" } as CurrentMemberGarment) },
-      remover: { version: "packshot-test", reframesSubject: true, removeBackground: async () => packshot },
-      photoRemover: { version: "photo-test", removeBackground: photoCut },
+      ...(free
+        ? { remover: { version: "photo-test", removeBackground: photoCut }, photoRemover: null, keepOriginal: true }
+        : { remover: { version: "packshot-test", reframesSubject: true, removeBackground: async () => packshot }, photoRemover: { version: "photo-test", removeBackground: photoCut } }),
     });
     const display = sourceKey.replace("source.jpg", "display.webp");
     return { service, objects, completed, photoCut, id, display, garmentId: "garment_00000000-0000-4000-8000-000000000001", current: () => current };
   }
+
+  it("cuts a free upload out without a packshot, and keeps its original for a paid packshot later (ADR 0099)", async () => {
+    const { service, objects, completed, id, display } = await setUp(await cutoutOf(JACKET), await cutoutOf(JACKET), true);
+    await service.finalize({ assetId: id });
+    expect(completed).toEqual(["photo-test"]);
+    expect(objects.has(originalSourceKeyOf(display)!)).toBe(true);
+    expect(objects.has(alternateKeyOf(display, "photo")!)).toBe(false);
+  });
 
   it("keeps the packshot when its outline matches the photo, with the photo cutout beside it", async () => {
     const { service, objects, completed, id, display, garmentId } = await setUp(await cutoutOf(JACKET), await cutoutOf(JACKET));

@@ -10,8 +10,8 @@ const COSTS: readonly (readonly [string, number])[] = [
   ["Cutting out the finished look", POINT_COST.cutout],
   ["The back view", POINT_COST.turn],
   ["Each piece on your own photo", POINT_COST.photoStep],
-  ["A photo uploaded to your closet", POINT_COST.upload],
-  ["Touch up: redrawing a packshot", POINT_COST.touchUpPackshot],
+  ["A photo added to your closet, cut out for you", POINT_COST.upload],
+  ["Touch up: redrawing a photo as a studio packshot", POINT_COST.touchUpPackshot],
   ["Touch up: removing a hanger or clips", POINT_COST.touchUpRepair],
   ["A pixel character (your first one is free)", POINT_COST.character],
   ["One more place for saved pixel characters, kept for good", POINT_COST.characterSlot],
@@ -27,7 +27,7 @@ const GUIDE: readonly GuideGroup[] = [
         question: "What is each page for?",
         answer: (
           <ul>
-            <li><Link href="/closet">Closet</Link>: every piece you own. Add one with a photo; the background is removed for you. Wishlist, beside it, keeps friends&rsquo; pieces you saved.</li>
+            <li><Link href="/closet">Closet</Link>: every piece you own. Add one with a photo (the background is removed for you, free) or just write it down and add the photo later. Wishlist, beside it, keeps friends&rsquo; pieces you saved.</li>
             <li><Link href="/outfits">Compose</Link>: put pieces together in 2D or turn them in 360°, then save the look.</li>
             <li><Link href="/model">Model</Link>: your saved looks on a mannequin, front and back.</li>
             <li><Link href="/calendar">Calendar</Link>: what you wore each day, and what you plan to wear.</li>
@@ -87,7 +87,7 @@ const GUIDE: readonly GuideGroup[] = [
                 <div key={what}><dt>{what}</dt><dd>{points}</dd></div>
               ))}
             </dl>
-            Your balance, plans and point packs are on <Link href="/plans">Points &amp; plans</Link>.
+            Your balance, passes and point packs are on <Link href="/plans">Points &amp; passes</Link>.
           </>
         ),
       },
@@ -96,8 +96,8 @@ const GUIDE: readonly GuideGroup[] = [
         answer: "Its points come back. A picture that finished is paid for, even if you choose not to keep it.",
       },
       {
-        question: "Does a plan renew by itself?",
-        answer: "No. A plan is one payment for a month or a year, and your card is never charged again. Buy another month or year before it ends to add it after the time you have; Points & plans shows when your plan ends.",
+        question: "How do passes work?",
+        answer: `A pass (Standard, Plus or Pro) is one payment for a month or a year, and your card is never charged again. Each month of it fills your points up to the pass's amount, so unused points do not pile up; Points & passes shows how much of this month you have used. Bought points never expire and are used after the pass's. Buy another month or year before it ends to add it after the time you have.`,
       },
       {
         question: "Which currency am I charged in?",

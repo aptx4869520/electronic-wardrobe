@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { addPurchasedPoints, lockWorkspace, readLiveSubscription } from "@/features/credits/credit-ledger";
-import { OFFERS, type Product } from "@/features/credits/pricing";
+import { OFFERS, type PlanProduct, type Product } from "@/features/credits/pricing";
 import type { TransactionRunner } from "@/lib/server/database/transaction";
 import {
   cancelRecurring,
@@ -203,7 +203,7 @@ export function createPaymentService(dependencies: PaymentServiceDependencies) {
     async recordRenewal(params: Readonly<Record<string, string>>): Promise<string | null> {
       if (!isSignedByEcpay(params, config) || params.MerchantID !== config.merchantId) return null;
       return run(async (transaction) => {
-        const found = await transaction.query<{ id: string; plan: "monthly" | "yearly"; charges: number; paid_at: Date; amount_ntd: number }>(
+        const found = await transaction.query<{ id: string; plan: PlanProduct; charges: number; paid_at: Date; amount_ntd: number }>(
           `select s.id, s.plan, s.charges, p.paid_at, p.amount_ntd
              from public.subscriptions s join public.payments p on p.id = s.payment_id
             where p.merchant_trade_no = $1 for update of s`,
@@ -217,7 +217,8 @@ export function createPaymentService(dependencies: PaymentServiceDependencies) {
           if (params.RtnCode !== "1") console.warn("ECPay recurring charge declined:", params.MerchantTradeNo, params.RtnMsg);
           return ECPAY_ACK;
         }
-        const period = subscription.plan === "yearly" ? "year" : "month";
+        const offer = OFFERS[subscription.plan];
+        const period = offer.kind === "plan" ? offer.period : "month";
         await transaction.query(
           "update public.subscriptions set charges = $2, current_period_end = $3, updated_at = now() where id = $1",
           [subscription.id, charges, new Date(addPeriod(subscription.paid_at, period, charges).getTime() + RENEWAL_GRACE_MS)],

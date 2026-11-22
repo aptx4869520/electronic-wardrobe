@@ -36,3 +36,5 @@ Project decisions are maintained in the append-only [ADR directory](docs/adr/).
 
 - 2026-11-14: [Body in the account, sizes at upload (ADR 0077)](docs/adr/0077-body-in-account-and-sizes-at-upload.md): `workspaces.body` keeps the applied body, saved on Apply; Model opens on it, the address no longer carries it, friends see the default mannequin; the new-piece form takes the flat sizes.
 - 2026-11-14: [Own-body picture shared with friends, pinned (ADR 0078)](docs/adr/0078-share-own-body-picture-with-friends.md): per look, `outfits.friend_try_on_id` pins the picture shown when the member shares; the server finds it from the look and body; amends ADR 0077 decision 4.
+
+- 2026-11-22: [Three prepaid passes, free uploads, wider free tier (ADR 0099)](docs/adr/0099-passes-free-uploads-and-free-tier.md): Standard/Plus/Pro at NT$199/399/799 a month (a year = ten months) with 42/86/180 points filled up each month; sign-up 30; uploads cut out for free, packshot a 3-point touch-up; closet views follow the data.

@@ -64,13 +64,13 @@ describeFlow("points and payments (local database)", () => {
     await clientPool.end();
   });
 
-  it("gives a member 60 points once, then tops the free plan up to 10 each month", async () => {
+  it("gives a member 30 points once (ADR 0099), then tops the free plan up to 10 each month", async () => {
     const member = await newMember();
     const points = createPostgresPointsReader(run, member.workspaceId, now);
-    expect((await points.balance()).total).toBe(60);
-    expect((await points.balance()).total).toBe(60);
+    expect((await points.balance()).total).toBe(30);
+    expect((await points.balance()).total).toBe(30);
     const account = createPostgresPointsAccount(run, member.workspaceId, now);
-    expect(await account.spend(55, "upload:a")).toEqual({ ok: true, balance: 5 });
+    expect(await account.spend(25, "upload:a")).toEqual({ ok: true, balance: 5 });
     // Still November: nothing more.
     expect((await points.balance()).total).toBe(5);
     clock = new Date("2026-12-01T00:30:00Z");
@@ -88,19 +88,19 @@ describeFlow("points and payments (local database)", () => {
     const since = new Date(0);
     const claimed = await tryOns.claim("fashn1|x|look-a", limits, since);
     expect(claimed.kind).toBe("claimed");
-    expect(await points.balance()).toEqual({ plan: 51, paid: 0, total: 51 });
+    expect(await points.balance()).toEqual({ plan: 21, paid: 0, total: 21 });
     // The same look again is the same picture: nothing more.
     expect((await tryOns.claim("fashn1|x|look-a", limits, since)).kind).toBe("existing");
-    expect((await points.balance()).total).toBe(51);
+    expect((await points.balance()).total).toBe(21);
     // A failed look gives its points back, once; trying it again pays again.
     if (claimed.kind !== "claimed") throw new Error("unreachable");
     await tryOns.fail(claimed.record.id);
     await tryOns.fail(claimed.record.id);
-    expect((await points.balance()).total).toBe(60);
+    expect((await points.balance()).total).toBe(30);
     expect((await tryOns.claim("fashn1|x|look-a", limits, since)).kind).toBe("claimed");
-    expect((await points.balance()).total).toBe(51);
+    expect((await points.balance()).total).toBe(21);
     // Too few points: nothing is claimed or spent.
-    await account.spend(45, "upload:b");
+    await account.spend(15, "upload:b");
     expect(await tryOns.claim("fashn1|x|look-b", limits, since)).toEqual({ kind: "points-short", balance: 6 });
     expect(await tryOns.findByKey("fashn1|x|look-b")).toBeNull();
     // Bought points are spent after the plan's.
@@ -129,13 +129,13 @@ describeFlow("points and payments (local database)", () => {
     expect(await payments.recordPayment(signed(paidNotice(order.merchantTradeNo, 900), { ...CONFIG, hashKey: "forged" }))).toBeNull();
     expect(await payments.recordPayment(paidNotice(order.merchantTradeNo, 1))).toBeNull();
     expect(await payments.recordPayment(paidNotice("EWnope", 900))).toBeNull();
-    expect((await points.balance()).total).toBe(60);
+    expect((await points.balance()).total).toBe(30);
     // Paid, then the same notice again (ECPay retries; the browser brings it back too): once.
     // Only the first says it recorded the payment, so its receipt is sent once (ADR 0085).
     expect((await payments.recordPayment(paidNotice(order.merchantTradeNo, 900)))?.newlyPaid)
       .toMatchObject({ workspaceId: member.workspaceId, product: "pack150", amountNtd: 900, planUntil: null });
     expect((await payments.recordPayment(paidNotice(order.merchantTradeNo, 900)))?.newlyPaid).toBeUndefined();
-    expect(await points.balance()).toEqual({ plan: 60, paid: 150, total: 210 });
+    expect(await points.balance()).toEqual({ plan: 30, paid: 150, total: 180 });
     expect(await payments.payment(member.workspaceId, order.merchantTradeNo)).toMatchObject({ status: "paid" });
     // Another member cannot see it.
     expect(await payments.payment((await newMember()).workspaceId, order.merchantTradeNo)).toBeNull();
@@ -150,10 +150,10 @@ describeFlow("points and payments (local database)", () => {
     if (simulated.kind !== "form") throw new Error("no checkout");
     await live.recordPayment(paidNotice(simulated.merchantTradeNo, 350, { SimulatePaid: "1" }));
     expect(await payments.payment(member.workspaceId, simulated.merchantTradeNo)).toMatchObject({ status: "failed" });
-    expect((await points.balance()).total).toBe(210);
+    expect((await points.balance()).total).toBe(180);
   });
 
-  it("sells a prepaid month with 32 points, adds a year after it, and gives a grant per month paid for", async () => {
+  it("sells a Standard month that fills points up to 42, adds a year after it, and a Plus month fills to 86 (ADR 0099)", async () => {
     const member = await newMember();
     const points = createPostgresPointsReader(run, member.workspaceId, now);
     const account = createPostgresPointsAccount(run, member.workspaceId, now);
@@ -163,34 +163,38 @@ describeFlow("points and payments (local database)", () => {
     expect(order.form.fields.PeriodType).toBeUndefined();
     const recorded = await payments.recordPayment(paidNotice(order.merchantTradeNo, 199));
     expect(recorded?.newlyPaid?.planUntil?.toISOString().slice(0, 10)).toBe("2026-12-17");
-    // 60 sign-up points already this month: the plan adds up to the cap of 64.
-    expect(await points.balance()).toEqual({ plan: 64, paid: 0, total: 64 });
+    // 30 sign-up points already this month: the pass fills plan points up to its 42.
+    expect(await points.balance()).toEqual({ plan: 42, paid: 0, total: 42 });
     const first = (await points.summary()).subscription;
     expect(first).toMatchObject({ plan: "monthly", status: "canceled" });
     expect(first?.currentPeriodEnd.toISOString().slice(0, 10)).toBe("2026-12-17");
 
-    await account.spend(60, "upload:c");
+    await account.spend(40, "upload:c");
     // A new calendar month inside the month paid for gives nothing more.
     clock = new Date("2026-12-10T04:00:00Z");
-    expect((await points.balance()).total).toBe(4);
-    // A year bought before the month ends starts after it, and its first month's points come now.
+    expect((await points.balance()).total).toBe(2);
+    // A year bought before the month ends starts after it, and its first month's fill comes now.
     const year = await checkout(member.workspaceId, "yearly");
     await payments.recordPayment(paidNotice(year.merchantTradeNo, 1990));
     const extended = (await points.summary()).subscription;
     expect(extended).toMatchObject({ id: first?.id, plan: "yearly" });
     expect(extended?.currentPeriodEnd.toISOString().slice(0, 10)).toBe("2027-12-17");
-    expect((await points.balance()).total).toBe(36);
-    // 12 months and 7 days are left: 13 grants in all, one per month paid for (the month's one came
-    // on 17 November), so the next comes once 12 months are left (from 17 December), then not again that month.
-    clock = new Date("2026-12-15T04:00:00Z");
-    expect((await points.balance()).total).toBe(36);
-    clock = new Date("2027-01-05T04:00:00Z");
-    expect((await points.balance()).total).toBe(64);
+    expect((await points.balance()).total).toBe(42);
     await account.spend(30, "upload:d");
-    clock = new Date("2027-01-15T04:00:00Z");
-    expect((await points.balance()).total).toBe(34);
-    // After the end: no plan; the free top-up only tops up.
-    clock = new Date("2027-12-18T04:00:00Z");
+    // One fill per month paid for: none again until 12 months are left (from 17 December).
+    clock = new Date("2026-12-15T04:00:00Z");
+    expect((await points.balance()).total).toBe(12);
+    // The next month fills up to 42 again; unused points do not pile up above it.
+    clock = new Date("2027-01-05T04:00:00Z");
+    expect((await points.balance()).total).toBe(42);
+    // A Plus month bought on top: the pass becomes Plus and fills up to 86.
+    const plus = await checkout(member.workspaceId, "plus_monthly");
+    expect(plus.form.fields).toMatchObject({ TotalAmount: "399" });
+    await payments.recordPayment(paidNotice(plus.merchantTradeNo, 399));
+    expect((await points.summary()).subscription).toMatchObject({ id: first?.id, plan: "plus_monthly" });
+    expect((await points.balance()).total).toBe(86);
+    // After the end: no pass.
+    clock = new Date("2028-02-18T04:00:00Z");
     expect((await points.summary()).subscription).toBeNull();
     clock = new Date("2026-11-17T04:00:00Z");
   });

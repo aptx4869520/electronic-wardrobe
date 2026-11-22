@@ -2,7 +2,9 @@
 // moves with what the picture costs to make. Prices are NT$, tax included.
 
 export type PackProduct = "pack50" | "pack150" | "pack400";
-export type PlanProduct = "monthly" | "yearly";
+// The passes (ADR 0099): Standard keeps the old plan products' names, so "monthly" is Standard for a month.
+export type PlanProduct = "monthly" | "yearly" | "plus_monthly" | "plus_yearly" | "pro_monthly" | "pro_yearly";
+export type PassTier = "standard" | "plus" | "pro";
 export type Product = PackProduct | PlanProduct;
 
 export interface PackOffer {
@@ -21,7 +23,27 @@ export interface PlanOffer {
   // One payment for a month or a year of plan points, not renewed (ADR 0084: prepaid, so no
   // 定期定額 contract is needed). Buying again adds the period after the one paid for.
   readonly period: "month" | "year";
+  readonly tier: PassTier;
 }
+
+// The three passes (ADR 0099): each month of one fills plan points up to `points`, its allowance, so
+// unused points do not pile up. A year costs ten months. Every pass costs less per point than the
+// cheapest pack (NT$5.50) and keeps about 40% margin with every point used (1 point ≈ NT$2.47 of FASHN).
+export const PASSES: Readonly<Record<PassTier, { readonly name: string; readonly points: number; readonly month: number; readonly year: number }>> = {
+  standard: { name: "Standard", points: 42, month: 199, year: 1990 },
+  plus: { name: "Plus", points: 86, month: 399, year: 3990 },
+  pro: { name: "Pro", points: 180, month: 799, year: 7990 },
+};
+
+export const PASS_TIERS: readonly PassTier[] = ["standard", "plus", "pro"];
+
+const PLAN_PRODUCT: Readonly<Record<PassTier, Readonly<Record<"month" | "year", PlanProduct>>>> = {
+  standard: { month: "monthly", year: "yearly" },
+  plus: { month: "plus_monthly", year: "plus_yearly" },
+  pro: { month: "pro_monthly", year: "pro_yearly" },
+};
+
+export const planProduct = (tier: PassTier, period: "month" | "year"): PlanProduct => PLAN_PRODUCT[tier][period];
 
 export const PACKS: readonly PackOffer[] = [
   { kind: "pack", product: "pack50", points: 50, priceNtd: 350, name: "50 points" },
@@ -29,10 +51,19 @@ export const PACKS: readonly PackOffer[] = [
   { kind: "pack", product: "pack400", points: 400, priceNtd: 2200, name: "400 points" },
 ];
 
-export const PLANS: readonly PlanOffer[] = [
-  { kind: "plan", product: "monthly", priceNtd: 199, name: "Monthly plan", period: "month" },
-  { kind: "plan", product: "yearly", priceNtd: 1990, name: "Yearly plan", period: "year" },
-];
+export const PLANS: readonly PlanOffer[] = PASS_TIERS.flatMap((tier) => (["month", "year"] as const).map((period) => ({
+  kind: "plan" as const,
+  product: planProduct(tier, period),
+  priceNtd: PASSES[tier][period],
+  name: `${PASSES[tier].name} pass · ${period === "year" ? "a year" : "a month"}`,
+  period,
+  tier,
+})));
+
+// A plan product's pass, for a subscription row's `plan`.
+export function passOf(product: PlanProduct): PassTier {
+  return PASS_TIERS.find((tier) => PLAN_PRODUCT[tier].month === product || PLAN_PRODUCT[tier].year === product) ?? "standard";
+}
 
 export const OFFERS: Readonly<Record<Product, PackOffer | PlanOffer>> = Object.fromEntries(
   [...PACKS, ...PLANS].map((offer) => [offer.product, offer]),
@@ -40,20 +71,13 @@ export const OFFERS: Readonly<Record<Product, PackOffer | PlanOffer>> = Object.f
 
 export const isProduct = (value: unknown): value is Product => typeof value === "string" && value in OFFERS;
 
-// The free allowance and a plan's monthly points. Plan points ("plan" pool) are topped up once a
-// calendar month (Asia/Taipei) up to a cap, so unused ones carry over only so far.
+// The free allowance. Plan points ("plan" pool) are topped up once a calendar month (Asia/Taipei) for
+// members without a pass; a pass fills them to its allowance instead (ADR 0099).
 export const FREE_POINTS = {
-  // Once, the first time a member's points are read.
-  signup: 60,
+  // Once, the first time a member's points are read (60 until ADR 0099; uploads are free now).
+  signup: 30,
   // Each month without a plan: topped up to this many plan points.
   monthlyTopUp: 10,
-} as const;
-
-export const PLAN_POINTS = {
-  // Each month while a plan lasts (the yearly plan too): up to this many new plan points...
-  monthly: 32,
-  // ...so that plan points do not go over this.
-  cap: 64,
 } as const;
 
 // What each paid step costs. Laid-on previews and a look already made cost nothing.
@@ -64,15 +88,17 @@ export const POINT_COST = {
   turn: 2,
   // The finished picture's backdrop cut away.
   cutout: 1,
-  // A garment photo uploaded with Packshot (2) and its background removed (1).
-  upload: 3,
+  // A garment photo: cut out, cleaned and given depth for free (ADR 0099), within the daily limit. Its
+  // packshot is a touch-up (touchUpPackshot).
+  upload: 0,
   // A photo try-on, each FASHN step.
   photoStep: 2,
   // Touch up, paid when it starts, whether or not the result is kept (ADR 0082 addendum): redrawing a
   // packshot costs FASHN 3 credits (Packshot 2, Background Remove 1); 2 points still earn at least about
   // NT$10 against NT$7 at the cheapest point price. A hanger or clip repair (nano-banana and two
   // Replicate models, about US$0.045) costs 1.
-  touchUpPackshot: 2,
+  // 3 since ADR 0099, the packshot's FASHN cost, now that uploads no longer make one.
+  touchUpPackshot: 3,
   touchUpRepair: 1,
   // A pixel character after the free first one (ADR 0092): nano-banana, US$0.039.
   character: 1,

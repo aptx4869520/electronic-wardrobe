@@ -18,7 +18,7 @@ describe("payment receipt", () => {
       { ...PAID, product: "monthly", amountNtd: 199, planUntil: new Date("2026-12-19T04:00:00Z") },
       { siteUrl: null, test: true },
     );
-    expect(receipt.subject).toBe("[Test] Payment received: Monthly plan");
+    expect(receipt.subject).toBe("[Test] Payment received: Standard pass · a month");
     expect(receipt.text).toContain("Plan points until: 19 December 2026");
     expect(receipt.text).toContain("does not renew");
     expect(receipt.text).toContain("no card was charged");

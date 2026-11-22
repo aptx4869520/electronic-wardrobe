@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { FREE_POINTS, OFFERS, PACKS, PLAN_POINTS, PLANS, POINT_COST, type Product } from "@/features/credits/pricing";
+import { FREE_POINTS, OFFERS, PACKS, PASS_TIERS, PASSES, PLANS, planProduct, POINT_COST, type Product } from "@/features/credits/pricing";
 import { cancelPlan, startCheckout } from "@/features/payments/actions/payments";
 import { formatLocal, formatNtd } from "@/features/payments/local-prices";
 import type { PlanEntryView, PlansPageData } from "@/features/payments/plans-data";
@@ -62,6 +62,17 @@ function PointsHistory({ entries }: { readonly entries: readonly PlanEntryView[]
 // A prepaid plan this close to its end is pointed out, with a way to buy the next period (ADR 0084).
 const REMIND_DAYS = 7;
 
+// A top and trousers on the mannequin, cut out: what "a look" means on the pass cards.
+const LOOK_POINTS = POINT_COST.piece * 2 + POINT_COST.cutout;
+
+// This month's use of a pass (ADR 0099): plan points are filled up to the allowance each month, so what
+// is missing from it has been used. Rounded up, so 100% shows only when nothing is left.
+function usedShare(allowance: number, planPoints: number): number {
+  const left = Math.min(Math.max(planPoints, 0), allowance);
+  const used = (allowance - left) / allowance;
+  return used <= 0 ? 0 : Math.min(100, Math.ceil(used * 100));
+}
+
 // What the member is about to pay for, before the browser leaves for ECPay.
 function ReviewSheet({ product, member, price, charged, busy, onClose, onPay }: {
   readonly product: Product;
@@ -83,7 +94,8 @@ function ReviewSheet({ product, member, price, charged, busy, onClose, onPay }: 
   const rows: [string, string][] = offer.kind === "pack"
     ? [["You get", `${offer.points} points`], ["Expiry", "Never"]]
     : [
-      ["You get", `${PLAN_POINTS.monthly} plan points a month, for ${offer.period === "year" ? "12 months" : "1 month"}`],
+      ["You get", `${PASSES[offer.tier].points} points each month, for ${offer.period === "year" ? "12 months" : "1 month"}`],
+      ["Each month", "Filled up again; unused points do not pile up"],
       ["Starts", extends_ ? `After your current plan, ${extends_}` : "Today"],
       ["Renewal", "None. Buy again when you want more time"],
     ];
@@ -136,6 +148,7 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
   const [message, setMessage] = useState("");
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [canceling, setCanceling] = useState(false);
+  const [period, setPeriod] = useState<"month" | "year">("month");
   // A 定期定額 plan (ADR 0082) that still renews; a prepaid plan can always be bought again.
   const renewing = member?.plan?.renews ?? false;
   const plan = member?.plan ?? null;
@@ -178,9 +191,9 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
   return (
     <main className={styles.page}>
       <header className={styles.head}>
-        <h1>Points &amp; plans</h1>
+        <h1>Points &amp; passes</h1>
         <p>
-          Each picture step costs points. A top and trousers on the mannequin take {POINT_COST.piece * 2 + POINT_COST.cutout} points;
+          Keeping your wardrobe is free. Making pictures costs points: a top and trousers on the mannequin take {LOOK_POINTS} points;
           looks you already made open for free.
         </p>
       </header>
@@ -203,8 +216,18 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
             ) : (
               <p className={styles.total}>{member.balance}</p>
             )}
-            {member.free ? null : (
-              <p className={styles.detail}>{member.planPoints} from free and plan points · {member.paidPoints} bought</p>
+            {member.free ? null : plan ? (
+              <div className={styles.usage}>
+                <p className={styles.usageText}>
+                  <strong>{usedShare(plan.allowance, member.planPoints)}%</strong> of this month&apos;s {plan.allowance} points used
+                </p>
+                <span className={styles.usageBar} aria-hidden="true">
+                  <span style={{ width: `${usedShare(plan.allowance, member.planPoints)}%` }} />
+                </span>
+                {member.paidPoints > 0 ? <p className={styles.detail}>Plus {member.paidPoints} bought points, used after the pass</p> : null}
+              </div>
+            ) : (
+              <p className={styles.detail}>{member.planPoints} free points · {member.paidPoints} bought</p>
             )}
           </div>
           <div className={styles.planState}>
@@ -213,7 +236,7 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
                 <p><strong>{plan.name}</strong> · {plan.renews ? `renews, paid until ${plan.until}` : `until ${plan.until}`}</p>
                 {ending ? (
                   <p className={styles.reminder}>
-                    {plan.daysLeft <= 1 ? "Ends tomorrow." : `Ends in ${plan.daysLeft} days.`} Buy another month to keep plan points coming.
+                    {plan.daysLeft <= 1 ? "Ends tomorrow." : `Ends in ${plan.daysLeft} days.`} Buy another month to keep the pass going.
                   </p>
                 ) : null}
                 {plan.renews ? (
@@ -244,8 +267,17 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
       {payments === "off" ? <p className={styles.message} role="status">Payments are not open yet.</p> : null}
 
       <section aria-labelledby="plans-title">
-        <h2 id="plans-title" className={styles.sectionTitle}>Plans</h2>
-        <ul className={styles.cards}>
+        <div className={styles.passesHead}>
+          <h2 id="plans-title" className={styles.sectionTitle}>Passes</h2>
+          <div className={styles.periodSwitch} role="group" aria-label="Pay for">
+            {(["month", "year"] as const).map((value) => (
+              <button key={value} type="button" aria-pressed={period === value} onClick={() => setPeriod(value)}>
+                {value === "month" ? "Monthly" : "Yearly · 2 months free"}
+              </button>
+            ))}
+          </div>
+        </div>
+        <ul className={`${styles.cards} ${styles.passCards}`}>
           <li className={styles.card}>
             <h3>Free</h3>
             <p className={styles.price}>{price(0).replace("≈ ", "")}</p>
@@ -255,26 +287,32 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
               <li>Laid-on previews always free</li>
             </ul>
           </li>
-          {PLANS.map((offer) => (
-            <li key={offer.product} className={`${styles.card} ${offer.product === "monthly" ? styles.featured : ""}`}>
-              <h3>{offer.name}</h3>
-              <p className={styles.price}>{price(offer.priceNtd)}<span>/{offer.period}</span></p>
-              {charged(offer.priceNtd)}
-              <ul className={styles.points}>
-                <li>{PLAN_POINTS.monthly} points every month{offer.period === "year" ? " for 12 months" : ""}</li>
-                <li>Unused points carry over, up to {PLAN_POINTS.cap}</li>
-                {offer.period === "year" ? <li>Two months free against monthly</li> : null}
-                <li>Paid once, never renewed by itself</li>
-              </ul>
-              {action(offer.product, plan && !plan.renews ? `Add a ${offer.period}` : `Buy a ${offer.period}`)}
-            </li>
-          ))}
+          {PASS_TIERS.map((tier) => {
+            const product = planProduct(tier, period);
+            const pass = PASSES[tier];
+            const offer = OFFERS[product];
+            return (
+              <li key={tier} className={`${styles.card} ${tier === "plus" ? styles.featured : ""}`} data-current={plan?.tier === tier || undefined}>
+                <h3>{pass.name}{plan?.tier === tier ? <span className={styles.currentTag}>Yours</span> : null}</h3>
+                <p className={styles.price}>{price(offer.priceNtd)}<span>/{period}</span></p>
+                {charged(offer.priceNtd)}
+                <ul className={styles.points}>
+                  <li><strong>{pass.points} points</strong> every month{period === "year" ? " for 12 months" : ""}</li>
+                  <li>About {Math.floor(pass.points / LOOK_POINTS)} looks a month</li>
+                  <li>{price(Math.round((offer.priceNtd / (pass.points * (period === "year" ? 12 : 1))) * 100) / 100)} a point</li>
+                  <li>Filled up again each month</li>
+                  <li>Paid once, never renewed by itself</li>
+                </ul>
+                {action(product, plan && !plan.renews ? `Add a ${period}` : `Buy a ${period}`)}
+              </li>
+            );
+          })}
         </ul>
       </section>
 
       <section aria-labelledby="packs-title">
         <h2 id="packs-title" className={styles.sectionTitle}>Point packs</h2>
-        <p className={styles.sectionNote}>Bought points never expire and are used after your plan&apos;s points.</p>
+        <p className={styles.sectionNote}>Bought points never expire and are used after your pass&apos;s points. A pass costs less a point.</p>
         <ul className={styles.cards}>
           {PACKS.map((pack) => (
             <li key={pack.product} className={styles.card}>

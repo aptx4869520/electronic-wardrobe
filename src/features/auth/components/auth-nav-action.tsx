@@ -108,7 +108,7 @@ export function AuthNavAction() {
   const waiting = requests.length + suggestions.length;
   const close = () => setOpen(false);
 
-  // A menu icon opens a strip beside it: Profile, Friends, Points (the Points & plans page), Log out, and anything waiting.
+  // A menu icon opens a strip beside it: Profile, Friends, Points (the Points & passes page), Log out, and anything waiting.
   // Requests are answered on the profile's Friends section.
   return (
     <div className={styles.profileMenu} ref={menuRef} data-open={open}>

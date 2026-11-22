@@ -113,3 +113,20 @@
 .consent a { color: inherit; text-underline-offset: 3px; }
 .sheetActions .quiet { min-height: 42px; padding: 0 18px; }
 .sheetActions .quiet:disabled { opacity: .5; cursor: default; }
+
+/* Passes (ADR 0099): a month/year switch beside the title, four cards in a row on wide screens. */
+.passesHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px 16px; margin-bottom: 14px; }
+.passesHead .sectionTitle { margin: 0; }
+.periodSwitch { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--color-ink) 6%, transparent); }
+.periodSwitch button { min-height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--color-muted); font: inherit; font-size: .78rem; cursor: pointer; transition: background 160ms ease, color 160ms ease; }
+.periodSwitch button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-ink); box-shadow: 0 1px 2px rgb(0 0 0 / .06); }
+.passCards { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.passCards .points strong { color: inherit; font-weight: 560; }
+.currentTag { margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, currentColor 12%, transparent); font-size: .66rem; font-weight: 500; vertical-align: 2px; }
+
+/* This month's use of a pass. */
+.usage { display: grid; gap: 6px; margin-top: 6px; max-width: 320px; }
+.usageText { margin: 0; color: var(--color-muted); font-size: .82rem; }
+.usageText strong { color: var(--color-ink); font-weight: 560; font-variant-numeric: tabular-nums; }
+.usageBar { position: relative; display: block; height: 6px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--color-ink) 8%, transparent); }
+.usageBar span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--color-ink); transition: width 400ms ease; }
