@@ -15,6 +15,7 @@ import {
 } from "@/features/presentation-3d/components/turntable-parts";
 import { layoutLook, type LookLayoutItem } from "@/features/presentation-3d/look-layout";
 import { MOTION } from "@/lib/config/motion";
+import { useMessages } from "@/i18n/client";
 import styles from "@/features/presentation-3d/components/presentation-3d.module.css";
 
 const TURNTABLE = MOTION.turntable;
@@ -54,6 +55,7 @@ function FloatingTier({
 }
 
 export default function LookTurntable({ garments, fallback }: LookTurntableProps) {
+  const t = useMessages().compose.turntable;
   // This module only renders on the client (loaded with ssr: false), so the check can run once here.
   const [webgl] = useState(supportsWebGL);
   const layout = useMemo(
@@ -67,7 +69,7 @@ export default function LookTurntable({ garments, fallback }: LookTurntableProps
   const names = garments.map((garment) => garment.name).join(", ");
 
   return (
-    <div className={styles.turntable} role="img" aria-label={`Look with ${names}, 360° view. Drag to turn, tap to see the back.`}>
+    <div className={styles.turntable} role="img" aria-label={t.aria(names)}>
       <ViewerErrorBoundary fallback={fallback}>
         <Suspense fallback={fallback}>
           <Canvas
@@ -91,7 +93,7 @@ export default function LookTurntable({ garments, fallback }: LookTurntableProps
           </Canvas>
         </Suspense>
       </ViewerErrorBoundary>
-      <p className={styles.hint} aria-hidden="true">Drag to turn · Tap to flip</p>
+      <p className={styles.hint} aria-hidden="true">{t.hint}</p>
     </div>
   );
 }

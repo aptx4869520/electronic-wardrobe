@@ -7,6 +7,7 @@ import { useState, useTransition } from "react";
 import { POINT_COST } from "@/features/credits/pricing";
 import { buyCharacterSlot, chooseCharacter, deleteSavedCharacter } from "@/features/profile/actions/character";
 import type { SavedCharacters } from "@/features/profile/services/member-character";
+import { useMessages } from "@/i18n/client";
 import styles from "@/features/profile/components/character-card.module.css";
 
 // The saved characters beside the one in use (ADR 0098): press one to use it; delete asks once more.
@@ -18,6 +19,7 @@ interface SavedCharactersPanelProps extends SavedCharacters {
 }
 
 export function SavedCharactersPanel({ saved, activeId, capacity, onMake, busy = false }: SavedCharactersPanelProps) {
+  const t = useMessages().people.profile.savedCharacters;
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -46,16 +48,16 @@ export function SavedCharactersPanel({ saved, activeId, capacity, onMake, busy =
       setOffering(false);
       const result = await buyCharacterSlot();
       if (result.status === "added" || result.status === "unlimited") router.refresh();
-      else if (result.status === "points-short") setNote(<>A place costs {result.cost} point; you have {result.balance}. <Link href="/plans">Get points</Link></>);
-      else setNote("Adding a place is unavailable right now. Try again soon.");
+      else if (result.status === "points-short") setNote(<>{t.slotShort(result.cost, result.balance)} <Link href="/plans">{t.getPoints}</Link></>);
+      else setNote(t.addUnavailable);
     });
   }
 
   return (
     <div className={styles.saved} aria-busy={pending}>
       <p className={styles.savedHead}>
-        <span>Saved</span>
-        <span className={styles.savedCount}>{capacity === null ? saved.length : `${saved.length} of ${capacity}`}</span>
+        <span>{t.saved}</span>
+        <span className={styles.savedCount}>{capacity === null ? saved.length : t.count(saved.length, capacity)}</span>
       </p>
       <ul className={styles.savedGrid}>
         {saved.map((entry) => (
@@ -64,19 +66,19 @@ export function SavedCharactersPanel({ saved, activeId, capacity, onMake, busy =
               type="button"
               className={styles.savedPick}
               aria-pressed={entry.id === activeId}
-              aria-label={entry.id === activeId ? "In use" : "Use this character"}
+              aria-label={entry.id === activeId ? t.inUse : t.use}
               disabled={pending}
-              onClick={() => run(async () => (await chooseCharacter(entry.id)).ok, "Switching is unavailable right now.")}
+              onClick={() => run(async () => (await chooseCharacter(entry.id)).ok, t.switchFailed)}
             >
               <Image src={entry.url} alt="" width={28} height={56} unoptimized />
             </button>
             {confirming === entry.id ? (
               <button type="button" className={styles.savedConfirm} disabled={pending}
-                onClick={() => { setConfirming(null); run(async () => (await deleteSavedCharacter(entry.id)).ok, "Deleting is unavailable right now."); }}>
-                Delete
+                onClick={() => { setConfirming(null); run(async () => (await deleteSavedCharacter(entry.id)).ok, t.deleteFailed); }}>
+                {t.delete}
               </button>
             ) : (
-              <button type="button" className={styles.savedDelete} aria-label="Delete this character" disabled={pending}
+              <button type="button" className={styles.savedDelete} aria-label={t.deleteAria} disabled={pending}
                 onClick={() => setConfirming(entry.id)}>
                 <svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                   <path d="M4 4l8 8M12 4l-8 8" />
@@ -86,7 +88,7 @@ export function SavedCharactersPanel({ saved, activeId, capacity, onMake, busy =
           </li>
         ))}
         <li className={styles.savedItem}>
-            <button type="button" className={styles.savedMake} aria-label={full ? "Add a place" : "Make a new character"}
+            <button type="button" className={styles.savedMake} aria-label={full ? t.addPlace : t.makeNew}
               aria-expanded={full ? offering : undefined} disabled={pending || busy} onClick={press}>
               <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
                 <path d="M8 3v10M3 8h10" />
@@ -96,11 +98,11 @@ export function SavedCharactersPanel({ saved, activeId, capacity, onMake, busy =
         {Array.from({ length: Math.min(Math.max(open - 1, 0), 8) }, (_, index) => <li key={`open-${index}`} className={styles.savedOpen} aria-hidden="true" />)}
       </ul>
       {full && offering ? (
-        <div className={styles.savedOffer} role="group" aria-label="Add a place">
-          <p>All {capacity} places are taken. One more place costs {POINT_COST.characterSlot} point and stays yours.</p>
+        <div className={styles.savedOffer} role="group" aria-label={t.addPlace}>
+          <p>{t.offer(capacity, POINT_COST.characterSlot)}</p>
           <div className={styles.savedOfferActions}>
-            <button type="button" className={styles.savedAdd} disabled={pending} onClick={addPlace}>Add a place · {POINT_COST.characterSlot} point</button>
-            <button type="button" className={styles.savedCancel} onClick={() => setOffering(false)}>Cancel</button>
+            <button type="button" className={styles.savedAdd} disabled={pending} onClick={addPlace}>{t.addButton(POINT_COST.characterSlot)}</button>
+            <button type="button" className={styles.savedCancel} onClick={() => setOffering(false)}>{t.cancel}</button>
           </div>
         </div>
       ) : null}

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { useVisit } from "@/features/friends/components/visit-frame";
 import { createPortal } from "react-dom";
 import { motion } from "motion/react";
+import { useMessages } from "@/i18n/client";
 import styles from "@/features/garments/components/closet.module.css";
 
 // "list" (ADR 0099) shows every piece written out; grid and cloud show the pieces with a photo.
@@ -28,6 +29,7 @@ function getNarrowViewportSnapshot() {
 }
 
 export function ClosetViewToggle({ value, onChange }: ClosetViewToggleProps) {
+  const t = useMessages().closet.viewToggle;
   const isClient = useSyncExternalStore(subscribeToClient, () => true, () => false);
   const isNarrowViewport = useSyncExternalStore(
     subscribeToNarrowViewport,
@@ -38,7 +40,7 @@ export function ClosetViewToggle({ value, onChange }: ClosetViewToggleProps) {
   const visitSlot = useVisit()?.slot ?? null;
   const portalTarget = visitSlot ?? (isClient ? document.getElementById(portalTargetId) : null);
   const control = (
-    <div className={styles.viewToggle} role="group" aria-label="Closet view">
+    <div className={styles.viewToggle} role="group" aria-label={t.label}>
       {modes.map((mode) => {
         const isActive = value === mode;
 
@@ -58,7 +60,7 @@ export function ClosetViewToggle({ value, onChange }: ClosetViewToggleProps) {
               />
             ) : null}
             {/* "circle" stays the stored value so older links keep working; it is shown as the cloud (ADR 0073). */}
-            <span className={styles.viewToggleLabel}>{mode === "circle" ? "cloud" : mode}</span>
+            <span className={styles.viewToggleLabel}>{mode === "circle" ? t.cloud : mode === "list" ? t.list : t.grid}</span>
           </button>
         );
       })}

@@ -7,6 +7,7 @@ import { useMemo, useRef } from "react";
 import type { Garment } from "@/features/garments/types";
 import { stagePiecesOf } from "@/features/model-studio/model-garments";
 import type { ReliefSource } from "@/features/presentation-3d/relief/relief-source";
+import { useMessages } from "@/i18n/client";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/landing/components/landing.module.css";
 
@@ -20,6 +21,7 @@ const HANGING_ORDER = ["outerwear", "tops", "dresses", "bottoms"] as const;
 // The home page's walk through the wardrobe (ADR 0029): scrolling opens its doors, then carries
 // the rail of demo garments past, each one a 3D relief turning to face you at the centre.
 export function LandingWardrobe({ garments }: { readonly garments: readonly Garment[] }) {
+  const t = useMessages().account.landing;
   const section = useRef<HTMLElement>(null);
   const near = useInView(section, { once: true, margin: "100% 0px" });
   const { scrollYProgress } = useScroll({ target: section, offset: ["start start", "end end"] });
@@ -44,7 +46,7 @@ export function LandingWardrobe({ garments }: { readonly garments: readonly Garm
             <WardrobeRail
               sources={hanging.sources}
               progress={scrollYProgress}
-              label={`A wardrobe rail with ${hanging.names.join(", ")}`}
+              label={t.railLabel(hanging.names.join(", "))}
             />
           ) : null}
         </div>
@@ -57,10 +59,10 @@ export function LandingWardrobe({ garments }: { readonly garments: readonly Garm
         </motion.div>
 
         <motion.div className={styles.wardrobeCaption} style={{ opacity: openCaption }}>
-          <h2 id="wardrobe-title">Open the wardrobe.</h2>
+          <h2 id="wardrobe-title">{t.openWardrobe}</h2>
         </motion.div>
         <motion.div className={styles.wardrobeEnd} style={{ opacity: endCaption, y: endLift }}>
-          <Link href="/closet">Open the closet</Link>
+          <Link href="/closet">{t.openCloset}</Link>
         </motion.div>
       </div>
     </section>

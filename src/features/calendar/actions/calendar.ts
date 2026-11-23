@@ -7,6 +7,7 @@ import { createPostgresOutfitCalendarRepository } from "@/features/calendar/repo
 import { createPostgresCurrentMemberOutfitRepository } from "@/features/outfits/repositories/postgres-current-member-outfit-repository";
 import { RepositoryValidationError } from "@/lib/errors/repository-error";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
+import { getMessages } from "@/i18n/server";
 
 export type CalendarActionResult =
   | { readonly ok: true; readonly day: CalendarDay | null }
@@ -17,21 +18,25 @@ async function memberContext() {
   return session.kind === "authenticated" ? session.context : null;
 }
 
-const SIGN_IN = { ok: false, message: "Sign in to keep an outfit calendar." } as const;
-const UNAVAILABLE = { ok: false, message: "The calendar is unavailable right now. Try again soon." } as const;
+// The member's language, read when an action runs; each action answers in it.
+async function texts() {
+  const t = (await getMessages()).compose.calendarActions;
+  return { t, SIGN_IN: { ok: false, message: t.signIn } as const, UNAVAILABLE: { ok: false, message: t.unavailable } as const };
+}
 
 // Puts one of the member's saved looks on a day (ADR 0043), replacing what was there. The pieces are
 // copied from the look as it is now.
 export async function setCalendarDay(input: unknown): Promise<CalendarActionResult> {
+  const { t, SIGN_IN, UNAVAILABLE } = await texts();
   const { day, lookId, note } = (input ?? {}) as { day?: unknown; lookId?: unknown; note?: unknown };
   if (!isCalendarDay(day) || typeof lookId !== "string" || lookId.length > 128) {
-    return { ok: false, message: "That day or look could not be found." };
+    return { ok: false, message: t.dayOrLookNotFound };
   }
   const context = await memberContext();
   if (!context) return SIGN_IN;
   try {
     const look = await createPostgresCurrentMemberOutfitRepository(runPostgresTransaction, context).getById(lookId);
-    if (!look || look.garmentIds.length === 0) return { ok: false, message: "That look could not be found." };
+    if (!look || look.garmentIds.length === 0) return { ok: false, message: t.lookNotFound };
     const saved = await createPostgresOutfitCalendarRepository(runPostgresTransaction, context).setDay({
       day,
       garmentIds: look.garmentIds,
@@ -42,7 +47,7 @@ export async function setCalendarDay(input: unknown): Promise<CalendarActionResu
     revalidatePath("/calendar");
     return { ok: true, day: saved };
   } catch (error) {
-    if (error instanceof RepositoryValidationError) return { ok: false, message: "That look could not be put on this day." };
+    if (error instanceof RepositoryValidationError) return { ok: false, message: t.lookNotPlaced };
     console.warn("Calendar update failed:", (error as Error)?.name, (error as Error)?.message);
     return UNAVAILABLE;
   }
@@ -50,9 +55,10 @@ export async function setCalendarDay(input: unknown): Promise<CalendarActionResu
 
 // One piece marked worn on a day (ADR 0099), from the piece itself, without saving a look first.
 export async function wearPieceOnDay(input: unknown): Promise<CalendarActionResult> {
+  const { t, SIGN_IN, UNAVAILABLE } = await texts();
   const { day, garmentId } = (input ?? {}) as { day?: unknown; garmentId?: unknown };
   if (!isCalendarDay(day) || typeof garmentId !== "string" || garmentId.length > 128) {
-    return { ok: false, message: "That day or piece could not be found." };
+    return { ok: false, message: t.dayOrPieceNotFound };
   }
   const context = await memberContext();
   if (!context) return SIGN_IN;
@@ -61,15 +67,16 @@ export async function wearPieceOnDay(input: unknown): Promise<CalendarActionResu
     revalidatePath("/calendar");
     return { ok: true, day: saved };
   } catch (error) {
-    if (error instanceof RepositoryValidationError) return { ok: false, message: "That piece could not be put on this day." };
+    if (error instanceof RepositoryValidationError) return { ok: false, message: t.pieceNotPlaced };
     console.warn("Calendar update failed:", (error as Error)?.name, (error as Error)?.message);
     return UNAVAILABLE;
   }
 }
 
 export async function clearCalendarDay(input: unknown): Promise<CalendarActionResult> {
+  const { t, SIGN_IN, UNAVAILABLE } = await texts();
   const day = (input as { day?: unknown } | null)?.day;
-  if (!isCalendarDay(day)) return { ok: false, message: "That day could not be found." };
+  if (!isCalendarDay(day)) return { ok: false, message: t.dayNotFound };
   const context = await memberContext();
   if (!context) return SIGN_IN;
   try {

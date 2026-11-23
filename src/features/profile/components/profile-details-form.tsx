@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { updateProfile } from "@/features/profile/actions/profile";
 import { AvatarPicker } from "@/features/profile/components/avatar-picker";
+import { useMessages } from "@/i18n/client";
 import styles from "@/features/profile/components/profile-shell.module.css";
 
 interface ProfileDetailsFormProps {
@@ -17,6 +18,7 @@ interface ProfileDetailsFormProps {
 // The name friends see, an optional @username and a short bio (ADR 0031), under the picture, which
 // starts as the sign-in account's and can be replaced (it saves on its own, without Save).
 export function ProfileDetailsForm({ displayName, username, bio, avatarUrl }: ProfileDetailsFormProps) {
+  const t = useMessages().people.profile.details;
   const router = useRouter();
   const [values, setValues] = useState({ displayName, username: username ?? "", bio: bio ?? "" });
   const [message, setMessage] = useState("");
@@ -43,7 +45,7 @@ export function ProfileDetailsForm({ displayName, username, bio, avatarUrl }: Pr
       <AvatarPicker avatarUrl={avatarUrl} initial={displayName.slice(0, 1).toUpperCase()} />
 
       <label className={styles.field}>
-        <span>Name</span>
+        <span>{t.name}</span>
         <input
           value={values.displayName}
           maxLength={60}
@@ -51,31 +53,31 @@ export function ProfileDetailsForm({ displayName, username, bio, avatarUrl }: Pr
           autoComplete="nickname"
           onChange={(event) => setValues({ ...values, displayName: event.target.value })}
         />
-        <small>What friends see on invites, suggestions and your wardrobe.</small>
+        <small>{t.nameHint}</small>
       </label>
 
       <label className={styles.field}>
-        <span>Username</span>
+        <span>{t.username}</span>
         <div className={styles.prefixed}>
           <span aria-hidden="true">@</span>
           <input
             value={values.username}
             maxLength={30}
             autoComplete="username"
-            placeholder="optional"
+            placeholder={t.usernamePlaceholder}
             onChange={(event) => setValues({ ...values, username: event.target.value.toLowerCase() })}
           />
         </div>
-        <small>3–30 lowercase letters, numbers, _ or .</small>
+        <small>{t.usernameHint}</small>
       </label>
 
       <label className={styles.field}>
-        <span>Bio</span>
+        <span>{t.bio}</span>
         <textarea
           value={values.bio}
           maxLength={160}
           rows={3}
-          placeholder="A line about your style"
+          placeholder={t.bioPlaceholder}
           onChange={(event) => setValues({ ...values, bio: event.target.value })}
         />
         <small>{values.bio.length} / 160</small>
@@ -83,10 +85,10 @@ export function ProfileDetailsForm({ displayName, username, bio, avatarUrl }: Pr
 
       <div className={styles.formActions}>
         <button type="submit" className={styles.primary} disabled={pending || !changed || !values.displayName.trim()}>
-          {pending ? "Saving…" : "Save"}
+          {pending ? t.saving : t.save}
         </button>
         {/* Leaving without saving sits beside Save, rather than an arrow on its own line below. */}
-        <Link href="/profile" className={styles.secondary}>Cancel</Link>
+        <Link href="/profile" className={styles.secondary}>{t.cancel}</Link>
         <p role="status" aria-live="polite">{message}</p>
       </div>
     </form>

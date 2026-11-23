@@ -25,6 +25,7 @@ import { GarmentAddPhoto } from "@/features/garments/components/garment-add-phot
 import { garmentHasPhoto } from "@/features/wardrobe/member-wardrobe";
 import type { Garment, GarmentCategory, GarmentStyle } from "@/features/garments/types";
 import { MorphSelect } from "@/components/morph-select/morph-select";
+import { useMessages } from "@/i18n/client";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/garments/components/closet.module.css";
 
@@ -55,6 +56,7 @@ function getGarmentImages(garment: Garment): readonly GarmentImage[] {
 // Friends see every piece unless it is hidden here (ADR 0030); looks that include it are hidden too.
 function FriendPrivacyControl({ garmentId, hidden }: { readonly garmentId: string; readonly hidden: boolean }) {
   const router = useRouter();
+  const t = useMessages().closet.detail;
   const [value, setValue] = useState(hidden);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -84,7 +86,7 @@ function FriendPrivacyControl({ garmentId, hidden }: { readonly garmentId: strin
   // Laid out as one more row of the record: the switch is on while friends can see the piece.
   return (
     <div className={styles.detailPrivacy}>
-      <span className={styles.detailPrivacyLabel} id={`friends-${garmentId}`}>Friends</span>
+      <span className={styles.detailPrivacyLabel} id={`friends-${garmentId}`}>{t.fields.friends}</span>
       <button
         type="button"
         role="switch"
@@ -97,12 +99,10 @@ function FriendPrivacyControl({ garmentId, hidden }: { readonly garmentId: strin
       >
         <span className={styles.detailSwitchTrack} aria-hidden="true" />
         <span className={styles.detailSwitchState} data-visible={flash} aria-hidden="true">
-          {value ? "Hidden" : "Shown"}
+          {value ? t.hidden : t.shown}
         </span>
         <span className={styles.detailSwitchTip} id={`friends-tip-${garmentId}`} role="tooltip">
-          {value
-            ? "Hidden from friends, and so are looks with this piece."
-            : "Friends who can see your wardrobe see this piece."}
+          {value ? t.tipHidden : t.tipShown}
         </span>
       </button>
       {message ? <p role="alert">{message}</p> : null}
@@ -112,6 +112,7 @@ function FriendPrivacyControl({ garmentId, hidden }: { readonly garmentId: strin
 
 function DeleteGarmentControl({ garmentId }: { readonly garmentId: string }) {
   const router = useRouter();
+  const t = useMessages().closet.detail;
   // Null until the member asks to delete; then the saved looks the piece is in, if any.
   const [looks, setLooks] = useState<readonly string[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -152,8 +153,8 @@ function DeleteGarmentControl({ garmentId }: { readonly garmentId: string }) {
           className={styles.detailIcon}
           onClick={ask}
           disabled={busy}
-          aria-label="Delete piece"
-          title="Delete piece"
+          aria-label={t.deletePiece}
+          title={t.deletePiece}
         >
           <TrashIcon />
         </button>
@@ -162,15 +163,14 @@ function DeleteGarmentControl({ garmentId }: { readonly garmentId: string }) {
         <div className={styles.detailConfirm}>
           {looks.length > 0 ? (
             <p className={styles.detailWarning}>
-              {`It is in ${looks.length === 1 ? "a saved look" : `${looks.length} saved looks`}: ${looks.join(", ")}. `}
-              It will be taken out of {looks.length === 1 ? "it" : "them"}, and a look left empty is deleted.
+              {t.savedInLooks(looks)}
             </p>
           ) : null}
           <div className={styles.detailActionRow}>
             <button type="button" className={styles.detailDanger} onClick={remove} disabled={busy}>
-              {busy ? "Deleting…" : "Delete"}
+              {busy ? t.deleting : t.delete}
             </button>
-            <button type="button" onClick={() => setLooks(null)} disabled={busy}>Keep</button>
+            <button type="button" onClick={() => setLooks(null)} disabled={busy}>{t.keep}</button>
           </div>
         </div>
       ) : null}
@@ -187,6 +187,7 @@ function KindControl({ garmentId, category, kinds, initial }: {
   readonly initial: string;
 }) {
   const router = useRouter();
+  const t = useMessages().closet.detail;
   const [value, setValue] = useState(initial);
   const [message, setMessage] = useState("");
   async function change(next: string) {
@@ -206,9 +207,9 @@ function KindControl({ garmentId, category, kinds, initial }: {
       <MorphSelect
         className={styles.detailKind}
         tone="dark"
-        ariaLabel="Kind"
+        ariaLabel={t.aria.kind}
         value={value}
-        options={[{ value: "", label: noKindLabel(category) ?? "Not recorded" }, ...kinds.map((kind) => ({ value: kind, label: subcategoryLabel(category, kind) }))]}
+        options={[{ value: "", label: noKindLabel(category) ?? t.notRecorded }, ...kinds.map((kind) => ({ value: kind, label: subcategoryLabel(category, kind) }))]}
         onChange={(next) => void change(next)}
       />
       {message ? <small role="alert">{message}</small> : null}
@@ -227,6 +228,7 @@ function DetailTextControl({ garmentId, field, initial, label, empty }: {
   readonly empty: string;
 }) {
   const router = useRouter();
+  const t = useMessages().closet.detail;
   const [saved, setSaved] = useState(initial);
   const [draft, setDraft] = useState(initial);
   const [editing, setEditing] = useState(false);
@@ -307,7 +309,7 @@ function DetailTextControl({ garmentId, field, initial, label, empty }: {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, transition: { duration: 0.08 } }}
             onClick={start}
-            aria-label={saved === "" ? `${empty}` : `${label} ${saved}, change`}
+            aria-label={saved === "" ? `${empty}` : t.changeText(label, saved)}
           >
             {saved === "" ? empty : saved}
           </motion.button>
@@ -363,6 +365,7 @@ function ChoiceControl({ garmentId, field, initial, label, brands = [], category
 // The season, chosen from the list and saved on each change, as Kind and Style are.
 function SeasonControl({ garmentId, initial }: { readonly garmentId: string; readonly initial: string }) {
   const router = useRouter();
+  const t = useMessages().closet.detail;
   const [value, setValue] = useState(initial);
   const [message, setMessage] = useState("");
   async function change(next: string) {
@@ -382,7 +385,7 @@ function SeasonControl({ garmentId, initial }: { readonly garmentId: string; rea
       <MorphSelect
         className={styles.detailKind}
         tone="dark"
-        ariaLabel="Season"
+        ariaLabel={t.aria.season}
         value={value}
         options={[{ value: "", label: "—" }, ...GARMENT_SEASONS.map((season) => ({ value: season, label: SEASON_LABELS[season] }))]}
         onChange={(next) => void change(next)}
@@ -396,6 +399,7 @@ function SeasonControl({ garmentId, initial }: { readonly garmentId: string; rea
 // refresh that follows shows the Kind row only where the new category has kinds.
 function CategoryControl({ garmentId, initial }: { readonly garmentId: string; readonly initial: GarmentCategory }) {
   const router = useRouter();
+  const t = useMessages().closet.detail;
   const [value, setValue] = useState<string>(initial);
   const [message, setMessage] = useState("");
   async function change(next: string) {
@@ -415,7 +419,7 @@ function CategoryControl({ garmentId, initial }: { readonly garmentId: string; r
       <MorphSelect
         className={styles.detailKind}
         tone="dark"
-        ariaLabel="Category"
+        ariaLabel={t.aria.category}
         value={value}
         options={GARMENT_CATEGORIES.map((category) => ({ value: category, label: GARMENT_FILTER_LABELS[category] }))}
         onChange={(next) => void change(next)}
@@ -429,6 +433,7 @@ function CategoryControl({ garmentId, initial }: { readonly garmentId: string; r
 // field up in its place (owner, 2026-10-24), saved on Enter or on leaving it, dropped with Escape.
 function PriceControl({ garmentId, initial }: { readonly garmentId: string; readonly initial: number | undefined }) {
   const router = useRouter();
+  const t = useMessages().closet.detail;
   const formatPrice = usePrice();
   const symbol = useCurrencySymbol();
   const [saved, setSaved] = useState(initial != null ? String(initial) : "");
@@ -486,7 +491,7 @@ function PriceControl({ garmentId, initial }: { readonly garmentId: string; read
               value={draft}
               onChange={setDraft}
               max={MAX_PURCHASE_PRICE}
-              aria-label={`Price in ${symbol}`}
+              aria-label={t.priceIn(symbol)}
               onBlur={() => void finish(true)}
               onKeyDown={(event) => {
                 if (event.key === "Enter") void finish(true);
@@ -508,9 +513,9 @@ function PriceControl({ garmentId, initial }: { readonly garmentId: string; read
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, transition: { duration: 0.08 } }}
             onClick={start}
-            aria-label={saved === "" ? "Add price" : `Price ${formatPrice(Number(saved))}, change`}
+            aria-label={saved === "" ? t.addPrice : t.priceChange(formatPrice(Number(saved)))}
           >
-            {saved === "" ? "Add price" : formatPrice(Number(saved))}
+            {saved === "" ? t.addPrice : formatPrice(Number(saved))}
           </motion.button>
         )}
       </AnimatePresence>
@@ -524,6 +529,7 @@ function PriceControl({ garmentId, initial }: { readonly garmentId: string; read
 // When the piece was bought (ADR 0099): a day picker saved as soon as a day is chosen or cleared.
 function PurchaseDateControl({ garmentId, initial }: { readonly garmentId: string; readonly initial: string | undefined }) {
   const router = useRouter();
+  const t = useMessages().closet.detail;
   const [value, setValue] = useState(initial ?? "");
   const [error, setError] = useState("");
   async function change(next: string) {
@@ -536,7 +542,7 @@ function PurchaseDateControl({ garmentId, initial }: { readonly garmentId: strin
   }
   return (
     <>
-      <DatePicker tone="dark" label="Bought on" value={value} max={todayIso()} emptyText="Add date" onChange={(next) => void change(next)} />
+      <DatePicker tone="dark" label={t.boughtOn} value={value} max={todayIso()} emptyText={t.addDate} onChange={(next) => void change(next)} />
       {error ? <small className={styles.detailFieldError}>{error}</small> : null}
     </>
   );
@@ -544,6 +550,7 @@ function PurchaseDateControl({ garmentId, initial }: { readonly garmentId: strin
 
 function StyleControl({ garmentId, initial }: { readonly garmentId: string; readonly initial: readonly GarmentStyle[] }) {
   const router = useRouter();
+  const t = useMessages().closet.detail;
   const [value, setValue] = useState<string | null>(initial[0] ?? null);
   const [message, setMessage] = useState("");
   async function change(next: string | null) {
@@ -560,7 +567,7 @@ function StyleControl({ garmentId, initial }: { readonly garmentId: string; read
   }
   return (
     <>
-      <StyleSelect className={styles.detailKind} tone="dark" ariaLabel="Style" value={value} onChange={(next) => void change(next)} />
+      <StyleSelect className={styles.detailKind} tone="dark" ariaLabel={t.aria.style} value={value} onChange={(next) => void change(next)} />
       {message ? <small role="alert">{message}</small> : null}
     </>
   );
@@ -573,6 +580,7 @@ function StyleControl({ garmentId, initial }: { readonly garmentId: string; read
 // "Worn today" on the member's own piece (ADR 0099): the piece goes on today's calendar day, alone or
 // with what is there, so wear counts and cost per wear grow without saving a look first.
 function WornToday({ garmentId }: { readonly garmentId: string }) {
+  const t = useMessages().closet.detail;
   const feedback = useActionFeedback();
   const wear = () => feedback.run(async () => (await wearPieceOnDay({ day: localDay(), garmentId })).ok);
   return (
@@ -582,13 +590,13 @@ function WornToday({ garmentId }: { readonly garmentId: string }) {
         className={`${styles.detailIcon} ${feedbackHost}`}
         onClick={wear}
         disabled={feedback.busy}
-        aria-label="Worn today"
-        title="Worn today: put it on today's calendar"
+        aria-label={t.wornToday}
+        title={t.wornTodayTitle}
       >
         <FeedbackIcon state={feedback.state} round={feedback.round}><CalendarIcon /></FeedbackIcon>
       </button>
       <span className={styles.srOnly} role="status">
-        {feedback.state === "ok" ? "On today's calendar" : feedback.state === "error" ? "Not added. Try again" : ""}
+        {feedback.state === "ok" ? t.onTodayCalendar : feedback.state === "error" ? t.notAdded : ""}
       </span>
     </>
   );
@@ -599,6 +607,7 @@ function PieceActions({ garmentId, canSave, children }: {
   readonly canSave: boolean;
   readonly children?: React.ReactNode;
 }) {
+  const t = useMessages().closet.detail;
   const copied = useActionFeedback();
   const saving = useActionFeedback();
   const saved = useSavedPieces();
@@ -619,8 +628,8 @@ function PieceActions({ garmentId, canSave, children }: {
           type="button"
           className={`${styles.detailIcon} ${feedbackHost}`}
           aria-pressed={isSaved}
-          aria-label={isSaved ? "Saved to your Wishlist" : "Save to your Wishlist"}
-          title={isSaved ? "Remove from your Wishlist" : "Save to your Wishlist (Closet → Wishlist)"}
+          aria-label={isSaved ? t.savedToWishlist : t.saveToWishlist}
+          title={isSaved ? t.removeFromWishlist : t.saveToWishlistTitle}
           disabled={saving.busy}
           onClick={() => saving.run(async () => {
             const message = (await saved.toggle(garmentId)) ?? "";
@@ -635,13 +644,13 @@ function PieceActions({ garmentId, canSave, children }: {
         type="button"
         className={`${styles.detailIcon} ${feedbackHost}`}
         onClick={copy}
-        aria-label="Copy link"
-        title="Copy a link to this piece. Friends who can see your closet can open it."
+        aria-label={t.copyLink}
+        title={t.copyLinkTitle}
       >
         <FeedbackIcon state={copied.state} round={copied.round}><LinkIcon /></FeedbackIcon>
       </button>
       {children}
-      {copied.state === "ok" ? <p role="status">Link copied</p> : null}
+      {copied.state === "ok" ? <p role="status">{t.linkCopied}</p> : null}
       {saveMessage ? <p role="status">{saveMessage}</p> : null}
     </div>
   );
@@ -649,6 +658,7 @@ function PieceActions({ garmentId, canSave, children }: {
 
 export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] }: GarmentDetailContentProps) {
   const formatPrice = usePrice();
+  const t = useMessages().closet.detail;
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [show3d, setShow3d] = useState(false);
   const listed = getGarmentImages(garment);
@@ -678,46 +688,46 @@ export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] 
     ? <DetailTextControl key={`${garment.id}-${field}`} garmentId={garment.id} field={field} initial={value ?? ""} label={label} empty={empty} />
     : value ?? empty);
   const detailRows = [
-    ["Name", text("name", "Name", garment.name, "Add a name")],
-    ["Category", canEdit
+    [t.fields.name, text("name", t.aria.name, garment.name, t.addName)],
+    [t.fields.category, canEdit
       ? <CategoryControl key={garment.id} garmentId={garment.id} initial={garment.category} />
       : GARMENT_FILTER_LABELS[garment.category]],
     ...(kinds.length > 0
-      ? [["Kind", canEdit
+      ? [[t.fields.kind, canEdit
         ? <KindControl key={garment.id} garmentId={garment.id} category={garment.category} kinds={kinds} initial={garment.subcategory ?? ""} />
-        : garment.subcategory ? subcategoryLabel(garment.category, garment.subcategory) : noKindLabel(garment.category) ?? "Not recorded"] as const]
+        : garment.subcategory ? subcategoryLabel(garment.category, garment.subcategory) : noKindLabel(garment.category) ?? t.notRecorded] as const]
       : []),
-    ["Brand", canEdit
-      ? <ChoiceControl key={`${garment.id}-brand`} garmentId={garment.id} field="brand" initial={garment.brand ?? null} label="Brand" brands={ownBrands} />
-      : garment.brand ?? "Not recorded"],
+    [t.fields.brand, canEdit
+      ? <ChoiceControl key={`${garment.id}-brand`} garmentId={garment.id} field="brand" initial={garment.brand ?? null} label={t.aria.brand} brands={ownBrands} />
+      : garment.brand ?? t.notRecorded],
     ...(keepsSize(garment.category)
-      ? [["Size", canEdit
-        ? <ChoiceControl key={`${garment.id}-size-${garment.category}`} garmentId={garment.id} field="size" category={garment.category} initial={garment.size ?? null} label="Size" />
-        : garment.size ? sizeLabel(garment.size) : "Not recorded"] as const]
+      ? [[t.fields.size, canEdit
+        ? <ChoiceControl key={`${garment.id}-size-${garment.category}`} garmentId={garment.id} field="size" category={garment.category} initial={garment.size ?? null} label={t.aria.size} />
+        : garment.size ? sizeLabel(garment.size) : t.notRecorded] as const]
       : []),
-    ["Color", canEdit
-      ? <ChoiceControl key={`${garment.id}-color`} garmentId={garment.id} field="color" initial={garment.color ?? null} label="Color" />
-      : garment.color ?? "Not recorded"],
-    ["Season", canEdit
+    [t.fields.color, canEdit
+      ? <ChoiceControl key={`${garment.id}-color`} garmentId={garment.id} field="color" initial={garment.color ?? null} label={t.aria.color} />
+      : garment.color ?? t.notRecorded],
+    [t.fields.season, canEdit
       ? <SeasonControl key={garment.id} garmentId={garment.id} initial={garment.season ?? ""} />
-      : garment.season ? SEASON_LABELS[garment.season] : "Not recorded"],
-    ["Material", canEdit
-      ? <ChoiceControl key={`${garment.id}-material`} garmentId={garment.id} field="material" initial={garment.material ?? null} label="Material" />
-      : garment.material ?? "Not recorded"],
-    ["Style", canEdit
+      : garment.season ? SEASON_LABELS[garment.season] : t.notRecorded],
+    [t.fields.material, canEdit
+      ? <ChoiceControl key={`${garment.id}-material`} garmentId={garment.id} field="material" initial={garment.material ?? null} label={t.aria.material} />
+      : garment.material ?? t.notRecorded],
+    [t.fields.style, canEdit
       ? <StyleControl key={garment.id} garmentId={garment.id} initial={garment.styles ?? []} />
-      : garment.styles?.length ? garment.styles.map((style) => styleLabel(style)).join(", ") : "Not recorded"],
+      : garment.styles?.length ? garment.styles.map((style) => styleLabel(style)).join(", ") : t.notRecorded],
     ...(sizeKind
-      ? [["Sizes", <GarmentSizesControl key={`${garment.id}-${sizeKind}`} garmentId={garment.id} kind={sizeKind} shirt={garment.category === "tops"} cut={drawingCutOf(garment.subcategory)} initial={garment.measurements} canEdit={canEdit} />] as const]
+      ? [[t.fields.sizes, <GarmentSizesControl key={`${garment.id}-${sizeKind}`} garmentId={garment.id} kind={sizeKind} shirt={garment.category === "tops"} cut={drawingCutOf(garment.subcategory)} initial={garment.measurements} canEdit={canEdit} />] as const]
       : []),
-    ["Bought", canEdit
+    [t.fields.bought, canEdit
       ? <PurchaseDateControl key={`${garment.id}-bought`} garmentId={garment.id} initial={garment.purchasedOn} />
-      : garment.purchasedOn ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${garment.purchasedOn}T00:00:00Z`)) : "Not recorded"],
+      : garment.purchasedOn ? new Intl.DateTimeFormat(t.dateFormat, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${garment.purchasedOn}T00:00:00Z`)) : t.notRecorded],
     // Price just above Notes (owner, 2026-10-27), last of the fields, as on adding a piece.
-    ["Price", canEdit
+    [t.fields.price, canEdit
       ? <PriceControl key={garment.id} garmentId={garment.id} initial={garment.purchasePrice} />
-      : garment.purchasePrice != null ? formatPrice(garment.purchasePrice) : "Not recorded"],
-    ["Notes", text("notes", "Notes", garment.notes, canEdit ? "Add notes" : "No notes yet")],
+      : garment.purchasePrice != null ? formatPrice(garment.purchasePrice) : t.notRecorded],
+    [t.fields.notes, text("notes", t.aria.notes, garment.notes, canEdit ? t.addNotes : t.noNotes)],
   ] as const;
 
   return (
@@ -752,7 +762,7 @@ export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] 
                 ) : (
                   <GarmentImage
                     src={activeImage.src}
-                    alt={`${garment.name} — ${activeImage.label}`}
+                    alt={t.imageAlt(garment.name, activeImage.label === "Back" ? "back" : "front")}
                     fill
                     priority
                     sizes="(max-width: 800px) 82vw, 54vw"
@@ -770,14 +780,14 @@ export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] 
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: 0.34, delay: 0.2 }}
             role="group"
-            aria-label="Garment images"
+            aria-label={t.imagesLabel}
           >
             {!touchingUp && !addingPhoto ? images.map((image, index) => (
               <button
                 type="button"
                 className={styles.detailThumbnail}
                 data-active={index === activeImageIndex}
-                aria-label={`Show ${image.label.toLowerCase()} image`}
+                aria-label={t.showImage(image.label === "Back" ? "back" : "front")}
                 aria-pressed={index === activeImageIndex}
                 // In 3D the thumbnails flip the piece to that side and stay in 3D.
                 onClick={() => setActiveImageIndex(index)}
@@ -793,9 +803,9 @@ export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] 
         </div>
 
         {/* A view mode, not another image: placed like Compose's switch, apart from the photos. */}
-        {addingPhoto ? null : <div className={styles.detailViewSwitch} role="group" aria-label="Garment view">
+        {addingPhoto ? null : <div className={styles.detailViewSwitch} role="group" aria-label={t.viewLabel}>
           {/* "360°", as Compose's view of a look (owner, 2026-11-16: "3D" read as a 3D model of the piece). */}
-          {([[false, "2D", "Show photo"], [true, "360°", "Show 360° view"]] as const).map(([is3d, text, label]) => (
+          {([[false, "2D", t.showPhoto], [true, "360°", t.show360]] as const).map(([is3d, text, label]) => (
             <button key={text} type="button" aria-label={label} aria-pressed={show3d === is3d} onClick={() => setShow3d(is3d)}>
               {show3d === is3d ? (
                 <motion.span className={styles.detailViewActive} layoutId="detail-view" transition={{ type: "spring", stiffness: 420, damping: 36 }} />
@@ -821,7 +831,7 @@ export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] 
       >
         <div className={styles.detailPanelHeader}>
           <div>
-            <p>{garment.isSample ? "Sample piece" : "Personal record"}</p>
+            <p>{garment.isSample ? t.sampleEyebrow : t.recordEyebrow}</p>
             <h2 id="garment-detail-title">{garment.name}</h2>
           </div>
           {canEdit ? <FriendPrivacyControl garmentId={garment.id} hidden={garment.hiddenFromFriends ?? false} /> : null}
@@ -842,7 +852,7 @@ export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] 
         </PieceActions>
 
         {canEdit ? null : garment.imageUrl.startsWith("/mock/") ? (
-          <p className={styles.detailPanelNote}>Demo piece. Sign in to build your own wardrobe.</p>
+          <p className={styles.detailPanelNote}>{t.demoNote}</p>
         ) : null}
       </motion.aside>
     </>

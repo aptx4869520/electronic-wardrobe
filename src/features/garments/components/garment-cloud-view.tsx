@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } 
 import type { CloudView } from "@/features/garments/components/garment-cloud-scene";
 import type { Garment } from "@/features/garments/types";
 import { garmentHasPhoto } from "@/features/wardrobe/member-wardrobe";
+import { useMessages } from "@/i18n/client";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/garments/components/closet.module.css";
 
@@ -32,6 +33,7 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 // to open it. A list of the pieces sits under the canvas for keyboards and screen readers: Tab moves
 // through it, the focused piece grows in the cloud, Enter opens it.
 export function GarmentCloudView({ garments: all, selectedId, onSelect, onOpen, interactionDisabled = false }: GarmentCloudViewProps) {
+  const t = useMessages().closet.grid;
   // Pieces without a photo would float as blank cards; they stay in the grid and its list.
   const garments = useMemo(() => all.filter(garmentHasPhoto), [all]);
   const stage = useRef<HTMLDivElement>(null);
@@ -149,7 +151,7 @@ export function GarmentCloudView({ garments: all, selectedId, onSelect, onOpen, 
       ref={stage}
       className={styles.cloudView}
       role="region"
-      aria-label="Cloud of pieces. Drag to turn it, scroll or pinch to come closer, and click a piece to open it. Tab through the list to choose by keyboard."
+      aria-label={t.cloudLabel}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
@@ -173,7 +175,7 @@ export function GarmentCloudView({ garments: all, selectedId, onSelect, onOpen, 
       >
         {named?.name ?? ""}
       </p>
-      <ol className={styles.cloudList} aria-label="Pieces">
+      <ol className={styles.cloudList} aria-label={t.piecesLabel}>
         {garments.map((garment) => (
           <li key={garment.id}>
             <button

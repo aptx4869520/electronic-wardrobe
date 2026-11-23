@@ -7,11 +7,13 @@ import { Spinner } from "@/components/page-loading/spinner";
 import { AddFriendIcon } from "@/components/icons/action-icons";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { inviteCodeFrom } from "@/features/friends/invite-code";
+import { useMessages } from "@/i18n/client";
 import styles from "@/features/friends/components/friends-panel.module.css";
 
 // Typing a friend's code (owner, 2026-10-24): a short field sized for the code, since QR codes and
 // links open the invite by themselves. A pasted link still works; the page just does not ask for one.
 export function JoinByLink() {
+  const t = useMessages().people.friends.join;
   const router = useRouter();
   const [text, setText] = useState("");
   const [message, setMessage] = useState("");
@@ -23,7 +25,7 @@ export function JoinByLink() {
     event.preventDefault();
     const code = inviteCodeFrom(text);
     if (!code) {
-      setMessage("That does not look like a friend code. Codes have eight letters and numbers, like K7QM-2XPA.");
+      setMessage(t.invalid);
       return;
     }
     setMessage("");
@@ -32,7 +34,7 @@ export function JoinByLink() {
 
   return (
     <form className={styles.join} onSubmit={open}>
-      <label htmlFor="friend-invite">Have a friend&rsquo;s code?</label>
+      <label htmlFor="friend-invite">{t.label}</label>
       <div className={styles.joinRow}>
         <input
           id="friend-invite"
@@ -43,8 +45,8 @@ export function JoinByLink() {
           autoCapitalize="characters"
           spellCheck={false}
         />
-        <button type="submit" className={reveal.reveal} disabled={!text.trim() || opening} aria-label="Add friend" aria-busy={opening}>
-          <span className={reveal.label}>{opening ? "Finding…" : "Add friend"}</span>
+        <button type="submit" className={reveal.reveal} disabled={!text.trim() || opening} aria-label={t.addFriend} aria-busy={opening}>
+          <span className={reveal.label}>{opening ? t.finding : t.addFriend}</span>
           {opening ? <Spinner /> : <AddFriendIcon />}
         </button>
       </div>

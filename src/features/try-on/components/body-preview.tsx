@@ -4,6 +4,7 @@ import { bodyId } from "@/features/try-on/body/body-key";
 
 import { useEffect, useState } from "react";
 import { previewTryOn } from "@/features/try-on/actions/try-on";
+import { useMessages } from "@/i18n/client";
 import type { BodyModel, BodySpec } from "@/features/try-on/body/body-model";
 import styles from "@/features/try-on/components/body-panel.module.css";
 import { BodyStage } from "@/features/try-on/components/body-stage";
@@ -21,6 +22,7 @@ export function BodyPreview({ model, garmentIds, body, dragging, onMeasured, sid
   readonly side?: "front" | "back";
   readonly onMeasured: (measured: BodySpec) => void;
 }) {
+  const t = useMessages().compose.bodyPreview;
   const [laid, setLaid] = useState<{ readonly picture: string | null; readonly note: string | null; readonly for: string } | null>(null);
   const bodyKey = bodyId(body);
 
@@ -32,28 +34,28 @@ export function BodyPreview({ model, garmentIds, body, dragging, onMeasured, sid
       if (!live) return;
       if (result.status === "preview") setLaid({ picture: result.picture, note: null, for: bodyKey });
       else if (result.status === "not-laid-on") {
-        setLaid({ picture: null, note: "This look is dressed by the image models. Apply to see it on this body.", for: bodyKey });
-      } else setLaid({ picture: null, note: "The look could not be laid on just now.", for: bodyKey });
+        setLaid({ picture: null, note: t.notLaidOn, for: bodyKey });
+      } else setLaid({ picture: null, note: t.laidFailed, for: bodyKey });
     }, SETTLE_MS);
     return () => {
       live = false;
       clearTimeout(timer);
     };
-  }, [garmentIds, body, bodyKey, dragging, side]);
+  }, [garmentIds, body, bodyKey, dragging, side, t]);
 
   const current = side === "front" && laid?.for === bodyKey && !dragging ? laid : null;
   return (
-    <figure className={styles.preview} aria-label={side === "back" ? "The mannequin at these sizes, seen from behind" : "The mannequin at these sizes"}>
+    <figure className={styles.preview} aria-label={side === "back" ? t.figureBack : t.figureFront}>
       <div className={styles.frame}>
         <BodyStage model={model} body={body} side={side} settled={!dragging} onMeasured={onMeasured} className={styles.stage} />
         {current?.picture ? (
           // A data URL made on request; next/image would only pass it through.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={current.picture} alt="This look laid on the mannequin at these sizes, not yet shaded" className={styles.laid} />
+          <img src={current.picture} alt={t.laidAlt} className={styles.laid} />
         ) : null}
       </div>
       <figcaption className={styles.previewNote} aria-live="polite">
-        {side === "back" ? "Back view · Apply to use these sizes" : dragging ? "" : current ? (current.note ?? "A preview, not shaded · Apply to make the picture") : "Laying the look on…"}
+        {side === "back" ? t.backNote : dragging ? "" : current ? (current.note ?? t.previewNote) : t.laying}
       </figcaption>
     </figure>
   );

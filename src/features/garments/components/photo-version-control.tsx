@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { readPhotoTools, switchPhotoVersion } from "@/features/media/actions/photo-version";
 import type { PhotoVersion } from "@/features/media/services/garment-image-upload";
+import { useMessages } from "@/i18n/client";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import styles from "@/features/garments/components/closet.module.css";
 
@@ -16,19 +17,11 @@ export interface KeptPhoto {
   readonly at: number;
 }
 
-const LABEL: Record<PhotoVersion, string> = { photo: "Use photo cutout", packshot: "Use packshot" };
-const TIP: Record<PhotoVersion, string> = {
-  photo: "The packshot is redrawn by AI into a clean catalog image, which can change a piece's shape or details. "
-    + "Switch to the cutout of your own photo, exactly as photographed. You can switch back at any time.",
-  packshot: "The cutout of your own photo is in use, because the packshot changed the piece's outline or you chose it. "
-    + "Switch to the cleaner AI packshot; check that the shape is still right. You can switch back at any time.",
-};
-const DONE: Record<PhotoVersion, string> = { photo: "Photo cutout in use.", packshot: "Packshot in use." };
-
 // The two versions of a photo (ADR 0074): which one this side could switch to, and the switch.
 // `refreshKey` changes when the photo was replaced another way (a touch-up), which drops the other version.
 export function usePhotoVersion(garmentId: string, role: Role, enabled: boolean, refreshKey: unknown) {
   const router = useRouter();
+  const t = useMessages().closet.photoVersion;
   const [versions, setVersions] = useState<Partial<Record<Role, PhotoVersion>>>({});
   // Sides whose touch-up redraws the packshot with a shape note (ADR 0075).
   const [redo, setRedo] = useState<Partial<Record<Role, boolean>>>({});
@@ -64,13 +57,13 @@ export function usePhotoVersion(garmentId: string, role: Role, enabled: boolean,
     setWorking(false);
     if (!result.ok) {
       setMessage(result.reason === "limit-reached"
-        ? "You have reached today's photo limit. Try again tomorrow."
-        : "The photo could not be switched. It is unchanged.");
+        ? t.limitReached
+        : t.notSwitched);
       return;
     }
     setVersions((previous) => ({ ...previous, [role]: result.version === "photo" ? "packshot" : "photo" }));
     if (result.imageUrl) setKept({ role, url: result.imageUrl, at: Date.now() });
-    setMessage(DONE[result.version]);
+    setMessage(result.version === "photo" ? t.donePhoto : t.donePackshot);
     router.refresh();
   }
 
@@ -81,7 +74,10 @@ type PhotoVersionState = ReturnType<typeof usePhotoVersion>;
 
 // Under Touch up: switches between the packshot and the photo's own cutout, its note on hover.
 export function PhotoVersionButton({ version }: { readonly version: PhotoVersionState }) {
+  const t = useMessages().closet.photoVersion;
   if (!version.available) return null;
+  const label = version.available === "photo" ? t.usePhotoCutout : t.usePackshot;
+  const tip = version.available === "photo" ? t.tipPhoto : t.tipPackshot;
   return (
     <button
       type="button"
@@ -96,8 +92,8 @@ export function PhotoVersionButton({ version }: { readonly version: PhotoVersion
         <circle cx="4.2" cy="11.4" r="2" />
         <path d="M5.9 5.7 13.5 12.2M5.9 10.3 13.5 3.8" />
       </svg>
-      <span className={`${reveal.label} ${reveal.labelAfter}`}>{version.working ? "Switching…" : LABEL[version.available]}</span>
-      <span className={styles.touchUpTip} id="photo-version-tip" role="tooltip">{TIP[version.available]}</span>
+      <span className={`${reveal.label} ${reveal.labelAfter}`}>{version.working ? t.switching : label}</span>
+      <span className={styles.touchUpTip} id="photo-version-tip" role="tooltip">{tip}</span>
     </button>
   );
 }

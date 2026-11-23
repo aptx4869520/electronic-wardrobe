@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useMessages } from "@/i18n/client";
 import { maskEmail } from "@/features/profile/masked-email";
 import styles from "@/features/profile/components/masked-email.module.css";
 
@@ -16,6 +17,7 @@ function EyeMark({ open }: { readonly open: boolean }) {
 
 // The sign-in address, half hidden, with an eye to show it in full (owner, 2026-11-22).
 export function MaskedEmail({ email }: { readonly email: string }) {
+  const t = useMessages().people.profile.maskedEmail;
   const [shown, setShown] = useState(false);
   return (
     <span className={styles.email}>
@@ -23,7 +25,7 @@ export function MaskedEmail({ email }: { readonly email: string }) {
       <button
         type="button"
         className={styles.toggle}
-        aria-label={shown ? "Hide email address" : "Show email address"}
+        aria-label={shown ? t.hide : t.show}
         aria-pressed={shown}
         onClick={() => setShown((value) => !value)}
       >

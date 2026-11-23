@@ -6,6 +6,7 @@ import { FriendTabs, type FriendView } from "@/features/friends/components/frien
 import { FriendsHub, FriendsList } from "@/features/friends/components/friends-hub";
 import { friendsPanelProps, getCurrentFriends } from "@/features/friends/current-friends";
 import { getCurrentWardrobe } from "@/features/wardrobe/current-wardrobe";
+import { getMessages } from "@/i18n/server";
 import { getFriendWardrobe } from "@/features/friends/friend-wardrobe";
 import { ClosetPage } from "@/features/garments/components/closet-page";
 import { LookShowcase } from "@/features/model-studio/components/look-showcase";
@@ -54,8 +55,9 @@ export default async function FriendClosetRoute({ searchParams }: FriendClosetPr
     return <FriendsHub panel={friends ? friendsPanelProps(friends, wardrobe.garments) : null} wishlist={wishlist ?? []} />;
   }
   // A friend's wardrobe: an outline at once, then their pieces (the read below takes a moment).
+  const opening = (await getMessages()).people.friends.visit.opening;
   return (
-    <Suspense key={userId} fallback={<PageLoading layout="grid" label="Opening their closet…" />}>
+    <Suspense key={userId} fallback={<PageLoading layout="grid" label={opening} />}>
       <FriendVisit userId={userId} view={view} />
     </Suspense>
   );

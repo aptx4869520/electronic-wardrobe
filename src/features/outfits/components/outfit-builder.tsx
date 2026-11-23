@@ -22,6 +22,7 @@ import type { OutfitWorkspace } from "@/features/outfits/services/outfit-workspa
 import type { Outfit } from "@/features/outfits/types";
 import { GARMENT_IMAGE_PLACEHOLDER } from "@/features/wardrobe/member-wardrobe";
 import { MOTION } from "@/lib/config/motion";
+import { useMessages } from "@/i18n/client";
 import { BookmarkIcon, ResetIcon, SendIcon } from "@/components/icons/action-icons";
 import { MorphSelect } from "@/components/morph-select/morph-select";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
@@ -85,9 +86,9 @@ function selectGarment(
   return { nextIds: [...keptIds, garment.id], displaced, removed: false };
 }
 
-const VIEWS = [
-  { id: "flat", text: "2D", label: "Show flat look" },
-  { id: "360", text: "360°", label: "Show 360° look" },
+const VIEW_IDS = [
+  { id: "flat", text: "2D" },
+  { id: "360", text: "360°" },
 ] as const;
 
 function newestFirst(a: Outfit, b: Outfit) {
@@ -99,6 +100,8 @@ function sameSet(a: readonly string[], b: readonly string[]) {
 }
 
 export function OutfitBuilder({ workspace, mode, friend, initialLookId }: OutfitBuilderProps) {
+  const t = useMessages().compose.builder;
+  const VIEWS = VIEW_IDS.map((option) => ({ ...option, label: option.id === "flat" ? t.showFlat : t.show360 }));
   const [activeFilter, setActiveFilter] = useState<GarmentFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<readonly string[]>(() => {
@@ -144,12 +147,9 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
   function toggleGarment(garment: Garment) {
     const change = selectGarment(selectedIds, garment, workspace.garments);
     setSelectedIds(change.nextIds);
-    const replacement = change.displaced.length
-      ? ` Replaced ${change.displaced.map((item) => item.name).join(" and ")}.`
-      : "";
     setAnnouncement(change.removed
-      ? `Removed ${garment.name}.`
-      : `Added ${garment.name}.${replacement}`);
+      ? t.announceRemoved(garment.name)
+      : t.announceAdded(garment.name, change.displaced.map((item) => item.name)));
     setSaveMessage(null);
   }
 
@@ -160,7 +160,7 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
     setSelectedIds(look.garmentIds.filter((id) => accessibleIds.has(id)));
     setLoadedLookId(look.id);
     setSaveMessage(null);
-    setAnnouncement(`Loaded ${look.name}.`);
+    setAnnouncement(t.announceLoaded(look.name));
   }
 
   const loadedLook = savedLooks.find((look) => look.id === loadedLookId) ?? null;
@@ -182,14 +182,14 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
     setSavedLooks((current) => current.filter((candidate) => candidate.id !== look.id));
     setLoadedLookId(null);
     setDeletingLook(false);
-    setAnnouncement(`Deleted ${look.name}.`);
+    setAnnouncement(t.announceDeleted(look.name));
   }
 
   function clearLook() {
     setSelectedIds([]);
     setLoadedLookId(null);
     setSaveMessage(null);
-    setAnnouncement("Cleared the current look.");
+    setAnnouncement(t.announceCleared);
   }
 
   function removeSelectedGarment(garment: Garment) {
@@ -210,8 +210,8 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
     if (mode === "friend" && friend) {
       const sent = await sendLookSuggestion({ toUserId: friend.userId, note: note || null, ...draft });
       if (!sent.ok) throw new Error(sent.message);
-      setSaveMessage({ text: `Sent “${draft.name.trim()}” to ${friend.name}.` });
-      setAnnouncement(`Sent ${draft.name.trim()} to ${friend.name}.`);
+      setSaveMessage({ text: t.sent(draft.name.trim(), friend.name) });
+      setAnnouncement(t.sent(draft.name.trim(), friend.name));
       setIsSaveDialogOpen(false);
       return;
     }
@@ -226,8 +226,8 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
       saved,
       ...current.filter((look) => look.id !== saved.id),
     ].sort(newestFirst));
-    setSaveMessage({ text: `Saved “${saved.name}”.`, lookId: saved.id });
-    setAnnouncement(`Saved ${saved.name}.`);
+    setSaveMessage({ text: t.saved(saved.name), lookId: saved.id });
+    setAnnouncement(t.saved(saved.name));
     setIsSaveDialogOpen(false);
   }
 
@@ -264,20 +264,20 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.srOnly}>Compose</h1>
+      <h1 className={styles.srOnly}>{t.title}</h1>
 
       <div className={styles.workspace}>
         <section className={styles.canvas} id="look-preview" aria-labelledby="look-preview-title">
-          <h2 className={styles.srOnly} id="look-preview-title">Current look</h2>
+          <h2 className={styles.srOnly} id="look-preview-title">{t.currentLook}</h2>
           <p className={styles.srOnly} aria-live="polite">
-            {selectedGarments.length} {selectedGarments.length === 1 ? "piece" : "pieces"} selected
+            {t.piecesSelected(selectedGarments.length)}
           </p>
 
           <div className={styles.lookStage} data-empty={selectedGarments.length === 0}>
             {/* The day's weather for the member (ADR 0100), level with the view switch on the right. */}
             {mode === "member" ? <div className={styles.weather}><WeatherChip /></div> : null}
             {selectedGarments.length > 0 ? (
-              <div className={styles.viewSwitch} role="group" aria-label="Look view">
+              <div className={styles.viewSwitch} role="group" aria-label={t.viewGroup}>
                 {VIEWS.map((option) => (
                   <button
                     key={option.id}
@@ -318,12 +318,12 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
               </motion.div>
             </AnimatePresence>
             {selectedGarments.length === 0 ? (
-              <p className={styles.emptyCanvas}>Choose a piece to begin.</p>
+              <p className={styles.emptyCanvas}>{t.chooseToBegin}</p>
             ) : null}
           </div>
 
           <section className={styles.selection} aria-labelledby="selected-pieces-title">
-            <h3 className={styles.srOnly} id="selected-pieces-title">Selected</h3>
+            <h3 className={styles.srOnly} id="selected-pieces-title">{t.selected}</h3>
             {/* Picked pieces as thumbnails with a remove button; their names are on the cards. */}
             <div className={styles.selectionBar}>
               {selectedGarments.length > 0 ? (
@@ -336,7 +336,7 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
                       <button
                         type="button"
                         className={styles.removePiece}
-                        aria-label={`Remove ${garment.name}`}
+                        aria-label={t.removePiece(garment.name)}
                         onClick={() => removeSelectedGarment(garment)}
                       >
                         <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
@@ -358,12 +358,12 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
                       setIsSaveDialogOpen(true);
                     }}
                   >
-                    <span className={reveal.label}>{mode === "friend" && friend ? `Send to ${friend.name}` : "Save look"}</span>
+                    <span className={reveal.label}>{mode === "friend" && friend ? t.sendTo(friend.name) : t.saveLook}</span>
                     {mode === "friend" ? <SendIcon /> : <BookmarkIcon />}
                   </button>
                 ) : (
                   <Link className={styles.saveAction} href="/login?next=/outfits">
-                    Sign in to save
+                    {t.signInToSave}
                   </Link>
                 )}
                 <button
@@ -373,7 +373,7 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
                   disabled={selectedGarments.length === 0}
                   onClick={clearLook}
                 >
-                  <span className={reveal.label}>Clear</span>
+                  <span className={reveal.label}>{t.clear}</span>
                   <ResetIcon />
                 </button>
               </div>
@@ -386,14 +386,14 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
                   {saveMessage.lookId ? (
                     <>
                       {" "}
-                      <Link href={`/model?look=${encodeURIComponent(saveMessage.lookId)}`}>See it on the model</Link>
+                      <Link href={`/model?look=${encodeURIComponent(saveMessage.lookId)}`}>{t.seeOnModel}</Link>
                     </>
                   ) : null}
                 </p>
               </div>
             ) : null}
           </section>
-          <a className={styles.mobileJump} href="#garment-archive">Add pieces ↓</a>
+          <a className={styles.mobileJump} href="#garment-archive">{t.addPiecesJump}</a>
         </section>
 
         <section
@@ -401,10 +401,10 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
           id="garment-archive"
           aria-labelledby="garment-archive-title"
         >
-          <h2 className={styles.srOnly} id="garment-archive-title">Add pieces</h2>
+          <h2 className={styles.srOnly} id="garment-archive-title">{t.addPiecesHeading}</h2>
 
           <label className={styles.searchField} htmlFor="compose-garment-search">
-            <span className={styles.srOnly}>Search pieces</span>
+            <span className={styles.srOnly}>{t.searchPieces}</span>
             <svg className={styles.searchIcon} viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
               <circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" strokeWidth="1.4" />
               <path d="M11 11l3.5 3.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -414,13 +414,13 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
               type="search"
               autoComplete="off"
               aria-controls="compose-garment-list"
-              placeholder="Search pieces"
+              placeholder={t.searchPieces}
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
             />
           </label>
 
-          <div className={styles.filters} role="group" aria-label="Filter garments by category">
+          <div className={styles.filters} role="group" aria-label={t.filterGroup}>
             {GARMENT_FILTERS.map((filter) => (
               <button
                 type="button"
@@ -449,15 +449,14 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
           </div>
 
           <p className={styles.srOnly} role="status" aria-live="polite" aria-atomic="true">
-            {visibleGarments.length} {visibleGarments.length === 1 ? "piece" : "pieces"} shown
-            {searchQuery.trim() ? ` for “${searchQuery.trim()}”` : ""}.
+            {t.piecesShown(visibleGarments.length, searchQuery.trim())}
           </p>
 
           <div
             className={styles.garmentList}
             id="compose-garment-list"
             role="region"
-            aria-label="Garment search results"
+            aria-label={t.resultsRegion}
             tabIndex={0}
           >
             {visibleGarments.length > 0 ? visibleGarments.map((garment) => {
@@ -467,7 +466,7 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
                   className={styles.garmentOption}
                   type="button"
                   aria-pressed={isSelected}
-                  aria-label={`${isSelected ? "Remove" : "Add"} ${garment.name}, ${GARMENT_FILTER_LABELS[garment.category]}`}
+                  aria-label={(isSelected ? t.removeOption : t.addOption)(garment.name, GARMENT_FILTER_LABELS[garment.category])}
                   onClick={() => toggleGarment(garment)}
                   ref={(node) => {
                     if (node) garmentButtonRefs.current.set(garment.id, node);
@@ -506,26 +505,26 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
                 </button>
               );
             }) : (
-              <p className={styles.emptyResults}>No pieces match this search.</p>
+              <p className={styles.emptyResults}>{t.noMatch}</p>
             )}
           </div>
 
           {/* The saved look on screen can be deleted from here: a bin inside the menu, asked in place. */}
           {deletingLook && loadedLook ? (
-            <div className={styles.savedLooksConfirm} role="group" aria-label={`Delete ${loadedLook.name}?`}>
-              <span>{deleteFailed ? "Not deleted. Try again?" : `Delete “${loadedLook.name}”?`}</span>
+            <div className={styles.savedLooksConfirm} role="group" aria-label={t.deleteGroup(loadedLook.name)}>
+              <span>{deleteFailed ? t.deleteFailed : t.deleteConfirm(loadedLook.name)}</span>
               <button type="button" className={styles.savedLooksDelete} disabled={deleteBusy} onClick={() => removeLoadedLook(loadedLook)}>
-                {deleteBusy ? "Deleting…" : "Delete"}
+                {deleteBusy ? t.deleting : t.delete}
               </button>
-              <button type="button" disabled={deleteBusy} onClick={() => setDeletingLook(false)}>Cancel</button>
+              <button type="button" disabled={deleteBusy} onClick={() => setDeletingLook(false)}>{t.cancel}</button>
             </div>
           ) : (
             <div className={styles.savedLooks}>
               <MorphSelect
                 className={styles.savedLooksSelect}
-                ariaLabel="Saved looks"
+                ariaLabel={t.savedLooks}
                 value={loadedUnchanged ? loadedLook.id : ""}
-                placeholder={loadedLook && !loadedUnchanged ? `${loadedLook.name} (edited)` : "Saved looks"}
+                placeholder={loadedLook && !loadedUnchanged ? t.edited(loadedLook.name) : t.savedLooks}
                 options={savedLooks.map((look) => ({ value: look.id, label: look.name }))}
                 onChange={loadLook}
               />
@@ -533,7 +532,7 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
                 <button
                   type="button"
                   className={styles.savedLooksBin}
-                  aria-label={`Delete ${loadedLook.name}`}
+                  aria-label={t.deleteLook(loadedLook.name)}
                   onClick={() => {
                     setDeleteFailed(false);
                     setDeletingLook(true);
@@ -553,7 +552,7 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
               ) : null}
             </div>
           )}
-          <a className={styles.mobileJump} href="#look-preview">View look ↑</a>
+          <a className={styles.mobileJump} href="#look-preview">{t.viewLookJump}</a>
         </section>
       </div>
 

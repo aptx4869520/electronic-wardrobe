@@ -13,12 +13,14 @@ import { useQuietTodayWeather } from "@/features/weather/components/use-today-we
 import { SkyIcon } from "@/features/weather/components/weather-icons";
 import { skyKind } from "@/features/weather/forecast";
 import type { WeatherResult } from "@/features/weather/actions/weather";
+import { useLocale, useMessages } from "@/i18n/client";
 
 // Today's sky in the corner of its day (owner, 2026-11-23): the picture, the range when hovered.
 function DayWeather({ weather }: { readonly weather: Extract<WeatherResult, { status: "ready" }> }) {
+  const messages = useMessages();
   const now = weather.forecast.periods[0];
   const range = now.minC !== null && now.maxC !== null ? `${now.minC}–${now.maxC}°C` : null;
-  const label = [weather.english, range, now.rainChance !== null ? `${now.rainChance}% rain` : null].filter(Boolean).join(" · ");
+  const label = [weather.english, range, now.rainChance !== null ? messages.weather.rainChance(now.rainChance) : null].filter(Boolean).join(" · ");
   return (
     <span className={styles.dayWeather} title={label} aria-label={label} role="img">
       <SkyIcon kind={skyKind(now.skyCode, now.rainChance)} size={17} />
@@ -38,9 +40,6 @@ interface CalendarLook {
   readonly garmentIds: readonly string[];
 }
 
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const MONTH_LABEL = new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" });
-const DAY_LABEL = new Intl.DateTimeFormat("en", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 
 const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
 // The member's own today, read in the browser (the server does not know their time zone).
@@ -57,6 +56,10 @@ export function OutfitCalendar({ month, grid, days, member, garments, looks }: {
   readonly garments: readonly CalendarGarment[];
   readonly looks: readonly CalendarLook[];
 }) {
+  const t = useMessages().compose.calendar;
+  const intlLocale = useLocale() === "zh-TW" ? "zh-TW" : "en";
+  const MONTH_LABEL = new Intl.DateTimeFormat(intlLocale, { month: "long", year: "numeric", timeZone: "UTC" });
+  const DAY_LABEL = new Intl.DateTimeFormat(intlLocale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
   const today = useToday();
   const weather = useQuietTodayWeather(member);
   const [entries, setEntries] = useState(() => new Map(days.map((entry) => [entry.day, entry])));
@@ -114,21 +117,21 @@ export function OutfitCalendar({ month, grid, days, member, garments, looks }: {
         <header className={styles.monthHeader}>
           <MonthPicker month={month} label={MONTH_LABEL.format(asDate(`${month}-01`))} today={today} />
           {/* Today apart from the arrows: stepping and jumping back are different moves. */}
-          <nav className={styles.monthNav} aria-label="Months">
+          <nav className={styles.monthNav} aria-label={t.monthsNav}>
             {/* Packing lists (ADR 0099) start from here: trips are planned by the calendar. */}
-            <Link href="/packing" className={styles.todayLink}>Packing</Link>
+            <Link href="/packing" className={styles.todayLink}>{t.packing}</Link>
             {today.startsWith(month) ? (
-              <span className={styles.todayLink} aria-disabled="true">Today</span>
+              <span className={styles.todayLink} aria-disabled="true">{t.today}</span>
             ) : (
-              <Link href="/calendar" className={styles.todayLink}>Today</Link>
+              <Link href="/calendar" className={styles.todayLink}>{t.today}</Link>
             )}
-            <Link href={`/calendar?month=${shiftMonth(month, -1)}`} aria-label="Previous month">‹</Link>
-            <Link href={`/calendar?month=${shiftMonth(month, 1)}`} aria-label="Next month">›</Link>
+            <Link href={`/calendar?month=${shiftMonth(month, -1)}`} aria-label={t.previousMonth}>‹</Link>
+            <Link href={`/calendar?month=${shiftMonth(month, 1)}`} aria-label={t.nextMonth}>›</Link>
           </nav>
         </header>
 
         <div className={styles.grid} role="grid" aria-labelledby="calendar-title">
-          {WEEKDAYS.map((weekday) => (
+          {t.weekdays.map((weekday) => (
             <span key={weekday} className={styles.weekday} role="columnheader">{weekday}</span>
           ))}
           {grid.map((day) => {
@@ -170,13 +173,13 @@ export function OutfitCalendar({ month, grid, days, member, garments, looks }: {
       <aside className={styles.panel} aria-live="polite">
         <p className={styles.panelDate}>
           {DAY_LABEL.format(asDate(selected))}
-          {entry ? <span>{planned ? "Planned" : "Worn"}</span> : null}
+          {entry ? <span>{planned ? t.planned : t.worn}</span> : null}
         </p>
 
         {!member ? (
           <p className={styles.note}>
-            Sign in to keep your own calendar: what you wore each day, and what you plan to wear.{" "}
-            <Link href="/login?next=/calendar">Sign in</Link>
+            {t.signInNote}{" "}
+            <Link href="/login?next=/calendar">{t.signIn}</Link>
           </p>
         ) : entry && !choosing ? (
           <>
@@ -187,8 +190,8 @@ export function OutfitCalendar({ month, grid, days, member, garments, looks }: {
                 className={styles.removeDay}
                 onClick={clear}
                 disabled={busy}
-                aria-label="Remove from this day"
-                title="Remove from this day"
+                aria-label={t.removeDay}
+                title={t.removeDay}
               >
                 <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
                   <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -203,7 +206,7 @@ export function OutfitCalendar({ month, grid, days, member, garments, looks }: {
                     {garment ? (
                       <span className={styles.pieceThumb}><GarmentImage src={garment.imageUrl} alt="" fill sizes="40px" /></span>
                     ) : <span className={styles.pieceThumb} />}
-                    {garment?.name ?? "A deleted piece"}
+                    {garment?.name ?? t.deletedPiece}
                   </li>
                 );
               })}
@@ -211,21 +214,21 @@ export function OutfitCalendar({ month, grid, days, member, garments, looks }: {
             {entry.note ? <p className={styles.note}>{entry.note}</p> : null}
             <div className={styles.actions}>
               <button type="button" className={reveal.reveal} onClick={() => setChoosing(true)} disabled={busy}>
-                <span className={reveal.label}>Change look</span><SwapIcon />
+                <span className={reveal.label}>{t.changeLook}</span><SwapIcon />
               </button>
               {entry.outfitId && lookIds.has(entry.outfitId) ? (
                 <Link className={reveal.reveal} href={`/outfits?look=${encodeURIComponent(entry.outfitId)}`}>
-                  <span className={reveal.label}>Open in Compose</span><OpenIcon />
+                  <span className={reveal.label}>{t.openInCompose}</span><OpenIcon />
                 </Link>
               ) : null}
             </div>
           </>
         ) : (
           <>
-            <h2>{entry ? "Choose another look" : planned ? "Plan a look" : "What did you wear?"}</h2>
+            <h2>{entry ? t.chooseAnother : planned ? t.planLook : t.whatWorn}</h2>
             {looks.length === 0 ? (
               <p className={styles.note}>
-                Save a look on <Link href="/outfits">Compose</Link> first, then put it on a day here.
+                {t.saveFirstBefore}<Link href="/outfits">{t.compose}</Link>{t.saveFirstAfter}
               </p>
             ) : (
               <ul className={styles.lookList}>
@@ -247,7 +250,7 @@ export function OutfitCalendar({ month, grid, days, member, garments, looks }: {
                 ))}
               </ul>
             )}
-            {entry ? <button type="button" className={styles.quiet} onClick={() => setChoosing(false)}>Cancel</button> : null}
+            {entry ? <button type="button" className={styles.quiet} onClick={() => setChoosing(false)}>{t.cancel}</button> : null}
           </>
         )}
         {message ? <p className={styles.message} role="alert">{message}</p> : null}

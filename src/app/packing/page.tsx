@@ -7,6 +7,7 @@ import { createPostgresPackingRepository } from "@/features/packing/repositories
 import { getCurrentWardrobe } from "@/features/wardrobe/current-wardrobe";
 import { WardrobeUnavailable } from "@/features/wardrobe/components/wardrobe-unavailable";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
+import { getMessages } from "@/i18n/server";
 import styles from "@/features/packing/components/packing-board.module.css";
 
 export const metadata: Metadata = {
@@ -21,11 +22,12 @@ async function CurrentPacking() {
   if (wardrobe.kind === "unavailable") return <WardrobeUnavailable reason={wardrobe.reason} />;
   const session = await getPersonalWorkspaceSession();
   if (wardrobe.kind !== "member" || session.kind !== "authenticated") {
+    const t = (await getMessages()).compose.packing;
     return (
       <div className={styles.board}>
         <div>
-          <h1 className={styles.title}>Packing</h1>
-          <p className={styles.empty}>Lists for your trips, from your own wardrobe. <Link href="/login?next=%2Fpacking">Sign in</Link> to make one.</p>
+          <h1 className={styles.title}>{t.title}</h1>
+          <p className={styles.empty}>{t.visitorBefore}<Link href="/login?next=%2Fpacking">{t.signIn}</Link>{t.visitorAfter}</p>
         </div>
       </div>
     );

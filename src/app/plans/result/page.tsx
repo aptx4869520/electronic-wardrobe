@@ -3,9 +3,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import { createPostgresPointsReader } from "@/features/credits/credit-ledger";
-import { OFFERS } from "@/features/credits/pricing";
+import { OFFERS, PASSES } from "@/features/credits/pricing";
 import { PaymentResultRefresh } from "@/features/payments/components/payment-result-refresh";
 import { paymentNotificationsFor } from "@/features/payments/server/payment-service-for";
+import { getMessages } from "@/i18n/server";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
 import styles from "@/features/payments/components/plans-view.module.css";
 
@@ -15,6 +16,9 @@ export const metadata: Metadata = { title: "Payment — Ordrobe" };
 // own workspace only; the address alone proves nothing.
 async function PaymentResult({ searchParams }: { readonly searchParams: Promise<{ order?: string }> }) {
   const { order } = await searchParams;
+  const messages = await getMessages();
+  const t = messages.account.paymentResult;
+  const plans = messages.account.plans;
   const session = await getPersonalWorkspaceSession();
   const payments = paymentNotificationsFor();
   const payment = session.kind === "authenticated" && payments && order && /^[A-Za-z0-9]{1,20}$/.test(order)
@@ -25,19 +29,20 @@ async function PaymentResult({ searchParams }: { readonly searchParams: Promise<
     : null;
   const offer = payment ? OFFERS[payment.product] : null;
 
-  let title = "We could not find this payment";
-  let detail = "If you were charged, it will appear on your Points page shortly.";
+  // What was bought, in the member's language (the offer's own name is English).
+  const offerName = offer ? (offer.kind === "pack" ? plans.packName(offer.points) : plans.planName(PASSES[offer.tier].name, offer.period)) : "";
+
+  let title = t.notFoundTitle;
+  let detail = t.notFoundDetail;
   if (payment?.status === "paid" && offer) {
-    title = "Payment complete";
-    detail = offer.kind === "pack"
-      ? `${offer.points} points were added.${balance !== null ? ` You now have ${balance} points.` : ""}`
-      : `Your ${offer.name.toLowerCase()} has started.${balance !== null ? ` You now have ${balance} points.` : ""}`;
+    title = t.completeTitle;
+    detail = offer.kind === "pack" ? t.packAdded(offer.points, balance) : t.planStarted(offerName, balance);
   } else if (payment?.status === "failed") {
-    title = "The payment did not go through";
-    detail = "Nothing was charged. You can try again with another card.";
+    title = t.failedTitle;
+    detail = t.failedDetail;
   } else if (payment?.status === "pending") {
-    title = "Waiting for ECPay";
-    detail = "This page updates by itself once ECPay confirms the payment.";
+    title = t.pendingTitle;
+    detail = t.pendingDetail;
   }
 
   return (
@@ -46,9 +51,9 @@ async function PaymentResult({ searchParams }: { readonly searchParams: Promise<
       <header className={styles.head} role="status">
         <h1>{title}</h1>
         <p>{detail}</p>
-        {payment && offer ? <p>{offer.name} · NT${payment.amountNtd.toLocaleString("en-US")} · order {payment.merchantTradeNo}</p> : null}
+        {payment && offer ? <p>{t.orderLine(offerName, payment.amountNtd.toLocaleString("en-US"), payment.merchantTradeNo)}</p> : null}
       </header>
-      <p><Link className={styles.buy} href="/plans">Back to Points</Link></p>
+      <p><Link className={styles.buy} href="/plans">{t.back}</Link></p>
     </main>
   );
 }

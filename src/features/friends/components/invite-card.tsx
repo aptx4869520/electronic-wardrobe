@@ -7,17 +7,8 @@ import { useReportBusy } from "@/components/page-loading/busy";
 import { Spinner } from "@/components/page-loading/spinner";
 import { AddFriendIcon, CheckIcon, ForwardIcon } from "@/components/icons/action-icons";
 import { addFriendByInvite } from "@/features/friends/actions/friends";
+import { useMessages } from "@/i18n/client";
 import styles from "@/features/friends/components/invite-card.module.css";
-
-// What happened, kept on screen: a request and a friendship look alike with only a tick.
-const OUTCOMES: Record<string, string> = {
-  sent: "Request sent. You will be friends once they accept.",
-  accepted: "You are friends now.",
-  "already-pending": "Your request is waiting for their answer.",
-  "already-friends": "You are already friends.",
-  "not-found": "This friend code no longer works.",
-  self: "This is your own friend code.",
-};
 
 // A friend's invite (owner, 2026-10-24): who it is from stands out on its own, picture and name;
 // the button says what it does without repeating the name. Before answering, the way out is "Not
@@ -30,6 +21,7 @@ export function InviteCard({ code, pass, instant, name, avatarUrl }: {
   readonly name: string;
   readonly avatarUrl: string | null;
 }) {
+  const t = useMessages().people.friends.invite;
   const [pending, startTransition] = useTransition();
   const [done, setDone] = useState("");
   const [failed, setFailed] = useState(false);
@@ -39,13 +31,13 @@ export function InviteCard({ code, pass, instant, name, avatarUrl }: {
     startTransition(async () => {
       const result = await addFriendByInvite(code, pass);
       setFailed(!result.ok);
-      if (result.ok) setDone(OUTCOMES[result.outcome ?? "sent"]);
+      if (result.ok) setDone(t.outcomes[result.outcome ?? "sent"]);
     });
   }
 
   return (
     <div className={styles.card}>
-      <p className={styles.eyebrow}>Friend invite</p>
+      <p className={styles.eyebrow}>{t.eyebrow}</p>
       <div className={styles.who}>
         {avatarUrl ? (
           <Image src={avatarUrl} alt="" width={64} height={64} className={styles.avatar} unoptimized />
@@ -54,12 +46,12 @@ export function InviteCard({ code, pass, instant, name, avatarUrl }: {
         )}
         <div>
           <h1 className={styles.name}>{name}</h1>
-          <p className={styles.invited}>invited you to be friends</p>
+          <p className={styles.invited}>{t.invitedYou}</p>
         </div>
       </div>
       <p className={styles.body}>
-        {instant ? "You become friends as soon as you add them. " : "They will be asked to accept. "}
-        Friends can see each other&rsquo;s wardrobes. Each of you can stop sharing with the other at any time.
+        {instant ? t.instant : t.asked}
+        {t.body}
       </p>
       {done ? (
         <div className={styles.done} role="status">
@@ -68,7 +60,7 @@ export function InviteCard({ code, pass, instant, name, avatarUrl }: {
             {done}
           </span>
           <Link href="/friends" className={styles.next}>
-            Go to Friends
+            {t.goTo}
             <ForwardIcon />
           </Link>
         </div>
@@ -77,11 +69,11 @@ export function InviteCard({ code, pass, instant, name, avatarUrl }: {
           <div className={styles.actions}>
             <button type="button" className={styles.primary} disabled={pending} onClick={add}>
               {pending ? <Spinner /> : <AddFriendIcon />}
-              {pending ? "Adding…" : "Add as friend"}
+              {pending ? t.adding : t.add}
             </button>
-            <Link href="/friends" className={styles.quiet}>Not now</Link>
+            <Link href="/friends" className={styles.quiet}>{t.notNow}</Link>
           </div>
-          {failed ? <p className={styles.message} role="alert">That did not work. Try again soon.</p> : null}
+          {failed ? <p className={styles.message} role="alert">{t.failed}</p> : null}
         </>
       )}
     </div>
@@ -91,15 +83,16 @@ export function InviteCard({ code, pass, instant, name, avatarUrl }: {
 // /invite with a code nobody has (2026-10-24): said on the page, with the way back, rather than a
 // bare "not found". Blocked people see this too, so a block does not show.
 export function InviteMissing() {
+  const t = useMessages().people.friends.invite;
   return (
     <div className={styles.card}>
-      <p className={styles.eyebrow}>Friend code</p>
-      <h1>No one has this code.</h1>
+      <p className={styles.eyebrow}>{t.missingEyebrow}</p>
+      <h1>{t.missingTitle}</h1>
       <p className={styles.body}>
-        Check the letters with your friend: codes look like K7QM-2XPA. A code stops working when its owner resets it.
+        {t.missingBody}
       </p>
       <div className={styles.actions}>
-        <Link href="/friends">Go to your friends</Link>
+        <Link href="/friends">{t.missingBack}</Link>
       </div>
     </div>
   );

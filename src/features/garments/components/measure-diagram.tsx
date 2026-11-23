@@ -1,6 +1,7 @@
 "use client";
 
 import { MEASUREMENT_FIELDS, type MeasurementKey, type SizeKind, type DrawingCut } from "@/features/garments/measurements";
+import { useMessages } from "@/i18n/client";
 import styles from "@/features/garments/components/measure-diagram.module.css";
 
 // Where each flat size is measured, drawn in detail on a shirt (tops), a coat, blazer or jacket (outerwear), a tank top or a waistcoat (sleeveless),
@@ -426,6 +427,7 @@ export function MeasureDiagram({ kind, shirt = false, cut = null, active, values
   // The id of a size's field, to move to it when its label is pressed.
   readonly fieldId: (key: MeasurementKey) => string;
 }) {
+  const t = useMessages().closet.sizes;
   const marks = marksOf(kind, shirt, cut);
   // A size folded away (the record's "More sizes") is unfolded first.
   const focus = (key: MeasurementKey) => {
@@ -440,7 +442,7 @@ export function MeasureDiagram({ kind, shirt = false, cut = null, active, values
       // One size for every kind, so switching kinds never moves or resizes the drawing.
       viewBox="0 0 420 330"
       role="img"
-      aria-label={`Where to measure: ${marks.map((mark) => MEASUREMENT_FIELDS[mark.key].label.toLowerCase()).join(", ")}`}
+      aria-label={t.whereToMeasure(marks.map((mark) => MEASUREMENT_FIELDS[mark.key].label.toLowerCase()).join(", "))}
       data-active={active ?? undefined}
     >
       {/* The garment, a plain line drawing. */}
@@ -450,7 +452,7 @@ export function MeasureDiagram({ kind, shirt = false, cut = null, active, values
       {marks.map((mark) => {
         const value = values[mark.key]?.trim();
         // Short names on the drawing ("Total" for the total length), so a label stays clear of the garment.
-        const name = mark.key === "total" ? "Total" : MEASUREMENT_FIELDS[mark.key].label.replace(", flat", "");
+        const name = mark.key === "total" ? t.total : MEASUREMENT_FIELDS[mark.key].label.replace(", flat", "");
         const text = `${name}${value ? ` ${value} cm` : ""}`;
         const width = text.length * 7 + 22;
         const [cx, cy] = mark.label;

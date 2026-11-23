@@ -4,23 +4,25 @@ import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useId, useRef, useState } from "react";
 import { PhotoGalleryIcon } from "@/components/icons/action-icons";
+import { useMessages } from "@/i18n/client";
 import styles from "@/features/garments/components/photo-guide-example.module.css";
 
 type Kind = "flat" | "straight" | "frame" | "contrast" | "light" | "sides";
 // Everyday phone photos of one dress (2026-11-13): the straight-on shot is a real photo; the
 // tilted, light-on-white, dim and back shots were generated from it, and the cropped one is cut from it.
 const GOOD = "/photo-guides/dress-straight.webp";
-const EXAMPLES = {
-  flat: { title: "Lay it flat", captions: ["Lay flat, with the whole piece visible"], src: [GOOD] },
-  straight: { title: "Shoot straight on", captions: ["Straight above", "Avoid tilted angles"], src: [GOOD, "/photo-guides/dress-tilted.webp"] },
-  frame: { title: "Keep the whole piece", captions: ["Leave a little space", "Avoid cropped edges"], src: [GOOD, "/photo-guides/dress-cropped.webp"] },
-  contrast: { title: "Use a plain, contrasting surface", captions: ["Light on dark", "Avoid light on light"], src: [GOOD, "/photo-guides/dress-light-on-white.webp"] },
-  light: { title: "Soft, even light", captions: ["Even daylight", "Avoid dim, uneven light"], src: [GOOD, "/photo-guides/dress-dim-light.webp"] },
-  sides: { title: "One piece, two sides", captions: ["Front", "Back · optional"], src: [GOOD, "/photo-guides/dress-back.webp"] },
+const SOURCES = {
+  flat: [GOOD],
+  straight: [GOOD, "/photo-guides/dress-tilted.webp"],
+  frame: [GOOD, "/photo-guides/dress-cropped.webp"],
+  contrast: [GOOD, "/photo-guides/dress-light-on-white.webp"],
+  light: [GOOD, "/photo-guides/dress-dim-light.webp"],
+  sides: [GOOD, "/photo-guides/dress-back.webp"],
 } as const;
 
 export function PhotoGuideExample({ kind }: { readonly kind: Kind }) {
-  const data = EXAMPLES[kind]; const id = useId();
+  const t = useMessages().closet.guide;
+  const data = { title: t[`${kind}Title`], captions: t[`${kind}Captions`], src: SOURCES[kind] }; const id = useId();
   const root = useRef<HTMLSpanElement>(null); const trigger = useRef<HTMLButtonElement>(null);
   const closing = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [placement, setPlacement] = useState<{ left: number; top: number } | null>(null);
@@ -42,12 +44,12 @@ export function PhotoGuideExample({ kind }: { readonly kind: Kind }) {
     onPointerLeave={event => { if (event.pointerType === "mouse") { stopClosing(); closing.current = setTimeout(() => setPlacement(null), 160); } }}
     onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPlacement(null); }}
     onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); setPlacement(null); } }}>
-    <button ref={trigger} type="button" className={styles.trigger} aria-label={`${data.title}: photo examples`} aria-expanded={!!placement} aria-controls={placement ? id : undefined}
+    <button ref={trigger} type="button" className={styles.trigger} aria-label={t.triggerLabel(data.title)} aria-expanded={!!placement} aria-controls={placement ? id : undefined}
       onFocus={event => { if (event.currentTarget.matches(":focus-visible")) show(); }} onClick={() => placement ? setPlacement(null) : show()}><PhotoGalleryIcon /></button>
     <AnimatePresence>{placement ? <motion.span id={id} role="note" className={styles.panel} style={placement} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 3 }} transition={{ duration: .16 }}>
       <span className={styles.title}>{data.title}</span>
       <span className={styles.pair} data-single={data.captions.length === 1 || undefined}>{data.captions.map((caption, index) => <span key={caption} className={styles.sample}>
-        <span className={styles.picture} data-kind={kind} data-alternate={index === 1 || undefined}><Image src={data.src[index]} alt={`${caption} — illustrative photo example`} fill sizes={kind === "flat" ? "220px" : "145px"} /></span>
+        <span className={styles.picture} data-kind={kind} data-alternate={index === 1 || undefined}><Image src={data.src[index]} alt={t.exampleAlt(caption)} fill sizes={kind === "flat" ? "220px" : "145px"} /></span>
         <span className={styles.caption}>{caption}</span>
       </span>)}</span>
     </motion.span> : null}</AnimatePresence>

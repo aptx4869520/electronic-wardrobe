@@ -2,16 +2,17 @@
 // picked from the address's domain. Other domains (work, school, own) get no button, since there is
 // no way to know where their mail is read.
 export interface MailboxLink {
-  readonly label: string;
+  // The provider's name; the button reads "Open {name}" in the visitor's language.
+  readonly name: string;
   readonly url: string;
 }
 
 // Gmail opens on a search for mail from this site, spam included, so a first message that landed
 // in spam is still found.
-const GMAIL = { label: "Open Gmail", url: "https://mail.google.com/mail/u/0/#search/from%3Aordrobe.com+in%3Aanywhere" };
-const OUTLOOK = { label: "Open Outlook", url: "https://outlook.live.com/mail/0/" };
-const YAHOO = { label: "Open Yahoo Mail", url: "https://mail.yahoo.com/" };
-const ICLOUD = { label: "Open iCloud Mail", url: "https://www.icloud.com/mail" };
+const GMAIL = { name: "Gmail", url: "https://mail.google.com/mail/u/0/#search/from%3Aordrobe.com+in%3Aanywhere" };
+const OUTLOOK = { name: "Outlook", url: "https://outlook.live.com/mail/0/" };
+const YAHOO = { name: "Yahoo Mail", url: "https://mail.yahoo.com/" };
+const ICLOUD = { name: "iCloud Mail", url: "https://www.icloud.com/mail" };
 
 const BY_DOMAIN: Readonly<Record<string, MailboxLink>> = {
   "gmail.com": GMAIL,

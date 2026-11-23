@@ -3,14 +3,17 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BackIcon, CalendarIcon, ForwardIcon } from "@/components/icons/action-icons";
 import styles from "@/components/date-picker/date-picker.module.css";
+import { useLocale, useMessages } from "@/i18n/client";
+import type { Locale } from "@/i18n/locales";
 
 // One date field for the whole site (owner, 2026-11-22): at rest only a calendar icon, or the chosen
 // day written out ("22 Nov 2026"), never the browser's "yyyy/mm/dd". Pressing it opens a small month
 // in the site's own look. Values are "YYYY-MM-DD", "" for none.
 
-const LABEL = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-const MONTH = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
+// Written in the page's language (owner, 2026-11-23): "22 Nov 2026" / "2026年11月22日".
+const tag = (locale: Locale) => (locale === "zh-TW" ? "zh-TW" : "en-GB");
+const LABEL = (locale: Locale) => new Intl.DateTimeFormat(tag(locale), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const MONTH = (locale: Locale) => new Intl.DateTimeFormat(tag(locale), { month: "long", year: "numeric", timeZone: "UTC" });
 
 const iso = (year: number, month: number, day: number) =>
   `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
@@ -20,8 +23,8 @@ export function todayIso(): string {
   return iso(now.getFullYear(), now.getMonth(), now.getDate());
 }
 
-export function formatDay(value: string): string {
-  return LABEL.format(new Date(`${value}T00:00:00Z`));
+export function formatDay(value: string, locale: Locale = "en"): string {
+  return LABEL(locale).format(new Date(`${value}T00:00:00Z`));
 }
 
 // The days shown for a month, Monday first, with blanks before the 1st.
@@ -45,6 +48,9 @@ interface DatePickerProps {
 }
 
 export function DatePicker({ value, onChange, label, min, max, tone = "light", disabled, emptyText }: DatePickerProps) {
+  const locale = useLocale();
+  const t = useMessages().common.datePicker;
+  const day = (value: string) => formatDay(value, locale);
   const [open, setOpen] = useState(false);
   const start = value || (max && max < todayIso() ? max : todayIso());
   const [view, setView] = useState({ year: Number(start.slice(0, 4)), month: Number(start.slice(5, 7)) - 1 });
@@ -115,34 +121,34 @@ export function DatePicker({ value, onChange, label, min, max, tone = "light", d
   return (
     <div className={styles.root} data-tone={tone} ref={root}>
       <button type="button" className={styles.trigger} data-empty={!value || undefined} onClick={toggle} disabled={disabled}
-        aria-label={value ? `${label}: ${formatDay(value)}` : label} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? popId : undefined}
+        aria-label={value ? `${label}: ${day(value)}` : label} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? popId : undefined}
         title={label}>
         <CalendarIcon />
-        {value ? <span>{formatDay(value)}</span> : emptyText ? <span className={styles.empty}>{emptyText}</span> : null}
+        {value ? <span>{day(value)}</span> : emptyText ? <span className={styles.empty}>{emptyText}</span> : null}
       </button>
       {open ? (
         <div className={styles.pop} id={popId} role="dialog" aria-label={label} ref={pop} data-tone={tone} popover="manual"
           style={place ? { top: place.top, left: place.left } : { top: 0, left: 0, visibility: "hidden" }}>
           <div className={styles.head}>
-            <button type="button" className={styles.nav} onClick={() => step(-1)} aria-label="Previous month"><BackIcon /></button>
-            <span className={styles.month}>{MONTH.format(new Date(Date.UTC(view.year, view.month, 1)))}</span>
-            <button type="button" className={styles.nav} onClick={() => step(1)} aria-label="Next month"
+            <button type="button" className={styles.nav} onClick={() => step(-1)} aria-label={t.previous}><BackIcon /></button>
+            <span className={styles.month}>{MONTH(locale).format(new Date(Date.UTC(view.year, view.month, 1)))}</span>
+            <button type="button" className={styles.nav} onClick={() => step(1)} aria-label={t.next}
               disabled={max !== undefined && nextFirst > max}>
               <ForwardIcon />
             </button>
           </div>
           <div className={styles.grid} role="grid">
-            {WEEKDAYS.map((day, index) => <span key={`w${index}`} className={styles.weekday} aria-hidden="true">{day}</span>)}
+            {t.weekdays.map((weekday, index) => <span key={`w${index}`} className={styles.weekday} aria-hidden="true">{weekday}</span>)}
             {cells.map((day, index) => day ? (
               <button key={day} type="button" className={styles.day} onClick={() => pick(day)} disabled={outside(day)}
-                aria-pressed={day === value} data-today={day === today || undefined} aria-label={formatDay(day)}>
+                aria-pressed={day === value} data-today={day === today || undefined} aria-label={formatDay(day, locale)}>
                 {Number(day.slice(8))}
               </button>
             ) : <span key={`b${index}`} />)}
           </div>
           <div className={styles.foot}>
-            {value ? <button type="button" className={styles.link} onClick={() => pick("")}>Clear</button> : <span />}
-            {outside(today) ? null : <button type="button" className={styles.link} onClick={() => pick(today)}>Today</button>}
+            {value ? <button type="button" className={styles.link} onClick={() => pick("")}>{t.clear}</button> : <span />}
+            {outside(today) ? null : <button type="button" className={styles.link} onClick={() => pick(today)}>{t.today}</button>}
           </div>
         </div>
       ) : null}

@@ -19,6 +19,7 @@ import {
   type FriendActionResult,
   type SuggestionActionResult,
 } from "@/features/friends/actions/friends";
+import { useMessages } from "@/i18n/client";
 import styles from "@/features/friends/components/friends-panel.module.css";
 
 export interface FriendsPanelProps {
@@ -79,9 +80,7 @@ const HUB_SENT = 3;
 export const FRIENDS_LIST_HREF = "/friends?list=friends";
 export const INBOX_LIST_HREF = "/friends?list=inbox";
 
-// "Not saved" rather than "dismissed": the sender learns the answer without a rebuff.
-const SENT_STATUS = { pending: "Waiting", accepted: "Saved", dismissed: "Not saved" } as const;
-
+// The sent look's status says "Not saved" rather than "dismissed": the sender learns the answer without a rebuff.
 const friendHref = (userId: string, view?: "looks" | "suggest") =>
   `/friends?user=${encodeURIComponent(userId)}${view ? `&view=${view}` : ""}`;
 
@@ -127,6 +126,7 @@ function SectionHead({ id, title, count, more }: {
 export function FriendsPanel({
   friends, incoming, outgoing, blocked, suggestions, sent = [], show = ALL_PARTS, mode = "full", saved,
 }: FriendsPanelProps) {
+  const t = useMessages().people.friends.panel;
   const has = (part: FriendsPanelPart) => show.includes(part);
   const hub = mode === "hub";
   const [pending, startTransition] = useTransition();
@@ -140,7 +140,7 @@ export function FriendsPanel({
     startTransition(async () => {
       const result = await action();
       setMessage({
-        text: result.ok ? done : "message" in result ? result.message : "That did not work. Refresh the page and try again.",
+        text: result.ok ? done : "message" in result ? result.message : t.failed,
         tone: result.ok ? "done" : "error",
         id: Date.now(),
       });
@@ -148,8 +148,8 @@ export function FriendsPanel({
   }
 
   function block(userId: string, name: string) {
-    if (!window.confirm(`Block ${name}? You stop being friends, and neither of you can invite the other.`)) return;
-    act(() => blockUser(userId), `${name} is blocked.`);
+    if (!window.confirm(t.blockConfirm(name))) return;
+    act(() => blockUser(userId), t.blocked(name));
   }
 
   // Requests and suggested looks in one list, requests first.
@@ -159,22 +159,22 @@ export function FriendsPanel({
         <FriendFace name={request.name} avatarUrl={request.avatarUrl} characterUrl={request.characterUrl} size="large" />
         <span className={styles.itemCopy}>
           <strong>{request.name}</strong>
-          <small>wants to be friends</small>
+          <small>{t.wantsToBeFriends}</small>
         </span>
         <span className={styles.rowActions}>
           <button
             type="button"
             className={styles.primary}
             disabled={pending}
-            onClick={() => act(() => acceptFriendRequest(request.friendshipId), `You and ${request.name} are now friends.`)}
+            onClick={() => act(() => acceptFriendRequest(request.friendshipId), t.nowFriends(request.name))}
           >
-            Accept
+            {t.accept}
           </button>
-          <button type="button" disabled={pending} onClick={() => act(() => removeFriendship(request.friendshipId), "Request declined.")}>
-            Decline
+          <button type="button" disabled={pending} onClick={() => act(() => removeFriendship(request.friendshipId), t.declined)}>
+            {t.decline}
           </button>
           <button type="button" className={`${styles.quiet} ${styles.danger}`} disabled={pending} onClick={() => block(request.userId, request.name)}>
-            Block
+            {t.block}
           </button>
         </span>
       </li>
@@ -185,8 +185,8 @@ export function FriendsPanel({
         <span className={styles.itemCopy}>
           <strong>{suggestion.name}</strong>
           <small>
-            a look from {suggestion.fromName}
-            {suggestion.note ? ` · “${suggestion.note}”` : ""}
+            {t.lookFrom(suggestion.fromName)}
+            {suggestion.note ? t.lookNote(suggestion.note) : ""}
           </small>
         </span>
         <span className={styles.suggestionPieces}>
@@ -201,16 +201,16 @@ export function FriendsPanel({
             type="button"
             className={styles.primary}
             disabled={pending || suggestion.pieces.length === 0}
-            onClick={() => act(() => respondToSuggestion({ id: suggestion.id, accept: true }), `Saved “${suggestion.name}” to your looks.`)}
+            onClick={() => act(() => respondToSuggestion({ id: suggestion.id, accept: true }), t.savedLook(suggestion.name))}
           >
-            Save to my looks
+            {t.saveToLooks}
           </button>
           <button
             type="button"
             disabled={pending}
-            onClick={() => act(() => respondToSuggestion({ id: suggestion.id, accept: false }), "Suggestion dismissed.")}
+            onClick={() => act(() => respondToSuggestion({ id: suggestion.id, accept: false }), t.dismissed)}
           >
-            Dismiss
+            {t.dismiss}
           </button>
         </span>
       </li>
@@ -222,16 +222,16 @@ export function FriendsPanel({
       <li key={`o-${request.friendshipId}`} className={styles.sent}>
         <span className={styles.itemCopy}>
           <strong>{request.name}</strong>
-          <small>friend request</small>
+          <small>{t.friendRequest}</small>
         </span>
-        <span className={styles.sentStatus} data-status="pending">Waiting</span>
+        <span className={styles.sentStatus} data-status="pending">{t.waitingStatus}</span>
         <button
           type="button"
           className={styles.quiet}
           disabled={pending}
-          onClick={() => act(() => removeFriendship(request.friendshipId), "Request cancelled.")}
+          onClick={() => act(() => removeFriendship(request.friendshipId), t.cancelled)}
         >
-          Cancel
+          {t.cancel}
         </button>
       </li>
     )),
@@ -239,9 +239,9 @@ export function FriendsPanel({
       <li key={`l-${look.id}`} className={styles.sent}>
         <span className={styles.itemCopy}>
           <strong>{look.name}</strong>
-          <small>a look for {look.toName}</small>
+          <small>{t.lookFor(look.toName)}</small>
         </span>
-        <span className={styles.sentStatus} data-status={look.status}>{SENT_STATUS[look.status]}</span>
+        <span className={styles.sentStatus} data-status={look.status}>{t.status[look.status]}</span>
       </li>
     )),
   ];
@@ -255,12 +255,12 @@ export function FriendsPanel({
         <section className={styles.group} aria-labelledby="friends-waiting">
           <SectionHead
             id="friends-waiting"
-            title="Waiting for you"
+            title={t.waiting}
             count={waitingRows.length}
-            more={hub && waitingRows.length > HUB_WAITING ? { href: INBOX_LIST_HREF, label: `See all ${waitingRows.length}` } : null}
+            more={hub && waitingRows.length > HUB_WAITING ? { href: INBOX_LIST_HREF, label: t.seeAll(waitingRows.length) } : null}
           />
           {waitingRows.length === 0 ? (
-            <p className={styles.empty}>Nothing waits for an answer.</p>
+            <p className={styles.empty}>{t.nothingWaits}</p>
           ) : (
             <ul>{hub ? waitingRows.slice(0, HUB_WAITING) : waitingRows}</ul>
           )}
@@ -271,12 +271,12 @@ export function FriendsPanel({
         <section className={styles.group} aria-labelledby="friends-list">
           <SectionHead
             id="friends-list"
-            title="Your friends"
+            title={t.yourFriends}
             count={friends.length}
-            more={friends.length > 0 ? { href: FRIENDS_LIST_HREF, label: friends.length > HUB_FRIENDS ? `All ${friends.length}` : "Manage" } : null}
+            more={friends.length > 0 ? { href: FRIENDS_LIST_HREF, label: friends.length > HUB_FRIENDS ? t.all(friends.length) : t.manage } : null}
           />
           {friends.length === 0 ? (
-            <p className={styles.empty}>No friends yet. Share your friend code below.</p>
+            <p className={styles.empty}>{t.noFriendsHub}</p>
           ) : (
             <ul className={styles.chips}>
               {friends.slice(0, HUB_FRIENDS).map((friend) => (
@@ -295,21 +295,21 @@ export function FriendsPanel({
       {has("friends") && !hub ? (
         <section className={styles.group} aria-labelledby="friends-list">
           {/* Alone on its own page (/friends?list=friends), the page's title names it. */}
-          {show.length > 1 ? <SectionHead id="friends-list" title="Your friends" count={friends.length} /> : null}
+          {show.length > 1 ? <SectionHead id="friends-list" title={t.yourFriends} count={friends.length} /> : null}
           {friends.length > 0 ? (
             <input
               type="search"
               className={styles.search}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder={`Search ${friends.length} ${friends.length === 1 ? "friend" : "friends"}`}
-              aria-label="Search friends"
+              placeholder={t.searchPlaceholder(friends.length)}
+              aria-label={t.searchAria}
             />
           ) : null}
           {friends.length === 0 ? (
-            <p className={styles.empty}>No friends yet. Share your friend code on the Friends page.</p>
+            <p className={styles.empty}>{t.noFriends}</p>
           ) : shownFriends.length === 0 ? (
-            <p className={styles.empty}>No friend called &ldquo;{search.trim()}&rdquo;.</p>
+            <p className={styles.empty}>{t.noMatch(search.trim())}</p>
           ) : (
             <ul>
               {shownFriends.map((friend) => {
@@ -320,25 +320,25 @@ export function FriendsPanel({
                       <Avatar friend={friend} size={36} />
                       <span className={styles.itemCopy}>
                         <strong>{friend.name}</strong>
-                        <small>{friend.theyShare ? "Shares their wardrobe" : "Not sharing their wardrobe"}</small>
+                        <small>{friend.theyShare ? t.shares : t.notShares}</small>
                       </span>
                     </span>
                     <span className={styles.rowActions}>
                       {friend.theyShare ? (
                         <span className={styles.friendLinks}>
-                          <Link href={friendHref(friend.userId)}>Closet</Link>
-                          <Link href={friendHref(friend.userId, "looks")}>Looks</Link>
-                          <Link href={friendHref(friend.userId, "suggest")}>Suggest</Link>
+                          <Link href={friendHref(friend.userId)}>{t.linkCloset}</Link>
+                          <Link href={friendHref(friend.userId, "looks")}>{t.linkLooks}</Link>
+                          <Link href={friendHref(friend.userId, "suggest")}>{t.linkSuggest}</Link>
                         </span>
                       ) : null}
                       <button
                         type="button"
                         className={`${styles.manageToggle} ${reveal.reveal}`}
                         aria-expanded={open}
-                        aria-label={open ? `Done managing ${friend.name}` : `Manage ${friend.name}`}
+                        aria-label={open ? t.doneAria(friend.name) : t.manageAria(friend.name)}
                         onClick={() => setManaging(open ? null : friend.friendshipId)}
                       >
-                        <span className={reveal.label}>{open ? "Done" : "Manage"}</span>
+                        <span className={reveal.label}>{open ? t.done : t.manage}</span>
                         {open ? <CheckIcon /> : <MoreIcon />}
                       </button>
                     </span>
@@ -353,11 +353,11 @@ export function FriendsPanel({
                               const shares = event.target.checked;
                               act(
                                 () => setFriendSharing(friend.friendshipId, shares),
-                                shares ? `${friend.name} can see your wardrobe.` : `${friend.name} can no longer see your wardrobe.`,
+                                shares ? t.canSeeNow(friend.name) : t.canSeeNot(friend.name),
                               );
                             }}
                           />
-                          Can see my wardrobe
+                          {t.canSee}
                         </label>
                         <span className={styles.rowActions}>
                           <button
@@ -365,14 +365,14 @@ export function FriendsPanel({
                             className={`${styles.quiet} ${styles.danger}`}
                             disabled={pending}
                             onClick={() => {
-                              if (!window.confirm(`Remove ${friend.name} as a friend?`)) return;
-                              act(() => removeFriendship(friend.friendshipId), `${friend.name} is no longer a friend.`);
+                              if (!window.confirm(t.removeConfirm(friend.name))) return;
+                              act(() => removeFriendship(friend.friendshipId), t.removed(friend.name));
                             }}
                           >
-                            Remove
+                            {t.remove}
                           </button>
                           <button type="button" className={`${styles.quiet} ${styles.danger}`} disabled={pending} onClick={() => block(friend.userId, friend.name)}>
-                            Block
+                            {t.block}
                           </button>
                         </span>
                       </span>
@@ -393,30 +393,30 @@ export function FriendsPanel({
         <section className={styles.group} aria-labelledby="friends-sent">
           <SectionHead
             id="friends-sent"
-            title="You sent"
+            title={t.youSent}
             count={hub ? undefined : sentRows.length}
-            more={hub && sentRows.length > HUB_SENT ? { href: INBOX_LIST_HREF, label: `See all ${sentRows.length}` } : null}
+            more={hub && sentRows.length > HUB_SENT ? { href: INBOX_LIST_HREF, label: t.seeAll(sentRows.length) } : null}
           />
           {sentRows.length === 0 ? (
-            <p className={styles.empty}>Nothing sent yet.</p>
+            <p className={styles.empty}>{t.nothingSent}</p>
           ) : (
             <ul>{hub ? sentRows.slice(0, HUB_SENT) : sentRows}</ul>
           )}
         </section>
       ) : null}
 
-      {has("blocked") && blocked.length === 0 ? <p className={styles.empty}>You have not blocked anyone.</p> : null}
+      {has("blocked") && blocked.length === 0 ? <p className={styles.empty}>{t.noBlocks}</p> : null}
 
       {has("blocked") && blocked.length > 0 && (
         <section className={styles.group}>
           {/* Alone on its own page (Settings → Blocked people), the page's title names it. */}
-          {show.length > 1 ? <h2>Blocked</h2> : null}
+          {show.length > 1 ? <h2>{t.blockedTitle}</h2> : null}
           <ul>
             {blocked.map((user) => (
               <li key={user.userId}>
                 <span className={styles.itemCopy}><strong>{user.name}</strong></span>
-                <button type="button" disabled={pending} onClick={() => act(() => unblockUser(user.userId), `${user.name} is unblocked.`)}>
-                  Unblock
+                <button type="button" disabled={pending} onClick={() => act(() => unblockUser(user.userId), t.unblocked(user.name))}>
+                  {t.unblock}
                 </button>
               </li>
             ))}

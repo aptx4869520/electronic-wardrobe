@@ -12,6 +12,7 @@ import { createPostgresSuggestionRepository } from "@/features/friends/repositor
 import { createPostgresCurrentMemberGarmentRepository } from "@/features/garments/repositories/postgres-current-member-garment-repository";
 import { createPostgresCurrentMemberOutfitRepository } from "@/features/outfits/repositories/postgres-current-member-outfit-repository";
 import { OUTFIT_NAME_MAX_LENGTH } from "@/features/outfits/services/save-outfit";
+import { getMessages } from "@/i18n/server";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
 
 // Friend actions (ADR 0023). The member acting comes from the verified session only; the client
@@ -136,6 +137,7 @@ const GARMENT_ID = /^garment_[0-9a-f-]{36}$/;
 
 // Sends a look made from a friend's shared wardrobe to that friend.
 export async function sendLookSuggestion(input: unknown): Promise<SuggestionActionResult> {
+  const t = (await getMessages()).people.friends.actions;
   const draft = (input ?? {}) as { toUserId?: unknown; name?: unknown; note?: unknown; garmentIds?: unknown };
   if (
     typeof draft.toUserId !== "string"
@@ -145,10 +147,10 @@ export async function sendLookSuggestion(input: unknown): Promise<SuggestionActi
     || !Array.isArray(draft.garmentIds)
     || !draft.garmentIds.every((id) => typeof id === "string" && GARMENT_ID.test(id))
   ) {
-    return { ok: false, message: "This look could not be sent." };
+    return { ok: false, message: t.cannotSend };
   }
   const context = await memberSession();
-  if (!context) return { ok: false, message: "Sign in to suggest looks." };
+  if (!context) return { ok: false, message: t.signInSuggest };
   try {
     const result = await createPostgresSuggestionRepository(runPostgresTransaction, context.appUserId).send({
       toUserId: draft.toUserId,
@@ -157,25 +159,26 @@ export async function sendLookSuggestion(input: unknown): Promise<SuggestionActi
       garmentIds: draft.garmentIds as string[],
     });
     if (result === "sent") return { ok: true };
-    if (result === "too-many") return { ok: false, message: "This friend has 10 suggestions waiting. Wait for them to answer." };
-    if (result === "invalid") return { ok: false, message: "Give the look a name and pick pieces your friend shares." };
-    return { ok: false, message: "This friend's wardrobe is no longer shared with you." };
+    if (result === "too-many") return { ok: false, message: t.tooMany };
+    if (result === "invalid") return { ok: false, message: t.invalidLook };
+    return { ok: false, message: t.notShared };
   } catch {
-    return { ok: false, message: "Sending is unavailable right now. Try again soon." };
+    return { ok: false, message: t.sendUnavailable };
   }
 }
 
 // Accepting saves the suggested look to the member's own looks; dismissing just answers it.
 export async function respondToSuggestion(input: unknown): Promise<SuggestionActionResult> {
+  const t = (await getMessages()).people.friends.actions;
   const { id, accept } = (input ?? {}) as { id?: unknown; accept?: unknown };
   if (typeof id !== "string" || !ID_PATTERN.test(id) || typeof accept !== "boolean") {
-    return { ok: false, message: "This suggestion could not be found." };
+    return { ok: false, message: t.notFound };
   }
   const context = await memberSession();
-  if (!context) return { ok: false, message: "Sign in to answer suggestions." };
+  if (!context) return { ok: false, message: t.signInAnswer };
   try {
     const suggestion = await createPostgresSuggestionRepository(runPostgresTransaction, context.appUserId).respond(id, accept);
-    if (!suggestion) return { ok: false, message: "This suggestion has already been answered." };
+    if (!suggestion) return { ok: false, message: t.answered };
     if (accept) {
       // Pieces deleted since it was sent are left out; the look is saved with what remains.
       const garments = createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context);
@@ -195,7 +198,7 @@ export async function respondToSuggestion(input: unknown): Promise<SuggestionAct
     revalidatePath("/outfits");
     return { ok: true };
   } catch {
-    return { ok: false, message: "Answering is unavailable right now. Try again soon." };
+    return { ok: false, message: t.answerUnavailable };
   }
 }
 

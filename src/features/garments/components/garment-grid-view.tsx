@@ -1,6 +1,7 @@
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import { AnimatePresence, motion } from "motion/react";
 import type { Garment } from "@/features/garments/types";
+import { useMessages } from "@/i18n/client";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/garments/components/closet.module.css";
 
@@ -13,6 +14,7 @@ interface GarmentGridViewProps {
 }
 
 export function GarmentGridView({ garments, archive, onOpen, footnote = null }: GarmentGridViewProps) {
+  const t = useMessages().closet.grid;
   const transition = { duration: 0.46, ease: MOTION.easing.enter };
 
   return (
@@ -42,7 +44,7 @@ export function GarmentGridView({ garments, archive, onOpen, footnote = null }: 
                   className={styles.cardButton}
                   type="button"
                   onClick={(event) => onOpen(garment, event.currentTarget)}
-                  aria-label={`Open ${garment.name}`}
+                  aria-label={t.open(garment.name)}
                 >
                   <div className={styles.media}>
                     <motion.div
@@ -58,7 +60,7 @@ export function GarmentGridView({ garments, archive, onOpen, footnote = null }: 
                         sizes="(max-width: 700px) 48vw, (max-width: 1100px) 31vw, 23vw"
                       />
                     </motion.div>
-                    {garment.isSample ? <span className={styles.sampleBadge}>Sample</span> : null}
+                    {garment.isSample ? <span className={styles.sampleBadge}>{t.sample}</span> : null}
                   </div>
                 </button>
               </motion.li>

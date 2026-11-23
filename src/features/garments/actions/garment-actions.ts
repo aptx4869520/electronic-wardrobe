@@ -16,12 +16,12 @@ import {
 } from "@/lib/errors/repository-error";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
 import { purchaseDate } from "@/features/garments/purchase-date";
+import { getMessages } from "@/i18n/server";
 
 export type ActionResult<Data = Record<never, never>> =
   | ({ readonly ok: true } & Data)
   | { readonly ok: false; readonly message: string; readonly signInRequired?: boolean };
 
-const UNAVAILABLE = "This is unavailable right now. Try again in a moment.";
 const MAX_TEXT = 120;
 
 async function memberContext() {
@@ -30,8 +30,8 @@ async function memberContext() {
   return null;
 }
 
-function signInRequired<Data>(): ActionResult<Data> {
-  return { ok: false, message: "Sign in to manage your wardrobe.", signInRequired: true };
+function signInRequired<Data>(t: { readonly signIn: string }): ActionResult<Data> {
+  return { ok: false, message: t.signIn, signInRequired: true };
 }
 
 function optionalText(value: unknown): string | null | undefined {
@@ -57,6 +57,7 @@ function styleList(value: unknown): GarmentStyle[] | undefined {
 }
 
 export async function createGarment(input: unknown): Promise<ActionResult<{ readonly garmentId: string }>> {
+  const t = (await getMessages()).closet.actions;
   const draft = (input ?? {}) as Record<string, unknown>;
   const name = typeof draft.name === "string" ? draft.name.trim() : "";
   const brand = optionalText(draft.brand);
@@ -78,7 +79,7 @@ export async function createGarment(input: unknown): Promise<ActionResult<{ read
     : null;
   const sizes = draft.measurements === undefined || draft.measurements === null
     ? { measurements: null }
-    : sizeKind ? parseMeasurements(sizeKind, draft.measurements) : { error: "Sizes are kept for tops, outerwear, dresses, trousers, shorts and skirts." };
+    : sizeKind ? parseMeasurements(sizeKind, draft.measurements) : { error: t.sizesKept };
   if ("error" in sizes) return { ok: false, message: sizes.error };
   if (
     !name
@@ -94,11 +95,11 @@ export async function createGarment(input: unknown): Promise<ActionResult<{ read
     || size === undefined
     || (season !== null && !GARMENT_SEASONS.includes(season as GarmentSeason))
   ) {
-    return { ok: false, message: "Check the name and category, then try again." };
+    return { ok: false, message: t.checkNameCategory };
   }
 
   const context = await memberContext();
-  if (!context) return signInRequired();
+  if (!context) return signInRequired(t);
   try {
     const garment = await createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context).create({
       name,
@@ -117,18 +118,19 @@ export async function createGarment(input: unknown): Promise<ActionResult<{ read
     return { ok: true, garmentId: garment.id };
   } catch (error) {
     if (error instanceof RepositoryValidationError) {
-      return { ok: false, message: "Check the name and category, then try again." };
+      return { ok: false, message: t.checkNameCategory };
     }
-    return { ok: false, message: UNAVAILABLE };
+    return { ok: false, message: t.unavailable };
   }
 }
 
 export async function beginGarmentImageUpload(
   input: unknown,
 ): Promise<ActionResult<{ readonly assetId: string; readonly uploadUrl: string }>> {
+  const t = (await getMessages()).closet.actions;
   const request = (input ?? {}) as Record<string, unknown>;
   const context = await memberContext();
-  if (!context) return signInRequired();
+  if (!context) return signInRequired(t);
   try {
     const begun = await garmentImageServiceFor(context).begin({
       garmentId: String(request.garmentId ?? ""),
@@ -139,16 +141,17 @@ export async function beginGarmentImageUpload(
     return { ok: true, ...begun };
   } catch (error) {
     if (error instanceof GarmentImageUploadError) return { ok: false, message: error.message };
-    return { ok: false, message: UNAVAILABLE };
+    return { ok: false, message: t.unavailable };
   }
 }
 
 export async function finalizeGarmentImageUpload(
   input: unknown,
 ): Promise<ActionResult<{ readonly backgroundRemoved: boolean }>> {
+  const t = (await getMessages()).closet.actions;
   const request = (input ?? {}) as Record<string, unknown>;
   const session = await getPersonalWorkspaceSession();
-  if (session.kind !== "authenticated") return signInRequired();
+  if (session.kind !== "authenticated") return signInRequired(t);
   const context = session.context;
   try {
     const result = await garmentImageServiceFor(context, { charge: limitsFor(session.viewer).charge }).finalize({ assetId: String(request.assetId ?? ""), note: typeof request.note === "string" ? request.note : null });
@@ -157,40 +160,42 @@ export async function finalizeGarmentImageUpload(
     return { ok: true, backgroundRemoved: result.backgroundRemoved };
   } catch (error) {
     if (error instanceof GarmentImageUploadError) return { ok: false, message: error.message };
-    return { ok: false, message: UNAVAILABLE };
+    return { ok: false, message: t.unavailable };
   }
 }
 
 // The saved looks a piece is in, so deleting it can say what else changes.
 export async function lookNamesForGarment(input: unknown): Promise<ActionResult<{ readonly looks: readonly string[] }>> {
+  const t = (await getMessages()).closet.actions;
   const garmentId = String((input as { garmentId?: unknown } | null)?.garmentId ?? "");
-  if (!/^garment_[0-9a-f-]{36}$/.test(garmentId)) return { ok: false, message: "This piece could not be found." };
+  if (!/^garment_[0-9a-f-]{36}$/.test(garmentId)) return { ok: false, message: t.notFound };
   const context = await memberContext();
-  if (!context) return signInRequired();
+  if (!context) return signInRequired(t);
   try {
     const looks = await createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context).lookNamesUsing(garmentId);
     return { ok: true, looks };
   } catch {
-    return { ok: false, message: UNAVAILABLE };
+    return { ok: false, message: t.unavailable };
   }
 }
 
 // With `fromLooks`, the piece also leaves the saved looks that use it (a look left empty is deleted).
 export async function deleteGarment(input: unknown): Promise<ActionResult> {
+  const t = (await getMessages()).closet.actions;
   const { garmentId: rawId, fromLooks } = (input ?? {}) as { garmentId?: unknown; fromLooks?: unknown };
   const garmentId = String(rawId ?? "");
-  if (!/^garment_[0-9a-f-]{36}$/.test(garmentId)) return { ok: false, message: "This piece could not be found." };
+  if (!/^garment_[0-9a-f-]{36}$/.test(garmentId)) return { ok: false, message: t.notFound };
   const context = await memberContext();
-  if (!context) return signInRequired();
+  if (!context) return signInRequired(t);
   try {
     await createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context)
       .remove(garmentId, { fromLooks: fromLooks === true });
   } catch (error) {
     if (error instanceof RepositoryConflictError) {
-      return { ok: false, message: "This piece is part of a saved look. Refresh the page and try again." };
+      return { ok: false, message: t.inSavedLook };
     }
-    if (error instanceof RepositoryEntityNotFoundError) return { ok: false, message: "This piece could not be found." };
-    return { ok: false, message: UNAVAILABLE };
+    if (error instanceof RepositoryEntityNotFoundError) return { ok: false, message: t.notFound };
+    return { ok: false, message: t.unavailable };
   }
   // The images are queued for cleanup in the same transaction; removing the objects now is a
   // convenience, and anything left is removed on a later pass.
@@ -203,18 +208,19 @@ export async function deleteGarment(input: unknown): Promise<ActionResult> {
 
 // Keeps a piece out of what friends see, or shows it again (ADR 0030).
 export async function setGarmentHiddenFromFriends(input: unknown): Promise<ActionResult> {
+  const t = (await getMessages()).closet.actions;
   const { garmentId, hidden } = (input ?? {}) as { garmentId?: unknown; hidden?: unknown };
   if (typeof garmentId !== "string" || !/^garment_[0-9a-f-]{36}$/.test(garmentId) || typeof hidden !== "boolean") {
-    return { ok: false, message: "This piece could not be found." };
+    return { ok: false, message: t.notFound };
   }
   const context = await memberContext();
-  if (!context) return signInRequired();
+  if (!context) return signInRequired(t);
   try {
     const changed = await createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context)
       .setHiddenFromFriends(garmentId, hidden);
-    if (!changed) return { ok: false, message: "This piece could not be found." };
+    if (!changed) return { ok: false, message: t.notFound };
   } catch {
-    return { ok: false, message: UNAVAILABLE };
+    return { ok: false, message: t.unavailable };
   }
   revalidatePath("/closet");
   return { ok: true };
@@ -223,18 +229,19 @@ export async function setGarmentHiddenFromFriends(input: unknown): Promise<Actio
 // Sets what kind of bag or accessory a piece is (ADR 0047); empty clears it. The database refuses a
 // kind that does not belong to the piece's category.
 export async function setGarmentSubcategory(input: unknown): Promise<ActionResult> {
+  const t = (await getMessages()).closet.actions;
   const { garmentId, subcategory } = (input ?? {}) as { garmentId?: unknown; subcategory?: unknown };
   if (typeof garmentId !== "string" || !/^garment_[0-9a-f-]{36}$/.test(garmentId) || typeof subcategory !== "string") {
-    return { ok: false, message: "This piece could not be found." };
+    return { ok: false, message: t.notFound };
   }
   const context = await memberContext();
-  if (!context) return signInRequired();
+  if (!context) return signInRequired(t);
   try {
     await createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context)
       .updateMetadata(garmentId, { subcategory: subcategory || null });
   } catch (error) {
-    if (error instanceof RepositoryValidationError) return { ok: false, message: "That kind does not fit this piece." };
-    return { ok: false, message: UNAVAILABLE };
+    if (error instanceof RepositoryValidationError) return { ok: false, message: t.kindMismatch };
+    return { ok: false, message: t.unavailable };
   }
   revalidatePath("/closet");
   return { ok: true };
@@ -243,25 +250,26 @@ export async function setGarmentSubcategory(input: unknown): Promise<ActionResul
 // Saves a piece's flat sizes (ADR 0052), checked against its kind; all left empty clears them. Only
 // tops, outerwear and trousers keep sizes: they are what the try-on lays on by code.
 export async function setGarmentMeasurements(input: unknown): Promise<ActionResult> {
+  const t = (await getMessages()).closet.actions;
   const { garmentId, measurements } = (input ?? {}) as { garmentId?: unknown; measurements?: unknown };
   if (typeof garmentId !== "string" || !/^garment_[0-9a-f-]{36}$/.test(garmentId)) {
-    return { ok: false, message: "This piece could not be found." };
+    return { ok: false, message: t.notFound };
   }
   const context = await memberContext();
-  if (!context) return signInRequired();
+  if (!context) return signInRequired(t);
   const repository = createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context);
   try {
     const garment = await repository.getById(garmentId);
-    if (!garment) return { ok: false, message: "This piece could not be found." };
+    if (!garment) return { ok: false, message: t.notFound };
     const kind = sizeKindOf(garment.category, garment.subcategory);
-    if (!kind) return { ok: false, message: "Sizes are kept for tops, outerwear, dresses, trousers, shorts and skirts." };
+    if (!kind) return { ok: false, message: t.sizesKept };
     const parsed = parseMeasurements(kind, measurements);
     if ("error" in parsed) return { ok: false, message: parsed.error };
     await repository.updateMetadata(garmentId, { measurements: parsed.measurements });
   } catch (error) {
-    if (error instanceof RepositoryEntityNotFoundError) return { ok: false, message: "This piece could not be found." };
-    if (error instanceof RepositoryValidationError) return { ok: false, message: "Those sizes could not be saved." };
-    return { ok: false, message: UNAVAILABLE };
+    if (error instanceof RepositoryEntityNotFoundError) return { ok: false, message: t.notFound };
+    if (error instanceof RepositoryValidationError) return { ok: false, message: t.sizesNotSaved };
+    return { ok: false, message: t.unavailable };
   }
   revalidatePath("/closet");
   return { ok: true };
@@ -269,24 +277,25 @@ export async function setGarmentMeasurements(input: unknown): Promise<ActionResu
 
 // Changes a piece's price and styles from its record (ADR 0048). Either may be left out.
 export async function setGarmentPriceAndStyles(input: unknown): Promise<ActionResult> {
+  const t = (await getMessages()).closet.actions;
   const draft = (input ?? {}) as { garmentId?: unknown; purchasePrice?: unknown; styles?: unknown };
   if (typeof draft.garmentId !== "string" || !/^garment_[0-9a-f-]{36}$/.test(draft.garmentId)) {
-    return { ok: false, message: "This piece could not be found." };
+    return { ok: false, message: t.notFound };
   }
   const purchasePrice = "purchasePrice" in draft ? optionalPrice(draft.purchasePrice) : null;
   const styles = "styles" in draft ? styleList(draft.styles) : [];
-  if (purchasePrice === undefined) return { ok: false, message: "Enter a price in whole dollars, or leave it empty." };
-  if (styles === undefined) return { ok: false, message: "Choose one style, or write your own in up to 30 characters." };
+  if (purchasePrice === undefined) return { ok: false, message: t.priceWhole };
+  if (styles === undefined) return { ok: false, message: t.styleOne };
   const context = await memberContext();
-  if (!context) return signInRequired();
+  if (!context) return signInRequired(t);
   try {
     await createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context).updateMetadata(draft.garmentId, {
       ...("purchasePrice" in draft ? { purchasePrice } : {}),
       ...("styles" in draft ? { styles } : {}),
     });
   } catch (error) {
-    if (error instanceof RepositoryValidationError) return { ok: false, message: "That could not be saved. Check the values." };
-    return { ok: false, message: UNAVAILABLE };
+    if (error instanceof RepositoryValidationError) return { ok: false, message: t.notSavedValues };
+    return { ok: false, message: t.unavailable };
   }
   revalidatePath("/closet");
   revalidatePath("/profile");
@@ -295,19 +304,20 @@ export async function setGarmentPriceAndStyles(input: unknown): Promise<ActionRe
 
 // When a piece was bought (ADR 0099), changed from its record; "" clears it.
 export async function setGarmentPurchaseDate(input: unknown): Promise<ActionResult> {
+  const t = (await getMessages()).closet.actions;
   const draft = (input ?? {}) as { garmentId?: unknown; purchasedOn?: unknown };
   if (typeof draft.garmentId !== "string" || !/^garment_[0-9a-f-]{36}$/.test(draft.garmentId)) {
-    return { ok: false, message: "This piece could not be found." };
+    return { ok: false, message: t.notFound };
   }
   const purchasedOn = purchaseDate(draft.purchasedOn);
-  if (purchasedOn === undefined) return { ok: false, message: "Choose a day that has passed, or leave it empty." };
+  if (purchasedOn === undefined) return { ok: false, message: t.chooseDay };
   const context = await memberContext();
-  if (!context) return signInRequired();
+  if (!context) return signInRequired(t);
   try {
     await createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context).updateMetadata(draft.garmentId, { purchasedOn });
   } catch (error) {
-    if (error instanceof RepositoryValidationError) return { ok: false, message: "That could not be saved. Check the day." };
-    return { ok: false, message: UNAVAILABLE };
+    if (error instanceof RepositoryValidationError) return { ok: false, message: t.notSavedDay };
+    return { ok: false, message: t.unavailable };
   }
   revalidatePath("/closet");
   revalidatePath("/profile");
@@ -323,42 +333,43 @@ export type GarmentDetailField = keyof typeof DETAIL_FIELDS | "season" | "catego
 // A new category clears the kind (ADR 0047), since kinds belong to one category each, and the sizes
 // (ADR 0052), which a top and a pair of trousers do not share.
 export async function setGarmentDetail(input: unknown): Promise<ActionResult> {
+  const t = (await getMessages()).closet.actions;
   const { garmentId, field, value } = (input ?? {}) as { garmentId?: unknown; field?: unknown; value?: unknown };
   if (typeof garmentId !== "string" || !/^garment_[0-9a-f-]{36}$/.test(garmentId)) {
-    return { ok: false, message: "This piece could not be found." };
+    return { ok: false, message: t.notFound };
   }
-  if (typeof value !== "string") return { ok: false, message: "That could not be saved." };
+  if (typeof value !== "string") return { ok: false, message: t.notSaved };
   const text = value.trim();
   let change: Record<string, string | null> & { measurements?: null };
   // A size is tidied for the piece's category, so the category is read first.
   let sizeFor: string | null = null;
   if (field === "size") {
-    if (text.length > MAX_SIZE_LENGTH) return { ok: false, message: `Keep it to ${MAX_SIZE_LENGTH} characters.` };
+    if (text.length > MAX_SIZE_LENGTH) return { ok: false, message: t.keepTo(MAX_SIZE_LENGTH) };
     change = {};
     sizeFor = text;
   } else if (field === "season") {
-    if (text !== "" && !GARMENT_SEASONS.includes(text as GarmentSeason)) return { ok: false, message: "Choose a season." };
+    if (text !== "" && !GARMENT_SEASONS.includes(text as GarmentSeason)) return { ok: false, message: t.chooseSeason };
     change = { season: text || null };
   } else if (field === "category") {
-    if (!GARMENT_CATEGORIES.includes(text as GarmentCategory)) return { ok: false, message: "Choose a category." };
+    if (!GARMENT_CATEGORIES.includes(text as GarmentCategory)) return { ok: false, message: t.chooseCategory };
     change = { category: text, subcategory: null, measurements: null };
   } else if (typeof field === "string" && field in DETAIL_FIELDS) {
     const limit = DETAIL_FIELDS[field as keyof typeof DETAIL_FIELDS];
-    if (text.length > limit) return { ok: false, message: `Keep it to ${limit} characters.` };
-    if (field === "name" && !text) return { ok: false, message: "A piece needs a name." };
+    if (text.length > limit) return { ok: false, message: t.keepTo(limit) };
+    if (field === "name" && !text) return { ok: false, message: t.needsName };
     change = { [field]: text || null };
   } else {
-    return { ok: false, message: "That could not be saved." };
+    return { ok: false, message: t.notSaved };
   }
   const context = await memberContext();
-  if (!context) return signInRequired();
+  if (!context) return signInRequired(t);
   try {
     const repository = createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context);
     if (field === "size" || field === "category") {
       const garment = await repository.getById(garmentId);
-      if (!garment) return { ok: false, message: "This piece could not be found." };
+      if (!garment) return { ok: false, message: t.notFound };
       if (field === "size") {
-        if (!keepsSize(garment.category)) return { ok: false, message: "Bags keep no size." };
+        if (!keepsSize(garment.category)) return { ok: false, message: t.bagsNoSize };
         change = { size: sizeFor ? normalizeSize(sizeFor, garment.category) : null };
       } else if ((garment.category === "footwear") !== (text === "footwear") || !keepsSize(text)) {
         // A shoe's EU size and a garment's M do not carry over to each other, nor to a bag.
@@ -367,8 +378,8 @@ export async function setGarmentDetail(input: unknown): Promise<ActionResult> {
     }
     await repository.updateMetadata(garmentId, change);
   } catch (error) {
-    if (error instanceof RepositoryValidationError) return { ok: false, message: "That could not be saved. Check the value." };
-    return { ok: false, message: UNAVAILABLE };
+    if (error instanceof RepositoryValidationError) return { ok: false, message: t.notSavedValue };
+    return { ok: false, message: t.unavailable };
   }
   revalidatePath("/closet");
   return { ok: true };

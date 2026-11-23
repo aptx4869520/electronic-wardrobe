@@ -6,15 +6,8 @@ import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { bodyId, holdBody, rangesAt } from "@/features/try-on/body/body-key";
 import type { BodyMeasurementKey, BodySpec } from "@/features/try-on/body/body-model";
 import { BODY_TEMPLATE_CHOICES, BODY_TEMPLATE_REVISION, bodyForTemplate, isBodyTemplateId } from "@/features/try-on/body/body-templates";
+import { useMessages } from "@/i18n/client";
 import styles from "@/features/try-on/components/body-panel.module.css";
-
-const SLIDERS: readonly { readonly name: BodyMeasurementKey; readonly label: string; readonly help: string }[] = [
-  { name: "height", label: "Height", help: "Barefoot, floor to the top of your head." },
-  { name: "shoulders", label: "Shoulders", help: "Straight between the two bony shoulder points; not around the back or across the outer arms." },
-  { name: "chest", label: "Chest", help: "Around the fullest chest, tape level and arms relaxed." },
-  { name: "waist", label: "Waist", help: "Around the natural waist, without pulling the tape tight." },
-  { name: "hips", label: "Hips", help: "Around the fullest seat, with feet together." },
-];
 
 // The mannequin's sizes (ADR 0054): five measured controls beside it. Moving one previews the body; Apply makes
 // the try-on on it. Nothing is kept about the member's own body: the sizes live in the page's address.
@@ -31,6 +24,14 @@ export function BodyPanel({ draft, applied, measured, isDefault, onChange, onApp
   readonly expanded?: boolean;
   readonly onExpandedChange?: (open: boolean) => void;
 }) {
+  const t = useMessages().compose.bodyPanel;
+  const SLIDERS: readonly { readonly name: BodyMeasurementKey; readonly label: string; readonly help: string }[] = [
+    { name: "height", label: t.height, help: t.heightHelp },
+    { name: "shoulders", label: t.shoulders, help: t.shouldersHelp },
+    { name: "chest", label: t.chest, help: t.chestHelp },
+    { name: "waist", label: t.waist, help: t.waistHelp },
+    { name: "hips", label: t.hips, help: t.hipsHelp },
+  ];
   const ranges = rangesAt(draft.height);
   const changed = bodyId(draft) !== bodyId(applied);
   const savedShape = !!draft.template && (draft.templateRevision ?? 1) !== BODY_TEMPLATE_REVISION;
@@ -44,27 +45,27 @@ export function BodyPanel({ draft, applied, measured, isDefault, onChange, onApp
       }}>
         <summary className={styles.head}>
           <BodyIcon />
-          <span className={styles.eyebrow} id="body-panel-title">Sizes</span>
+          <span className={styles.eyebrow} id="body-panel-title">{t.sizes}</span>
           <span className={styles.summaryShape}>{selected.label}</span>
           <svg className={styles.chevron} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
         </summary>
         <div className={styles.controls}>
           <div className={styles.template}>
-            <span className={styles.label}>Shape</span>
+            <span className={styles.label}>{t.shape}</span>
             <MorphSelect
               className={styles.shapeSelect}
               value={savedShape ? "saved" : draft.template ?? "reference"}
-              ariaLabel="Shape"
+              ariaLabel={t.shape}
               ariaDescribedBy="body-template-help"
               options={[
-                ...(savedShape ? [{ value: "saved", label: `${selected.label} · saved shape`, disabled: true }] : []),
+                ...(savedShape ? [{ value: "saved", label: t.savedShape(selected.label), disabled: true }] : []),
                 ...BODY_TEMPLATE_CHOICES.map((option) => ({ value: option.id, label: option.label })),
               ]}
               onChange={(id) => {
                 if (id === "reference" || isBodyTemplateId(id)) onChange(bodyForTemplate(id), false);
               }}
             />
-            <p className={styles.srOnly} id="body-template-help">{selected.help}{" "}{savedShape ? "Choose a preset to start from the newly styled shapes." : "Choosing a shape sets its starting measurements; fine-tune them below."}</p>
+            <p className={styles.srOnly} id="body-template-help">{t.shapeHelpFor[selected.id]}{" "}{savedShape ? t.savedShapeHelp : t.shapeHelp}</p>
           </div>
           {SLIDERS.map(({ name, label, help }) => {
             const [min, max] = ranges[name];
@@ -75,7 +76,7 @@ export function BodyPanel({ draft, applied, measured, isDefault, onChange, onApp
                 <span className={styles.label}>{label}</span>
                 <span className={styles.value}>
                   {draft[name]} cm
-                  {short ? <span className={styles.reached}> · reaches {reached}</span> : null}
+                  {short ? <span className={styles.reached}>{t.reaches(reached)}</span> : null}
                 </span>
                 <input
                   type="range"
@@ -93,17 +94,17 @@ export function BodyPanel({ draft, applied, measured, isDefault, onChange, onApp
                   }}
                   aria-label={label}
                   aria-describedby={`body-help-${name}`}
-                  aria-valuetext={`${draft[name]} centimetres`}
+                  aria-valuetext={t.valueText(draft[name])}
                 />
               <span className={styles.srOnly} id={`body-help-${name}`}>{help}</span>
               </label>
             );
           })}
-          <p className={styles.hint}>Body measurements in cm. Approximate shape; fabric fit isn’t simulated.</p>
+          <p className={styles.hint}>{t.hint}</p>
           <div className={styles.buttons}>
-            <button type="button" className={`${styles.apply} ${reveal.reveal}`} onClick={onApply} disabled={!changed}><span className={reveal.label}>Apply</span><CheckIcon /></button>
-            <button type="button" className={reveal.reveal} onClick={onReset} disabled={isDefault}><span className={reveal.label}>Reset</span><ResetIcon /></button>
-            <button type="button" className={reveal.reveal} onClick={onCollapse}><span className={reveal.label}>Collapse</span><CollapseIcon /></button>
+            <button type="button" className={`${styles.apply} ${reveal.reveal}`} onClick={onApply} disabled={!changed}><span className={reveal.label}>{t.apply}</span><CheckIcon /></button>
+            <button type="button" className={reveal.reveal} onClick={onReset} disabled={isDefault}><span className={reveal.label}>{t.reset}</span><ResetIcon /></button>
+            <button type="button" className={reveal.reveal} onClick={onCollapse}><span className={reveal.label}>{t.collapse}</span><CollapseIcon /></button>
           </div>
         </div>
       </details>

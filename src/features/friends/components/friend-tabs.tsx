@@ -5,6 +5,7 @@ import { BackIcon } from "@/components/icons/action-icons";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { FriendViewTabs } from "@/features/friends/components/friend-view-tabs";
 import { VisitFrame, VisitViewSlot, VisitViews, type FriendView } from "@/features/friends/components/visit-frame";
+import { getMessages } from "@/i18n/server";
 import styles from "@/features/friends/components/friend-tabs.module.css";
 
 export type { FriendView };
@@ -33,26 +34,27 @@ function Avatar({ friend, size }: { readonly friend: VisitedFriend; readonly siz
 // header steps aside while visiting (VisitFrame marks <html data-visiting>), and this bar takes its
 // place: the way back to My closet, their picture and name, how much they keep, and the three views.
 // All three views come from one read of their wardrobe and switch in the browser (VisitFrame).
-export function FriendTabs({ friend, initialView, closet, looks, suggest }: {
+export async function FriendTabs({ friend, initialView, closet, looks, suggest }: {
   readonly friend: VisitedFriend;
   readonly initialView: FriendView;
   readonly closet: ReactNode;
   readonly looks: ReactNode;
   readonly suggest: ReactNode;
 }) {
+  const t = (await getMessages()).people.friends.visit;
   return (
     <VisitFrame userId={friend.userId} initialView={initialView}>
-      <nav className={styles.bar} aria-label={`${friend.name}'s wardrobe`}>
-        <Link href="/closet" className={`${styles.home} ${reveal.reveal}`} aria-label="Back to my closet">
+      <nav className={styles.bar} aria-label={t.wardrobeOf(friend.name)}>
+        <Link href="/closet" className={`${styles.home} ${reveal.reveal}`} aria-label={t.backAria}>
           <BackIcon />
-          <span className={`${reveal.label} ${reveal.labelAfter}`}>My closet</span>
+          <span className={`${reveal.label} ${reveal.labelAfter}`}>{t.back}</span>
         </Link>
         <span className={styles.who}>
           <Avatar friend={friend} size={30} />
           <span className={styles.barName} title={friend.bio ?? undefined}>{friend.name}</span>
           <span className={styles.meta}>
-            <span>{friend.pieces} {friend.pieces === 1 ? "piece" : "pieces"}</span>
-            <span>{friend.looks} {friend.looks === 1 ? "look" : "looks"}</span>
+            <span>{t.pieces(friend.pieces)}</span>
+            <span>{t.looks(friend.looks)}</span>
           </span>
         </span>
         <VisitViewSlot />

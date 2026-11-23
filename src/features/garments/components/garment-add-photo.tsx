@@ -4,13 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { uploadGarmentPhoto, type UploadStage } from "@/features/media/client/upload-garment-photo";
 import { checkPhoto, photoAdvice } from "@/features/media/client/photo-check";
+import { useMessages } from "@/i18n/client";
 import styles from "@/features/garments/components/closet.module.css";
-
-const STAGE_LABELS: Record<UploadStage, string> = {
-  preparing: "Preparing",
-  uploading: "Uploading",
-  processing: "Preparing your piece",
-};
 
 type Role = "front" | "back";
 
@@ -18,6 +13,12 @@ type Role = "front" | "back";
 // same upload as adding a piece (prepared in the browser, background removed, free since ADR 0099).
 export function GarmentAddPhoto({ garmentId }: { readonly garmentId: string }) {
   const router = useRouter();
+  const t = useMessages().closet.addPhoto;
+  const STAGE_LABELS: Record<UploadStage, string> = {
+    preparing: t.stagePreparing,
+    uploading: t.stageUploading,
+    processing: t.stageProcessing,
+  };
   const inputs = { front: useRef<HTMLInputElement>(null), back: useRef<HTMLInputElement>(null) };
   const [files, setFiles] = useState<Record<Role, { readonly file: File; readonly url: string } | null>>({ front: null, back: null });
   const [status, setStatus] = useState("");
@@ -44,18 +45,18 @@ export function GarmentAddPhoto({ garmentId }: { readonly garmentId: string }) {
     try {
       const stages: Partial<Record<Role, string>> = {};
       const show = () => setStatus((["front", "back"] as const).filter((role) => stages[role])
-        .map((role) => `${role === "front" ? "Front" : "Back"} · ${stages[role]}`).join("  ·  "));
+        .map((role) => `${role === "front" ? t.front : t.back} · ${stages[role]}`).join("  ·  "));
       await Promise.all((["front", "back"] as const).map(async (role) => {
         const file = files[role]?.file;
         if (!file) return;
         await uploadGarmentPhoto(garmentId, role, file, (stage) => { stages[role] = STAGE_LABELS[stage]; show(); });
-        stages[role] = "Done";
+        stages[role] = t.done;
         show();
       }));
       router.refresh();
     } catch (caught) {
       setStatus("");
-      setError(caught instanceof Error && caught.message ? caught.message : "Something went wrong. Try again.");
+      setError(caught instanceof Error && caught.message ? caught.message : t.error);
       setBusy(false);
     }
   }
@@ -76,14 +77,14 @@ export function GarmentAddPhoto({ garmentId }: { readonly garmentId: string }) {
 
   return (
     <div className={styles.addPhoto}>
-      <p className={styles.addPhotoTitle}>No photo yet</p>
-      <p className={styles.addPhotoHint}>Add the front, and the back if you like. The background is removed for you.</p>
+      <p className={styles.addPhotoTitle}>{t.title}</p>
+      <p className={styles.addPhotoHint}>{t.hint}</p>
       <div className={styles.addPhotoPicks}>
-        {pick("front", "Front")}
-        {pick("back", "Back · optional")}
+        {pick("front", t.front)}
+        {pick("back", t.backOptional)}
       </div>
       <button type="button" className={styles.addPhotoSave} disabled={!files.front || busy} onClick={save}>
-        {busy ? "Adding…" : "Add photo"}
+        {busy ? t.adding : t.add}
       </button>
       <p className={styles.addPhotoStatus} role="status" aria-live="polite">{error || status || advice}</p>
     </div>

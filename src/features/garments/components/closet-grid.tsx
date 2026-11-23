@@ -34,6 +34,7 @@ import { GarmentListView } from "@/features/garments/components/garment-list-vie
 import { CategoryIcon } from "@/features/garments/components/category-icons";
 import { garmentHasPhoto } from "@/features/wardrobe/member-wardrobe";
 import { resolveGarmentSelection } from "@/features/garments/services/garment-access";
+import { useMessages } from "@/i18n/client";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/garments/components/closet.module.css";
 
@@ -45,7 +46,13 @@ interface ClosetGridProps {
   readonly initialView?: ClosetViewMode;
 }
 
+// The outline shown while the closet is read (the page cannot read the language there).
+export function ClosetLoading() {
+  return <p className={styles.loading}>{useMessages().closet.page.loading}</p>;
+}
+
 export function ClosetGrid({ garments, looks, canEdit, initialView = "circle" }: ClosetGridProps) {
+  const t = useMessages().closet.grid;
   const searchParams = useSearchParams();
   // A friend's closet lives on /friends; opening a piece there must not move the address to /closet.
   const pathname = usePathname();
@@ -129,10 +136,10 @@ export function ClosetGrid({ garments, looks, canEdit, initialView = "circle" }:
       ref={collectionRef}
       tabIndex={-1}
     >
-      <h1 className={styles.srOnly} id="collection-title">Closet garment archive</h1>
+      <h1 className={styles.srOnly} id="collection-title">{t.title}</h1>
 
       <aside className={styles.filterRail}>
-        <div className={styles.filterScroller} role="group" aria-label="Filter garments by category">
+        <div className={styles.filterScroller} role="group" aria-label={t.filterLabel}>
           <LayoutGroup id="closet-filters">
             {GARMENT_FILTERS.map((filter) => {
               const isActive = filter === activeFilter;
@@ -191,8 +198,8 @@ export function ClosetGrid({ garments, looks, canEdit, initialView = "circle" }:
                   onOpen={openGarment}
                   footnote={withoutPhoto > 0 ? (
                     <>
-                      {withoutPhoto} {withoutPhoto === 1 ? "piece has" : "pieces have"} no photo yet.{" "}
-                      <button type="button" onClick={() => setViewMode("list")}>Show the list</button>
+                      {t.noPhotosYet(withoutPhoto)}{" "}
+                      <button type="button" onClick={() => setViewMode("list")}>{t.showList}</button>
                     </>
                   ) : null}
                 />
@@ -201,13 +208,13 @@ export function ClosetGrid({ garments, looks, canEdit, initialView = "circle" }:
           ) : (
             withoutPhoto > 0 ? (
               <div className={styles.empty}>
-                <p>{withoutPhoto === 1 ? "This piece has" : "These pieces have"} no photo yet.</p>
-                <button type="button" onClick={() => setViewMode("list")}>Show the list</button>
+                <p>{withoutPhoto === 1 ? t.onePieceNoPhoto : t.manyPiecesNoPhoto}</p>
+                <button type="button" onClick={() => setViewMode("list")}>{t.showList}</button>
               </div>
             ) : (
               <div className={styles.empty}>
-                <p>No pieces in this view.</p>
-                <button type="button" onClick={() => selectFilter("all")}>Show all</button>
+                <p>{t.nothingInView}</p>
+                <button type="button" onClick={() => selectFilter("all")}>{t.showAll}</button>
               </div>
             )
           )}

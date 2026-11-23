@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ChangeEvent } from "react";
 import { updateAvatar } from "@/features/profile/actions/profile";
+import { useMessages } from "@/i18n/client";
 import styles from "@/features/profile/components/avatar-picker.module.css";
 import { shrinkPhoto } from "@/features/profile/components/shrink-photo";
 
@@ -17,6 +18,7 @@ interface AvatarPickerProps {
 // The member's picture; hovering it (or focusing it) dims it and shows a +, and choosing a file
 // replaces it right away (2026-10-23). On touch screens the + always shows in a corner.
 export function AvatarPicker({ avatarUrl, initial, compact }: AvatarPickerProps) {
+  const t = useMessages().people.profile.avatar;
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -41,7 +43,7 @@ export function AvatarPicker({ avatarUrl, initial, compact }: AvatarPickerProps)
     startTransition(async () => {
       const blob = await shrinkPhoto(file);
       if (!blob) {
-        setMessage("That picture is too large. Try a JPEG or PNG.");
+        setMessage(t.tooLarge);
         return;
       }
       const form = new FormData();
@@ -60,7 +62,7 @@ export function AvatarPicker({ avatarUrl, initial, compact }: AvatarPickerProps)
         className={styles.picker}
         data-pending={pending || undefined}
         disabled={pending}
-        aria-label="Change picture"
+        aria-label={t.change}
         onClick={() => input.current?.click()}
       >
         {avatarUrl ? (
@@ -75,7 +77,7 @@ export function AvatarPicker({ avatarUrl, initial, compact }: AvatarPickerProps)
         </span>
       </button>
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={choose} />
-      <p role="status" aria-live="polite" className={styles.message}>{pending ? "Uploading…" : message}</p>
+      <p role="status" aria-live="polite" className={styles.message}>{pending ? t.uploading : message}</p>
     </div>
   );
 }

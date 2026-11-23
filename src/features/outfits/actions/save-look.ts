@@ -13,6 +13,7 @@ import {
   RepositoryValidationError,
 } from "@/lib/errors/repository-error";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
+import { getMessages } from "@/i18n/server";
 
 export type SaveLookResult =
   | { readonly ok: true; readonly look: Outfit }
@@ -30,6 +31,7 @@ function isStringArray(value: unknown): value is string[] {
 // Saves a look to the signed-in member's workspace. The workspace comes from the verified
 // session only; the client supplies the look's own ID (for safe retries), name, and pieces.
 export async function saveLook(input: unknown): Promise<SaveLookResult> {
+  const t = (await getMessages()).compose.saveActions;
   const draft = input as { id?: unknown; name?: unknown; garmentIds?: unknown } | null;
   if (
     !draft
@@ -39,15 +41,15 @@ export async function saveLook(input: unknown): Promise<SaveLookResult> {
     || draft.name.length > 500
     || !isStringArray(draft.garmentIds)
   ) {
-    return { ok: false, reason: "invalid", message: "This look could not be saved." };
+    return { ok: false, reason: "invalid", message: t.invalid };
   }
 
   const session = await getPersonalWorkspaceSession();
   if (session.kind === "unauthenticated" || session.kind === "auth-not-configured") {
-    return { ok: false, reason: "sign-in-required", message: "Sign in to save looks." };
+    return { ok: false, reason: "sign-in-required", message: t.signInToSave };
   }
   if (session.kind !== "authenticated") {
-    return { ok: false, reason: "failed", message: "Saving is unavailable right now. Try again soon." };
+    return { ok: false, reason: "failed", message: t.unavailable };
   }
 
   try {
@@ -76,9 +78,9 @@ export async function saveLook(input: unknown): Promise<SaveLookResult> {
       return { ok: false, reason: "invalid", message: error.message };
     }
     if (error instanceof RepositoryValidationError || error instanceof RepositoryConflictError) {
-      return { ok: false, reason: "invalid", message: "This look could not be saved. Refresh and try again." };
+      return { ok: false, reason: "invalid", message: t.refresh };
     }
-    return { ok: false, reason: "failed", message: "Saving is unavailable right now. Try again soon." };
+    return { ok: false, reason: "failed", message: t.unavailable };
   }
 }
 
@@ -86,17 +88,18 @@ export type DeleteLookResult = { readonly ok: true } | { readonly ok: false; rea
 
 // Deletes one of the signed-in member's saved looks; its pieces stay in the wardrobe.
 export async function deleteLook(input: unknown): Promise<DeleteLookResult> {
+  const t = (await getMessages()).compose.saveActions;
   const lookId = (input as { lookId?: unknown } | null)?.lookId;
   if (typeof lookId !== "string" || lookId.length > MAX_ID_LENGTH || !lookId.startsWith("outfit_")) {
-    return { ok: false, message: "This look could not be found." };
+    return { ok: false, message: t.notFound };
   }
   const session = await getPersonalWorkspaceSession();
-  if (session.kind !== "authenticated") return { ok: false, message: "Sign in to manage your looks." };
+  if (session.kind !== "authenticated") return { ok: false, message: t.signInToManage };
   try {
     await createPostgresCurrentMemberOutfitRepository(runPostgresTransaction, session.context).remove(lookId);
   } catch (error) {
     if (!(error instanceof RepositoryEntityNotFoundError)) {
-      return { ok: false, message: "Deleting is unavailable right now. Try again soon." };
+      return { ok: false, message: t.deleteUnavailable };
     }
   }
   revalidatePath("/model");

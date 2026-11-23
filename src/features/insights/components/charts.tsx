@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from "react";
+import { useMessages } from "@/i18n/client";
 import styles from "@/features/insights/components/charts.module.css";
 
 // The dashboard's charts (owner, 2026-11-22), drawn as SVG at the card's measured width so text keeps
@@ -421,6 +422,7 @@ export function Scatter({ dots, xName, yName, formatY = compact, label, height =
   readonly height?: number;
   readonly legend: readonly { readonly label: string; readonly color: string }[];
 }) {
+  const t = useMessages().people.insights;
   const [ref, width, seen] = useMeasure<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
   const pad = { left: 44, right: 14, top: 22, bottom: 34 };
@@ -455,8 +457,8 @@ export function Scatter({ dots, xName, yName, formatY = compact, label, height =
           <text x={pad.left + plotW / 2} y={height - 2} className={styles.axisTitle} textAnchor="middle">{xName}</text>
           <text x={pad.left} y={10} className={styles.axisTitle}>{yName}</text>
           {/* The two corners worth a look, named quietly. */}
-          <text x={pad.left + 8} y={pad.top + 12} className={styles.corner}>Pricey, rarely worn</text>
-          <text x={width - pad.right - 8} y={pad.top + plotH - 8} className={styles.corner} textAnchor="end">Worn often, good value</text>
+          <text x={pad.left + 8} y={pad.top + 12} className={styles.corner}>{t.corners.pricey}</text>
+          <text x={width - pad.right - 8} y={pad.top + plotH - 8} className={styles.corner} textAnchor="end">{t.corners.value}</text>
           {dots.map((entry, index) => (
             <g key={entry.key} onPointerEnter={() => setActive(index)} onPointerLeave={() => setActive(null)}>
               <circle cx={x(entry.x)} cy={y(entry.y)} r={12} fill="transparent" />
@@ -474,6 +476,7 @@ export function Scatter({ dots, xName, yName, formatY = compact, label, height =
 // ---------- donut: a few parts of one whole ----------
 
 export function Donut({ parts, label }: { readonly parts: readonly Tile[]; readonly label: string }) {
+  const t = useMessages().people.insights;
   const [ref, width, seen] = useMeasure<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
   const size = 132;
@@ -502,7 +505,7 @@ export function Donut({ parts, label }: { readonly parts: readonly Tile[]; reado
           {/* The part pointed at is read in the centre, in place of the total (owner, 2026-11-22: a
               floating tip on a ring this small always covered it). */}
           <text x={size / 2} y={size / 2 - (part ? 10 : 4)} textAnchor="middle" className={styles.donutTotal}>{part ? part.value : total}</text>
-          <text x={size / 2} y={size / 2 + (part ? 8 : 14)} textAnchor="middle" className={styles.axisText}>{part ? part.label : "pieces"}</text>
+          <text x={size / 2} y={size / 2 + (part ? 8 : 14)} textAnchor="middle" className={styles.axisText}>{part ? part.label : t.wardrobe.categories.centre}</text>
           {part ? (
             <text x={size / 2} y={size / 2 + 22} textAnchor="middle" className={styles.axisText}>
               {Math.round((part.value / Math.max(total, 1)) * 100)}%
@@ -526,6 +529,7 @@ export function Donut({ parts, label }: { readonly parts: readonly Tile[]; reado
 // ---------- palette strip: the colours themselves, by share ----------
 
 export function PaletteStrip({ parts, label }: { readonly parts: readonly Tile[]; readonly label: string }) {
+  const t = useMessages().people.insights;
   const [active, setActive] = useState<number | null>(null);
   const total = parts.reduce((sum, part) => sum + part.value, 0);
   const part = active === null ? null : parts[active];
@@ -541,7 +545,7 @@ export function PaletteStrip({ parts, label }: { readonly parts: readonly Tile[]
         ))}
       </div>
       <p className={styles.stripNote} aria-hidden="true">
-        {part ? <><strong>{part.label}</strong> · {part.lines.join(" · ")}</> : "Point at a colour for its share"}
+        {part ? <><strong>{part.label}</strong> · {part.lines.join(" · ")}</> : t.wardrobe.colours.hint}
       </p>
       <ul className={styles.paletteList}>
         {parts.map((entry, index) => (

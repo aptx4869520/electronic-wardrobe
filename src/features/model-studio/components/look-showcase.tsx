@@ -26,6 +26,7 @@ import { FeedbackIcon, feedbackHost, useActionFeedback } from "@/components/acti
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { setCalendarDay } from "@/features/calendar/actions/calendar";
 import { localDay } from "@/features/calendar/calendar-day";
+import { useMessages } from "@/i18n/client";
 
 const PersonalPhotoStudio = dynamic(() => import("@/features/model-studio/components/personal-photo-studio").then(module => module.PersonalPhotoStudio), { ssr: false });
 
@@ -45,6 +46,7 @@ interface LookShowcaseProps {
 // mannequin. Visitors see the demo's pre-made pictures; a member's look is dressed when they ask
 // and kept (ADR 0026). Picking and changing garments stays on Compose.
 export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = "/model?", savedBody = null }: LookShowcaseProps) {
+  const t = useMessages().compose.showcase;
   const params = useSearchParams();
   const byId = useMemo(() => new Map(garments.map((garment) => [garment.id, garment])), [garments]);
   const [lookId, setLookId] = useState(() => {
@@ -96,27 +98,27 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
 
   return (
     <div className={styles.page} data-mode-switch={mode === "member" || undefined}>
-      <h1 className={styles.srOnly}>Model</h1>
-      {mode === "member" ? <div className={styles.modeSwitch} role="group" aria-label="Try-on target">
-        {(["mannequin", "photo"] as const).map(value => <button type="button" key={value} aria-pressed={target === value} title={value === "mannequin" ? "Try clothes on an adjustable 3D mannequin" : "Generate a full-length white-studio portrait using your face and clothes"}
+      <h1 className={styles.srOnly}>{t.title}</h1>
+      {mode === "member" ? <div className={styles.modeSwitch} role="group" aria-label={t.targetGroup}>
+        {(["mannequin", "photo"] as const).map(value => <button type="button" key={value} aria-pressed={target === value} title={value === "mannequin" ? t.mannequinHint : t.photoHint}
           onClick={() => { setTarget(value); if (value === "photo") setPhotoOpened(true); }}>
           {target === value ? <motion.span className={styles.modeActive} layoutId="try-on-target" transition={{ type: "spring", stiffness: 420, damping: 36 }} /> : null}
-          <span className={styles.modeLabel}>{value === "mannequin" ? "Mannequin try-on" : "Your photo try-on"}</span>
+          <span className={styles.modeLabel}>{value === "mannequin" ? t.mannequinTry : t.photoTry}</span>
         </button>)}
       </div> : null}
       {mode === "member" && photoOpened ? <div className={styles.photoWorkspace} hidden={target !== "photo"}>
         <PersonalPhotoStudio active={target === "photo"} garments={garments} looks={looks} look={look} onSelectLook={setLookId} savedPhotoId={askedPhoto?.startsWith("tryon_") ? askedPhoto : null} />
       </div> : null}
       <div className={styles.workspace} style={target === "photo" ? { display: "none" } : undefined}>
-        <section className={styles.stage} aria-label="Look on the mannequin">
+        <section className={styles.stage} aria-label={t.stage}>
           {look && mode === "member" ? (
-            <div className={styles.sideSwitch} role="group" aria-label="Side">
+            <div className={styles.sideSwitch} role="group" aria-label={t.sideGroup}>
               {(["front", "back"] as const).map((value) => (
                 <button key={value} type="button" aria-pressed={side === value} onClick={() => setSide(value)}>
                   {side === value ? (
                     <motion.span className={styles.sideActive} layoutId="model-side" transition={{ type: "spring", stiffness: 420, damping: 36 }} />
                   ) : null}
-                  <span className={styles.sideLabel}>{value === "front" ? "Front" : "Back"}</span>
+                  <span className={styles.sideLabel}>{value === "front" ? t.front : t.back}</span>
                 </button>
               ))}
             </div>
@@ -133,8 +135,8 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
             <div className={styles.frame}>
             {!look ? (
               <div className={styles.empty}>
-                <p>{mode === "friend" ? "No looks shared yet." : "No saved looks yet."}</p>
-                {mode !== "friend" ? <Link href="/outfits">Compose a look</Link> : null}
+                <p>{mode === "friend" ? t.noLooksFriend : t.noLooks}</p>
+                {mode !== "friend" ? <Link href="/outfits">{t.composeLook}</Link> : null}
               </div>
             ) : mode === "member" && previewing ? (
               <BodyPreviewLoader
@@ -165,12 +167,12 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
                 {/* What you do with the look first; sharing it last. Icons, named on hover. */}
                 {mode !== "friend" ? (
                   <Link className={reveal.reveal} href={`/outfits?look=${encodeURIComponent(look.id)}`}>
-                    <span className={reveal.label}>Open in Compose</span><OpenIcon />
+                    <span className={reveal.label}>{t.openInCompose}</span><OpenIcon />
                   </Link>
                 ) : null}
                 {mode === "member" ? <WearToday key={look.id} lookId={look.id} /> : null}
                 <button type="button" className={`${reveal.reveal} ${feedbackHost}`} onClick={copyLink}>
-                  <span className={reveal.label}>{copied.state === "ok" ? "Copied" : "Copy link"}</span>
+                  <span className={reveal.label}>{copied.state === "ok" ? t.copied : t.copyLink}</span>
                   <FeedbackIcon state={copied.state} round={copied.round}><LinkIcon /></FeedbackIcon>
                 </button>
               </div>
@@ -220,8 +222,8 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
                 setBodyNotice("");
                 // Saved to the account so the next visit, on any device, opens on this body.
                 void saveMemberBody(next).then((result) => {
-                  if (!result.ok) setBodyNotice("This body is used now but could not be saved to your account.");
-                }, () => setBodyNotice("This body is used now but could not be saved to your account."));
+                  if (!result.ok) setBodyNotice(t.bodyNotSaved);
+                }, () => setBodyNotice(t.bodyNotSaved));
                 setMeasured(null);
                 setDraft(null);
                 setSizesOpen(false);
@@ -234,10 +236,10 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
             />
           ) : null}
           {bodyNotice ? <p className={styles.note} role="status">{bodyNotice}</p> : null}
-          <p className={styles.eyebrow} id="saved-looks-title">Saved looks</p>
+          <p className={styles.eyebrow} id="saved-looks-title">{t.savedLooks}</p>
           {looks.length === 0 ? (
             <p className={styles.note}>
-              {mode === "friend" ? "Looks your friend saves appear here." : "Looks you save on Compose appear here, worn by the mannequin."}
+              {mode === "friend" ? t.emptyFriend : t.empty}
             </p>
           ) : (
             <ul>
@@ -298,6 +300,7 @@ function FriendShare({ lookId, pinned, shown, ownBody, body, onPinned }: {
   readonly body: BodySpec;
   readonly onPinned: (pictureId: string | null) => void;
 }) {
+  const t = useMessages().compose.showcase;
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -311,29 +314,29 @@ function FriendShare({ lookId, pinned, shown, ownBody, body, onPinned }: {
     setBusy(false);
     setConfirming(false);
     if (result.ok) onPinned(result.pictureId);
-    else setError(result.reason === "no-picture" ? "This picture is not ready to share." : "That did not work. Try again.");
+    else setError(result.reason === "no-picture" ? t.pictureNotReady : t.didNotWork);
   }
 
   const status = pinned === null
-    ? "Friends see this look on the default mannequin."
-    : pinned === shown ? "Friends see this picture." : "Friends see a picture you shared earlier.";
+    ? t.friendsDefault
+    : pinned === shown ? t.friendsThis : t.friendsEarlier;
   return (
     <div className={styles.friendShare} aria-live="polite">
       <p>{error || status}</p>
       {confirming ? (
         <div className={styles.friendShareActions}>
-          <span>Friends will see this look on your body.</span>
-          <button type="button" className={styles.friendShareYes} disabled={busy} onClick={() => void act(true)}>Share</button>
-          <button type="button" disabled={busy} onClick={() => setConfirming(false)}>Cancel</button>
+          <span>{t.friendsWillSee}</span>
+          <button type="button" className={styles.friendShareYes} disabled={busy} onClick={() => void act(true)}>{t.share}</button>
+          <button type="button" disabled={busy} onClick={() => setConfirming(false)}>{t.cancel}</button>
         </div>
       ) : (
         <div className={styles.friendShareActions}>
           {canShare ? (
             <button type="button" disabled={busy} onClick={() => setConfirming(true)}>
-              {pinned === null ? "Show friends this picture" : "Show friends this one instead"}
+              {pinned === null ? t.showThis : t.showInstead}
             </button>
           ) : null}
-          {pinned !== null ? <button type="button" disabled={busy} onClick={() => void act(false)}>Stop sharing</button> : null}
+          {pinned !== null ? <button type="button" disabled={busy} onClick={() => void act(false)}>{t.stopSharing}</button> : null}
         </div>
       )}
     </div>
@@ -342,17 +345,19 @@ function FriendShare({ lookId, pinned, shown, ownBody, body, onPinned }: {
 
 // The body being set, once the sliders' model is here (it is fetched when they first open).
 function BodyPreviewLoader(props: Omit<Parameters<typeof BodyPreview>[0], "model">) {
+  const t = useMessages().compose.showcase;
   const { model, failed } = useBodyModel();
-  if (!model) return <p className={styles.empty}>{failed ? "The sizes could not be loaded." : "Loading the mannequin…"}</p>;
+  if (!model) return <p className={styles.empty}>{failed ? t.sizesFailed : t.loadingMannequin}</p>;
   return <BodyPreview model={model} {...props} />;
 }
 
 // A friend's look: their try-on picture if they made one, otherwise its pieces side by side.
 function FriendPicture({ src, pieces }: { readonly src?: string; readonly pieces: readonly Garment[] }) {
+  const t = useMessages().compose.showcase;
   if (src) {
     return (
       <figure className={styles.photo}>
-        <Image src={src} alt="The display mannequin wearing this look" width={768} height={1024} sizes="(max-width: 720px) 100vw, 60vw" unoptimized />
+        <Image src={src} alt={t.mannequinAlt} width={768} height={1024} sizes="(max-width: 720px) 100vw, 60vw" unoptimized />
       </figure>
     );
   }
@@ -368,13 +373,14 @@ function FriendPicture({ src, pieces }: { readonly src?: string; readonly pieces
 }
 
 function DemoPicture({ garmentIds }: { readonly garmentIds: readonly string[] }) {
+  const t = useMessages().compose.showcase;
   const src = demoTryOnUrl(garmentIds);
-  if (!src) return <p className={styles.empty}>Nothing in this look can be worn by the mannequin.</p>;
+  if (!src) return <p className={styles.empty}>{t.nothingWearable}</p>;
   return (
     <figure className={styles.photo}>
       <Image
         src={src}
-        alt="The display mannequin wearing this look"
+        alt={t.mannequinAlt}
         width={768}
         height={1024}
         sizes="(max-width: 720px) 100vw, 60vw"
@@ -390,6 +396,7 @@ function DemoPicture({ garmentIds }: { readonly garmentIds: readonly string[] })
 // A saved look's × (on hover; always on touch): asks inside the card, then deletes the look.
 // Its pieces stay in the wardrobe.
 function RemoveLook({ look, onDeleted }: { readonly look: Outfit; readonly onDeleted: () => void }) {
+  const t = useMessages().compose.showcase;
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -409,7 +416,7 @@ function RemoveLook({ look, onDeleted }: { readonly look: Outfit; readonly onDel
 
   if (!confirming) {
     return (
-      <button type="button" className={styles.lookRemove} aria-label={`Delete ${look.name}`} onClick={() => setConfirming(true)}>
+      <button type="button" className={styles.lookRemove} aria-label={t.deleteLook(look.name)} onClick={() => setConfirming(true)}>
         <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
           <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
@@ -417,13 +424,13 @@ function RemoveLook({ look, onDeleted }: { readonly look: Outfit; readonly onDel
     );
   }
   return (
-    <div className={styles.lookConfirm} role="group" aria-label={`Delete ${look.name}?`}>
-      <span>{failed ? "Not deleted. Try again?" : `Delete “${look.name}”?`}</span>
+    <div className={styles.lookConfirm} role="group" aria-label={t.deleteGroup(look.name)}>
+      <span>{failed ? t.deleteFailed : t.deleteConfirm(look.name)}</span>
       <div>
         <button type="button" className={styles.lookConfirmDelete} onClick={remove} disabled={busy}>
-          {busy ? "Deleting…" : "Delete"}
+          {busy ? t.deleting : t.delete}
         </button>
-        <button type="button" onClick={() => setConfirming(false)} disabled={busy}>Keep</button>
+        <button type="button" onClick={() => setConfirming(false)} disabled={busy}>{t.keep}</button>
       </div>
     </div>
   );
@@ -432,12 +439,13 @@ function RemoveLook({ look, onDeleted }: { readonly look: Outfit; readonly onDel
 // Puts the look on today in the outfit calendar (ADR 0043); then links there.
 // The look goes on today's calendar; the ring answers (owner, 2026-11-22), then the button is back.
 function WearToday({ lookId }: { readonly lookId: string }) {
+  const t = useMessages().compose.showcase;
   const feedback = useActionFeedback();
   const wear = () => feedback.run(async () => (await setCalendarDay({ day: localDay(), lookId })).ok);
   return (
     <button type="button" className={`${reveal.reveal} ${feedbackHost}`} onClick={wear} disabled={feedback.busy}>
       <span className={reveal.label}>
-        {feedback.state === "ok" ? "On today's calendar" : feedback.state === "error" ? "Not added" : "Wear today"}
+        {feedback.state === "ok" ? t.onToday : feedback.state === "error" ? t.notAdded : t.wearToday}
       </span>
       <FeedbackIcon state={feedback.state} round={feedback.round}><CalendarIcon /></FeedbackIcon>
     </button>

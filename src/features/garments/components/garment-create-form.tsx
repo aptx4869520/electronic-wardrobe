@@ -22,6 +22,7 @@ import styles from "@/features/garments/components/garment-create-form.module.cs
 import { PhotoGuideExample } from "@/features/garments/components/photo-guide-example";
 import { MorphSelect } from "@/components/morph-select/morph-select";
 import { estimate, ProgressMeter, useTicker } from "@/components/progress/progress-meter";
+import { useMessages } from "@/i18n/client";
 
 type Role = "front" | "back";
 
@@ -30,12 +31,6 @@ interface ChosenPhoto {
   // Local object URL for the preview; revoked when replaced or when the form unmounts.
   readonly previewUrl: string;
 }
-
-const STAGE_LABELS: Record<UploadStage, string> = {
-  preparing: "Preparing",
-  uploading: "Uploading",
-  processing: "Preparing your piece",
-};
 
 // Each stage's share of a photo's progress bar and how long it usually takes. The server does not
 // report progress while it removes the background, so the bar there is an estimate.
@@ -62,6 +57,7 @@ function PhotoField({
   readonly disabled: boolean;
   readonly onChange: (file: File | null) => void;
 }) {
+  const t = useMessages().closet.createForm;
   const preview = photo?.previewUrl ?? null;
 
   return (
@@ -75,7 +71,7 @@ function PhotoField({
       )}
       <span className={styles.photoLabel}>
         {label}
-        {required ? null : <small> (optional)</small>}
+        {required ? null : <small> {t.optional}</small>}
       </span>
       <input
         type="file"
@@ -93,6 +89,12 @@ function PhotoField({
 // form stays mounted between pieces, so a brand written in here joins the list for the next one.
 export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly ownBrands?: readonly string[] }) {
   const router = useRouter();
+  const t = useMessages().closet.createForm;
+  const STAGE_LABELS: Record<UploadStage, string> = {
+    preparing: t.stagePreparing,
+    uploading: t.stageUploading,
+    processing: t.stageProcessing,
+  };
   const currencySymbol = useCurrencySymbol();
   const [brands, setBrands] = useState<readonly string[]>(initialBrands);
   const [name, setName] = useState("");
@@ -190,12 +192,12 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
     // A photo is optional (owner, 2026-11-22): a piece can be written down now and photographed
     // later from its detail. A back photo still needs the front.
     if (photos.back && !photos.front && !uploaded.front) {
-      setError("Add the front photo too, or remove the back one.");
+      setError(t.errorBackNeedsFront);
       return;
     }
     // The category list is not a native select, so the browser does not check it.
     if (!category) {
-      setError("Choose a category.");
+      setError(t.errorChooseCategory);
       return;
     }
     let measurements = null;
@@ -216,7 +218,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
     try {
       let id = garmentId;
       if (!id) {
-        setStatus("Saving details");
+        setStatus(t.savingDetails);
         const created = await createGarment({
           name, category, subcategory, brand, color, material, size, season, purchasePrice: price.trim(), purchasedOn, styles: pickedStyle ? [pickedStyle] : [],
           measurements,
@@ -232,7 +234,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
       const showStages = () => setStatus(
         (["front", "back"] as const)
           .filter((role) => stages[role])
-          .map((role) => `${role === "front" ? "Front" : "Back"} · ${stages[role]}`)
+          .map((role) => `${role === "front" ? t.front : t.back} · ${stages[role]}`)
           .join("  ·  "),
       );
       const garment = id;
@@ -245,7 +247,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
           showStages();
           setProgress((current) => ({ ...current, [role]: { stage, since: Date.now() } }));
         }, shapeNote);
-        stages[role] = "Done";
+        stages[role] = t.done;
         showStages();
         setProgress((current) => ({ ...current, [role]: { stage: "done", since: Date.now() } }));
         setUploaded((current) => ({ ...current, [role]: true }));
@@ -257,7 +259,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
       router.refresh();
     } catch (caught) {
       setStatus("");
-      setError(caught instanceof Error && caught.message ? caught.message : "Something went wrong. Try again.");
+      setError(caught instanceof Error && caught.message ? caught.message : t.errorGeneric);
       setBusy(false);
     }
   }
@@ -267,42 +269,28 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
   return (
     <form className={styles.form} onSubmit={submit}>
       <header className={styles.header}>
-        <p className={styles.eyebrow}>New piece</p>
-        <h1>Add to your wardrobe</h1>
-        <p>
-          Write the piece down, and add a photo of the front now or later from the piece itself. With
-          a photo it is prepared automatically so it can stand in your closet and turn around in 3D.
-        </p>
+        <p className={styles.eyebrow}>{t.eyebrow}</p>
+        <h1>{t.title}</h1>
+        <p>{t.intro}</p>
       </header>
 
       <section className={styles.guide} aria-labelledby="photo-guide-title">
-        <h2 id="photo-guide-title">How to photograph a piece</h2>
+        <h2 id="photo-guide-title">{t.guideTitle}</h2>
         <ul>
-          <li>
-            <strong>Lay it flat if you can.</strong><PhotoGuideExample kind="flat" /> A bed, table, or clean floor gives the cleanest
-            result. Hanging it on a wall also works: hangers, clips, and hooks are removed
-            automatically, but a clip that covers the fabric can leave a small gap.
-          </li>
-          <li>
-            <strong>Front facing up, smoothed out.</strong><PhotoGuideExample kind="straight" /> Spread the sleeves and legs straight, with
-            nothing folded under or shot at an angle. Try it on dresses the mannequin from this photo,
-            so a folded or crumpled piece comes out the wrong shape.
-          </li>
-          <li><strong>Keep the whole piece in the frame.</strong><PhotoGuideExample kind="frame" /> Nothing cut off at the edges, no close-ups.</li>
-          <li>
-            <strong>Use a plain background that contrasts with it.</strong><PhotoGuideExample kind="contrast" /> Dark clothes on a light
-            surface, light clothes on a dark one. Avoid patterned bedding or busy walls.
-          </li>
-          <li><strong>Shoot straight on in soft daylight.</strong><PhotoGuideExample kind="light" /> Avoid flash and strong shadows.</li>
-          <li><strong>One piece per photo.</strong><PhotoGuideExample kind="sides" /> For the back, turn the same piece over and shoot again from the same spot.</li>
-          <li>Without a back photo, the 360° view shows the front on both sides.</li>
+          <li><strong>{t.flatLead}</strong><PhotoGuideExample kind="flat" /> {t.flatBody}</li>
+          <li><strong>{t.straightLead}</strong><PhotoGuideExample kind="straight" /> {t.straightBody}</li>
+          <li><strong>{t.frameLead}</strong><PhotoGuideExample kind="frame" /> {t.frameBody}</li>
+          <li><strong>{t.contrastLead}</strong><PhotoGuideExample kind="contrast" /> {t.contrastBody}</li>
+          <li><strong>{t.lightLead}</strong><PhotoGuideExample kind="light" /> {t.lightBody}</li>
+          <li><strong>{t.sidesLead}</strong><PhotoGuideExample kind="sides" /> {t.sidesBody}</li>
+          <li>{t.noBack}</li>
         </ul>
       </section>
 
       <div className={styles.photos}>
         <PhotoField
           role="front"
-          label="Front photo"
+          label={t.frontPhoto}
           required={false}
           photo={photos.front}
           disabled={busy || uploaded.front}
@@ -310,7 +298,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
         />
         <PhotoField
           role="back"
-          label="Back photo"
+          label={t.backPhoto}
           required={false}
           photo={photos.back}
           disabled={busy || uploaded.back}
@@ -319,13 +307,13 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
       </div>
       {advice.front || advice.back ? (
         <p className={styles.photoAdvice} role="status">
-          {[advice.front ? `Front: ${advice.front}` : null, advice.back ? `Back: ${advice.back}` : null].filter(Boolean).join(" ")}
+          {t.adviceLine(advice.front, advice.back)}
         </p>
       ) : null}
 
       <div className={styles.fields}>
         <label className={`${styles.field} ${styles.wide}`}>
-          <span>Name</span>
+          <span>{t.name}</span>
           <input
             value={name}
             onChange={(event) => setName(event.target.value)}
@@ -336,7 +324,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
           />
         </label>
         <label className={`${styles.field} ${kinds.length > 0 ? "" : styles.wide}`}>
-          <span>Category</span>
+          <span>{t.category}</span>
           <MorphSelect
             className={styles.select}
             value={category}
@@ -352,7 +340,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
         </label>
         {kinds.length > 0 ? (
           <label className={styles.field}>
-            <span>Kind <small>(optional · how it is worn on the model)</small></span>
+            <span>{t.kind} <small>{t.kindHint}</small></span>
             <MorphSelect
               className={styles.select}
               value={subcategory}
@@ -364,18 +352,18 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
         ) : null}
         {/* Brand across the form when Size and Price share the next row, so no field is left alone. */}
         <label className={`${styles.field} ${showsSize ? styles.wide : ""}`}>
-          <span>Brand <small>(optional)</small></span>
+          <span>{t.brand} <small>{t.optional}</small></span>
           <BrandSelect className={styles.select} more={brands} value={brand || null} onChange={(next) => setBrand(next ?? "")} disabled={detailsLocked} />
         </label>
         {showsSize ? (
           <label className={styles.field}>
-            <span>Size <small>(optional · as on the tag{category === "footwear" ? ", EU" : ""})</small></span>
+            <span>{t.size} <small>{t.sizeHint(category === "footwear")}</small></span>
             <SizeSelect className={styles.select} category={category} value={size || null} onChange={(next) => setSize(next ?? "")} disabled={detailsLocked} />
           </label>
         ) : null}
         {/* Price beside Size, both from the tag (owner, 2026-11-19); a bag's beside Brand. */}
         <label className={styles.field}>
-          <span>Price <small>(optional · {currencySymbol}, for cost per wear)</small></span>
+          <span>{t.price} <small>{t.priceHint(currencySymbol)}</small></span>
           <PriceInput
             className={styles.priceField}
             value={price}
@@ -386,19 +374,19 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
           />
         </label>
         <div className={styles.field}>
-          <span>Bought on <small>(optional · for spending by month)</small></span>
-          <DatePicker label="Bought on" value={purchasedOn} max={todayIso()} onChange={setPurchasedOn} disabled={detailsLocked} />
+          <span>{t.boughtOn} <small>{t.boughtHint}</small></span>
+          <DatePicker label={t.boughtOn} value={purchasedOn} max={todayIso()} onChange={setPurchasedOn} disabled={detailsLocked} />
         </div>
         <label className={styles.field}>
-          <span>Color <small>(optional)</small></span>
+          <span>{t.color} <small>{t.optional}</small></span>
           <ColorSelect className={styles.select} value={color || null} onChange={(next) => setColor(next ?? "")} disabled={detailsLocked} />
         </label>
         <label className={styles.field}>
-          <span>Material <small>(optional)</small></span>
+          <span>{t.material} <small>{t.optional}</small></span>
           <MaterialSelect className={styles.select} value={material || null} onChange={(next) => setMaterial(next ?? "")} disabled={detailsLocked} />
         </label>
         <label className={styles.field}>
-          <span>Season <small>(optional)</small></span>
+          <span>{t.season} <small>{t.optional}</small></span>
           <MorphSelect
             className={styles.select}
             value={season}
@@ -408,7 +396,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
           />
         </label>
         <label className={styles.field}>
-          <span>Style <small>(optional · one, or your own)</small></span>
+          <span>{t.style} <small>{t.styleHint}</small></span>
           <StyleSelect className={styles.select} value={pickedStyle} onChange={setPickedStyle} disabled={detailsLocked} />
         </label>
       </div>
@@ -420,16 +408,16 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
         ) : null}
         {/* Closed by default: most pieces need no note. */}
         <details className={styles.shapeNote}>
-          <summary><span>Add a shape note</span> <small>for asymmetric or unusual cuts</small></summary>
+          <summary><span>{t.addShapeNote}</span> <small>{t.shapeNoteFor}</small></summary>
           <label className={styles.field}>
-            <span>Shape note <small>Optional. Tells the AI what to keep when it redraws your photo.</small></span>
+            <span>{t.shapeNote} <small>{t.shapeNoteHint}</small></span>
             <textarea
               value={shapeNote}
               onChange={(event) => setShapeNote(event.target.value)}
               maxLength={SHAPE_NOTE_MAX_LENGTH}
               rows={3}
               disabled={busy}
-              placeholder="e.g. Asymmetric coat: a long panel of the same fabric hangs below one side of the hem to the knee."
+              placeholder={t.shapeNotePlaceholder}
             />
           </label>
         </details>
@@ -437,11 +425,11 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
 
       <div className={styles.actions}>
         <button className={styles.submit} type="submit" disabled={busy}>
-          {busy ? "Adding…" : garmentId ? "Retry upload" : "Add to wardrobe"}
+          {busy ? t.adding : garmentId ? t.retry : t.submit}
         </button>
-        <Link className={styles.cancel} href="/closet">Cancel</Link>
+        <Link className={styles.cancel} href="/closet">{t.cancel}</Link>
       </div>
-      {busy ? <ProgressMeter value={percent} detail={status || "Starting"} /> : null}
+      {busy ? <ProgressMeter value={percent} detail={status || t.starting} /> : null}
       {error ? <p className={styles.error} role="alert">{error}</p> : null}
     </form>
   );
@@ -457,6 +445,8 @@ function SizesFields({ kind, shirt, cut, values, onChange, disabled }: {
   readonly onChange: (next: Record<string, string>) => void;
   readonly disabled: boolean;
 }) {
+  const t = useMessages().closet.createForm;
+  const sizesText = useMessages().closet.sizes;
   const { required, optional } = SIZES_OF[kind];
   // The size being typed or pointed at, drawn dark on the diagram.
   const [active, setActive] = useState<MeasurementKey | null>(null);
@@ -477,7 +467,7 @@ function SizesFields({ kind, shirt, cut, values, onChange, disabled }: {
         onFocus={() => setActive(key)}
         onBlur={() => setActive((current) => (current === key ? null : current))}
         id={fieldId(key)}
-        aria-label={`${MEASUREMENT_FIELDS[key].label} in cm`}
+        aria-label={sizesText.inCm(MEASUREMENT_FIELDS[key].label)}
         placeholder="cm"
         disabled={disabled}
         autoComplete="off"
@@ -486,14 +476,14 @@ function SizesFields({ kind, shirt, cut, values, onChange, disabled }: {
   );
   return (
     <details className={`${styles.shapeNote} ${styles.sizes}`}>
-      <summary><span>Add sizes</span> <small>flat measurements in cm, for a true-to-size try-on</small></summary>
+      <summary><span>{t.addSizes}</span> <small>{t.addSizesHint}</small></summary>
       <div className={styles.sizesWithDiagram}>
         <MeasureDiagram kind={kind} shirt={shirt} cut={cut} active={active ?? hovered} values={values} fieldId={fieldId} />
         <div className={styles.fields}>
           {[...required, ...optional].map(field)}
         </div>
       </div>
-      {kind === "trousers" || kind === "shorts" ? <p className={styles.sizesNote}>Total length, or rise + inseam.</p> : null}
+      {kind === "trousers" || kind === "shorts" ? <p className={styles.sizesNote}>{t.totalOrRise}</p> : null}
     </details>
   );
 }

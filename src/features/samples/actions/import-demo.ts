@@ -9,6 +9,7 @@ import { DEMO_WARDROBE_SAMPLES } from "@/features/samples/sample-pieces";
 import { isDemoImportEnabled } from "@/features/samples/server/demo-import";
 import { seedSamplePieces } from "@/features/samples/server/seed-sample-pieces";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
+import { getMessages } from "@/i18n/server";
 
 export type ImportDemoResult =
   | { readonly ok: true; readonly pieces: number; readonly looks: number }
@@ -16,9 +17,10 @@ export type ImportDemoResult =
 
 // Adds the demo pieces and looks the member does not have yet as samples (ADR 0044 addendum).
 export async function importDemoWardrobe(): Promise<ImportDemoResult> {
-  if (!isDemoImportEnabled()) return { ok: false, message: "This is not available here." };
+  const t = (await getMessages()).closet.demoImport;
+  if (!isDemoImportEnabled()) return { ok: false, message: t.notAvailable };
   const session = await getPersonalWorkspaceSession();
-  if (session.kind !== "authenticated") return { ok: false, message: "Sign in to add the demo pieces." };
+  if (session.kind !== "authenticated") return { ok: false, message: t.signIn };
   const { context } = session;
   try {
     const result = await seedSamplePieces({
@@ -30,6 +32,6 @@ export async function importDemoWardrobe(): Promise<ImportDemoResult> {
     return { ok: true, pieces: result.addedGarmentIds.length, looks: result.addedLooks };
   } catch (error) {
     console.warn("Demo import failed:", (error as Error)?.name, (error as Error)?.message);
-    return { ok: false, message: "The demo pieces could not be added. Pieces added so far stay; try again to add the rest." };
+    return { ok: false, message: t.failed };
   }
 }

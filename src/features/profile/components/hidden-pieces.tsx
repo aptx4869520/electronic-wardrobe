@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { setGarmentHiddenFromFriends } from "@/features/garments/actions/garment-actions";
 import { GarmentImage } from "@/features/garments/components/garment-image";
+import { useMessages } from "@/i18n/client";
 import styles from "@/features/profile/components/profile-shell.module.css";
 
 // Pieces kept from friends (ADR 0030), with a way to show each again. Hiding is done from a
@@ -12,11 +13,12 @@ export function HiddenPieces({ pieces }: {
   readonly pieces: readonly { readonly id: string; readonly name: string; readonly imageUrl: string }[];
 }) {
   const router = useRouter();
+  const t = useMessages().closet.hidden;
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
 
   if (pieces.length === 0) {
-    return <p className={styles.muted}>Friends see all your pieces. To keep one back, open it in your Closet and choose “Hide from friends”.</p>;
+    return <p className={styles.muted}>{t.allVisible}</p>;
   }
   return (
     <>
@@ -32,11 +34,11 @@ export function HiddenPieces({ pieces }: {
               disabled={pending}
               onClick={() => startTransition(async () => {
                 const result = await setGarmentHiddenFromFriends({ garmentId: piece.id, hidden: false });
-                setMessage(result.ok ? `${piece.name} is visible to friends again.` : result.message);
+                setMessage(result.ok ? t.visibleAgain(piece.name) : result.message);
                 if (result.ok) router.refresh();
               })}
             >
-              Show to friends
+              {t.show}
             </button>
           </li>
         ))}

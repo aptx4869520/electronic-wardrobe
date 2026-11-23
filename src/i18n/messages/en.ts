@@ -1,3 +1,8 @@
+import * as closetPart from "@/i18n/messages/parts/closet";
+import * as composePart from "@/i18n/messages/parts/compose";
+import * as peoplePart from "@/i18n/messages/parts/people";
+import * as accountPart from "@/i18n/messages/parts/account";
+
 // English words of the site (owner, 2026-11-23). zh-TW.ts must give every one of them (its type is
 // this object's), so a word added here and not translated fails the build.
 
@@ -100,6 +105,13 @@ export const en = {
     adding: "Adding…",
     savedFromFriends: "Saved from friends",
   },
+  common: {
+    datePicker: { previous: "Previous month", next: "Next month", clear: "Clear", today: "Today", weekdays: ["M", "T", "W", "T", "F", "S", "S"] },
+  },
+  closet: closetPart.en,
+  compose: composePart.en,
+  people: peoplePart.en,
+  account: accountPart.en,
 };
 
 export type Messages = typeof en;

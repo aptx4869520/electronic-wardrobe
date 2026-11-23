@@ -9,29 +9,16 @@ import { mailboxFor } from "@/features/auth/mailbox-link";
 import { GitHubMark, GoogleMark, MailMark } from "@/features/auth/components/provider-marks";
 import { mountTurnstile, turnstileSiteKey, type TurnstileWidget } from "@/features/auth/turnstile-client";
 import styles from "@/features/auth/components/login-panel.module.css";
+import { useMessages } from "@/i18n/client";
+import type { Messages } from "@/i18n/messages";
 import { createSupabaseBrowserAuthClient } from "@/lib/supabase-auth/browser";
 
 interface LoginPanelProps {
   readonly returnPath: string;
   readonly initialNotice?: string;
+  // The ?reason= of the login page; the words come from the dictionary in the visitor's language.
+  readonly reason?: string;
 }
-
-// Supabase Auth's error codes (ADR 0094), in the site's words.
-const errorMessages: Record<string, string> = {
-  invalid_credentials: "That email and password do not match. Try again, or reset your password.",
-  email_not_confirmed: "Confirm your email first: open the link we sent you, then sign in.",
-  weak_password: "Choose a stronger password: at least 8 characters, with letters and numbers.",
-  email_address_invalid: "Enter a valid email address.",
-  validation_failed: "Check the email address and try again.",
-  captcha_failed: "We could not confirm you are not a bot. Reload the page and try again.",
-  over_email_send_rate_limit: "An email was sent to this address a moment ago. Wait a minute, then try again.",
-  over_request_rate_limit: "Too many tries. Wait a few minutes, then try again.",
-  signup_disabled: "New accounts cannot be made right now.",
-  user_banned: "This account cannot sign in.",
-  network: "Check your connection and try again.",
-};
-// The sign-up limit (Before User Created hook) answers 429 with its own message.
-const SIGN_UP_LIMITED = "Too many new accounts were made from this network. Please try again later.";
 
 // Sign-in methods (ADR 0032, moved to Supabase Auth in ADR 0094). Google and GitHub leave the page and
 // come back through /auth/callback; Supabase links them to an existing account with the same address.
@@ -48,9 +35,9 @@ function EyeMark({ open }: { readonly open: boolean }) {
   );
 }
 
-const METHODS: readonly { readonly id: Method; readonly label: string; readonly mark: () => React.JSX.Element }[] = [
-  { id: "google", label: "Continue with Google", mark: GoogleMark },
-  { id: "github", label: "Continue with GitHub", mark: GitHubMark },
+const METHODS: readonly { readonly id: Method; readonly label: "continueWithGoogle" | "continueWithGitHub"; readonly mark: () => React.JSX.Element }[] = [
+  { id: "google", label: "continueWithGoogle", mark: GoogleMark },
+  { id: "github", label: "continueWithGitHub", mark: GitHubMark },
 ];
 
 interface AuthFailure {
@@ -59,19 +46,24 @@ interface AuthFailure {
   readonly name?: string;
 }
 
-function failureMessage(error: AuthFailure): string {
-  if (error.status === 429 && !error.code?.startsWith("over_")) return SIGN_UP_LIMITED;
-  if (error.name === "AuthRetryableFetchError") return errorMessages.network;
-  return (error.code && errorMessages[error.code]) || "Sign-in could not be completed. Please try again.";
+// Supabase Auth's error codes (ADR 0094), in the site's words (the dictionary's login.errors).
+function failureMessage(error: AuthFailure, t: Messages["account"]["login"]): string {
+  const errors: Readonly<Record<string, string>> = t.errors;
+  // The sign-up limit (Before User Created hook) answers 429 with its own message.
+  if (error.status === 429 && !error.code?.startsWith("over_")) return t.signUpLimited;
+  if (error.name === "AuthRetryableFetchError") return t.errors.network;
+  return (error.code && Object.hasOwn(errors, error.code) && errors[error.code]) || t.failed;
 }
 
-export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
+export function LoginPanel({ returnPath, initialNotice, reason }: LoginPanelProps) {
+  const t = useMessages().account.login;
+  const reasons: Readonly<Record<string, string>> = t.reasons;
   const router = useRouter();
   const { status } = useAuthSession();
   const isConfigured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
   const supabase = useMemo(() => (isConfigured ? createSupabaseBrowserAuthClient() : null), [isConfigured]);
   const [busy, setBusy] = useState<Method | "email" | "password" | "reset" | "resend" | null>(null);
-  const [message, setMessage] = useState(initialNotice ?? "");
+  const [message, setMessage] = useState((reason && Object.hasOwn(reasons, reason) ? reasons[reason] : undefined) ?? initialNotice ?? "");
   // "guide": one more step is needed; "error": the request failed.
   const [tone, setTone] = useState<"guide" | "error">("guide");
   const [email, setEmail] = useState("");
@@ -111,7 +103,7 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
 
   function fail(error: AuthFailure) {
     setTone("error");
-    setMessage(failureMessage(error));
+    setMessage(failureMessage(error, t));
     setBusy(null);
   }
 
@@ -149,7 +141,7 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
     const address = email.trim();
     if (mode === "create" && password.length < MIN_PASSWORD) {
       setTone("error");
-      setMessage(errorMessages.weak_password);
+      setMessage(t.errors.weak_password);
       return;
     }
     setBusy("password");
@@ -174,7 +166,7 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
         void notifyExistingAccount(address);
         setMode("sign-in");
         setTone("guide");
-        setMessage("This email already has an account. Sign in below, or use Forgot password.");
+        setMessage(t.existingAccount);
         return;
       }
       setSentTo({ address, kind: "confirm" });
@@ -204,7 +196,7 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
       return;
     }
     setTone("guide");
-    setMessage(`A new link is on its way to ${unconfirmed}.`);
+    setMessage(t.resent(unconfirmed));
     setBusy(null);
   }
 
@@ -213,7 +205,7 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
     const address = email.trim();
     if (!address) {
       setTone("guide");
-      setMessage("Enter your email above, then press Forgot password again.");
+      setMessage(t.enterEmailFirst);
       return;
     }
     setBusy("reset");
@@ -228,7 +220,7 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
     }
     setTone("guide");
     // The same words whether or not the address has an account, so this cannot be used to find one.
-    setMessage(`If ${address} has a password here, a link to choose a new one is on its way.`);
+    setMessage(t.resetSent(address));
     setBusy(null);
   }
 
@@ -244,13 +236,13 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
   return (
     <section className={styles.panel} aria-labelledby="login-title" aria-busy={busy !== null}>
       <div className={styles.copy}>
-        <h1 id="login-title">{sentTo ? "Check your email." : mode === "create" ? "Create your wardrobe." : "Sign in to your wardrobe."}</h1>
+        <h1 id="login-title">{sentTo ? t.titleCheckEmail : mode === "create" ? t.titleCreate : t.titleSignIn}</h1>
 
         {/* Signing in or making an account (2026-11-22): two tabs at the top, so the current one is plain. */}
         {sentTo || mode === "link" ? null : (
-          <div className={styles.tabs} role="group" aria-label="Sign in or create an account">
-            <button type="button" aria-pressed={mode === "sign-in"} onClick={() => switchMode("sign-in")}>Sign in</button>
-            <button type="button" aria-pressed={mode === "create"} onClick={() => switchMode("create")}>Create account</button>
+          <div className={styles.tabs} role="group" aria-label={t.modeGroup}>
+            <button type="button" aria-pressed={mode === "sign-in"} onClick={() => switchMode("sign-in")}>{t.tabSignIn}</button>
+            <button type="button" aria-pressed={mode === "create"} onClick={() => switchMode("create")}>{t.tabCreate}</button>
           </div>
         )}
 
@@ -261,12 +253,12 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
               {METHODS.map((method) => (
                 <button key={method.id} className={styles.providerButton} type="button" onClick={() => void signInWith(method.id)} disabled={disabled}>
                   <method.mark />
-                  <span>{busy === method.id ? "Connecting…" : method.label}</span>
+                  <span>{busy === method.id ? t.connecting : t[method.label]}</span>
                 </button>
               ))}
             </div>
 
-            <p className={styles.divider}><span>or</span></p>
+            <p className={styles.divider}><span>{t.or}</span></p>
           </>
         )}
 
@@ -274,14 +266,14 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
           <div className={styles.verify} role="status">
             <p>
               {sentTo.kind === "confirm"
-                ? <>We sent a link to <strong>{sentTo.address}</strong>. Open it to confirm your email and come in.</>
-                : <>We sent a sign-in link to <strong>{sentTo.address}</strong>. Open it in this browser to come straight back in.</>}
+                ? <>{t.confirmSentBefore}<strong>{sentTo.address}</strong>{t.confirmSentAfter}</>
+                : <>{t.linkSentBefore}<strong>{sentTo.address}</strong>{t.linkSentAfter}</>}
             </p>
             {mailbox ? (
-              <a className={styles.primary} href={mailbox.url} target="_blank" rel="noopener noreferrer">{mailbox.label}</a>
+              <a className={styles.primary} href={mailbox.url} target="_blank" rel="noopener noreferrer">{t.openMailbox(mailbox.name)}</a>
             ) : null}
             <p className={styles.switch}>
-              Not there? Check spam.{" "}
+              {t.notThere}{" "}
               <button
                 type="button"
                 className={styles.textButton}
@@ -290,13 +282,13 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
                   switchMode("sign-in");
                 }}
               >
-                Wrong address?
+                {t.wrongAddress}
               </button>
             </p>
           </div>
         ) : mode === "link" ? (
           <form className={styles.emailForm} onSubmit={sendLink}>
-            <label htmlFor="sign-in-email" className={styles.fieldLabel}>Email</label>
+            <label htmlFor="sign-in-email" className={styles.fieldLabel}>{t.email}</label>
             <div className={styles.emailRow}>
               <span className={styles.emailMark}><MailMark /></span>
               <input
@@ -304,38 +296,38 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
                 type="email"
                 autoComplete="email"
                 required
-                placeholder="you@example.com"
+                placeholder={t.emailPlaceholder}
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 disabled={disabled}
               />
               <button type="submit" disabled={disabled || !email.trim()}>
-                {busy === "email" ? "…" : "Send link"}
+                {busy === "email" ? "…" : t.sendLink}
               </button>
             </div>
           </form>
         ) : (
           <form id="password-form" className={styles.passwordForm} onSubmit={withPassword}>
-            <label htmlFor="sign-in-email" className={styles.fieldLabel}>Email</label>
+            <label htmlFor="sign-in-email" className={styles.fieldLabel}>{t.email}</label>
             <input
               id="sign-in-email"
               className={styles.textField}
               type="email"
               autoComplete="email"
               required
-              placeholder="you@example.com"
+              placeholder={t.emailPlaceholder}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               disabled={disabled}
             />
             <div className={styles.passwordHead}>
-              <label htmlFor="sign-in-password" className={styles.fieldLabel}>Password</label>
+              <label htmlFor="sign-in-password" className={styles.fieldLabel}>{t.password}</label>
               {mode === "sign-in" ? (
                 <button type="button" className={styles.textButton} onClick={() => void resetPassword()} disabled={disabled}>
-                  {busy === "reset" ? "Sending…" : "Forgot password?"}
+                  {busy === "reset" ? t.sending : t.forgotPassword}
                 </button>
               ) : (
-                <small className={styles.hint}>At least {MIN_PASSWORD} characters</small>
+                <small className={styles.hint}>{t.minPassword(MIN_PASSWORD)}</small>
               )}
             </div>
             <div className={styles.passwordRow}>
@@ -353,7 +345,7 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
               <button
                 type="button"
                 className={styles.reveal}
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-label={showPassword ? t.hidePassword : t.showPassword}
                 aria-pressed={showPassword}
                 onClick={() => setShowPassword((value) => !value)}
               >
@@ -370,7 +362,7 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
         {/* Messages sit right above the button they answer (2026-11-22). */}
         {!isConfigured ? (
           <p className={styles.notice} role="status">
-            Sign-in has not been configured for this environment yet.
+            {t.notConfigured}
           </p>
         ) : message ? (
           <p className={styles.notice} data-tone={tone} role="alert">
@@ -379,7 +371,7 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
               <>
                 {" "}
                 <button type="button" className={styles.textButton} onClick={() => void resendConfirmation()} disabled={busy !== null}>
-                  {busy === "resend" ? "Sending…" : "Send the link again"}
+                  {busy === "resend" ? t.sending : t.sendAgain}
                 </button>
               </>
             ) : null}
@@ -389,25 +381,25 @@ export function LoginPanel({ returnPath, initialNotice }: LoginPanelProps) {
         {sentTo ? null : mode === "link" ? (
           <p className={styles.switch}>
             <button type="button" className={styles.textButton} onClick={() => switchMode("sign-in")}>
-              Use a password instead
+              {t.usePasswordInstead}
             </button>
           </p>
         ) : (
           <>
             <button type="submit" form="password-form" className={styles.primary} disabled={disabled || !email.trim() || !password}>
-              {busy === "password" ? "…" : mode === "create" ? "Create account" : "Sign in"}
+              {busy === "password" ? "…" : mode === "create" ? t.submitCreate : t.submitSignIn}
             </button>
             <p className={styles.switch}>
               <button type="button" className={styles.textButton} onClick={() => switchMode("link")}>
-                Email me a sign-in link instead
+                {t.emailLinkInstead}
               </button>
             </p>
           </>
         )}
 
         <p className={styles.legal}>
-          By continuing you agree to the <Link href="/terms">terms</Link> and{" "}
-          <Link href="/privacy">privacy policy</Link>.
+          {t.legalBefore}<Link href="/terms">{t.terms}</Link>{t.legalAnd}
+          <Link href="/privacy">{t.privacy}</Link>{t.legalAfter}
         </p>
       </div>
     </section>

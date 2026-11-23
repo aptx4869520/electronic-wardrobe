@@ -2,6 +2,7 @@
 
 import { motion } from "motion/react";
 import Link from "next/link";
+import { useMessages } from "@/i18n/client";
 import styles from "@/features/profile/components/profile-shell.module.css";
 import { MEMBERS_SECTION, PROFILE_SECTIONS, type ProfileSection } from "@/features/profile/sections";
 
@@ -12,9 +13,10 @@ export function ProfileNav({ current, counts, showMembers = false }: {
   // Administrators also see Members (ADR 0097); the page checks on the server as well.
   readonly showMembers?: boolean;
 }) {
+  const t = useMessages().people.profile.nav;
   const sections = showMembers ? [...PROFILE_SECTIONS, MEMBERS_SECTION] : PROFILE_SECTIONS;
   return (
-    <nav className={styles.nav} aria-label="Profile sections">
+    <nav className={styles.nav} aria-label={t.sections}>
       {sections.map((section) => (
         <Link
           key={section.id}

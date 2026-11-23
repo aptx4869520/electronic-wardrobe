@@ -38,3 +38,6 @@ Project decisions are maintained in the append-only [ADR directory](docs/adr/).
 - 2026-11-14: [Own-body picture shared with friends, pinned (ADR 0078)](docs/adr/0078-share-own-body-picture-with-friends.md): per look, `outfits.friend_try_on_id` pins the picture shown when the member shares; the server finds it from the look and body; amends ADR 0077 decision 4.
 
 - 2026-11-22: [Three prepaid passes, free uploads, wider free tier (ADR 0099)](docs/adr/0099-passes-free-uploads-and-free-tier.md): Standard/Plus/Pro at NT$199/399/799 a month (a year = ten months) with 42/86/180 points filled up each month; sign-up 30; uploads cut out for free, packshot a 3-point touch-up; closet views follow the data.
+
+- 2026-11-23: Pass prices stay NT$199/399/799 a month (ADR 0099), with a first-month offer to come with the tier table (amount and rule in that ADR); the yearly card shows the twelve-month price struck through and the saving as a percentage only. Owner: "選 A 加首月優惠 … 年費可以不要寫省多少而是用％數就好".
+- 2026-11-23: Labels stay English in Chinese too (nav, section titles, setting names, short labels); sentences, options, actions, hints and messages are Chinese (amends ADR 0101). Words for i18n part 2 live in per-area dictionaries `src/i18n/messages/parts/{closet,compose,people,account}.ts`, mounted in en.ts / zh-TW.ts.

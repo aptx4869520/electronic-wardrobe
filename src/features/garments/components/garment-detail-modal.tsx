@@ -4,6 +4,7 @@ import { CloseIcon } from "@/components/icons/action-icons";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { GarmentDetailContent } from "@/features/garments/components/garment-detail-content";
 import type { Garment } from "@/features/garments/types";
+import { useMessages } from "@/i18n/client";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/garments/components/closet.module.css";
 
@@ -26,6 +27,7 @@ export function GarmentDetailModal({
   fallbackFocusRef,
 }: GarmentDetailModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const t = useMessages().closet.detail;
 
   function keepFocusInsideDialog(event: KeyboardEvent<HTMLDialogElement>) {
     if (event.key !== "Tab") return;
@@ -89,8 +91,8 @@ export function GarmentDetailModal({
       onKeyDown={keepFocusInsideDialog}
     >
       {/* A round X whose word opens on hover (owner, 2026-10-27), like the site's other icon buttons. */}
-      <button className={`${styles.detailClose} ${reveal.reveal}`} type="button" onClick={onClose} aria-label="Close" autoFocus>
-        <span className={reveal.label}>Close</span>
+      <button className={`${styles.detailClose} ${reveal.reveal}`} type="button" onClick={onClose} aria-label={t.close} autoFocus>
+        <span className={reveal.label}>{t.close}</span>
         <CloseIcon />
       </button>
       <GarmentDetailContent garment={garment} canEdit={canEdit} ownBrands={ownBrands} />

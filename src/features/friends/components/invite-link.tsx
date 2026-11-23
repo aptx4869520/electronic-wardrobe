@@ -9,6 +9,7 @@ import { createQrPass } from "@/features/friends/actions/friends";
 import { InviteQr } from "@/features/friends/components/invite-qr";
 import { JoinByLink } from "@/features/friends/components/join-by-link";
 import { formatInviteCode } from "@/features/friends/invite-code";
+import { useMessages } from "@/i18n/client";
 import styles from "@/features/friends/components/invite-link.module.css";
 
 const noSubscribe = () => () => {};
@@ -19,6 +20,7 @@ const RENEW_BEFORE_MS = 2 * 60 * 1000;
 // account, large enough to read out; copying puts just the code on the clipboard, and the QR code
 // carries the link for scanning; then a field for a friend's code. Resetting the code lives in Settings → Privacy, since it is needed only when it has spread.
 export function InviteLink({ inviteCode, autoAccept }: { readonly inviteCode: string; readonly autoAccept: boolean }) {
+  const t = useMessages().people.friends.link;
   const copied = useActionFeedback();
   const [showQr, setShowQr] = useState(false);
   const [message, setMessage] = useState("");
@@ -54,25 +56,25 @@ export function InviteLink({ inviteCode, autoAccept }: { readonly inviteCode: st
   const copy = () => copied.run(async () => {
     try {
       await navigator.clipboard.writeText(formatInviteCode(inviteCode));
-      setMessage("Code copied. Send it to a friend.");
+      setMessage(t.codeCopied);
       return true;
     } catch {
-      setMessage("Copying did not work here. Select the code and copy it.");
+      setMessage(t.copyFailed);
       return false;
     }
   });
 
   return (
     <section className={styles.invite} aria-labelledby="invite-heading">
-      <h2 id="invite-heading">Add a friend</h2>
+      <h2 id="invite-heading">{t.title}</h2>
       <div className={styles.codeRow}>
         <div className={styles.codeBlock}>
-          <span className={styles.codeLabel}>Your friend code</span>
+          <span className={styles.codeLabel}>{t.yourCode}</span>
           <span className={styles.code}>{formatInviteCode(inviteCode)}</span>
         </div>
         <div className={styles.actions}>
-          <button type="button" className={`${styles.action} ${reveal.reveal} ${feedbackHost}`} onClick={copy} aria-label="Copy friend code">
-            <span className={reveal.label}>{copied.state === "ok" ? "Copied" : "Copy code"}</span>
+          <button type="button" className={`${styles.action} ${reveal.reveal} ${feedbackHost}`} onClick={copy} aria-label={t.copyAria}>
+            <span className={reveal.label}>{copied.state === "ok" ? t.copied : t.copy}</span>
             <FeedbackIcon state={copied.state} round={copied.round}><CopyIcon /></FeedbackIcon>
           </button>
           <button
@@ -80,17 +82,17 @@ export function InviteLink({ inviteCode, autoAccept }: { readonly inviteCode: st
             className={`${styles.action} ${reveal.reveal}`}
             onClick={() => setShowQr((value) => !value)}
             aria-expanded={showQr}
-            aria-label="Show QR code"
+            aria-label={t.qrAria}
           >
-            <span className={reveal.label}>QR code</span>
+            <span className={reveal.label}>{t.qr}</span>
             <QrIcon />
           </button>
         </div>
       </div>
       <p className={styles.note}>
         {autoAccept
-          ? "Friends type your code on their own Friends page, or scan your QR code, and become friends right away."
-          : "Friends type your code on their own Friends page and you accept, or scan your QR code and become friends right away."}
+          ? t.noteAuto
+          : t.note}
       </p>
       <p className={styles.message} aria-live="polite">{message}</p>
       <AnimatePresence>

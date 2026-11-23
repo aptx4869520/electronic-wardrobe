@@ -8,6 +8,7 @@ import type { BodySpec } from "@/features/try-on/body/body-model";
 import { TryOnView } from "@/features/try-on/components/try-on-view";
 import { GARMENT_CATEGORIES } from "@/features/garments/constants";
 import type { Wish } from "@/features/wishlist/repositories/postgres-wish-repository";
+import { useMessages } from "@/i18n/client";
 import styles from "@/features/wishlist/components/wishlist.module.css";
 
 export interface WishPairPiece {
@@ -35,6 +36,7 @@ export function WishTryOn({ wish, pieces, body, onClose }: {
   readonly body: BodySpec | null;
   readonly onClose: () => void;
 }) {
+  const t = useMessages().closet.wishTryOn;
   const dialog = useRef<HTMLDialogElement>(null);
   const [paired, setPaired] = useState<readonly string[]>([]);
   // A piece of the wish's own kind would be worn in its place, so those are left out.
@@ -54,7 +56,7 @@ export function WishTryOn({ wish, pieces, body, onClose }: {
   const ids = [wish.id, ...paired];
 
   return (
-    <dialog ref={dialog} className={styles.tryDialog} aria-label={`Try on ${wish.name}`} onClose={onClose}
+    <dialog ref={dialog} className={styles.tryDialog} aria-label={t.label(wish.name)} onClose={onClose}
       onClick={(event) => { if (event.target === dialog.current) dialog.current?.close(); }}>
       <div className={styles.tryBody}>
         <div className={styles.tryStage}>
@@ -63,17 +65,17 @@ export function WishTryOn({ wish, pieces, body, onClose }: {
         <div className={styles.trySide}>
           <div className={styles.tryHead}>
             <div>
-              <p className={styles.tryLabel}>Try before you buy</p>
+              <p className={styles.tryLabel}>{t.eyebrow}</p>
               <h2>{wish.name}</h2>
             </div>
-            <button type="button" className={styles.wishClose} aria-label="Close" title="Close" onClick={() => dialog.current?.close()}>
+            <button type="button" className={styles.wishClose} aria-label={t.close} title={t.close} onClick={() => dialog.current?.close()}>
               <CloseIcon />
             </button>
           </div>
           <p className={styles.tryHint}>
             {choices.length
-              ? `Wear it with up to ${MAX_PAIRED} pieces you own, or on its own. Nothing is made until you press the button.`
-              : "Add pieces with photos to your closet to wear it with them."}
+              ? t.withPieces(MAX_PAIRED)
+              : t.addPieces}
           </p>
           {choices.length ? (
             <ul className={styles.tryPieces}>

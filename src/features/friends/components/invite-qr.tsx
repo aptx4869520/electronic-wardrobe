@@ -3,6 +3,7 @@
 import QRCode from "qrcode";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
+import { useMessages } from "@/i18n/client";
 import styles from "@/features/friends/components/invite-qr.module.css";
 
 // The invite link as a QR code (owner, 2026-10-24): a friend points their phone's camera at it and the
@@ -13,6 +14,7 @@ export function InviteQr({ link, instant, onClose }: {
   readonly instant: boolean;
   readonly onClose: () => void;
 }) {
+  const t = useMessages().people.friends.qr;
   const [svg, setSvg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -33,7 +35,7 @@ export function InviteQr({ link, instant, onClose }: {
     <motion.div
       className={styles.card}
       role="dialog"
-      aria-label="Invite QR code"
+      aria-label={t.aria}
       initial={{ opacity: 0, scale: 0.94, y: -6 }}
       animate={{ opacity: 1, scale: 1, y: 0, transition: { type: "spring", stiffness: 520, damping: 19, mass: 0.7 } }}
       exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.12 } }}
@@ -41,13 +43,13 @@ export function InviteQr({ link, instant, onClose }: {
       {/* The library's own SVG of our link; it holds no outside content. */}
       {svg ? <div className={styles.code} dangerouslySetInnerHTML={{ __html: svg }} /> : <div className={styles.code} aria-busy="true" />}
       <div className={styles.copy}>
-        <p className={styles.title}>Scan to add me</p>
+        <p className={styles.title}>{t.title}</p>
         <p className={styles.note}>
           {instant
-            ? "Point a phone\u2019s camera at the code: you become friends as soon as they add you. The code renews itself every few minutes."
-            : "Point a phone\u2019s camera at the code. The invite opens, and you become friends when you accept."}
+            ? t.noteInstant
+            : t.note}
         </p>
-        <button type="button" onClick={onClose}>Done</button>
+        <button type="button" onClick={onClose}>{t.done}</button>
       </div>
     </motion.div>
   );

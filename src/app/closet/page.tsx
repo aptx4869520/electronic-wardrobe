@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ClosetPage } from "@/features/garments/components/closet-page";
+import { ClosetLoading } from "@/features/garments/components/closet-grid";
 import { getCurrentWardrobe } from "@/features/wardrobe/current-wardrobe";
 import { WardrobeUnavailable } from "@/features/wardrobe/components/wardrobe-unavailable";
 import { ClosetSourceSwitch } from "@/features/wishlist/components/closet-source-switch";
@@ -16,7 +17,6 @@ import { memberCurrency } from "@/features/preferences/server/member-preferences
 import { getMessages } from "@/i18n/server";
 import { garmentHasPhoto } from "@/features/wardrobe/member-wardrobe";
 import wishlistStyles from "@/features/wishlist/components/wishlist.module.css";
-import styles from "@/features/garments/components/closet.module.css";
 
 // Switching a packshot to the photo's own cutout (ADR 0074) may cut the photo out on request:
 // background removal and the garment mask, up to about a minute when a model starts cold.
@@ -71,7 +71,7 @@ interface ClosetRouteProps {
 
 export default function ClosetRoute({ searchParams }: ClosetRouteProps) {
   return (
-    <Suspense fallback={<p className={styles.loading}>Preparing archive…</p>}>
+    <Suspense fallback={<ClosetLoading />}>
       <CurrentCloset searchParams={searchParams} />
     </Suspense>
   );

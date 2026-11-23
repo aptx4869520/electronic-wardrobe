@@ -63,17 +63,6 @@ interface ProfileRouteProps {
   }>;
 }
 
-const TITLES: Record<ProfileSection, string> = {
-  overview: "Overview",
-  settings: "Settings",
-  guide: "Guide",
-  members: "Members",
-};
-
-const MANAGE_TITLES = { hidden: "Hidden from friends", blocked: "Blocked people" } as const;
-
-const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
-
 function SettingsGroup({ title, children }: { readonly title: string; readonly children: React.ReactNode }) {
   return (
     <section className={styles.settingsGroup} aria-label={title}>
@@ -134,7 +123,6 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
   const admin = isAdmin(viewer);
   if (section === "members" && !admin) section = "overview";
   const friends = await getCurrentFriends();
-  const displayName = profile?.displayName ?? viewer.displayName ?? "Wardrobe owner";
   const avatarUrl = profile?.avatarUrl ?? viewer.photoUrl;
   // The member's points under their name on every section (owner, 2026-11-22); nothing when unreadable.
   const points = session.kind !== "authenticated"
@@ -147,6 +135,8 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
   const linkedMethods = viewer.linkedMethods ?? [];
   // The page's words in the visitor's language (owner, 2026-11-23); the rest of Settings follows later.
   const t = await getMessages();
+  const p = t.people.profile;
+  const displayName = profile?.displayName ?? viewer.displayName ?? p.fallbackName;
   // The member's currency and weather place (owner, 2026-11-23); unreadable preferences fall back.
   const preferences = session.kind === "authenticated"
     ? await createPostgresMemberPreferences(runPostgresTransaction, session.context.workspaceId).read().catch(() => null)
@@ -162,13 +152,13 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
   const backToSettings = (
     <Link href="/profile?section=settings" className={`${styles.iconAction} ${styles.backAction} ${reveal.reveal}`}>
       <BackIcon />
-      <span className={`${reveal.label} ${reveal.labelAfter}`}>Back to settings</span>
+      <span className={`${reveal.label} ${reveal.labelAfter}`}>{p.backToSettings}</span>
     </Link>
   );
   if (managing === "hidden") {
     content = (
       <>
-        <p className={styles.muted}>Friends see every piece except these. To hide another, open it in your Closet.</p>
+        <p className={styles.muted}>{p.hiddenIntro}</p>
         <HiddenPieces pieces={hiddenPieces.map((garment) => ({ id: garment.id, name: garment.name, imageUrl: garment.imageUrl }))} />
         {backToSettings}
       </>
@@ -179,7 +169,7 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
         {friends ? (
           <FriendsPanel {...friendsPanelProps(friends, garments)} show={["blocked"]} />
         ) : (
-          <p className={styles.muted}>Friends are unavailable right now. Try again in a moment.</p>
+          <p className={styles.muted}>{p.friendsUnavailable}</p>
         )}
         {backToSettings}
       </>
@@ -188,26 +178,26 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
     const blockedCount = friends?.blocked.length;
     content = (
       <div className={styles.settings}>
-        <SettingsGroup title="Privacy">
+        <SettingsGroup title={p.settings.privacy}>
           <SettingsRow
             href="/profile?section=settings&manage=hidden"
-            label="Hidden from friends"
-            value={plural(hiddenPieces.length, "piece")}
+            label={p.settings.hiddenFromFriends}
+            value={t.people.insights.pieces(hiddenPieces.length)}
           />
           <SettingsRow
             href="/profile?section=settings&manage=blocked"
-            label="Blocked people"
-            value={blockedCount === undefined ? "Unavailable" : plural(blockedCount, "person", "people")}
+            label={p.settings.blockedPeople}
+            value={blockedCount === undefined ? p.settings.unavailable : p.people(blockedCount)}
           />
           {friends ? (
             <div className={styles.settingsRow}>
-              <span>Friend code</span>
+              <span>{p.settings.friendCode}</span>
               <ResetFriendCode code={friends.inviteCode} />
             </div>
           ) : null}
           {friends ? (
             <div className={styles.settingsRow}>
-              <HintLabel className={styles.settingsLabel} label={"Add by code without asking"} hint={"Anyone who types your code becomes a friend. Scanning your QR code always does."} />
+              <HintLabel className={styles.settingsLabel} label={p.settings.addByCode} hint={p.settings.addByCodeHint} />
               <AutoAcceptToggle on={friends.autoAcceptByCode ?? false} />
             </div>
           ) : null}
@@ -235,17 +225,17 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
             <OutfitPreferencesForm initial={outfitPreferences} />
           </SettingsGroup>
         ) : null}
-        <SettingsGroup title="Account">
+        <SettingsGroup title={p.settings.account}>
           <div className={styles.settingsRow}>
-            <span>Picture</span>
+            <span>{p.settings.picture}</span>
             <AvatarPicker avatarUrl={avatarUrl} initial={displayName.slice(0, 1).toUpperCase()} compact />
           </div>
           <div className={styles.settingsRow}>
-            <span>Name</span>
+            <span>{p.settings.name}</span>
             <span className={styles.settingsValue}>
-              {profile?.displayName ?? viewer.displayName ?? "Not set"}
-              <Link href="/profile?edit=1" className={`${styles.iconAction} ${styles.settingsIcon} ${reveal.reveal}`} aria-label="Edit name">
-                <span className={reveal.label}>Edit</span>
+              {profile?.displayName ?? viewer.displayName ?? p.settings.notSet}
+              <Link href="/profile?edit=1" className={`${styles.iconAction} ${styles.settingsIcon} ${reveal.reveal}`} aria-label={p.settings.editName}>
+                <span className={reveal.label}>{p.settings.edit}</span>
                 <PencilIcon />
               </Link>
             </span>
@@ -253,30 +243,30 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
           {/* Who is signed in, the address half hidden behind an eye, and every way into the account
               (owner, 2026-11-22). */}
           <div className={styles.settingsRow}>
-            <span>Signed in as</span>
+            <span>{p.settings.signedInAs}</span>
             <span className={styles.settingsValue}>
-              {viewer.email ? <MaskedEmail email={viewer.email} /> : "Unknown"}
+              {viewer.email ? <MaskedEmail email={viewer.email} /> : p.settings.unknown}
             </span>
           </div>
           {linkedMethods.length > 0 ? (
             <div className={styles.settingsRow}>
-              <HintLabel className={styles.settingsLabel} label={"Sign-in methods"} hint={"Any of these opens this same account."} />
+              <HintLabel className={styles.settingsLabel} label={p.settings.signInMethods} hint={p.settings.signInMethodsHint} />
               <span className={styles.settingsValue}><LinkedMethods methods={linkedMethods} /></span>
             </div>
           ) : null}
           {viewer.linkedMethods?.includes("email") && viewer.email ? (
             <div className={styles.settingsRow}>
-              <span>Password</span>
+              <span>{p.settings.password}</span>
               <ChangePasswordButton email={viewer.email} />
             </div>
           ) : null}
           <div className={styles.settingsRow}>
-            <span>Sign out of this browser</span>
+            <span>{p.settings.signOut}</span>
             <LogoutButton />
           </div>
         </SettingsGroup>
         {isDemoImportEnabled() ? (
-          <SettingsGroup title="Testing">
+          <SettingsGroup title={p.settings.testing}>
             <div className={`${styles.settingsBlock} ${styles.accountActions}`}>
               <ImportDemoWardrobe />
             </div>
@@ -290,7 +280,7 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
     const result = await listMembers(viewer);
     content = result.kind === "ok"
       ? <MembersList members={result.members} />
-      : <p className={styles.muted}>The members list is unavailable right now. Try again in a moment.</p>;
+      : <p className={styles.muted}>{p.membersUnavailable}</p>;
   } else if (editing) {
     content = (
       <>
@@ -317,9 +307,9 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
     content = (
       <>
         <div className={styles.overviewIntro}>
-          {profile?.bio ? <p className={styles.muted}>{profile.bio}</p> : <p className={styles.muted}>No bio yet.</p>}
+          {profile?.bio ? <p className={styles.muted}>{profile.bio}</p> : <p className={styles.muted}>{p.noBio}</p>}
           <Link href="/profile?edit=1" className={`${styles.iconAction} ${reveal.reveal}`}>
-            <span className={reveal.label}>Edit profile</span>
+            <span className={reveal.label}>{p.editProfile}</span>
             <PencilIcon />
           </Link>
         </div>
@@ -354,7 +344,7 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
   return (
     <ProfileShell
       section={section}
-      title={editing ? "Edit profile" : managing ? MANAGE_TITLES[managing] : TITLES[section]}
+      title={editing ? p.titles.edit : managing ? p.titles[managing] : p.titles[section]}
       displayName={displayName}
       username={profile?.username ?? null}
       avatarUrl={avatarUrl}

@@ -3,15 +3,16 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useMessages } from "@/i18n/client";
 import styles from "@/features/calendar/components/month-picker.module.css";
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const POP = { type: "spring", stiffness: 520, damping: 19, mass: 0.7 } as const;
 
 // The month's title as a button (owner, 2026-10-24): pressing it pops up a year with its twelve
 // months, so a far month is two presses away instead of many arrow steps. Escape or a press
 // outside closes it.
 export function MonthPicker({ month, label, today }: { readonly month: string; readonly label: string; readonly today: string }) {
+  const t = useMessages().compose.calendar;
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [year, setYear] = useState(() => Number(month.slice(0, 4)));
@@ -65,18 +66,18 @@ export function MonthPicker({ month, label, today }: { readonly month: string; r
           <motion.div
             className={styles.panel}
             role="dialog"
-            aria-label="Choose a month"
+            aria-label={t.choosePicker}
             initial={{ opacity: 0, scale: 0.94, y: -8 }}
             animate={{ opacity: 1, scale: 1, y: 0, transition: POP }}
             exit={{ opacity: 0, scale: 0.97, y: -4, transition: { duration: 0.12 } }}
           >
             <div className={styles.year}>
-              <button type="button" aria-label="Previous year" onClick={() => setYear((value) => value - 1)}>‹</button>
+              <button type="button" aria-label={t.previousYear} onClick={() => setYear((value) => value - 1)}>‹</button>
               <span aria-live="polite">{year}</span>
-              <button type="button" aria-label="Next year" onClick={() => setYear((value) => value + 1)}>›</button>
+              <button type="button" aria-label={t.nextYear} onClick={() => setYear((value) => value + 1)}>›</button>
             </div>
             <div className={styles.months}>
-              {MONTHS.map((name, index) => {
+              {t.months.map((name, index) => {
                 const value = `${year}-${String(index + 1).padStart(2, "0")}`;
                 return (
                   <button

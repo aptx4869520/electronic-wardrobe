@@ -4,6 +4,7 @@ import { useState } from "react";
 import { LeaveIcon } from "@/components/icons/action-icons";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import styles from "@/features/auth/components/logout-button.module.css";
+import { useMessages } from "@/i18n/client";
 import { createSupabaseBrowserAuthClient } from "@/lib/supabase-auth/browser";
 
 // Ends the session on this device (ADR 0094), then loads the login page in full: the client router
@@ -15,6 +16,7 @@ export async function logOut(): Promise<void> {
 }
 
 export function LogoutButton() {
+  const t = useMessages().account.logout;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -25,7 +27,7 @@ export function LogoutButton() {
     try {
       await logOut();
     } catch {
-      setMessage("Log out could not be completed. Please try again.");
+      setMessage(t.failed);
       setIsSubmitting(false);
     }
   }
@@ -34,7 +36,7 @@ export function LogoutButton() {
     <div className={styles.logout}>
       {/* The icon alone, its words opening on hover or focus (owner, 2026-11-22). */}
       <button type="button" className={reveal.reveal} onClick={handleLogout} disabled={isSubmitting}>
-        <span className={reveal.label}>{isSubmitting ? "Logging out…" : "Log out"}</span>
+        <span className={reveal.label}>{isSubmitting ? t.loggingOut : t.action}</span>
         <LeaveIcon />
       </button>
       {message ? <p role="alert">{message}</p> : null}

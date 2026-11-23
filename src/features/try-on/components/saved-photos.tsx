@@ -6,24 +6,19 @@ import { CloseIcon, DownloadIcon, TrashIcon } from "@/components/icons/action-ic
 import { deleteSavedPhoto, listSavedPhotos } from "@/features/try-on/actions/photo-try-on";
 import { deleteMannequinLook, listMannequinLooks } from "@/features/try-on/actions/try-on";
 import type { SavedPhoto } from "@/features/try-on/photo-try-on-types";
+import { useLocale, useMessages } from "@/i18n/client";
 import styles from "@/features/try-on/components/saved-photos.module.css";
-
-const DATE = new Intl.DateTimeFormat("en", { year: "numeric", month: "short", day: "numeric" });
 
 // The two kinds of finished picture the Photos page keeps, each on its own tab.
 export type SavedKind = "photo" | "look";
 const KIND = {
   photo: {
-    list: listSavedPhotos, remove: deleteSavedPhoto, noun: "photo", alt: "Photo try-on",
-    intro: "Your full-length photo try-ons, private to your account. To wear new pieces on one, choose Saved photos in Model’s photo try-on.",
-    confirm: "Delete this photo?", empty: "No photos yet. Finished photo try-ons appear here.",
-    start: { href: "/model?photo=new", label: "Make a photo try-on" }, file: "my-wardrobe-photo.jpg",
+    list: listSavedPhotos, remove: deleteSavedPhoto,
+    startHref: "/model?photo=new", file: "my-wardrobe-photo.jpg",
   },
   look: {
-    list: listMannequinLooks, remove: deleteMannequinLook, noun: "look", alt: "Mannequin look",
-    intro: "Your looks dressed on the mannequin, private to your account. Open one in Model to see it turn or share it.",
-    confirm: "Delete this look? Making it again uses points.", empty: "No mannequin looks yet. Looks you try on in Model appear here.",
-    start: { href: "/model", label: "Try on a look" }, file: "my-wardrobe-look.jpg",
+    list: listMannequinLooks, remove: deleteMannequinLook,
+    startHref: "/model", file: "my-wardrobe-look.jpg",
   },
 } as const;
 
@@ -37,10 +32,13 @@ export function SavedPhotos({ photos: initial, names, kind = "photo", openId = n
   readonly kind?: SavedKind;
   readonly openId?: string | null;
 }) {
-  const text = KIND[kind];
+  const t = useMessages().compose.savedPhotos;
+  const locale = useLocale();
+  const DATE = new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en", { year: "numeric", month: "short", day: "numeric" });
+  const text = { ...KIND[kind], ...t[kind] };
   // What a photo wore (ADR 0072), or nothing when it was not recorded.
-  const pieces = (photo: SavedPhoto): readonly string[] => photo.garmentIds === null ? ["Pieces not recorded"]
-    : photo.garmentIds.length === 0 ? ["Uploaded product"]
+  const pieces = (photo: SavedPhoto): readonly string[] => photo.garmentIds === null ? [t.notRecorded]
+    : photo.garmentIds.length === 0 ? [t.uploadedProduct]
     : photo.garmentIds.flatMap(id => names[id] ?? []);
   const worn = (photo: SavedPhoto) => pieces(photo).join(" · ") || null;
   const [photos, setPhotos] = useState(initial);
@@ -68,7 +66,7 @@ export function SavedPhotos({ photos: initial, names, kind = "photo", openId = n
     try {
       if (!(await text.remove(id))) throw new Error("unavailable");
       setPhotos(old => old.filter(p => p.id !== id)); setConfirming(null);
-    } catch { setMessage(`This ${text.noun} could not be deleted. Please try again.`); }
+    } catch { setMessage(text.deleteFailed); }
     finally { setBusy(null); }
   }
 
@@ -83,16 +81,16 @@ export function SavedPhotos({ photos: initial, names, kind = "photo", openId = n
       const url = URL.createObjectURL(await response.blob());
       const link = document.createElement("a"); link.href = url; link.download = text.file; link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch { setMessage(`The ${text.noun} could not be downloaded. Please try again.`); }
+    } catch { setMessage(text.downloadFailed); }
   }
 
   return (
     <div className={styles.page}>
       <header className={styles.head}>
-        <h1>Photos</h1>
-        <nav className={styles.tabs} aria-label="Kind of picture">
-          <Link href="/photos" aria-current={kind === "photo" ? "page" : undefined}>Photos</Link>
-          <Link href="/photos?view=looks" aria-current={kind === "look" ? "page" : undefined}>Mannequin looks</Link>
+        <h1>{t.title}</h1>
+        <nav className={styles.tabs} aria-label={t.kindNav}>
+          <Link href="/photos" aria-current={kind === "photo" ? "page" : undefined}>{t.tabPhotos}</Link>
+          <Link href="/photos?view=looks" aria-current={kind === "look" ? "page" : undefined}>{t.tabLooks}</Link>
         </nav>
         <p>{text.intro}</p>
       </header>
@@ -102,10 +100,10 @@ export function SavedPhotos({ photos: initial, names, kind = "photo", openId = n
           {photos.map(photo => (
             <li key={photo.id} className={styles.card}>
               {/* Signed private images bypass image optimization. */}
-              <button type="button" className={styles.thumb} onClick={() => setOpen(photo)} aria-label={`Open the photo from ${DATE.format(new Date(photo.createdAt))} larger${photo.garmentIds !== null && worn(photo) ? `, wearing ${worn(photo)}` : ""}`}>
+              <button type="button" className={styles.thumb} onClick={() => setOpen(photo)} aria-label={t.openLarger(DATE.format(new Date(photo.createdAt)), photo.garmentIds !== null ? worn(photo) : null)}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={photo.imageUrl} alt={`${text.alt}${photo.side === "back" ? ", back view," : ""} from ${DATE.format(new Date(photo.createdAt))}`} loading="lazy" />
-                {photo.side === "back" ? <span className={styles.side}>Back</span> : null}
+                <img src={photo.imageUrl} alt={t.thumbAlt(text.alt, photo.side === "back", DATE.format(new Date(photo.createdAt)))} loading="lazy" />
+                {photo.side === "back" ? <span className={styles.side}>{t.back}</span> : null}
                 {pieces(photo).length ? <WornLabel names={pieces(photo)} /> : null}
               </button>
               <div className={styles.meta}>
@@ -113,14 +111,14 @@ export function SavedPhotos({ photos: initial, names, kind = "photo", openId = n
                 {confirming === photo.id ? (
                   <span className={styles.confirm}>
                     <span>{text.confirm}</span>
-                    <button type="button" className={styles.danger} disabled={busy === photo.id} onClick={() => void remove(photo.id)}>Delete</button>
-                    <button type="button" disabled={busy === photo.id} onClick={() => setConfirming(null)}>Keep</button>
+                    <button type="button" className={styles.danger} disabled={busy === photo.id} onClick={() => void remove(photo.id)}>{t.delete}</button>
+                    <button type="button" disabled={busy === photo.id} onClick={() => setConfirming(null)}>{t.keep}</button>
                   </span>
                 ) : (
                   <span className={styles.actions}>
                     {/* Labels float above the icons, so the row never shifts under the pointer. */}
-                    <button type="button" aria-label="Download" data-tip="Download" onClick={() => void download(photo.id)}><DownloadIcon /></button>
-                    <button type="button" aria-label="Delete" data-tip="Delete" onClick={() => setConfirming(photo.id)}><TrashIcon /></button>
+                    <button type="button" aria-label={t.download} data-tip={t.download} onClick={() => void download(photo.id)}><DownloadIcon /></button>
+                    <button type="button" aria-label={t.delete} data-tip={t.delete} onClick={() => setConfirming(photo.id)}><TrashIcon /></button>
                   </span>
                 )}
               </div>
@@ -130,18 +128,18 @@ export function SavedPhotos({ photos: initial, names, kind = "photo", openId = n
       ) : (
         <div className={styles.empty}>
           <p>{text.empty}</p>
-          <Link href={text.start.href} className={styles.start}>{text.start.label}</Link>
+          <Link href={text.startHref} className={styles.start}>{text.start}</Link>
         </div>
       )}
-      <dialog ref={viewer} className={styles.viewer} onCancel={() => close(false)} onClick={() => close(true)} aria-label="Photo">
+      <dialog ref={viewer} className={styles.viewer} onCancel={() => close(false)} onClick={() => close(true)} aria-label={t.viewer}>
         {open ? (
           <>
             <figure className={styles.viewerFigure}>
               {/* The cross sits in the photo's own corner, next to what it closes. */}
               <span className={styles.viewerFrame}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={open.imageUrl} alt={`${text.alt} from ${DATE.format(new Date(open.createdAt))}`} />
-                <button type="button" className={styles.viewerClose} aria-label="Close photo" onClick={event => { event.stopPropagation(); close(event.detail > 0); }}><CloseIcon /></button>
+                <img src={open.imageUrl} alt={t.viewerAlt(text.alt, DATE.format(new Date(open.createdAt)))} />
+                <button type="button" className={styles.viewerClose} aria-label={t.closeViewer} onClick={event => { event.stopPropagation(); close(event.detail > 0); }}><CloseIcon /></button>
               </span>
               {worn(open) ? <figcaption>{worn(open)}</figcaption> : null}
             </figure>
@@ -156,9 +154,10 @@ export function SavedPhotos({ photos: initial, names, kind = "photo", openId = n
 // Measured on a hidden copy, again whenever the card's width changes; the whole list shows when the
 // photo opens.
 function WornLabel({ names }: { readonly names: readonly string[] }) {
+  const t = useMessages().compose.savedPhotos;
   const ref = useRef<HTMLSpanElement>(null);
   const [shown, setShown] = useState(names.length);
-  const text = (count: number) => names.slice(0, count).join(" · ") + (count < names.length ? ` +${names.length - count} more` : "");
+  const text = (count: number) => names.slice(0, count).join(" · ") + (count < names.length ? t.more(names.length - count) : "");
   useLayoutEffect(() => {
     const label = ref.current; const card = label?.parentElement;
     if (!label || !card) return;

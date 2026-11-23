@@ -10,6 +10,8 @@ import { getSocialInbox, type InboxItem, type SocialInbox } from "@/features/fri
 import { FriendFace } from "@/features/friends/components/friend-face";
 import { InboxPopup } from "@/features/friends/components/inbox-popup";
 import { decideNotice, readSeen, writeSeen, type InboxNotice } from "@/features/friends/inbox-notice";
+import { useMessages } from "@/i18n/client";
+import type { Messages } from "@/i18n/messages";
 import styles from "@/components/app-shell/app-shell.module.css";
 
 // How often an open, visible page asks whether anything new is waiting (ADR 0093).
@@ -55,16 +57,16 @@ function useSocialInbox(enabled: boolean) {
 }
 
 // The menu's line for one kind of waiting item: the newest sender's face and name (ADR 0093).
-function waitingLabel(items: readonly InboxItem[]): string {
+function waitingLabel(items: readonly InboxItem[], t: Messages["account"]["navAction"]): string {
   const [first] = items;
   const others = items.length - 1;
-  if (first.kind === "request") {
-    return others === 0 ? `${first.name} wants to be friends` : `${first.name} and ${others} more want to be friends`;
-  }
-  return others === 0 ? `A look from ${first.name}` : `Looks from ${first.name} and ${others} more`;
+  return first.kind === "request" ? t.requestFrom(first.name, others) : t.looksFrom(first.name, others);
 }
 
 export function AuthNavAction() {
+  const messages = useMessages().account;
+  const t = messages.navAction;
+  const logoutWords = messages.logout;
   const pathname = usePathname();
   const { status } = useAuthSession();
   const [loggingOut, setLoggingOut] = useState(false);
@@ -90,7 +92,7 @@ export function AuthNavAction() {
   }, [open]);
 
   if (status === "loading") {
-    return <span className={styles.authActionPlaceholder} aria-hidden="true">Profile</span>;
+    return <span className={styles.authActionPlaceholder} aria-hidden="true">{t.profile}</span>;
   }
 
   if (status !== "authenticated") {
@@ -98,7 +100,7 @@ export function AuthNavAction() {
     const returnPath = pathname === "/login" || pathname === "/" ? AFTER_SIGN_IN : pathname;
     return (
       <Link className={styles.headerAction} href={`/login?next=${encodeURIComponent(returnPath)}`}>
-        Log in
+        {t.logIn}
       </Link>
     );
   }
@@ -119,7 +121,7 @@ export function AuthNavAction() {
         className={styles.menuButton}
         aria-expanded={open}
         aria-controls="account-menu"
-        aria-label={waiting > 0 ? `Account menu, ${waiting} waiting` : "Account menu"}
+        aria-label={waiting > 0 ? t.menuWaiting(waiting) : t.menu}
         onClick={(event) => {
           if (!open) dismiss();
           setOpen((value) => !value);
@@ -130,16 +132,16 @@ export function AuthNavAction() {
         <span className={styles.menuIcon} aria-hidden="true" />
         {waiting > 0 ? <span className={styles.inboxDot} aria-hidden="true" /> : null}
       </button>
-      <nav id="account-menu" className={styles.profileMenuPanel} aria-label="Account" hidden={!open}>
+      <nav id="account-menu" className={styles.profileMenuPanel} aria-label={t.account} hidden={!open}>
         {[requests, suggestions].map((items) => items.length > 0 ? (
           <Link key={items[0].kind} href="/friends" onClick={close} data-waiting data-face>
             <FriendFace name={items[0].name} avatarUrl={items[0].avatarUrl} characterUrl={items[0].characterUrl} size="small" />
-            {waitingLabel(items)}
+            {waitingLabel(items, t)}
           </Link>
         ) : null)}
-        <Link href="/profile" onClick={close} aria-current={pathname === "/profile" ? "page" : undefined}>Profile</Link>
-        <Link href="/friends" onClick={close} aria-current={pathname === "/friends" ? "page" : undefined}>Friends</Link>
-        <Link href="/plans" onClick={close} aria-current={pathname === "/plans" ? "page" : undefined}>Points</Link>
+        <Link href="/profile" onClick={close} aria-current={pathname === "/profile" ? "page" : undefined}>{t.profile}</Link>
+        <Link href="/friends" onClick={close} aria-current={pathname === "/friends" ? "page" : undefined}>{t.friends}</Link>
+        <Link href="/plans" onClick={close} aria-current={pathname === "/plans" ? "page" : undefined}>{t.points}</Link>
         <button
           type="button"
           disabled={loggingOut}
@@ -152,7 +154,7 @@ export function AuthNavAction() {
             }
           }}
         >
-          {loggingOut ? "Logging out…" : "Log out"}
+          {loggingOut ? logoutWords.loggingOut : logoutWords.action}
         </button>
       </nav>
     </div>

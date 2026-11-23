@@ -1,5 +1,6 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
+import type { LegalDocument } from "@/i18n/messages/parts/account";
 import { contactEmail, LEGAL_UPDATED, LEGAL_UPDATED_ZH } from "@/features/legal/contact";
 import styles from "./legal-page.module.css";
 
@@ -17,7 +18,8 @@ export function LegalPage({ language = "en", eyebrow, title, translation, other,
   readonly language?: Language;
   readonly eyebrow: string;
   readonly title: string;
-  readonly translation: LegalHref;
+  // The other language's page; left out where the page already follows the visitor's language.
+  readonly translation?: LegalHref;
   readonly other: { readonly href: LegalHref; readonly label: string };
   readonly children: ReactNode;
 }) {
@@ -27,7 +29,8 @@ export function LegalPage({ language = "en", eyebrow, title, translation, other,
       <p className={styles.eyebrow}>{eyebrow}</p>
       <h1>{title}</h1>
       <p className={styles.updated}>
-        {words.updated} · <Link href={translation} hrefLang={language === "zh" ? "en" : "zh-Hant-TW"}>{words.translation}</Link>
+        {words.updated}
+        {translation ? <> · <Link href={translation} hrefLang={language === "zh" ? "en" : "zh-Hant-TW"}>{words.translation}</Link></> : null}
       </p>
       {children}
       <p className={styles.related}>
@@ -44,4 +47,45 @@ export function ContactLine({ language = "en" }: { readonly language?: Language 
   return language === "zh"
     ? <>請寫信到本網站在 Google 登入畫面上列出的支援信箱</>
     : <>use the support email shown on Google&apos;s sign-in screen for this site</>;
+}
+
+// Text from the dictionary (account.privacy / account.terms) with **bold**, [label](/path) and {contact}.
+function LegalText({ text, language }: { readonly text: string; readonly language: Language }) {
+  const parts = text.split(/(\*\*[^*]+\*\*|\{contact\}|\[[^\]]+\]\([^)]+\))/);
+  return (
+    <>
+      {parts.map((part, index) => {
+        if (part === "{contact}") return <ContactLine key={index} language={language} />;
+        if (part.startsWith("**") && part.endsWith("**") && part.length > 4) return <strong key={index}>{part.slice(2, -2)}</strong>;
+        const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);
+        if (link) return <Link key={index} href={link[2]}>{link[1]}</Link>;
+        return <Fragment key={index}>{part}</Fragment>;
+      })}
+    </>
+  );
+}
+
+function LegalBlocks({ blocks, language }: { readonly blocks: LegalDocument["intro"]; readonly language: Language }) {
+  return (
+    <>
+      {blocks.map((block, index) => typeof block === "string"
+        ? <p key={index}><LegalText text={block} language={language} /></p>
+        : <ul key={index}>{block.map((item, itemIndex) => <li key={itemIndex}><LegalText text={item} language={language} /></li>)}</ul>)}
+    </>
+  );
+}
+
+// The body of a legal page written in the dictionary: an introduction, then headed sections.
+export function LegalSections({ document, language }: { readonly document: LegalDocument; readonly language: Language }) {
+  return (
+    <>
+      <LegalBlocks blocks={document.intro} language={language} />
+      {document.sections.map((section) => (
+        <Fragment key={section.heading}>
+          <h2>{section.heading}</h2>
+          <LegalBlocks blocks={section.blocks} language={language} />
+        </Fragment>
+      ))}
+    </>
+  );
 }

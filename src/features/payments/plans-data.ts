@@ -9,6 +9,8 @@ import { paymentsConfigured } from "@/features/payments/server/payment-service-f
 import { limitsFor } from "@/features/try-on/services/try-on-service";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
 import { readEcpayConfig } from "@/lib/server/payments/ecpay";
+import { getLocale } from "@/i18n/server";
+import type { Locale } from "@/i18n/locales";
 
 // What the Plans page shows (ADR 0082), dates already written out in Taiwan's time so the server's
 // and the browser's text match.
@@ -48,7 +50,7 @@ export interface PlansPageData {
   readonly currency: LocalCurrency | null;
 }
 
-const day = (at: Date) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Taipei", day: "numeric", month: "short", year: "numeric" }).format(at);
+const day = (at: Date, locale: Locale) => new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-GB", { timeZone: "Asia/Taipei", day: "numeric", month: "short", year: "numeric" }).format(at);
 
 const spendLabel = (reference: string) =>
   reference.startsWith("upload:") ? "Photo upload"
@@ -74,6 +76,7 @@ export async function loadPlansPage(): Promise<PlansPageData> {
   const byCountry = localCurrencyFor((await headers()).get("x-vercel-ip-country"));
   const session = await getPersonalWorkspaceSession();
   if (session.kind !== "authenticated") return { member: null, signedIn: false, payments, currency: byCountry };
+  const locale = await getLocale();
   // A member who chose a currency in Settings (owner, 2026-11-23) sees the approximation in it; NT$
   // chosen shows NT$ alone. Without a choice, their country decides as for visitors.
   const chosen = await createPostgresMemberPreferences(runPostgresTransaction, session.context.workspaceId).read()
@@ -98,12 +101,12 @@ export async function loadPlansPage(): Promise<PlansPageData> {
             allowance: PASSES[passOf(subscription.plan)].points,
             name: `${PASSES[passOf(subscription.plan)].name} pass`,
             renews: subscription.status === "active",
-            until: day(subscription.currentPeriodEnd),
+            until: day(subscription.currentPeriodEnd, locale),
             daysLeft: Math.max(0, Math.ceil((subscription.currentPeriodEnd.getTime() - Date.now()) / 86_400_000)),
           }
           : null,
         recent: summary.recent.map((entry) => ({
-          key: `${entry.reason}:${entry.reference}`, label: labelOf(entry), delta: entry.delta, date: day(entry.createdAt),
+          key: `${entry.reason}:${entry.reference}`, label: labelOf(entry), delta: entry.delta, date: day(entry.createdAt, locale),
         })),
         free: !limitsFor(session.viewer).charge,
       },

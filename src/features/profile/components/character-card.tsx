@@ -10,6 +10,7 @@ import styles from "@/features/profile/components/character-card.module.css";
 import { SavedCharactersPanel } from "@/features/profile/components/saved-characters";
 import type { SavedCharacters } from "@/features/profile/services/member-character";
 import { shrinkPhoto } from "@/features/profile/components/shrink-photo";
+import { useMessages } from "@/i18n/client";
 
 const POLL_MS = 2500;
 // A few failed checks in a row (a dropped connection) before giving up on the run.
@@ -25,17 +26,17 @@ interface CharacterCardProps {
 
 type Phase = "idle" | "consent" | "working";
 
-// The two looks (ADR 0092): the trial's big-head figure, or one that keeps the photo's pose.
-const LOOKS: readonly { readonly value: CharacterStyle; readonly label: string; readonly hint: string }[] = [
-  { value: "chibi", label: "Chibi", hint: "Big head, standing, facing you" },
-  { value: "pose", label: "My pose", hint: "Slimmer, in the pose from your photo" },
-];
-
-const costLabel = (cost: CharacterCardProps["cost"]) =>
-  cost === "free" ? "Free the first time" : typeof cost === "number" ? `${cost} point${cost === 1 ? "" : "s"}` : null;
 
 // The member's pixel character (ADR 0092): made from one photo, which is not kept.
 export function CharacterCard({ characterUrl, cost, saved }: CharacterCardProps) {
+  const t = useMessages().people.profile.character;
+  // The two looks (ADR 0092): the trial's big-head figure, or one that keeps the photo's pose.
+  const looks: readonly { readonly value: CharacterStyle; readonly label: string; readonly hint: string }[] = [
+    { value: "chibi", label: t.chibi, hint: t.chibiHint },
+    { value: "pose", label: t.pose, hint: t.poseHint },
+  ];
+  const costLabel = (value: CharacterCardProps["cost"]) =>
+    value === "free" ? t.free : typeof value === "number" ? t.points(value) : null;
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [phase, setPhase] = useState<Phase>("idle");
@@ -79,20 +80,20 @@ export function CharacterCard({ characterUrl, cost, saved }: CharacterCardProps)
         router.refresh();
         return;
       case "points-short":
-        setMessage(<>This needs {result.cost} point{result.cost === 1 ? "" : "s"}; you have {result.balance}. <Link href="/plans">Get points</Link></>);
+        setMessage(<>{t.pointsShort(result.cost, result.balance)} <Link href="/plans">{t.getPoints}</Link></>);
         return;
       case "full":
         // Nothing saved is deleted for a new one (ADR 0098): the member decides.
-        setMessage(`All ${result.capacity} places are taken. Delete a saved character, or add a place beside them.`);
+        setMessage(t.full(result.capacity));
         return;
       case "not-a-photo":
-        setMessage("That file is not a photo we can read. Try a JPEG or PNG.");
+        setMessage(t.notAPhoto);
         return;
       case "failed":
-        setMessage("Your character could not be drawn this time. Nothing was charged; try another photo.");
+        setMessage(t.failed);
         return;
       default:
-        setMessage("Making characters is unavailable right now. Try again soon.");
+        setMessage(t.unavailable);
     }
   }
 
@@ -117,7 +118,7 @@ export function CharacterCard({ characterUrl, cost, saved }: CharacterCardProps)
     setMessage("");
     const result = await removeCharacter();
     if (result.ok) router.refresh();
-    else setMessage("Removing is unavailable right now. Try again soon.");
+    else setMessage(t.removeUnavailable);
   }
 
   const price = costLabel(cost);
@@ -125,19 +126,19 @@ export function CharacterCard({ characterUrl, cost, saved }: CharacterCardProps)
     <section className={styles.card} aria-labelledby="character-title">
       <div className={styles.stage} data-empty={!characterUrl || undefined} data-working={phase === "working" || undefined}>
         {characterUrl ? (
-          <Image src={characterUrl} alt="Your pixel character" width={56} height={112} className={styles.sprite} unoptimized />
+          <Image src={characterUrl} alt={t.alt} width={56} height={112} className={styles.sprite} unoptimized />
         ) : null}
       </div>
       <div className={styles.body}>
-        <h2 id="character-title">Pixel character</h2>
+        <h2 id="character-title">{t.title}</h2>
         <p className={styles.muted}>
-          A little pixel figure of you, drawn from one full-length photo.
+          {t.intro}
         </p>
         {phase === "consent" ? (
           <div className={styles.consent}>
             <fieldset className={styles.looks}>
-              <legend>Look</legend>
-              {LOOKS.map((option) => (
+              <legend>{t.look}</legend>
+              {looks.map((option) => (
                 <label key={option.value}>
                   <input type="radio" name="character-look" value={option.value} checked={look === option.value} onChange={() => setLook(option.value)} />
                   <span><strong>{option.label}</strong> · {option.hint}</span>
@@ -146,31 +147,31 @@ export function CharacterCard({ characterUrl, cost, saved }: CharacterCardProps)
             </fieldset>
             <label>
               <input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
-              <span>I agree that my photo is sent to our image model (on Replicate) to draw my character. The photo is not kept.</span>
+              <span>{t.consent}</span>
             </label>
             <div className={styles.actions}>
               <button type="button" className={styles.primary} disabled={!agreed} onClick={() => input.current?.click()}>
-                Choose a photo
+                {t.choosePhoto}
               </button>
               <button type="button" className={styles.secondary} onClick={() => { setPhase("idle"); setAgreed(false); }}>
-                Cancel
+                {t.cancel}
               </button>
             </div>
           </div>
         ) : (
           <div className={styles.actions}>
             <button type="button" className={styles.primary} disabled={phase === "working"} onClick={() => { setMessage(""); setPhase("consent"); }}>
-              {characterUrl ? "Make a new one" : "Make my character"}
+              {characterUrl ? t.makeNew : t.make}
             </button>
             {characterUrl && phase !== "working" ? (
-              <button type="button" className={styles.secondary} onClick={remove}>Remove</button>
+              <button type="button" className={styles.secondary} onClick={remove}>{t.remove}</button>
             ) : null}
             {price && phase !== "working" ? <span className={styles.price}>{price}</span> : null}
           </div>
         )}
         <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={choose} />
         <p role="status" aria-live="polite" className={styles.message}>
-          {phase === "working" ? "Drawing your character… this takes about half a minute." : message}
+          {phase === "working" ? t.working : message}
         </p>
       </div>
       {saved ? <SavedCharactersPanel {...saved} busy={phase === "working"} onMake={() => { setMessage(""); setPhase("consent"); }} /> : null}

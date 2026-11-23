@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { MorphSelect, type MorphSelectOption } from "@/components/morph-select/morph-select";
+import { useMessages } from "@/i18n/client";
 import styles from "@/features/garments/components/own-choice-select.module.css";
 
 const OWN = "__own";
@@ -30,6 +31,7 @@ export interface OwnChoiceSelectProps {
 export function OwnChoiceSelect({
   value, onChange, choices, normalize, maxLength, ownPlaceholder, ownLabel, disabled, tone = "light", className, ariaLabel,
 }: OwnChoiceSelectProps) {
+  const t = useMessages().closet.choice;
   const [writing, setWriting] = useState(false);
   const [draft, setDraft] = useState("");
   const own = value !== null && !choices.some((choice) => choice.value === value) ? value : null;
@@ -38,7 +40,7 @@ export function OwnChoiceSelect({
     { value: "", label: "—" },
     ...choices,
     ...(own ? [{ value: own, label: own }] : []),
-    { value: OWN, label: own ? `Edit “${own}”…` : `${ownLabel}…` },
+    { value: OWN, label: own ? t.editOwn(own) : t.ownEllipsis(ownLabel) },
   ];
 
   function finish(keep: boolean) {

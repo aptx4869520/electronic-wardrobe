@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import styles from "@/features/auth/components/login-panel.module.css";
+import { useMessages } from "@/i18n/client";
 import { createSupabaseBrowserAuthClient } from "@/lib/supabase-auth/browser";
 
 const MIN_PASSWORD = 8;
@@ -10,6 +11,7 @@ const MIN_PASSWORD = 8;
 // The page a password-reset link leads to (ADR 0094): /auth/callback has signed the member in from
 // the link, and here they choose the new password. Supabase hosts no such page, unlike Firebase.
 export function NewPasswordForm() {
+  const t = useMessages().account.newPassword;
   const supabase = useMemo(() => createSupabaseBrowserAuthClient(), []);
   const [password, setPassword] = useState("");
   const [state, setState] = useState<"idle" | "saving" | "saved" | "expired" | "weak" | "failed">("idle");
@@ -34,22 +36,22 @@ export function NewPasswordForm() {
   if (state === "saved") {
     return (
       <p className={styles.sent} role="status">
-        Your new password is set. <Link href="/closet">Go to your wardrobe</Link>.
+        {t.saved}<Link href="/closet">{t.goToWardrobe}</Link>{t.afterLink}
       </p>
     );
   }
   if (state === "expired") {
     return (
       <p className={styles.notice} data-tone="error" role="alert">
-        This link has expired or was already used. <Link href="/login">Ask for a new one</Link>.
+        {t.expired}<Link href="/login">{t.askForNew}</Link>{t.afterLink}
       </p>
     );
   }
   return (
     <form className={styles.passwordForm} onSubmit={save}>
       <div className={styles.passwordHead}>
-        <label htmlFor="new-password" className={styles.fieldLabel}>New password</label>
-        <small className={styles.hint}>At least {MIN_PASSWORD} characters</small>
+        <label htmlFor="new-password" className={styles.fieldLabel}>{t.label}</label>
+        <small className={styles.hint}>{t.hint(MIN_PASSWORD)}</small>
       </div>
       <input
         id="new-password"
@@ -63,15 +65,15 @@ export function NewPasswordForm() {
         disabled={state === "saving"}
       />
       <button type="submit" className={styles.primary} disabled={state === "saving" || !password}>
-        {state === "saving" ? "Saving…" : "Save new password"}
+        {state === "saving" ? t.saving : t.save}
       </button>
       {state === "weak" ? (
         <p className={styles.notice} data-tone="error" role="alert">
-          Choose a stronger password: at least {MIN_PASSWORD} characters, with letters and numbers, and not your current one.
+          {t.weak(MIN_PASSWORD)}
         </p>
       ) : null}
       {state === "failed" ? (
-        <p className={styles.notice} data-tone="error" role="alert">The password could not be saved. Try again in a moment.</p>
+        <p className={styles.notice} data-tone="error" role="alert">{t.failed}</p>
       ) : null}
     </form>
   );

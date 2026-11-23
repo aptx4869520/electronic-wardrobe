@@ -7,6 +7,7 @@ import { advanceTouchUp, discardTouchUp, keepTouchUp, startTouchUp, type TouchUp
 import { POINT_COST } from "@/features/credits/pricing";
 import { SHAPE_NOTE_MAX_LENGTH } from "@/features/media/shape-note";
 import { SILHOUETTE_MIN_AGREEMENT } from "@/features/media/silhouette-threshold";
+import { useMessages } from "@/i18n/client";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import styles from "@/features/garments/components/closet.module.css";
 
@@ -14,17 +15,6 @@ const POLL_MS = 3000;
 // Masking, painting and cutting out again take about this long together.
 const EXPECTED_MS = 40_000;
 
-const MESSAGES: Partial<Record<TouchUpResult["status"], string>> = {
-  failed: "The touch-up did not work this time. The photo is unchanged and your points were given back.",
-  "not-found": "This photo could not be found. Refresh the page and try again.",
-  "limit-reached": "You have reached today's photo limit. Try again tomorrow.",
-  "nothing-to-fix": "No hanger or clip marks found on this photo, so nothing was changed. No points were used.",
-  "points-short": "You need more points to touch up this photo. Get more on the Points page.",
-  unavailable: "Touch-up is unavailable right now.",
-};
-
-const STEP_DETAIL = ["Finding the hanger and clips", "Painting out the hanger and clips", "Cutting the piece out again"];
-const PACKSHOT_DETAIL = ["Redrawing the packshot from your photo", "Cutting the packshot out"];
 // A packshot and its cutout take about this long together.
 const PACKSHOT_EXPECTED_MS = 45_000;
 
@@ -47,6 +37,16 @@ export type TouchUpState =
 // before/after over it.
 export function useTouchUp(garmentId: string, role: "front" | "back") {
   const router = useRouter();
+  const t = useMessages().closet.touchUp;
+  // What each result that is not a new picture says.
+  const results: Partial<Record<TouchUpResult["status"], string>> = {
+    failed: t.results.failed,
+    "not-found": t.results.notFound,
+    "limit-reached": t.results.limitReached,
+    "nothing-to-fix": t.results.nothingToFix,
+    "points-short": t.results.pointsShort,
+    unavailable: t.results.unavailable,
+  };
   const [state, setState] = useState<TouchUpState>({ kind: "idle" });
   // The photo just kept, shown at once while the page refreshes its own copy.
   const [kept, setKept] = useState<{ readonly role: "front" | "back"; readonly url: string; readonly at: number } | null>(null);
@@ -78,7 +78,7 @@ export function useTouchUp(garmentId: string, role: "front" | "back") {
         return;
       }
       if (result.status !== "working") {
-        setState({ kind: "idle", message: MESSAGES[result.status] });
+        setState({ kind: "idle", message: results[result.status] });
         return;
       }
       if (result.step !== step) {
@@ -95,7 +95,7 @@ export function useTouchUp(garmentId: string, role: "front" | "back") {
     if (state.kind !== "ready") return;
     setState({ ...state, kind: "saving" });
     const { ok, imageUrl } = await keepTouchUp(state.token);
-    setState({ kind: "idle", message: ok ? "Touched-up photo in use." : "The touched-up photo could not be saved. Try again." });
+    setState({ kind: "idle", message: ok ? t.touchedUpInUse : t.saveFailed });
     if (!ok) return;
     if (imageUrl) setKept({ role, url: imageUrl, at: Date.now() });
     router.refresh();
@@ -104,7 +104,7 @@ export function useTouchUp(garmentId: string, role: "front" | "back") {
   function keepOriginal() {
     if (state.kind !== "ready") return;
     void discardTouchUp(state.token);
-    setState({ kind: "idle", message: "Original photo kept." });
+    setState({ kind: "idle", message: t.originalKept });
   }
 
   const percent = state.kind === "working"
@@ -122,16 +122,17 @@ type TouchUp = ReturnType<typeof useTouchUp>;
 // Over the photo: the two versions side by side once the touch-up is ready.
 export function TouchUpStage({ touchUp }: { readonly touchUp: TouchUp }) {
   const { state } = touchUp;
+  const t = useMessages().closet.touchUp;
   // The shape note sits over the photo: the row under it is too short for a text box.
   if (state.kind === "note") return <ShapeNoteForm touchUp={touchUp} />;
   if (state.kind !== "ready" && state.kind !== "saving") return null;
   return (
     <div className={styles.touchUpCompare}>
-      {([["Original", state.beforeUrl], [state.packshot ? "New packshot" : "Touched up", state.afterUrl]] as const).map(([label, src]) => (
+      {([[t.original, state.beforeUrl], [state.packshot ? t.newPackshot : t.touchedUp, state.afterUrl]] as const).map(([label, src]) => (
         <figure key={label}>
           {/* Short-lived signed URLs of private images; not worth next/image's optimizer. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={src} alt={`${label} photo`} />
+          <img src={src} alt={t.photoAlt(label)} />
           <figcaption>{label}</figcaption>
         </figure>
       ))}
@@ -142,10 +143,11 @@ export function TouchUpStage({ touchUp }: { readonly touchUp: TouchUp }) {
 // Under the piece, once Touch up is pressed: the progress, then the choice.
 export function TouchUpActions({ touchUp }: { readonly touchUp: TouchUp }) {
   const { state, percent } = touchUp;
+  const t = useMessages().closet.touchUp;
   if (state.kind === "working") {
     return (
       <div className={styles.touchUpProgress}>
-        <ProgressMeter value={percent} detail={(state.packshot ? PACKSHOT_DETAIL : STEP_DETAIL)[state.step - 1] ?? "Working"} compact />
+        <ProgressMeter value={percent} detail={(state.packshot ? t.packshotDetail : t.stepDetail)[state.step - 1] ?? t.working} compact />
       </div>
     );
   }
@@ -156,14 +158,14 @@ export function TouchUpActions({ touchUp }: { readonly touchUp: TouchUp }) {
       <div className={styles.touchUpDecision}>
         {differs ? (
           <p className={styles.touchUpWarning} role="status">
-            Its outline differs from your photo. Check the shape before using it, or add a shape note and try again.
+            {t.outlineDiffers}
           </p>
         ) : null}
         <div className={styles.touchUpChoice}>
           <button type="button" className={styles.touchUpPrimary} disabled={state.kind === "saving"} onClick={touchUp.chooseTouchedUp}>
-            {state.kind === "saving" ? "Saving…" : state.packshot ? "Use new packshot" : "Use touched-up"}
+            {state.kind === "saving" ? t.saving : state.packshot ? t.useNewPackshot : t.useTouchedUp}
           </button>
-          <button type="button" disabled={state.kind === "saving"} onClick={touchUp.keepOriginal}>Keep original</button>
+          <button type="button" disabled={state.kind === "saving"} onClick={touchUp.keepOriginal}>{t.keepOriginal}</button>
         </div>
       </div>
     );
@@ -173,30 +175,31 @@ export function TouchUpActions({ touchUp }: { readonly touchUp: TouchUp }) {
 
 // The optional shape note, then the redo (ADR 0075).
 function ShapeNoteForm({ touchUp }: { readonly touchUp: TouchUp }) {
+  const t = useMessages().closet.touchUp;
   const [note, setNote] = useState("");
   return (
     <form
       className={styles.touchUpNote}
-      aria-label="Redo the packshot"
+      aria-label={t.redoLabel}
       onSubmit={(event) => {
         event.preventDefault();
         void touchUp.begin(true, note);
       }}
     >
       <label>
-        <span>Shape note <small>Optional</small></span>
+        <span>{t.shapeNote} <small>{t.optional}</small></span>
         <textarea
           value={note}
           onChange={(event) => setNote(event.target.value)}
           maxLength={SHAPE_NOTE_MAX_LENGTH}
           rows={2}
           autoFocus
-          placeholder="e.g. Asymmetric coat: a long panel of the same fabric hangs below one side of the hem to the knee."
+          placeholder={t.shapeNotePlaceholder}
         />
       </label>
       <div className={styles.touchUpChoice}>
-        <button type="submit" className={styles.touchUpPrimary}>Redo packshot</button>
-        <button type="button" onClick={touchUp.cancelNote}>Cancel</button>
+        <button type="submit" className={styles.touchUpPrimary}>{t.redoPackshot}</button>
+        <button type="button" onClick={touchUp.cancelNote}>{t.cancel}</button>
       </div>
     </form>
   );
@@ -205,7 +208,9 @@ function ShapeNoteForm({ touchUp }: { readonly touchUp: TouchUp }) {
 // With the photo's view switch: the button that starts a touch-up, its note on hover. With `redo`,
 // the piece is redrawn as a packshot from its original photo, after an optional shape note.
 export function TouchUpButton({ touchUp, role, redo = false }: { readonly touchUp: TouchUp; readonly role: "front" | "back"; readonly redo?: boolean }) {
+  const t = useMessages().closet.touchUp;
   if (touchUp.state.kind !== "idle") return null;
+  const side = t.side[role];
   return (
     <button
       type="button"
@@ -216,11 +221,9 @@ export function TouchUpButton({ touchUp, role, redo = false }: { readonly touchU
       <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
         <path d="M8 1.5l1.4 4.1 4.1 1.4-4.1 1.4L8 12.5 6.6 8.4 2.5 7l4.1-1.4z" fill="currentColor" />
       </svg>
-      <span className={`${reveal.label} ${reveal.labelAfter}`}>Touch up</span>
+      <span className={`${reveal.label} ${reveal.labelAfter}`}>{t.button}</span>
       <span className={styles.touchUpTip} id="touch-up-tip" role="tooltip">
-        {redo
-          ? `AI redraws the packshot from your original ${role} photo. If a part went missing or changed, such as an asymmetric hem, describe it in a shape note so it is kept. You compare both before choosing. ${POINT_COST.touchUpPackshot} points.`
-          : `For a piece photographed on a hanger or held by clips: AI removes the hanger (its neck too) and the clips from the ${role} photo and fills in only the fabric they covered, such as trousers hung by clips or a collar behind a hanger. You compare both before choosing. ${POINT_COST.touchUpRepair} point.`}
+        {redo ? t.tipRedo(side, POINT_COST.touchUpPackshot) : t.tipRepair(side, POINT_COST.touchUpRepair)}
       </span>
     </button>
   );

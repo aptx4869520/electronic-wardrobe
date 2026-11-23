@@ -6,10 +6,12 @@ import { useLayoutEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ForwardIcon } from "@/components/icons/action-icons";
 import { useAuthSession } from "@/features/auth/components/auth-session-provider";
+import { useMessages } from "@/i18n/client";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/landing/components/landing.module.css";
 
 export function LandingHero() {
+  const t = useMessages().account.landing;
   const root = useRef<HTMLElement>(null);
   // A signed-in member mostly comes for their closet (owner, 2026-10-27): the way in sits in the
   // hero, shown once the browser knows who is here, so a visitor never sees it flash.
@@ -64,7 +66,7 @@ export function LandingHero() {
           className={styles.heroImage}
           data-hero-image
           src="/editorial/quiet-store-hero.webp"
-          alt="Quiet fashion interior with dark wood, limestone displays, concrete floor, neutral garments, and garden greenery"
+          alt={t.heroImageAlt}
           fill
           sizes="100vw"
           loading="eager"
@@ -74,21 +76,21 @@ export function LandingHero() {
       </figure>
 
       <div className={styles.heroCopy}>
-        <p className={styles.eyebrow} data-hero-support>Ordrobe / Personal archive</p>
+        <p className={styles.eyebrow} data-hero-support>{t.eyebrow}</p>
         <h1 className={styles.heroTitle} id="hero-title">
-          <span className={styles.titleLine}><span data-hero-title>A quiet space</span></span>
-          <span className={styles.titleLine}><span data-hero-title>for what you wear.</span></span>
+          <span className={styles.titleLine}><span data-hero-title>{t.heroLine1}</span></span>
+          <span className={styles.titleLine}><span data-hero-title>{t.heroLine2}</span></span>
         </h1>
         {status === "authenticated" ? (
           <Link className={styles.heroCta} href="/closet">
-            Go to my closet
+            {t.goToCloset}
             <ForwardIcon />
           </Link>
         ) : null}
       </div>
 
       <div className={styles.heroIndex} data-hero-support>
-        <Link href="#wardrobe" aria-label="Continue to the wardrobe">
+        <Link href="#wardrobe" aria-label={t.continueToWardrobe}>
           <span className={styles.scrollArrow} aria-hidden="true" />
         </Link>
       </div>

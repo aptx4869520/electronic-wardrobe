@@ -4,6 +4,7 @@ import reveal from "@/components/reveal-label/reveal-label.module.css";
 import type { ReactNode } from "react";
 import { ProfileNav } from "@/features/profile/components/profile-nav";
 import type { ProfileSection } from "@/features/profile/sections";
+import { getMessages } from "@/i18n/server";
 import styles from "@/features/profile/components/profile-shell.module.css";
 
 interface ProfileShellProps {
@@ -23,7 +24,8 @@ interface ProfileShellProps {
 
 // The signed-in member's page (ADR 0031): who they are and a side menu on the left, the chosen
 // section on the right (stacked on phones).
-export function ProfileShell({ section, title, displayName, username, avatarUrl, counts, showMembers = false, points = null, notice = null, children }: ProfileShellProps) {
+export async function ProfileShell({ section, title, displayName, username, avatarUrl, counts, showMembers = false, points = null, notice = null, children }: ProfileShellProps) {
+  const t = (await getMessages()).people.profile.shell;
   return (
     <div className={styles.shell}>
       <aside className={styles.side}>
@@ -41,19 +43,19 @@ export function ProfileShell({ section, title, displayName, username, avatarUrl,
         {/* Points in their own small block under the avatar, on every section (owner, 2026-11-22). */}
         {points !== null ? (
           <Link href="/plans" className={styles.pointsCard}>
-            <span className={styles.pointsLabel}>Points</span>
+            <span className={styles.pointsLabel}>{t.points}</span>
             {points === "unlimited" ? (
               <span className={`${styles.pointsValue} ${reveal.reveal}`}>
                 <svg viewBox="0 0 48 24" width="30" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round">
                   <path d="M24 12c-4.2-5.4-7.6-8-11-8a8 8 0 0 0 0 16c3.4 0 6.8-2.6 11-8zm0 0c4.2 5.4 7.6 8 11 8a8 8 0 0 0 0-16c-3.4 0-6.8 2.6-11 8z" />
                 </svg>
-                <span className={`${reveal.label} ${reveal.labelAfter} ${styles.pointsWord}`}>Unlimited</span>
+                <span className={`${reveal.label} ${reveal.labelAfter} ${styles.pointsWord}`}>{t.unlimited}</span>
               </span>
             ) : (
               <span className={styles.pointsValue}>{points}</span>
             )}
             <span className={styles.pointsMore}>
-              Get more
+              {t.getMore}
               <svg className={styles.pointsArrow} viewBox="0 0 10 10" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M2 5h6M5.5 2.5 8 5 5.5 7.5" />
               </svg>

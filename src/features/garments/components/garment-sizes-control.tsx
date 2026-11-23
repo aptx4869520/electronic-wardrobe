@@ -7,6 +7,7 @@ import { useState } from "react";
 import { setGarmentMeasurements } from "@/features/garments/actions/garment-actions";
 import { MeasureDiagram } from "@/features/garments/components/measure-diagram";
 import { SizeTip } from "@/features/garments/components/size-tip";
+import { useMessages } from "@/i18n/client";
 import styles from "@/features/garments/components/closet.module.css";
 import {
   hasRequiredSizes,
@@ -36,6 +37,7 @@ export function GarmentSizesControl({ garmentId, kind, shirt = false, cut = null
   readonly canEdit: boolean;
 }) {
   const router = useRouter();
+  const t = useMessages().closet.sizes;
   const [saved, setSaved] = useState<GarmentMeasurements>(initial ?? {});
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [editing, setEditing] = useState(false);
@@ -56,7 +58,7 @@ export function GarmentSizesControl({ garmentId, kind, shirt = false, cut = null
     </span>
   ));
 
-  if (!canEdit) return <span className={styles.detailSizesSummary} title={fullSummary || undefined} aria-label={fullSummary || undefined}>{summary ? summaryItems : "Not recorded"}</span>;
+  if (!canEdit) return <span className={styles.detailSizesSummary} title={fullSummary || undefined} aria-label={fullSummary || undefined}>{summary ? summaryItems : t.notRecorded}</span>;
 
   function start() {
     setDraft(Object.fromEntries(Object.entries(saved).map(([key, value]) => [key, String(value)])));
@@ -103,7 +105,7 @@ export function GarmentSizesControl({ garmentId, kind, shirt = false, cut = null
         id={fieldId(key)}
         onFocus={() => setActive(key)}
         onBlur={() => setActive((current) => (current === key ? null : current))}
-        aria-label={`${MEASUREMENT_FIELDS[key].label} in cm`}
+        aria-label={t.inCm(MEASUREMENT_FIELDS[key].label)}
         disabled={busy}
       />
     </label>
@@ -120,19 +122,19 @@ export function GarmentSizesControl({ garmentId, kind, shirt = false, cut = null
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, transition: { duration: 0.1 } }}
           >
-            <p>Measurements · cm</p>
+            <p>{t.measurements}</p>
             <div className={styles.detailSizeDiagram}>
               <MeasureDiagram kind={kind} shirt={shirt} cut={cut} active={active ?? hovered} values={draft} fieldId={fieldId} />
             </div>
             {required.map(field)}
             <details open={optional.some((key) => saved[key] != null)}>
-              <summary>More sizes</summary>
+              <summary>{t.moreSizes}</summary>
               <div className={styles.detailSizeOptionalFields}>{optional.map(field)}</div>
-              {kind === "trousers" || kind === "shorts" ? <p>Or use rise + inseam.</p> : null}
+              {kind === "trousers" || kind === "shorts" ? <p>{t.riseInseam}</p> : null}
             </details>
             <div className={styles.detailSizesActions}>
-              <button type="button" onClick={() => void save()} disabled={busy}>{busy ? "Saving…" : "Save"}</button>
-              <button type="button" onClick={() => setEditing(false)} disabled={busy}>Cancel</button>
+              <button type="button" onClick={() => void save()} disabled={busy}>{busy ? t.saving : t.save}</button>
+              <button type="button" onClick={() => setEditing(false)} disabled={busy}>{t.cancel}</button>
             </div>
           </motion.div>
         ) : (
@@ -141,18 +143,18 @@ export function GarmentSizesControl({ garmentId, kind, shirt = false, cut = null
             type="button"
             className={`${styles.detailPriceShow} ${styles.detailSizesSummary}`}
             title={fullSummary || undefined}
-            aria-label={fullSummary ? `Edit sizes: ${fullSummary}` : "Add sizes"}
+            aria-label={fullSummary ? t.editSizes(fullSummary) : t.addSizes}
             data-empty={summary === "" || undefined}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             onClick={start}
           >
-            {summary ? summaryItems : "Add sizes"}
+            {summary ? summaryItems : t.addSizes}
           </motion.button>
         )}
       </AnimatePresence>
       {!editing && summary && !complete ? (
-        <small>{kind === "trousers" || kind === "shorts" || kind === "skirt" ? "Add waist + length" : "Add shoulder + length"} for size-based try-on.</small>
+        <small>{t.addLengthHint(kind === "trousers" || kind === "shorts" || kind === "skirt" ? "bottom" : "top")}</small>
       ) : null}
       {message ? <small role="alert">{message}</small> : null}
     </>
