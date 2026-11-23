@@ -114,3 +114,33 @@ export function monthKey(at: Date): string {
   const month = parts.find((part) => part.type === "month")?.value;
   return `${year}-${month}`;
 }
+
+// What each member may keep (ADR 0102): pieces in the closet (samples not counted), packing lists and
+// wishes. Null is no limit. A member over a limit keeps everything and only cannot add more.
+export type MemberTier = "free" | PassTier;
+export type RoomKind = "pieces" | "packingLists" | "wishes";
+
+export const TIER_LIMITS: Readonly<Record<MemberTier, Readonly<Record<RoomKind, number | null>>>> = {
+  free: { pieces: 100, packingLists: 3, wishes: 20 },
+  standard: { pieces: 300, packingLists: 10, wishes: 100 },
+  plus: { pieces: null, packingLists: null, wishes: null },
+  pro: { pieces: null, packingLists: null, wishes: null },
+};
+
+// The limit of one kind for a tier; null when there is none.
+export const limitOf = (tier: MemberTier, kind: RoomKind): number | null => TIER_LIMITS[tier][kind];
+
+// Whether one more would go over the tier's limit, with `count` already kept.
+export const isFull = (tier: MemberTier, kind: RoomKind, count: number): boolean => {
+  const limit = limitOf(tier, kind);
+  return limit !== null && count >= limit;
+};
+
+// The first-month offer (ADR 0102, owner 2026-11-23): the Standard pass for a month costs NT$99 the
+// first time a workspace buys any pass, with its full allowance. Yearly passes, Plus and Pro keep
+// their prices. Worst case, every point used, is a loss of about NT$7 a member.
+export const FIRST_MONTH = { product: "monthly", priceNtd: 99 } as const satisfies { readonly product: PlanProduct; readonly priceNtd: number };
+
+// What an offer costs this member: the first-month price when it applies, else its own price.
+export const priceFor = (product: Product, firstPass: boolean): number =>
+  firstPass && product === FIRST_MONTH.product ? FIRST_MONTH.priceNtd : OFFERS[product].priceNtd;

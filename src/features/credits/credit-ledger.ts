@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { FREE_POINTS, monthKey, PASSES, passOf, type PlanProduct } from "@/features/credits/pricing";
+import { FREE_POINTS, monthKey, PASSES, passOf, PLANS, type PlanProduct } from "@/features/credits/pricing";
 import type { SqlTransaction, TransactionRunner } from "@/lib/server/database/transaction";
 
 // A member's points (ADR 0082): an append-only ledger, credit_entries. Every function here runs inside
@@ -51,6 +51,16 @@ export async function readBalance(transaction: SqlTransaction, workspaceId: stri
   const plan = of("plan");
   const paid = of("paid");
   return { plan, paid, total: plan + paid };
+}
+
+// Whether the workspace has ever paid for a pass (ADR 0102): until it has, the Standard pass's first
+// month is at the first-month price.
+export async function hasPaidForPass(transaction: SqlTransaction, workspaceId: string): Promise<boolean> {
+  const result = await transaction.query(
+    "select 1 from public.payments where workspace_id = $1 and status = 'paid' and product = any($2::text[]) limit 1",
+    [workspaceId, PLANS.map((plan) => plan.product)],
+  );
+  return result.rows.length > 0;
 }
 
 // The member's plan while its points still come: active, or canceled with time left on it.

@@ -9,6 +9,7 @@ import { RepositoryValidationError } from "@/lib/errors/repository-error";
 import { createSupabaseMediaObjectStore, readSupabaseStorageConfig } from "@/lib/server/media/supabase-media-object-store";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
 import { getMessages } from "@/i18n/server";
+import { fullMessage } from "@/features/credits/server/room-check";
 
 // The member's own wishes (ADR 0099): add, remove, and "Bought it", which makes the wish a piece in
 // the closet (bought today) so its photo can be added there.
@@ -34,6 +35,8 @@ export async function addWish(input: unknown): Promise<WishActionResult> {
   const t = await words();
   const context = await memberContext();
   if (!context) return { ok: false, message: t.signIn };
+  const full = await fullMessage("wishes");
+  if (full) return { ok: false, message: full };
   try {
     const wish = await createPostgresWishRepository(runPostgresTransaction, context).add((input ?? {}) as Parameters<ReturnType<typeof createPostgresWishRepository>["add"]>[0]);
     revalidatePath("/closet");
@@ -73,6 +76,8 @@ export async function boughtWish(input: unknown): Promise<WishActionResult> {
   }
   const context = await memberContext();
   if (!context) return { ok: false, message: t.signIn };
+  const full = await fullMessage("pieces");
+  if (full) return { ok: false, message: full };
   try {
     const wishes = createPostgresWishRepository(runPostgresTransaction, context);
     const wish = await wishes.get(id);

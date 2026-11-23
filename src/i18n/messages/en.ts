@@ -124,6 +124,11 @@ export const en = {
     styles: { minimal: "Minimal", "avant-garde": "Avant-garde", formal: "Formal", casual: "Casual", street: "Street", vintage: "Vintage", sporty: "Sporty", romantic: "Romantic", Monochrome: "Monochrome" } as Record<string, string>,
   },
   common: {
+    limits: {
+      pieces: (n: number) => `Your plan holds ${n} pieces. A pass makes room for more; everything you have stays.`,
+      packingLists: (n: number) => `Your plan holds ${n} packing lists. A pass makes room for more, or delete a finished trip.`,
+      wishes: (n: number) => `Your plan holds ${n} wishes. A pass makes room for more, or remove one you no longer want.`,
+    },
     pageLoading: { calendar: "Loading the calendar…", closet: "Loading your closet…", friends: "Loading friends…", invite: "Opening the invite…", model: "Loading your looks…", outfits: "Loading Compose…", packing: "Loading packing lists…", photos: "Loading your photos…", profile: "Loading your profile…" },
     loading: "Loading",
     closetSources: { label: "Closet", mine: "Mine", wishlist: "Wishlist" },

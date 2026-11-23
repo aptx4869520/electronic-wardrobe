@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { FREE_POINTS, OFFERS, PACKS, PASS_TIERS, PASSES, PLANS, planProduct, POINT_COST, type Product } from "@/features/credits/pricing";
+import { FREE_POINTS, OFFERS, PACKS, PASS_TIERS, PASSES, PLANS, planProduct, POINT_COST, priceFor, TIER_LIMITS, type MemberTier, type Product } from "@/features/credits/pricing";
 import { cancelPlan, startCheckout } from "@/features/payments/actions/payments";
 import { formatLocal, formatNtd } from "@/features/payments/local-prices";
 import type { PlanEntryView, PlansPageData } from "@/features/payments/plans-data";
@@ -98,8 +98,9 @@ function usedShare(allowance: number, planPoints: number): number {
 }
 
 // What the member is about to pay for, before the browser leaves for ECPay.
-function ReviewSheet({ product, member, price, charged, busy, onClose, onPay }: {
+function ReviewSheet({ product, member, price, charged, busy, onClose, onPay, firstPass }: {
   readonly product: Product;
+  readonly firstPass: boolean;
   readonly member: PlansPageData["member"];
   readonly price: (ntd: number) => string;
   readonly charged: boolean;
@@ -115,6 +116,7 @@ function ReviewSheet({ product, member, price, charged, busy, onClose, onPay }: 
     if (element && !element.open) element.showModal();
   }, []);
   const offer = OFFERS[product];
+  const cost = priceFor(product, firstPass);
   const extends_ = offer.kind === "plan" && member?.plan && !member.plan.renews ? member.plan.until : null;
   const r = t.review;
   const rows: [string, string][] = offer.kind === "pack"
@@ -124,6 +126,7 @@ function ReviewSheet({ product, member, price, charged, busy, onClose, onPay }: 
       [r.eachMonthLabel, r.filledUpAgain],
       [r.starts, extends_ ? r.afterCurrent(extends_) : r.today],
       [r.renewal, r.none],
+      ...(cost !== offer.priceNtd ? [[r.offer, r.firstMonth(price(offer.priceNtd))] as [string, string]] : []),
     ];
   return (
     <dialog ref={dialog} className={styles.sheet} aria-labelledby="review-title" onClose={onClose}
@@ -135,7 +138,7 @@ function ReviewSheet({ product, member, price, charged, busy, onClose, onPay }: 
           {rows.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}
           <div className={styles.summaryTotal}>
             <dt>{r.total}</dt>
-            <dd>{price(offer.priceNtd)}{charged ? <span>{t.chargedNtd(formatNtd(offer.priceNtd))}</span> : null}</dd>
+            <dd>{price(cost)}{charged ? <span>{t.chargedNtd(formatNtd(cost))}</span> : null}</dd>
           </div>
         </dl>
         <p className={styles.sheetNote}>{r.once}</p>
@@ -148,7 +151,7 @@ function ReviewSheet({ product, member, price, charged, busy, onClose, onPay }: 
         <div className={styles.sheetActions}>
           <button type="button" className={styles.quiet} disabled={busy} onClick={() => dialog.current?.close()}>{r.back}</button>
           <button type="button" className={styles.buy} disabled={busy || !agreed} aria-busy={busy} onClick={() => onPay(agreed)}>
-            {busy ? r.goingToEcpay : r.pay(formatNtd(offer.priceNtd))}
+            {busy ? r.goingToEcpay : r.pay(formatNtd(cost))}
           </button>
         </div>
       </div>
@@ -162,6 +165,14 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
   // In another currency, an approximation beside the NT$ that is charged.
   const price = (ntd: number) => (currency ? formatLocal(ntd, currency) : formatNtd(ntd));
   const charged = (ntd: number) => (currency ? <p className={styles.detail}>{t.chargedNtd(formatNtd(ntd))}</p> : null);
+  // A visitor has not bought a pass yet either, so they see the first-month price too.
+  const firstPass = !member || member.firstPass;
+  const cost = (product: Product) => priceFor(product, firstPass);
+  // What a tier lets a member keep (ADR 0102).
+  const holds = (tier: MemberTier) => {
+    const room = TIER_LIMITS[tier];
+    return room.pieces === null || room.packingLists === null || room.wishes === null ? t.holdsAll : t.holds(room.pieces, room.packingLists, room.wishes);
+  };
   const [busy, setBusy] = useState<Product | null>(null);
   const [review, setReview] = useState<Product | null>(null);
   const [message, setMessage] = useState("");
@@ -303,6 +314,7 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
               <li>{t.pointsToStart(FREE_POINTS.signup)}</li>
               <li>{t.toppedUp(FREE_POINTS.monthlyTopUp)}</li>
               <li>{t.previewsFree}</li>
+              <li>{holds("free")}</li>
             </ul>
           </li>
           {PASS_TIERS.map((tier) => {
@@ -315,16 +327,20 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
                 {/* A year: twelve months' price struck through above what it costs, the saving as a percentage
                     only, small below (owner, 2026-11-23). */}
                 {period === "year" ? <p className={styles.was}><s>{price(pass.month * 12)}</s></p> : null}
-                <p className={styles.price}>{price(offer.priceNtd)}<span>{t.perPeriod[period]}</span></p>
+                {/* The first-month offer (ADR 0102) in the same way: the usual price struck through above. */}
+                {cost(product) !== offer.priceNtd ? <p className={styles.was}><s>{price(offer.priceNtd)}</s></p> : null}
+                <p className={styles.price}>{price(cost(product))}<span>{t.perPeriod[period]}</span></p>
                 {period === "year" ? (
                   <p className={styles.saving}>−{Math.round((1 - offer.priceNtd / (pass.month * 12)) * 100)}%</p>
                 ) : null}
-                {charged(offer.priceNtd)}
+                {cost(product) !== offer.priceNtd ? <p className={styles.saving}>{t.firstMonth}</p> : null}
+                {charged(cost(product))}
                 <ul className={styles.points}>
                   <li>{t.grantBefore}<strong>{t.pointsAmount(pass.points)}</strong>{t.everyMonth(period === "year")}</li>
                   <li>{t.looksAMonth(Math.floor(pass.points / LOOK_POINTS))}</li>
                   <li>{t.aPoint(price(Math.round((offer.priceNtd / (pass.points * (period === "year" ? 12 : 1))) * 100) / 100))}</li>
                   <li>{t.filledUp}</li>
+                  <li>{holds(tier)}</li>
                   <li>{t.paidOnce}</li>
                 </ul>
                 {action(product, plan && !plan.renews ? t.addPeriod(period) : t.buyPeriod(period))}
@@ -362,6 +378,7 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
           busy={busy === review}
           onClose={() => { if (!busy) setReview(null); }}
           onPay={(agreed) => void pay(review, agreed)}
+          firstPass={firstPass}
         />
       ) : null}
 

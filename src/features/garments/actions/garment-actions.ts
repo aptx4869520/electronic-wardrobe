@@ -17,6 +17,7 @@ import {
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
 import { purchaseDate } from "@/features/garments/purchase-date";
 import { getMessages } from "@/i18n/server";
+import { fullMessage } from "@/features/credits/server/room-check";
 
 export type ActionResult<Data = Record<never, never>> =
   | ({ readonly ok: true } & Data)
@@ -100,6 +101,8 @@ export async function createGarment(input: unknown): Promise<ActionResult<{ read
 
   const context = await memberContext();
   if (!context) return signInRequired(t);
+  const full = await fullMessage("pieces");
+  if (full) return { ok: false, message: full };
   try {
     const garment = await createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context).create({
       name,

@@ -158,10 +158,11 @@ describeFlow("points and payments (local database)", () => {
     const points = createPostgresPointsReader(run, member.workspaceId, now);
     const account = createPostgresPointsAccount(run, member.workspaceId, now);
     const order = await checkout(member.workspaceId, "monthly");
-    // One payment (ADR 0084): no 定期定額 fields, ECPay's page in English.
-    expect(order.form.fields).toMatchObject({ TotalAmount: "199", ChoosePayment: "Credit", Language: "ENG" });
+    // One payment (ADR 0084): no 定期定額 fields, ECPay's page in English. The first pass ever is the
+    // first-month offer (ADR 0102).
+    expect(order.form.fields).toMatchObject({ TotalAmount: "99", ChoosePayment: "Credit", Language: "ENG" });
     expect(order.form.fields.PeriodType).toBeUndefined();
-    const recorded = await payments.recordPayment(paidNotice(order.merchantTradeNo, 199));
+    const recorded = await payments.recordPayment(paidNotice(order.merchantTradeNo, 99));
     expect(recorded?.newlyPaid?.planUntil?.toISOString().slice(0, 10)).toBe("2026-12-17");
     // 30 sign-up points already this month: the pass fills plan points up to its 42.
     expect(await points.balance()).toEqual({ plan: 42, paid: 0, total: 42 });
@@ -199,9 +200,34 @@ describeFlow("points and payments (local database)", () => {
     clock = new Date("2026-11-17T04:00:00Z");
   });
 
+  it("sells the first Standard month at NT$99 once, then at NT$199 (ADR 0102)", async () => {
+    const member = await newMember();
+    const first = await checkout(member.workspaceId, "monthly");
+    expect(first.form.fields).toMatchObject({ TotalAmount: "99" });
+    // An order not paid does not use the offer up.
+    const again = await checkout(member.workspaceId, "monthly");
+    expect(again.form.fields).toMatchObject({ TotalAmount: "99" });
+    // ECPay's amount must match the order's own price, not the list price.
+    expect(await payments.recordPayment(paidNotice(again.merchantTradeNo, 199))).toBeNull();
+    await payments.recordPayment(paidNotice(again.merchantTradeNo, 99));
+    // Once a pass is paid for, the Standard month is at its usual price.
+    const next = await checkout(member.workspaceId, "monthly");
+    expect(next.form.fields).toMatchObject({ TotalAmount: "199" });
+    // A yearly pass and Plus are never discounted, even for a first pass.
+    const other = await newMember();
+    expect((await checkout(other.workspaceId, "yearly")).form.fields).toMatchObject({ TotalAmount: "1990" });
+    expect((await checkout(other.workspaceId, "plus_monthly")).form.fields).toMatchObject({ TotalAmount: "399" });
+  });
+
   it("still renews and cancels a 定期定額 plan from before prepaid plans (ADR 0082)", async () => {
     const member = await newMember();
     const points = createPostgresPointsReader(run, member.workspaceId, now);
+    // Plans like this came before the first-month offer (ADR 0102): an earlier pass keeps the price at 199.
+    await clientPool.query(
+      `insert into public.payments (id, workspace_id, provider, merchant_trade_no, product, amount_ntd, status, paid_at)
+       values ($1, $2, 'ecpay', $3, 'monthly', 199, 'paid', now() - interval '1 year')`,
+      [`payment_${randomUUID()}`, member.workspaceId, `OLD${Date.now().toString().slice(-12)}`],
+    );
     const order = await checkout(member.workspaceId, "monthly");
     await payments.recordPayment(paidNotice(order.merchantTradeNo, 199));
     // Made renewing by hand, as ECPay's 定期定額 orders of ADR 0082 were.

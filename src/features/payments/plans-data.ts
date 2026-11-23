@@ -1,4 +1,5 @@
 import "server-only";
+import { hasPaidForPass } from "@/features/credits/credit-ledger";
 import { headers } from "next/headers";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import { createPostgresPointsReader, type PointEntry } from "@/features/credits/credit-ledger";
@@ -40,6 +41,8 @@ export interface MemberPlansView {
   readonly recent: readonly PlanEntryView[];
   // A member the owner lets try on freely: nothing is charged.
   readonly free: boolean;
+  // Never paid for a pass: the Standard month is at the first-month price (ADR 0102).
+  readonly firstPass: boolean;
 }
 
 export interface PlansPageData {
@@ -109,6 +112,7 @@ export async function loadPlansPage(): Promise<PlansPageData> {
           key: `${entry.reason}:${entry.reference}`, label: labelOf(entry), delta: entry.delta, date: day(entry.createdAt, locale),
         })),
         free: !limitsFor(session.viewer).charge,
+        firstPass: !(await runPostgresTransaction((transaction) => hasPaidForPass(transaction, session.context.workspaceId))),
       },
     };
   } catch (error) {

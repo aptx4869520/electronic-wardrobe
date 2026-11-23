@@ -9,7 +9,7 @@ Ordrobe 個人衣櫃網站：衣櫃、穿搭、模特兒試穿、日曆、打包
 目前依擁有者 2026-11-23 排定的順序推進（每個 migration 都要先問）：
 1. 中英文第二階段（已完成，見下）。
 2. 天氣穿搭：免費規則版已上（見下）。剩：喜歡/不喜歡回饋（需新資料表，先問）、付費 AI 版 prompt v2、重跑 eval（約 NT$40–80，需同意）、選模型。
-3. 方案分級表 ADR 與實作，含首月優惠（已定：Standard 月繳首月 NT$99、照給 42 點、每帳號一次，DECISIONS 2026-11-23）。件數上限 免費 100／第一級 300／以上無限，另含打包、願望、每日 AI、頂級專屬。
+3. 方案分級表與首月優惠：已完成（ADR 0102）。剩：Plus/Pro 每日免費 AI 穿搭、Pro 每月含照片試穿與專屬功能（各自另做）。
 4. 私訊（ADR 0095；migration 前先問）。
 5. 深色模式。
 6. 首頁樣稿 `docs/proposals/home-sample.html` 等擁有者看過。
@@ -48,8 +48,9 @@ Ordrobe 個人衣櫃網站：衣櫃、穿搭、模特兒試穿、日曆、打包
 ## 下一步
 1. 擁有者在 Preview 試「今天穿什麼」→ 收集回饋（挑得準不準、說明句是否清楚）→ 調 `outfit-pick.ts` 的分數（測試在 `outfit-pick.test.ts`）。
 2. eval 重跑前先跟擁有者確認費用與模型。
-3. 分級表：寫 ADR 0102（件數 100/300/無限、打包 3/10/無限、願望 20/100/無限）→ 首月優惠：`payment-service.ts` 的 `startCheckout` 在帳號從未付過月票時用 NT$99 寫入 `amount_ntd`（不需 migration）→ 方案頁顯示劃掉的 199。
+3. 分級表已上：上限在 `pricing.ts` 的 `TIER_LIMITS`，檢查在 `credits/server/room-check.ts`（新增單品、願望轉單品、打包清單、願望）；首月 NT$99 在 `startCheckout`（`hasPaidForPass`）。驗證：用從沒買過月票的帳號開 /plans → Standard 每月卡應顯示劃掉的 199 與 99；失敗先查 `payments` 是否已有 paid 的月票。
 
 ## 驗證方式
+- 2026-11-23 分級表與首月優惠：`npm run check` exit 0（427 passed / 96 skipped）；本機付款整合測試 16 passed（首月 99 一次、之後 199、年繳與 Plus 不打折）；訪客 /plans HTML 顯示 NT$199→NT$99 首月優惠。
 - 2026-11-23 全中文標籤：`npm run check` exit 0（424 tests passed / 95 skipped，build 成功）；本機逐頁掃描只剩使用者資料是英文。
 - 2026-11-23 acabc03：`npm run check` exit 0（410 tests passed / 95 skipped，build 成功）。瀏覽器 127.0.0.1:3000 本機測試帳號：中文逐頁掃描無英文句子（標題除外），英文介面無中文（除刻意的「中文版」連結），方案頁日期「2026年11月22日」、「每月發放 42 點」、年費 −17%；伺服器與 console 無錯誤。Preview 部署本身尚未打開確認。

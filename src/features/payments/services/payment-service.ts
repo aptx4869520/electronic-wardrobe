@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { addPurchasedPoints, lockWorkspace, readLiveSubscription } from "@/features/credits/credit-ledger";
-import { OFFERS, type PlanProduct, type Product } from "@/features/credits/pricing";
+import { addPurchasedPoints, hasPaidForPass, lockWorkspace, readLiveSubscription } from "@/features/credits/credit-ledger";
+import { FIRST_MONTH, OFFERS, priceFor, type PlanProduct, type Product } from "@/features/credits/pricing";
 import type { TransactionRunner } from "@/lib/server/database/transaction";
 import {
   cancelRecurring,
@@ -95,25 +95,29 @@ export function createPaymentService(dependencies: PaymentServiceDependencies) {
       const offer = OFFERS[product];
       const at = now();
       const merchantTradeNo = newMerchantTradeNo(at);
-      const allowed = await run(async (transaction) => {
+      const amountNtd = await run(async (transaction) => {
         await lockWorkspace(transaction, workspaceId);
         if (offer.kind === "plan") {
           const live = await readLiveSubscription(transaction, workspaceId, at);
-          if (live?.status === "active") return false;
+          if (live?.status === "active") return null;
         }
+        // The first-month offer (ADR 0102): the order keeps the price it was made at, so ECPay's
+        // amount check and the receipt follow it.
+        const firstPass = product === FIRST_MONTH.product && !(await hasPaidForPass(transaction, workspaceId));
+        const amount = priceFor(product, firstPass);
         await transaction.query(
           `insert into public.payments (id, workspace_id, provider, merchant_trade_no, product, amount_ntd)
            values ($1, $2, 'ecpay', $3, $4, $5)`,
-          [`payment_${randomUUID()}`, workspaceId, merchantTradeNo, product, offer.priceNtd],
+          [`payment_${randomUUID()}`, workspaceId, merchantTradeNo, product, amount],
         );
-        return true;
+        return amount;
       });
-      if (!allowed) return { kind: "has-plan" };
+      if (amountNtd === null) return { kind: "has-plan" };
       const form = checkoutForm({
         merchantTradeNo,
         at,
-        amountNtd: offer.priceNtd,
-        itemName: `Ordrobe ${offer.name}`,
+        amountNtd,
+        itemName: `Ordrobe ${offer.name}${amountNtd !== offer.priceNtd ? " · first month" : ""}`,
         tradeDesc: "Ordrobe points",
         returnUrl: url("/api/payments/ecpay/notify"),
         orderResultUrl: url("/api/payments/ecpay/result"),

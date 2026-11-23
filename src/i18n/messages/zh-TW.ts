@@ -124,6 +124,11 @@ export const zhTW: Messages = {
     styles: { minimal: "極簡", "avant-garde": "前衛", formal: "正式", casual: "休閒", street: "街頭", vintage: "復古", sporty: "運動", romantic: "浪漫", Monochrome: "黑白灰" },
   },
   common: {
+    limits: {
+      pieces: (n: number) => `目前方案最多 ${n} 件單品。升級月票可以放更多，已存的單品都會保留。`,
+      packingLists: (n: number) => `目前方案最多 ${n} 份打包清單。升級月票可以建立更多，或刪掉已結束的旅程。`,
+      wishes: (n: number) => `目前方案最多 ${n} 個願望。升級月票可以加更多，或移除不需要的願望。`,
+    },
     pageLoading: { calendar: "正在載入日曆⋯", closet: "正在載入衣櫃⋯", friends: "正在載入好友⋯", invite: "正在開啟邀請⋯", model: "正在載入穿搭⋯", outfits: "正在載入穿搭頁⋯", packing: "正在載入打包清單⋯", photos: "正在載入照片⋯", profile: "正在載入個人頁⋯" },
     loading: "載入中",
     closetSources: { label: "衣櫃", mine: "我的", wishlist: "願望清單" },

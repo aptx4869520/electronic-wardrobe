@@ -6,6 +6,7 @@ import { createPostgresPackingRepository } from "@/features/packing/repositories
 import { RepositoryValidationError } from "@/lib/errors/repository-error";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
 import { getMessages } from "@/i18n/server";
+import { fullMessage } from "@/features/credits/server/room-check";
 
 // Packing lists (ADR 0099), changed from the Packing page. Each answers ok or a sentence to show.
 
@@ -34,6 +35,8 @@ const text = (value: unknown) => (typeof value === "string" ? value : "");
 
 export async function createPackingList(input: unknown): Promise<PackingActionResult> {
   const draft = (input ?? {}) as Record<string, unknown>;
+  const full = await fullMessage("packingLists");
+  if (full) return { ok: false, message: full };
   return withRepository(async (repository) => ({
     ok: true,
     id: await repository.create({ name: text(draft.name), startsOn: text(draft.startsOn), endsOn: text(draft.endsOn) }),
@@ -43,6 +46,8 @@ export async function createPackingList(input: unknown): Promise<PackingActionRe
 // A past trip packed again: a new list with the same pieces, none ticked.
 export async function repackPackingList(input: unknown): Promise<PackingActionResult> {
   const draft = (input ?? {}) as Record<string, unknown>;
+  const full = await fullMessage("packingLists");
+  if (full) return { ok: false, message: full };
   return withRepository(async (repository) => ({
     ok: true,
     id: await repository.copy(text(draft.listId), { name: text(draft.name), startsOn: text(draft.startsOn), endsOn: text(draft.endsOn) }),
