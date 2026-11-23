@@ -128,3 +128,14 @@ describe("the free weather outfit", () => {
     expect(looks[0].notes.map((note) => note.kind)).toEqual(expect.arrayContaining(["no-shoes", "no-outerwear", "too-light"]));
   });
 });
+
+describe("three more", () => {
+  it("ends when the good looks are seen instead of offering poor ones", () => {
+    const small = ["shirt", "trousers", "boots", "coat"].map((id) => byId.get(id)!);
+    const day = { minC: 24, maxC: 27, rainChance: 10 };
+    const first = looksOf(base({ pieces: small, day }));
+    expect(first.every((look) => !look.pieceIds.includes("coat"))).toBe(true);
+    const next = pickOutfits(base({ pieces: small, day, skip: first.map((look) => look.pieceIds.join(",")) }));
+    expect(next.status === "ready" && next.looks).toEqual([]);
+  });
+});

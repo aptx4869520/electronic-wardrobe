@@ -85,6 +85,7 @@ export type PickResult =
 const NEEDS_OUTERWEAR_BELOW = 17;
 const WET = 50;
 const PER_CATEGORY = 8;
+const BEHIND_BEST = 8;
 
 const has = (piece: PickPiece, words: RegExp) => words.test(`${piece.name} ${piece.subcategory ?? ""} ${piece.material ?? ""}`);
 const isSuedeOrCanvas = (piece: PickPiece) => piece.category === "footwear" && has(piece, /\b(suede|canvas)\b/i);
@@ -232,8 +233,7 @@ export function pickOutfits(input: PickInput): PickResult {
     for (const outer of outerChoices) {
       for (const shoe of shoeChoices) {
         const pieces = [...base, ...(outer ? [outer] : []), ...(shoe ? [shoe] : []), ...(scarf ? [scarf] : [])];
-        const look = judge(pieces, input, sensitivity, layering, scored, occasionStyles, liked, recently);
-        if (!skip.has(lookKey(look.pieceIds))) candidates.push(look);
+        candidates.push(judge(pieces, input, sensitivity, layering, scored, occasionStyles, liked, recently));
       }
     }
   }
@@ -243,9 +243,13 @@ export function pickOutfits(input: PickInput): PickResult {
 
   // Three looks that differ: each new one changes at least two of its main pieces (top, bottoms or
   // dress, outerwear) from every look already chosen; with too few pieces, one change is enough.
+  // A look far behind the day's best is not offered just to make three: a small closet shows fewer,
+  // and "three more" ends when the good ones are seen (the best counts even when skipped).
+  const floor = (candidates[0]?.score ?? 0) - BEHIND_BEST;
+  const offered = candidates.filter((look) => look.score >= floor && !skip.has(lookKey(look.pieceIds)));
   const chosen: PickedLook[] = [];
   for (const needed of [2, 1, 0]) {
-    for (const look of candidates) {
+    for (const look of offered) {
       if (chosen.length >= count) break;
       if (chosen.includes(look)) continue;
       if (chosen.every((other) => mainDifference(look, other, input.pieces) >= needed)) chosen.push(look);

@@ -2,6 +2,7 @@ import * as closetPart from "@/i18n/messages/parts/closet";
 import * as composePart from "@/i18n/messages/parts/compose";
 import * as peoplePart from "@/i18n/messages/parts/people";
 import * as accountPart from "@/i18n/messages/parts/account";
+import * as weatherPickPart from "@/i18n/messages/parts/weather-pick";
 
 // English words of the site (owner, 2026-11-23). zh-TW.ts must give every one of them (its type is
 // this object's), so a word added here and not translated fails the build.
@@ -112,6 +113,7 @@ export const en = {
   compose: composePart.en,
   people: peoplePart.en,
   account: accountPart.en,
+  weatherPick: weatherPickPart.en,
 };
 
 export type Messages = typeof en;

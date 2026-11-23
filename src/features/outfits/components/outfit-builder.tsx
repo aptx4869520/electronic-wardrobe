@@ -28,6 +28,7 @@ import { MorphSelect } from "@/components/morph-select/morph-select";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import styles from "@/features/outfits/components/outfit-builder.module.css";
 import { WeatherChip } from "@/features/weather/components/weather-chip";
+import { WeatherPick } from "@/features/weather/components/weather-pick";
 
 interface OutfitBuilderProps {
   readonly workspace: OutfitWorkspace;
@@ -100,7 +101,9 @@ function sameSet(a: readonly string[], b: readonly string[]) {
 }
 
 export function OutfitBuilder({ workspace, mode, friend, initialLookId }: OutfitBuilderProps) {
-  const t = useMessages().compose.builder;
+  const messages = useMessages();
+  const t = messages.compose.builder;
+  const weatherWords = messages.weatherPick;
   const VIEWS = VIEW_IDS.map((option) => ({ ...option, label: option.id === "flat" ? t.showFlat : t.show360 }));
   const [activeFilter, setActiveFilter] = useState<GarmentFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -161,6 +164,16 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
     setLoadedLookId(look.id);
     setSaveMessage(null);
     setAnnouncement(t.announceLoaded(look.name));
+  }
+
+  // "Wear this" from the weather outfit (owner, 2026-11-23): the look's pieces replace the stage.
+  function wearPicked(garmentIds: readonly string[]) {
+    const accessibleIds = new Set(workspace.garments.map((garment) => garment.id));
+    const ids = garmentIds.filter((id) => accessibleIds.has(id));
+    setSelectedIds(ids);
+    setLoadedLookId(null);
+    setSaveMessage(null);
+    setAnnouncement(weatherWords.worn(workspace.garments.filter((garment) => ids.includes(garment.id)).map((garment) => garment.name).join(", ")));
   }
 
   const loadedLook = savedLooks.find((look) => look.id === loadedLookId) ?? null;
@@ -275,7 +288,12 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
 
           <div className={styles.lookStage} data-empty={selectedGarments.length === 0}>
             {/* The day's weather for the member (ADR 0100), level with the view switch on the right. */}
-            {mode === "member" ? <div className={styles.weather}><WeatherChip /></div> : null}
+            {mode === "member" ? (
+              <div className={styles.weather}>
+                <WeatherChip />
+                <WeatherPick garments={workspace.garments} onWear={wearPicked} />
+              </div>
+            ) : null}
             {selectedGarments.length > 0 ? (
               <div className={styles.viewSwitch} role="group" aria-label={t.viewGroup}>
                 {VIEWS.map((option) => (

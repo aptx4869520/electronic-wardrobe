@@ -2,7 +2,7 @@
 
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import { createPostgresMemberPreferences } from "@/features/preferences/server/member-preferences";
-import { forecastUrl, readForecast, type Forecast } from "@/features/weather/forecast";
+import { currentPeriods, forecastUrl, readForecast, type Forecast } from "@/features/weather/forecast";
 import { nearestWeatherPlace, weatherPlaceOf } from "@/features/weather/places";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
 
@@ -42,15 +42,25 @@ export async function todayWeather(location?: unknown): Promise<WeatherResult> {
   }
 
   try {
-    const response = await fetch(forecastUrl(key, place.name), { next: { revalidate: FORECAST_SECONDS } });
-    if (!response.ok) {
-      console.warn("Weather answer was not OK:", response.status);
-      return { status: "unavailable" };
-    }
-    const forecast = readForecast(await response.json(), place.name);
-    return forecast ? { status: "ready", forecast, english: place.english, chosen: chosen !== null } : { status: "unavailable" };
+    // A kept answer can be served stale while it refreshes, so periods already over are dropped; when
+    // none is left, the forecast is asked for again without the cache.
+    let forecast = await readCurrent(key, place.name, { next: { revalidate: FORECAST_SECONDS } });
+    if (forecast === "stale") forecast = await readCurrent(key, place.name, { cache: "no-store" });
+    return forecast && forecast !== "stale" ? { status: "ready", forecast, english: place.english, chosen: chosen !== null } : { status: "unavailable" };
   } catch (error) {
     console.warn("Weather could not be read:", (error as Error)?.name);
     return { status: "unavailable" };
   }
+}
+
+async function readCurrent(key: string, place: string, init: RequestInit & { next?: { revalidate: number } }): Promise<Forecast | "stale" | null> {
+  const response = await fetch(forecastUrl(key, place), init);
+  if (!response.ok) {
+    console.warn("Weather answer was not OK:", response.status);
+    return null;
+  }
+  const forecast = readForecast(await response.json(), place);
+  if (!forecast) return null;
+  const periods = currentPeriods(forecast.periods, Date.now());
+  return periods.length ? { ...forecast, periods } : "stale";
 }

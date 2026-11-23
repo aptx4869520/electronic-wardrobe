@@ -3,6 +3,7 @@ import * as closetPart from "@/i18n/messages/parts/closet";
 import * as composePart from "@/i18n/messages/parts/compose";
 import * as peoplePart from "@/i18n/messages/parts/people";
 import * as accountPart from "@/i18n/messages/parts/account";
+import * as weatherPickPart from "@/i18n/messages/parts/weather-pick";
 
 // 網站的繁體中文（owner, 2026-11-23）。型別取自英文版，少翻任何一項都會讓建置失敗。
 // 規則（owner, 2026-11-23）：導覽列、區塊標題、設定名稱、標籤這類短標示維持英文；說明、選項、
@@ -112,5 +113,5 @@ export const zhTW: Messages = {
   closet: closetPart.zhTW,
   compose: composePart.zhTW,
   people: peoplePart.zhTW,
-  account: accountPart.zhTW,
+  account: accountPart.zhTW, weatherPick: weatherPickPart.zhTW,
 };

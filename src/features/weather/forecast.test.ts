@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dressHint, forecastUrl, readForecast, skyKind } from "@/features/weather/forecast";
+import { currentPeriods, dressHint, forecastUrl, readForecast, skyKind } from "@/features/weather/forecast";
 
 // The answer's shape as the CWA's F-C0032-001 sends it (its OpenAPI document gives no schema; checked
 // against a real answer for 臺北市 on 2026-11-23: success, records.location[].weatherElement[].time[]).
@@ -59,5 +59,15 @@ describe("the day's weather from the CWA", () => {
     expect(skyKind(15, 80)).toBe("storm");
     expect(skyKind(null, 70)).toBe("rain");
     expect(skyKind(null, 10)).toBe("partly");
+  });
+});
+
+describe("periods still to come", () => {
+  it("drops the periods already over, Taiwan time", () => {
+    const period = (start: string, end: string) => ({ start, end, sky: null, skyCode: null, rainChance: null, minC: 20, maxC: 25, feel: null });
+    const periods = [period("2026-11-23 06:00:00", "2026-11-23 18:00:00"), period("2026-11-23 18:00:00", "2026-11-24 06:00:00")];
+    // 18:30 in Taipei is 10:30 UTC.
+    expect(currentPeriods(periods, Date.parse("2026-11-23T10:30:00Z")).map((entry) => entry.start)).toEqual(["2026-11-23 18:00:00"]);
+    expect(currentPeriods(periods, Date.parse("2026-11-24T00:00:00Z"))).toHaveLength(0);
   });
 });

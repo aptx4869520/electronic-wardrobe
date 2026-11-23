@@ -70,6 +70,14 @@ export function readForecast(body: unknown, place: string): Forecast | null {
   return periods.length ? { place, periods } : null;
 }
 
+// The periods not yet over at `now` (ms), the CWA's times being Taiwan time.
+export function currentPeriods(periods: readonly ForecastPeriod[], now: number): readonly ForecastPeriod[] {
+  return periods.filter((period) => {
+    const end = Date.parse(`${period.end.replace(" ", "T")}+08:00`);
+    return Number.isNaN(end) || end > now;
+  });
+}
+
 export type SkyKind = "sun" | "partly" | "cloud" | "rain" | "storm";
 
 // Which picture the sky gets, from the CWA's weather number (1 clear; 2–3 sun and cloud; 4–7 cloud;

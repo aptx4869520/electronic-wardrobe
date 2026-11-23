@@ -8,7 +8,7 @@ History before this rewrite: [docs/archive/CURRENT_STATE-before-i18n-part2-2026-
 Ordrobe 個人衣櫃網站：衣櫃、穿搭、模特兒試穿、日曆、打包、好友、點數方案。
 目前依擁有者 2026-11-23 排定的順序推進（每個 migration 都要先問）：
 1. 中英文第二階段（已完成，見下）。
-2. 天氣穿搭推薦畫面：首次三題卡、挑選時選場合、喜歡/不喜歡回饋、prompt v2（用 `outfit-basis`）、重跑 eval（約 NT$40–80，需同意）、選模型。
+2. 天氣穿搭：免費規則版已上（見下）。剩：喜歡/不喜歡回饋（需新資料表，先問）、付費 AI 版 prompt v2、重跑 eval（約 NT$40–80，需同意）、選模型。
 3. 方案分級表 ADR 與實作，含首月優惠（金額待擁有者確認；NT$99 只是例子）。件數上限 免費 100／第一級 300／以上無限，另含打包、願望、每日 AI、頂級專屬。
 4. 私訊（ADR 0095；migration 前先問）。
 5. 深色模式。
@@ -18,6 +18,8 @@ Ordrobe 個人衣櫃網站：衣櫃、穿搭、模特兒試穿、日曆、打包
 - 2026-11-23 i18n 第二階段（acabc03，已推 Preview）：四份區域字典 `src/i18n/messages/parts/{closet,compose,people,account}.ts`，中文以 `typeof en` 型別約束。句子、動作、提示、錯誤、aria-label 跟語言；導覽、標題、短標籤維持英文（DECISIONS 2026-11-23）。隱私權與條款跟語言切換。
 - 年費卡片：劃掉 12 個月價格，下方只顯示百分比（−17%）。價格維持 NT$199/399/799（ADR 0099）。
 - 天氣穿搭基礎（928de52，已推）：`src/features/weather/outfit-basis.ts`、Settings → Outfit preferences。
+- 免費天氣穿搭（2026-11-23，DECISIONS 同日）：Compose 天氣膠囊旁「今天穿什麼」→ 底部抽屜（樣稿 A）。第一次問三題（存進 outfit_preferences，只改這三欄）、選場合、三套橫滑、「穿這套」放上舞台、「換三套」。規則在 `outfit-pick.ts`（瀏覽器端計算），伺服器只給天氣/偏好/穿著紀錄（`actions/weather-pick.ts`）。不限次數。
+- 天氣預報會丟掉已結束的時段，全部過期就不走快取重抓（之前膠囊會顯示舊預報）。
 - 已上雲端並讀回（2026-11-23）：member_preferences、wish_image、outfit_preferences（RLS 開、anon/authenticated 無權限）。CWA 天氣已在 Compose。
 
 ## 已知問題
@@ -44,7 +46,7 @@ Ordrobe 個人衣櫃網站：衣櫃、穿搭、模特兒試穿、日曆、打包
 - 本機先開 Colima 再開 Next.js（否則 ECONNREFUSED 54322）。
 
 ## 下一步
-1. 天氣穿搭推薦畫面：從 `src/features/weather/outfit-basis.ts` 與 Compose 的 WeatherChip 接起 → 預期 Compose 有「今天穿什麼」入口與三題卡 → 失敗先查 CWA_API_KEY 與 outfit_preferences 表是否存在。
+1. 擁有者在 Preview 試「今天穿什麼」→ 收集回饋（挑得準不準、說明句是否清楚）→ 調 `outfit-pick.ts` 的分數（測試在 `outfit-pick.test.ts`）。
 2. eval 重跑前先跟擁有者確認費用與模型。
 3. 分級表：寫 ADR（含首月優惠），問擁有者優惠金額 → 再改 `src/features/credits/pricing.ts`。
 

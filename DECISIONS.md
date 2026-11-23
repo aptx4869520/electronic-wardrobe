@@ -41,3 +41,13 @@ Project decisions are maintained in the append-only [ADR directory](docs/adr/).
 
 - 2026-11-23: Pass prices stay NT$199/399/799 a month (ADR 0099), with a first-month offer to come with the tier table (amount and rule in that ADR); the yearly card shows the twelve-month price struck through and the saving as a percentage only. Owner: "選 A 加首月優惠 … 年費可以不要寫省多少而是用％數就好".
 - 2026-11-23: Labels stay English in Chinese too (nav, section titles, setting names, short labels); sentences, options, actions, hints and messages are Chinese (amends ADR 0101). Words for i18n part 2 live in per-area dictionaries `src/i18n/messages/parts/{closet,compose,people,account}.ts`, mounted in en.ts / zh-TW.ts.
+
+## 2026-11-23 — Free weather outfit: bottom sheet on Compose, no daily limit
+
+Owner chose layout A of `docs/proposals/weather-pick-sample.html`: a "what to wear today" control
+beside the weather pill opens a bottom sheet with the occasion, three looks side by side and "wear
+this", which puts the look on the stage. The first time, the sheet asks three questions (cold or
+heat, how they get about, layers or one piece) and saves them to the outfit preferences; they can
+skip. The rule-based pick (`src/features/weather/outfit-pick.ts`) is free and unlimited, replacing
+"free once a day" in the earlier paid-weather plan, because it costs nothing to run; the AI pick
+stays priced in points.
