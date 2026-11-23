@@ -41,7 +41,12 @@ things Plus cannot do. FASHN (docs.fashn.ai, read 2026-11-23) bills balanced 1k 
    FASHN's image-to-video is experimental (docs, 2026-11-23): automatic motion, no runway preset, MP4,
    failed requests not charged. Samples (2026-11-23): a faceless mannequin barely moves, only light
    passes over it; a person shifts weight and changes pose in 90 s for 5 s at 720p. So videos are made
-   from photo try-ons only ("影片只給照片試穿"). The look key carries
+   from photo try-ons only ("影片只給照片試穿").
+   **2k (done, 2026-11-23)**: for photo try-ons only, like videos. The mannequin's layering, masks and
+   cut-out are drawn on a fixed 768 × 1024 canvas, so a 2k mannequin picture would mean redrawing that
+   pipeline. A 2k job's key ends in "|hd2", so earlier keys and pictures are untouched; FASHN returned
+   1770 × 2370 for a 2k portrait (65 s, 6 credits) and the result is kept up to 2560 px on its long side.
+   Pro (or an account without limits) sees the switch on Model → Your photo, at 4 points a piece. The look key carries
    the resolution so a 1k and a 2k picture of one look are kept apart.
 5. **Next ideas that cost nothing to run**: a lookbook export of a week or a trip.
 

@@ -9,7 +9,7 @@ import { runPostgresTransaction } from "@/lib/server/database/postgres";
 import { createFashnPredictions, fashnApiKey } from "@/lib/server/media/fashn-predictions";
 import { createSupabaseMediaObjectStore, readSupabaseStorageConfig } from "@/lib/server/media/supabase-media-object-store";
 
-export function photoTryOnServiceFor(context: AuthorizedPersonalWorkspaceContext, limits: { daily: number | null; site: number | null; charge?: boolean }) {
+export function photoTryOnServiceFor(context: AuthorizedPersonalWorkspaceContext, limits: { daily: number | null; site: number | null; charge?: boolean; hd?: boolean }) {
   const apiKey = fashnApiKey(); const storage = readSupabaseStorageConfig();
   if (!apiKey || !storage) return null;
   return createPhotoTryOnService({ workspaceId: context.workspaceId,
@@ -17,7 +17,7 @@ export function photoTryOnServiceFor(context: AuthorizedPersonalWorkspaceContext
     garments: createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context),
     media: createPostgresCurrentMemberGarmentMediaRepository(runPostgresTransaction, context),
     store: createSupabaseMediaObjectStore(storage), predictions: createFashnPredictions({ apiKey }),
-    dailyLimit: limits.daily, siteDailyLimit: limits.site,
+    dailyLimit: limits.daily, siteDailyLimit: limits.site, hd: limits.hd ?? false,
     points: limits.charge === false ? null : createPostgresPointsReader(runPostgresTransaction, context.workspaceId),
   });
 }

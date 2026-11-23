@@ -106,6 +106,8 @@ export const POINT_COST = {
   characterSlot: 1,
   // The AI weather pick past the day's free ones (ADR 0103): Claude Haiku 5.5, about NT$0.04 a pick.
   aiPick: 1,
+  // A photo try-on step at 2k for Pro (ADR 0103): FASHN charges one credit more a step; two points more.
+  hdStep: 2,
 } as const;
 
 // The month a grant belongs to, in Taiwan's time: "2026-11".

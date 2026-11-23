@@ -60,3 +60,8 @@
   .gallery { padding: 18px; }
   .result > img { height: auto; max-height: 65svh; }
 }
+
+/* 2k for Pro (ADR 0103): a quiet switch above Try it on, its price beside it. */
+.hd { display: inline-flex; align-items: center; gap: 8px; color: var(--color-ink); font-size: .78rem; cursor: pointer; }
+.hd input { width: 16px; height: 16px; margin: 0; accent-color: var(--color-ink); }
+.hd small { color: var(--color-muted); font-size: .7rem; }

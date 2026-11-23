@@ -47,6 +47,8 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
   const [preparing, setPreparing] = useState<Slot | null>(null);
   const [message, setMessage] = useState("");
   const [allowance, setAllowance] = useState<PhotoTryOnResult | null>(null);
+  // 2k for Pro (ADR 0103): offered only when the allowance names its price.
+  const [hd, setHd] = useState(false);
   const [result, setResult] = useState<PhotoTryOnResult | null>(null);
   const [submitted, setSubmitted] = useState("");
   const [starting, setStarting] = useState(false);
@@ -68,7 +70,9 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
   // Points this try-on takes (ADR 0082): each piece put on, one for an uploaded product photo.
   const pieceCount = source === "upload" ? (product ? 1 : 0) : pieces.length;
   const balance = allowance?.status === "not-started" ? allowance.balance ?? null : null;
-  const cost = allowance?.status === "not-started" && balance !== null ? (allowance.pieceCost ?? 0) * pieceCount : null;
+  const hdPieceCost = allowance?.status === "not-started" ? allowance.hdPieceCost ?? null : null;
+  const useHd = hd && hdPieceCost !== null;
+  const cost = allowance?.status === "not-started" && balance !== null ? (useHd ? hdPieceCost : allowance.pieceCost ?? 0) * pieceCount : null;
   const eligible = allowance?.status === "not-started" && (allowance.remaining === null || allowance.remaining > 0)
     && (cost === null || balance === null || balance >= cost);
 
@@ -123,6 +127,7 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
     if (isSaved(person)) form.set("saved", person.savedId); else form.set("person", person.blob, "person.jpg");
     form.set("garmentIds", JSON.stringify(selectedIds));
     if (source === "upload" && product) form.set("product", product.blob, "product.jpg");
+    if (useHd) form.set("hd", "1");
     try {
       let next = await startPhotoTryOn(form);
       if (current !== run.current) return;
@@ -164,7 +169,7 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
     ? balance !== null
       ? pieceCount > 0
         ? t.pointsOf(cost, balance, cost !== null && cost > balance)
-        : t.haveBalance(balance, allowance.pieceCost ?? 0)
+        : t.haveBalance(balance, (useHd ? hdPieceCost : allowance.pieceCost) ?? 0)
       : allowance.remaining === null ? t.chooseToBegin : t.triesLeft(allowance.remaining, allowance.limit)
     : allowance ? STATUS[allowance.status] : t.checking;
 
@@ -207,6 +212,12 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
       <div className={styles.footer}>
         {busy ? <ProgressMeter value={photoPercent(result?.status === "processing" ? result.steps : Math.max(1, selectedIds.length), stepStart.step, now - stepStart.since, isSaved(person))} detail={result?.status === "processing" ? t.tryingOn(Math.min(result.step + 1, result.steps), result.steps) : t.preparingTryOn} /> : !ready ? (
           <>
+            {hdPieceCost !== null ? (
+              <label className={styles.hd}>
+                <input type="checkbox" checked={hd} disabled={busy} onChange={(event) => setHd(event.target.checked)} />
+                <span>{t.hd}</span><small>{t.hdHint(hdPieceCost)}</small>
+              </label>
+            ) : null}
             <button type="button" className={`${styles.generate} ${reveal.reveal}`} disabled={!person || !hasProducts || !eligible || !!preparing} onClick={() => void generate()}><span className={reveal.label}>{t.tryItOn}</span><HangerIcon /></button>
             <p>{quotaText}</p>
           </>

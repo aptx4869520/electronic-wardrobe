@@ -34,7 +34,8 @@ export function describeError(error: unknown): string {
   return parts.join(" <- ") || String(error).slice(0, 200);
 }
 
-export async function normalizeTryOnPhoto(bytes: Uint8Array, maxBytes = PHOTO_INPUT_MAX_BYTES): Promise<Uint8Array> {
+// `maxSide`: 2048 as always; a 2k result (about 1770 × 2370 from FASHN, ADR 0103) keeps its size at 2560.
+export async function normalizeTryOnPhoto(bytes: Uint8Array, maxBytes = PHOTO_INPUT_MAX_BYTES, maxSide = 2048): Promise<Uint8Array> {
   if (!bytes.length || bytes.length > maxBytes) throw new PhotoInputError("Choose a photo under 2 MB after preparation.");
   const b = Buffer.from(bytes);
   const raster = b.subarray(0, 3).equals(Buffer.from([255, 216, 255]))
@@ -45,7 +46,7 @@ export async function normalizeTryOnPhoto(bytes: Uint8Array, maxBytes = PHOTO_IN
     const image = sharp(b, { limitInputPixels: 20_000_000, animated: false });
     const meta = await image.metadata();
     if (!meta.width || !meta.height || meta.width < 128 || meta.height < 128) throw new Error("small");
-    return new Uint8Array(await image.rotate().resize({ width: 2048, height: 2048, fit: "inside", withoutEnlargement: true })
+    return new Uint8Array(await image.rotate().resize({ width: maxSide, height: maxSide, fit: "inside", withoutEnlargement: true })
       .flatten({ background: "#ffffff" }).jpeg({ quality: 88 }).toBuffer());
   } catch { throw new PhotoInputError("This photo could not be read. Use a clear photo at least 128 pixels wide and tall."); }
 }
@@ -64,7 +65,13 @@ export interface PhotoTryOnDependencies {
   readonly now?: () => Date;
   // The member's points (ADR 0082): when given, each piece put on costs POINT_COST.photoStep.
   readonly points?: { balance(): Promise<{ readonly total: number }> } | null;
+  // Whether the member may ask for 2k pictures (ADR 0103): Pro, or an account without limits.
+  readonly hd?: boolean;
 }
+
+// A 2k job's key ends so (ADR 0103); a 1k job's key is as it always was.
+const HD_SUFFIX = "|hd2";
+const isHd = (lookKey: string) => lookKey.endsWith(HD_SUFFIX);
 
 export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
   const now = d.now ?? (() => new Date());
@@ -122,7 +129,7 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
           background_reference: uri(await whiteStudioReference()), aspect_ratio: "3:4",
         } : { model_image: uri(person) }),
         product_image: uri(product), prompt: createPortrait ? STUDIO_PROMPT : m.prompts[r.step],
-        generation_mode: "balanced", resolution: "1k", output_format: "jpeg", seed: 42,
+        generation_mode: "balanced", resolution: isHd(r.lookKey) ? "2k" : "1k", output_format: "jpeg", seed: 42,
       } });
       await d.tryOns.advance(r.id, marker, { step: r.step, predictionId, storageKey: currentKey });
       return view((await d.tryOns.getById(r.id)) ?? r, m.prompts.length);
@@ -137,11 +144,13 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
       const remaining = d.dailyLimit === null ? null : Math.max(0, d.dailyLimit - await d.tryOns.countSince(since()));
       if (remaining !== 0 && d.siteDailyLimit !== null && await d.tryOns.countAllSince(since()) >= d.siteDailyLimit) return { status: "site-closed" };
       const balance = d.points ? (await d.points.balance()).total : null;
-      return { status: "not-started", remaining, limit: d.dailyLimit, balance, pieceCost: POINT_COST.photoStep };
+      return { status: "not-started", remaining, limit: d.dailyLimit, balance, pieceCost: POINT_COST.photoStep, hdPieceCost: d.hd ? POINT_COST.photoStep + POINT_COST.hdStep : null };
     },
     // `person` is a face photo; `savedId` instead starts from a kept full-length picture.
-    async start(input: { person?: Uint8Array; savedId?: string; product?: Uint8Array; garmentIds?: readonly string[] }): Promise<PhotoTryOnResult> {
+    async start(input: { person?: Uint8Array; savedId?: string; product?: Uint8Array; garmentIds?: readonly string[]; hd?: boolean }): Promise<PhotoTryOnResult> {
       let person: Uint8Array; const products: Product[] = []; let worn: string[] = [];
+      if (input.hd && !d.hd) return invalid("High resolution is for the Pro pass.");
+      const stepCost = POINT_COST.photoStep + (input.hd ? POINT_COST.hdStep : 0);
       const prefix = input.savedId ? SAVED_PREFIX : PREFIX;
       try {
         if (input.savedId) {
@@ -172,12 +181,12 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
       if (prefix === PREFIX) hash.update(STUDIO_PROMPT).update(await whiteStudioReference());
       hash.update(person);
       for (const p of products) hash.update(createHash("sha256").update(p.bytes).update(PROMPT + KINDS[p.kind]).digest());
-      const claim = await d.tryOns.claim(`${prefix}${hash.digest("hex")}|${products.map(p => p.kind).join("")}`, {
+      const claim = await d.tryOns.claim(`${prefix}${hash.digest("hex")}|${products.map(p => p.kind).join("")}${input.hd ? HD_SUFFIX : ""}`, {
         member: d.dailyLimit ?? Infinity, site: d.siteDailyLimit ?? Infinity,
-        ...(d.points ? { cost: POINT_COST.photoStep * products.length, at: now() } : {}),
+        ...(d.points ? { cost: stepCost * products.length, at: now() } : {}),
       }, since(), worn);
       if (claim.kind === "quota-exceeded" || claim.kind === "site-closed") return { status: claim.kind };
-      if (claim.kind === "points-short") return { status: "points-short", cost: POINT_COST.photoStep * products.length, balance: claim.balance };
+      if (claim.kind === "points-short") return { status: "points-short", cost: stepCost * products.length, balance: claim.balance };
       const r = claim.record;
       if (claim.kind === "existing") return view(r, products.length);
       try {
@@ -221,7 +230,7 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
         const state = await d.predictions.check(r.predictionId);
         if (state.status === "running") return view(r, m.prompts.length);
         if (state.status === "failed") { console.warn(`Photo try-on ${id} step ${r.step}: the provider failed`); return fail(r); }
-        const bytes = await normalizeTryOnPhoto(await d.predictions.download(state.output), 30 * 1024 * 1024);
+        const bytes = await normalizeTryOnPhoto(await d.predictions.download(state.output), 30 * 1024 * 1024, isHd(r.lookKey) ? 2560 : 2048);
         const last = r.step + 1 === m.prompts.length;
         const key = `${root(id)}/${last ? "result" : `step-${r.step}`}.jpg`;
         await d.store.write(key, bytes, "image/jpeg");

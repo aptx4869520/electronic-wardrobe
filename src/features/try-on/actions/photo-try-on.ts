@@ -45,7 +45,7 @@ export async function startPhotoTryOn(form: FormData): Promise<PhotoTryOnResult>
     catch { return invalid("Choose your wardrobe pieces again."); }
     if (!Array.isArray(garmentIds) || garmentIds.length > PHOTO_MAX_PRODUCTS || !garmentIds.every(id => typeof id === "string" && /^garment_[0-9a-f-]{36}$/.test(id))) return invalid("Choose your wardrobe pieces again.");
     return showOnPhotos(await service.start({ ...(typeof saved === "string" ? { savedId: saved } : person instanceof File ? { person: new Uint8Array(await person.arrayBuffer()) } : {}),
-      ...(product instanceof File ? { product: new Uint8Array(await product.arrayBuffer()) } : {}), garmentIds }));
+      ...(product instanceof File ? { product: new Uint8Array(await product.arrayBuffer()) } : {}), garmentIds, hd: form.get("hd") === "1" }));
   }, RESULT);
 }
 

@@ -8,7 +8,7 @@ import type { PredictionTarget, ReplicatePredictions } from "@/lib/server/media/
 import { createPhotoTryOnService, normalizeTryOnPhoto } from "@/features/try-on/services/photo-try-on-service";
 
 const photo = async (color = "#bca987") => new Uint8Array(await sharp({ create: { width: 256, height: 384, channels: 3, background: color } }).jpeg().toBuffer());
-async function fixture(limits = { daily: 3 as number | null, site: 40 as number | null }) {
+async function fixture(limits = { daily: 3 as number | null, site: 40 as number | null }, hd = false) {
   const rows = new Map<string, TryOnRecord>(); const objects = new Map<string, Uint8Array>();
   const targets: PredictionTarget[] = []; const garments = new Map<string, CurrentMemberGarment>();
   let failure = false; let startGate: Promise<void> | null = null;
@@ -55,7 +55,7 @@ async function fixture(limits = { daily: 3 as number | null, site: 40 as number 
   const images = new Map<string, { front: { assetId: string; storageProvider: string; storageKey: string } }>();
   const service = createPhotoTryOnService({ workspaceId: "owner", tryOns, store, predictions,
     garments: { getById: async id => garments.get(id) ?? null }, media: { listGarmentImages: async () => images },
-    dailyLimit: limits.daily, siteDailyLimit: limits.site,
+    dailyLimit: limits.daily, siteDailyLimit: limits.site, hd,
   });
   async function add(id: string, category = "tops", key = `workspaces/owner/garments/${id}.jpg`) {
     garments.set(id, { id, category } as CurrentMemberGarment);
@@ -74,6 +74,23 @@ describe("private personal-photo try-on", () => {
     const source = await sharp(await photo()).withMetadata().jpeg().toBuffer();
     const meta = await sharp(await normalizeTryOnPhoto(source)).metadata();
     expect([meta.width, meta.height]).toEqual([256, 384]); expect(meta.exif).toBeUndefined();
+  });
+
+  it("makes 2k pictures only for Pro, kept apart from the 1k picture of the same photos (ADR 0103)", async () => {
+    const person = await photo(); const product = await photo("#aa1122");
+    const plain = await fixture();
+    expect(await plain.service.start({ person, product, hd: true })).toMatchObject({ status: "invalid-input" });
+    expect(await plain.service.allowance()).toMatchObject({ hdPieceCost: null });
+
+    const pro = await fixture({ daily: null, site: null }, true);
+    expect(await pro.service.allowance()).toMatchObject({ pieceCost: 2, hdPieceCost: 4 });
+    const sharp2k = await pro.service.start({ person, product, hd: true });
+    const standard = await pro.service.start({ person, product });
+    expect(sharp2k.status).toBe("processing"); expect(standard.status).toBe("processing");
+    const keys = [...pro.rows.values()].map(r => r.lookKey);
+    expect(keys.filter(k => k.endsWith("|hd2"))).toHaveLength(1);
+    expect(new Set(keys).size).toBe(2);
+    expect(pro.targets.map(t => (t.input as { resolution?: string }).resolution).sort()).toEqual(["1k", "2k"]);
   });
 
   it("starts only FASHN with the normalized person and product, then cleans private inputs", async () => {
