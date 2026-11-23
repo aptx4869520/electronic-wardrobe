@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weather pick samples</title>
+<!-- Four ways to show the free weather outfit on Compose (2026-11-23). Opened from the file system:
+     images come from ../../public/mock/garments. Not part of the site. -->
+<style>
+  :root {
+    --canvas: #f1efe9; --ink: #0b0b0b; --muted: #66625b; --line: #cbc5bb; --accent: #c9ff32; --surface: #f8f6f1;
+    --raise-light: inset 0 1px 0 #fff, inset 0 0 0 1px rgb(0 0 0 / 10%), 0 1px 2px rgb(0 0 0 / 5%);
+    --raise-dark: inset 0 1px 0 rgb(255 255 255 / 12%), 0 1px 2px rgb(0 0 0 / 12%);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px 24px 64px; background: #e6e2da; color: var(--ink); font: 14px/1.5 -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; }
+  h1 { margin: 0 0 4px; font-size: 1.4rem; }
+  .lead { margin: 0 0 28px; color: var(--muted); max-width: 70ch; }
+  .option { margin: 0 0 48px; }
+  .option > h2 { margin: 0 0 4px; font-size: 1.1rem; }
+  .option > h2 b { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 8px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 0.9rem; }
+  .option > p { margin: 0 0 14px; color: var(--muted); max-width: 72ch; }
+  .phones { display: flex; flex-wrap: wrap; gap: 20px; }
+  .phone { position: relative; width: 340px; height: 690px; overflow: hidden; border-radius: 34px; background: var(--canvas); box-shadow: 0 0 0 8px #1b1b1b, 0 20px 40px rgb(0 0 0 / 18%); }
+  .cap { margin: 10px 0 0; text-align: center; color: var(--muted); font-size: 0.8rem; }
+
+  /* The Compose page behind every option. */
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 18px 18px 6px; }
+  .logo { width: 26px; height: 26px; border: 1.5px solid var(--ink); border-radius: 6px; }
+  .burger { width: 20px; height: 12px; border-block: 1.5px solid var(--ink); }
+  .chip { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 999px; background: var(--surface); box-shadow: var(--raise-light); font-size: 0.74rem; white-space: nowrap; }
+  .chip .sun { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 40% 40%, #ffd65a, #f3a712); }
+  .chip .dim { color: var(--muted); }
+  .stage { position: relative; height: 330px; margin: 6px 18px; border-radius: 22px; background: radial-gradient(ellipse at 50% 38%, #fff 0%, #ece8e0 70%); }
+  .stage img { position: absolute; object-fit: contain; filter: drop-shadow(0 8px 10px rgb(0 0 0 / 14%)); }
+  .tray { display: flex; gap: 8px; padding: 8px 18px; overflow: hidden; }
+  .tray span { flex: none; width: 58px; height: 58px; border-radius: 14px; background: var(--surface); box-shadow: var(--raise-light); }
+  .nav { position: absolute; inset: auto 0 0; display: flex; justify-content: space-around; padding: 10px 0 18px; border-top: 1px solid var(--line); background: var(--canvas); font-size: 0.6rem; letter-spacing: 0.08em; color: var(--muted); }
+  .nav b { color: var(--ink); }
+
+  /* Shared pieces. */
+  .q { margin: 0 0 12px; }
+  .q p { margin: 0 0 6px; font-size: 0.84rem; }
+  .opts { display: flex; flex-wrap: wrap; gap: 6px; }
+  .opt { padding: 6px 12px; border-radius: 999px; background: #fbfaf7; box-shadow: var(--raise-light); font-size: 0.76rem; color: var(--muted); }
+  .opt.on { background: var(--ink); color: #fff; box-shadow: var(--raise-dark); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 18px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 0.82rem; box-shadow: var(--raise-dark); }
+  .btn.light { background: var(--surface); color: var(--ink); box-shadow: var(--raise-light); }
+  .eyebrow { margin: 0 0 4px; font-size: 0.62rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  .flat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .flat img { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 10px; background: #fff; }
+  .meter { position: relative; height: 6px; margin: 8px 0 4px; border-radius: 999px; background: linear-gradient(90deg, #9ec5ff, #e7e3da 45%, #e7e3da 55%, #ffb38a); }
+  .meter i { position: absolute; top: -4px; width: 3px; height: 14px; border-radius: 2px; background: var(--ink); }
+  .meter u { position: absolute; top: -2px; height: 10px; border: 1.5px solid var(--ink); border-radius: 999px; }
+  .note { margin: 2px 0; font-size: 0.74rem; color: var(--muted); }
+  .note b { color: var(--ink); font-weight: 600; }
+  .scrim { position: absolute; inset: 0; background: rgb(241 239 233 / 70%); backdrop-filter: blur(3px); }
+
+  /* A: bottom sheet. */
+  .sheet { position: absolute; inset: auto 0 0; padding: 10px 18px 22px; border-radius: 26px 26px 0 0; background: var(--surface); box-shadow: 0 -10px 30px rgb(0 0 0 / 12%); }
+  .grab { width: 40px; height: 4px; margin: 0 auto 12px; border-radius: 2px; background: var(--line); }
+  .cards { display: flex; gap: 10px; margin: 10px -18px 12px; padding: 0 18px; overflow: hidden; }
+  .card { flex: none; width: 236px; padding: 10px; border-radius: 18px; background: #fff; box-shadow: var(--raise-light); }
+
+  /* B: chip unfolds into a card. */
+  .unfold { margin: 4px 18px; padding: 14px; border-radius: 22px; background: var(--surface); box-shadow: var(--raise-light); }
+  .dots { display: flex; justify-content: center; gap: 6px; margin: 8px 0 0; }
+  .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+  .dots i.on { width: 18px; border-radius: 3px; background: var(--ink); }
+
+  /* C: stacked deck over the stage. */
+  .deck { position: absolute; left: 50%; top: 92px; width: 280px; height: 420px; transform: translateX(-50%); }
+  .deck .card { position: absolute; inset: 0; width: auto; padding: 14px; }
+  .deck .card:nth-child(1) { transform: rotate(-5deg) translate(-10px, 14px); opacity: 0.6; }
+  .deck .card:nth-child(2) { transform: rotate(4deg) translate(8px, 8px); opacity: 0.8; }
+  .deck .card:nth-child(3) { box-shadow: 0 18px 40px rgb(0 0 0 / 16%), var(--raise-light); }
+  .react { position: absolute; left: 50%; top: 528px; display: flex; gap: 18px; transform: translateX(-50%); }
+  .react span { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--surface); box-shadow: var(--raise-light); font-size: 1.2rem; }
+  .react span.go { width: auto; padding: 0 18px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 0.82rem; }
+
+  /* D: a "Today" page of its own. */
+  .today { padding: 6px 18px 90px; height: 100%; overflow: hidden; }
+  .today h3 { margin: 0; font: 600 2rem/1.05 Georgia, "Songti TC", serif; letter-spacing: -0.02em; }
+  .wx { display: flex; gap: 14px; align-items: baseline; margin: 6px 0 12px; color: var(--muted); font-size: 0.8rem; }
+  .wx b { color: var(--ink); font-size: 1.4rem; font-weight: 500; }
+  .row { display: grid; grid-template-columns: 110px 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .row .flat { grid-template-columns: repeat(2, 1fr); }
+</style>
+</head>
+<body>
+<h1>Weather pick：四種擺法</h1>
+<p class="lead">同一個免費的天氣穿搭，放在 Compose 的四種方式。每種都有兩個畫面：第一次使用的三題卡，以及推薦結果（三套、保暖量尺、為什麼這樣搭）。標籤照規則維持英文，句子和選項是中文。圖片用網站示範衣櫃。</p>
+
+<!-- A -->
+<section class="option">
+  <h2><b>A</b>底部抽屜</h2>
+  <p>天氣膠囊旁多一個「今天穿什麼」，按下從底部升起抽屜。三套橫向滑動，「穿這套」把整套放上舞台，關掉抽屜就回到原本的 Compose。改動最小，手機單手好按。</p>
+  <div class="phones">
+    <div>
+      <div class="phone">
+        <div class="top"><span class="logo"></span><span class="chip"><span class="sun"></span>臺中市 <span class="dim">14–22°C · 10%</span></span><span class="burger"></span></div>
+        <div class="stage"></div>
+        <div class="scrim"></div>
+        <div class="sheet">
+          <div class="grab"></div>
+          <p class="eyebrow">Today</p>
+          <p style="margin:0 0 12px;font-size:0.9rem">先回答三題，之後挑的穿搭會更合你。可以隨時在 Settings 改。</p>
+          <div class="q"><p>你比較怕冷還是怕熱？</p><div class="opts"><span class="opt on">怕冷</span><span class="opt">差不多</span><span class="opt">怕熱</span></div></div>
+          <div class="q"><p>平常怎麼出門？</p><div class="opts"><span class="opt on">機車</span><span class="opt">大眾運輸</span><span class="opt">走路</span><span class="opt">開車</span></div></div>
+          <div class="q"><p>喜歡多層次，還是一件就好？</p><div class="opts"><span class="opt on">多層次</span><span class="opt">一件就好</span></div></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px"><span class="note">略過</span><span class="btn">看今天的穿搭</span></div>
+        </div>
+      </div>
+      <p class="cap">A1 · 第一次：三題卡</p>
+    </div>
+    <div>
+      <div class="phone">
+        <div class="top"><span class="logo"></span><span class="chip"><span class="sun"></span>臺中市 <span class="dim">14–22°C · 10%</span></span><span class="burger"></span></div>
+        <div class="stage"></div>
+        <div class="scrim"></div>
+        <div class="sheet">
+          <div class="grab"></div>
+          <p class="eyebrow">Today · 14–22°C</p>
+          <div class="opts"><span class="opt on">日常</span><span class="opt">上班</span><span class="opt">約會</span><span class="opt">運動</span></div>
+          <div class="cards">
+            <div class="card">
+              <div class="flat"><img src="../../public/mock/garments/acid-rib-knit.webp" alt=""><img src="../../public/mock/garments/graphite-trousers.webp" alt=""><img src="../../public/mock/garments/slate-blazer.webp" alt=""><img src="../../public/mock/garments/mesh-trainers.webp" alt=""></div>
+              <div class="meter"><u style="left:44%;width:18%"></u><i style="left:50%"></i></div>
+              <p class="note"><b>保暖剛好</b>：比早上需要的多一點</p>
+              <p class="note">下午到 22°C，西裝外套可以脫</p>
+            </div>
+            <div class="card">
+              <div class="flat"><img src="../../public/mock/garments/white-poplin-shirt.webp" alt=""><img src="../../public/mock/garments/ink-denim.webp" alt=""><img src="../../public/mock/garments/black-wool-coat.webp" alt=""></div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="btn light">換三套</span><span class="btn">穿這套</span></div>
+        </div>
+      </div>
+      <p class="cap">A2 · 結果：橫滑三套</p>
+    </div>
+  </div>
+</section>
+
+<!-- B -->
+<section class="option">
+  <h2><b>B</b>天氣膠囊展開</h2>
+  <p>天氣膠囊本身就是入口：按下往下展開成一張卡，一次看一套，左右滑換下一套。推薦和天氣綁在一起，最直覺；但會推開舞台，看不到原本的組合。</p>
+  <div class="phones">
+    <div>
+      <div class="phone">
+        <div class="top"><span class="logo"></span><span class="burger"></span></div>
+        <div style="padding:0 18px"><span class="chip"><span class="sun"></span>臺中市 <span class="dim">14–22°C · 10%</span></span></div>
+        <div class="unfold">
+          <p class="eyebrow">Today</p>
+          <p style="margin:0 0 10px;font-size:0.86rem">第一次用，先問三題：</p>
+          <div class="q"><p>你比較怕冷還是怕熱？</p><div class="opts"><span class="opt">怕冷</span><span class="opt on">差不多</span><span class="opt">怕熱</span></div></div>
+          <div class="q"><p>平常怎麼出門？</p><div class="opts"><span class="opt">機車</span><span class="opt on">大眾運輸</span><span class="opt">走路</span><span class="opt">開車</span></div></div>
+          <div class="q"><p>喜歡多層次，還是一件就好？</p><div class="opts"><span class="opt on">多層次</span><span class="opt">一件就好</span></div></div>
+          <div style="text-align:right;margin-top:8px"><span class="btn">好了</span></div>
+        </div>
+        <div class="tray"><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="nav"><span>CLOSET</span><b>COMPOSE</b><span>MODEL</span><span>PHOTOS</span><span>CALENDAR</span></div>
+      </div>
+      <p class="cap">B1 · 第一次：卡片內問三題</p>
+    </div>
+    <div>
+      <div class="phone">
+        <div class="top"><span class="logo"></span><span class="burger"></span></div>
+        <div style="padding:0 18px"><span class="chip"><span class="sun"></span>臺中市 <span class="dim">14–22°C · 10%</span></span></div>
+        <div class="unfold">
+          <div style="display:flex;justify-content:space-between;align-items:center"><p class="eyebrow" style="margin:0">Today · 1 / 3</p><div class="opts"><span class="opt on">日常</span><span class="opt">上班</span><span class="opt">約會</span></div></div>
+          <div class="flat" style="margin-top:10px"><img src="../../public/mock/garments/white-poplin-shirt.webp" alt=""><img src="../../public/mock/garments/ink-denim.webp" alt=""><img src="../../public/mock/garments/black-wool-coat.webp" alt=""><img src="../../public/mock/garments/square-toe-boots.webp" alt=""><img src="../../public/mock/garments/structural-tote.webp" alt=""></div>
+          <div class="meter"><u style="left:44%;width:18%"></u><i style="left:52%"></i></div>
+          <p class="note"><b>保暖剛好</b> · 大衣下午可以脫 · 黑白加一點藍</p>
+          <div style="display:flex;justify-content:space-between;margin-top:10px"><span class="btn light">換三套</span><span class="btn">穿這套</span></div>
+          <div class="dots"><i class="on"></i><i></i><i></i></div>
+        </div>
+        <div class="nav"><span>CLOSET</span><b>COMPOSE</b><span>MODEL</span><span>PHOTOS</span><span>CALENDAR</span></div>
+      </div>
+      <p class="cap">B2 · 結果：一次一套，滑動切換</p>
+    </div>
+  </div>
+</section>
+
+<!-- C -->
+<section class="option">
+  <h2><b>C</b>疊放卡片</h2>
+  <p>三套疊成一疊浮在舞台上，像翻牌：喜歡就「穿這套」，不喜歡就往旁邊丟，下一張浮上來。之後加「喜歡 / 不喜歡」回饋最自然（那一步需要新的資料表，做之前會問你）。比較有趣，但三套不能同時比較。</p>
+  <div class="phones">
+    <div>
+      <div class="phone">
+        <div class="top"><span class="logo"></span><span class="chip"><span class="sun"></span>臺中市 <span class="dim">14–22°C</span></span><span class="burger"></span></div>
+        <div class="stage"></div>
+        <div class="scrim"></div>
+        <div class="deck"><div class="card"></div><div class="card"></div>
+          <div class="card">
+            <p class="eyebrow">Today · 1 / 3</p>
+            <p style="margin:0 0 14px;font-size:0.9rem">三個問題，讓推薦更像你</p>
+            <div class="q"><p>怕冷還是怕熱？</p><div class="opts"><span class="opt">怕冷</span><span class="opt on">差不多</span><span class="opt">怕熱</span></div></div>
+            <div class="q"><p>怎麼出門？</p><div class="opts"><span class="opt">機車</span><span class="opt">大眾運輸</span><span class="opt on">走路</span><span class="opt">開車</span></div></div>
+            <div class="q"><p>多層次或一件？</p><div class="opts"><span class="opt">多層次</span><span class="opt on">一件就好</span></div></div>
+          </div>
+        </div>
+        <div class="react"><span class="go">下一題 →</span></div>
+      </div>
+      <p class="cap">C1 · 第一次：問題也是一張牌</p>
+    </div>
+    <div>
+      <div class="phone">
+        <div class="top"><span class="logo"></span><span class="chip"><span class="sun"></span>臺中市 <span class="dim">14–22°C</span></span><span class="burger"></span></div>
+        <div class="stage"></div>
+        <div class="scrim"></div>
+        <div class="deck"><div class="card"></div><div class="card"></div>
+          <div class="card">
+            <div style="display:flex;justify-content:space-between"><p class="eyebrow">Today · 1 / 3</p><span class="opt on" style="font-size:0.66rem;padding:3px 9px">日常</span></div>
+            <div class="flat" style="grid-template-columns:repeat(2,1fr)"><img src="../../public/mock/garments/acid-rib-knit.webp" alt=""><img src="../../public/mock/garments/graphite-trousers.webp" alt=""><img src="../../public/mock/garments/slate-blazer.webp" alt=""><img src="../../public/mock/garments/mesh-trainers.webp" alt=""></div>
+            <div class="meter"><u style="left:44%;width:18%"></u><i style="left:50%"></i></div>
+            <p class="note"><b>保暖剛好</b> · 外套下午可脫</p>
+            <p class="note">一個亮色，其他中性</p>
+          </div>
+        </div>
+        <div class="react"><span>✕</span><span class="go">穿這套</span><span>♡</span></div>
+      </div>
+      <p class="cap">C2 · 結果：翻牌，之後可加喜好回饋</p>
+    </div>
+  </div>
+</section>
+
+<!-- D -->
+<section class="option">
+  <h2><b>D</b>獨立的 Today 頁</h2>
+  <p>從 Compose 進到一個編輯感的「Today」頁：大日期、天氣、三套直排，每套寫清楚為什麼。可以同時比較三套，最像雜誌；但多了一頁，回 Compose 要多按一下。</p>
+  <div class="phones">
+    <div>
+      <div class="phone">
+        <div class="top"><span class="logo"></span><span class="burger"></span></div>
+        <div class="today">
+          <p class="eyebrow">Today</p>
+          <h3>11 月 23 日</h3>
+          <div class="wx"><b>14–22°C</b><span>臺中市 · 晴時多雲 · 降雨 10%</span></div>
+          <p style="margin:14px 0 14px;font-size:0.9rem">第一次來，先告訴我們你的習慣：</p>
+          <div class="q"><p>你比較怕冷還是怕熱？</p><div class="opts"><span class="opt on">怕冷</span><span class="opt">差不多</span><span class="opt">怕熱</span></div></div>
+          <div class="q"><p>平常怎麼出門？</p><div class="opts"><span class="opt">機車</span><span class="opt on">大眾運輸</span><span class="opt">走路</span><span class="opt">開車</span></div></div>
+          <div class="q"><p>喜歡多層次，還是一件就好？</p><div class="opts"><span class="opt on">多層次</span><span class="opt">一件就好</span></div></div>
+          <div style="margin-top:18px"><span class="btn">看今天的穿搭</span></div>
+        </div>
+        <div class="nav"><span>CLOSET</span><b>COMPOSE</b><span>MODEL</span><span>PHOTOS</span><span>CALENDAR</span></div>
+      </div>
+      <p class="cap">D1 · 第一次：整頁問題</p>
+    </div>
+    <div>
+      <div class="phone">
+        <div class="top"><span class="logo"></span><span class="burger"></span></div>
+        <div class="today">
+          <p class="eyebrow">Today</p>
+          <h3>11 月 23 日</h3>
+          <div class="wx"><b>14–22°C</b><span>臺中市 · 降雨 10%</span></div>
+          <div class="opts" style="margin-bottom:6px"><span class="opt on">日常</span><span class="opt">上班</span><span class="opt">約會</span><span class="opt">運動</span></div>
+          <div class="row">
+            <div class="flat"><img src="../../public/mock/garments/acid-rib-knit.webp" alt=""><img src="../../public/mock/garments/graphite-trousers.webp" alt=""><img src="../../public/mock/garments/slate-blazer.webp" alt=""><img src="../../public/mock/garments/mesh-trainers.webp" alt=""></div>
+            <div><div class="meter"><u style="left:44%;width:18%"></u><i style="left:50%"></i></div><p class="note"><b>保暖剛好</b></p><p class="note">西裝外套下午可以脫</p><p class="note">一個亮色，其他中性</p></div>
+          </div>
+          <div class="row">
+            <div class="flat"><img src="../../public/mock/garments/white-poplin-shirt.webp" alt=""><img src="../../public/mock/garments/ink-denim.webp" alt=""><img src="../../public/mock/garments/black-wool-coat.webp" alt=""><img src="../../public/mock/garments/square-toe-boots.webp" alt=""></div>
+            <div><div class="meter"><u style="left:44%;width:18%"></u><i style="left:58%"></i></div><p class="note"><b>偏暖一點</b></p><p class="note">怕冷的你剛好</p></div>
+          </div>
+        </div>
+        <div class="nav"><span>CLOSET</span><b>COMPOSE</b><span>MODEL</span><span>PHOTOS</span><span>CALENDAR</span></div>
+      </div>
+      <p class="cap">D2 · 結果：三套直排比較</p>
+    </div>
+  </div>
+</section>
+</body>
+</html>
