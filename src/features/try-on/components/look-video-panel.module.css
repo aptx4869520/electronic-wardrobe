@@ -1,0 +1,21 @@
+/* Look videos under a photo in the Photos viewer (ADR 0103): light type on the dark backdrop. */
+.panel { display: grid; justify-items: center; gap: 8px; max-width: min(640px, 100%); color: var(--color-inverse, #fff); font-size: .78rem; cursor: default; }
+.label { display: flex; align-items: center; gap: 8px; margin: 0; letter-spacing: .04em; opacity: .85; }
+.tier { padding: 1px 8px; border-radius: 999px; background: rgb(255 255 255 / 16%); font-size: .68rem; }
+.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.sizes { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.size, .played button, .make, .quiet {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px;
+  border: 1px solid rgb(255 255 255 / 28%); border-radius: 999px; background: transparent;
+  color: inherit; font: inherit; cursor: pointer;
+}
+.size small { opacity: .7; font-size: .7rem; }
+.size[aria-checked="true"] { border-color: #fff; background: rgb(255 255 255 / 14%); }
+.size:disabled { opacity: .45; cursor: default; }
+.make { border-color: #fff; background: #fff; color: var(--color-ink); font-weight: 500; }
+.make:disabled { opacity: .5; cursor: default; }
+.played { display: inline-flex; gap: 6px; }
+.quiet { border-color: transparent; text-decoration: underline; text-underline-offset: 3px; }
+.size:focus-visible, .played button:focus-visible, .make:focus-visible, .quiet:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.note { margin: 0; max-width: 52ch; text-align: center; line-height: 1.5; opacity: .85; }
+.note a { color: inherit; }

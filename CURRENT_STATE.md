@@ -48,10 +48,11 @@ Ordrobe 個人衣櫃網站：衣櫃、穿搭、模特兒試穿、日曆、打包
 ## 下一步
 1. 擁有者在 Preview 試「今天穿什麼」→ 收集回饋（挑得準不準、說明句是否清楚）→ 調 `outfit-pick.ts` 的分數（測試在 `outfit-pick.test.ts`）。
 2. AI 天氣穿搭（ADR 0103）已完成：`weather/server/ai-outfit-pick.ts`（Haiku 5.5、zod 結構化輸出、`keepLook` 驗證）、`aiOutfitPick` 動作、抽屜裡「AI 幫我挑」。`ai_outfit_picks` 已上雲端；Vercel 的 `ANTHROPIC_API_KEY` 擁有者已填。
-4. Pro 功能（ADR 0103）：2k 高解析已在本機完成（只限照片試穿，key 尾 `|hd2`，每件 4 點）。下一步：照片試穿的穿搭影片（FASHN image-to-video，5/9/18 點，背景生成）→ 自訂背景。
+4. Pro 功能（ADR 0103）：2k 已上 Preview。穿搭影片已在本機完成（照片頁大圖下方；`look-video-service.ts`、`actions/look-video.ts`、`look-video-panel.tsx`），`look-videos` bucket 只在本機，雲端待擁有者同意。下一步：自訂背景。點數紀錄裡影片仍顯示為「試穿」（扣點 reference 共用 `tryon:`）。
 3. 分級表已上：上限在 `pricing.ts` 的 `TIER_LIMITS`，檢查在 `credits/server/room-check.ts`（新增單品、願望轉單品、打包清單、願望）；首月 NT$99 在 `startCheckout`（`hasPaidForPass`）。驗證：用從沒買過月票的帳號開 /plans → Standard 每月卡應顯示劃掉的 199 與 99；失敗先查 `payments` 是否已有 paid 的月票。
 
 ## 驗證方式
+- 2026-11-23 穿搭影片：`npm run check` exit 0（436 passed）；本機端對端：Plus 帳號 5 秒 720p 扣 5 點、約 90 秒完成、828×1108 從 look-videos 播放；1080p 標 Pro 停用；測試資料已清除、餘額回 56。
 - 2026-11-23 2k 照片試穿：`npm run check` exit 0（432 passed）；FASHN 2k 實測回傳 1770×2370、存 2560 上限；本機暫改 Pro 看到開關（每件 4 點），改回 Plus 後消失；暫改造成的 Pro 補點已刪除、餘額回 56。
 - 2026-11-23 AI 天氣穿搭：`npm run check` exit 0（431 passed）；本機實測 Plus 第一次免費（cost 0、無扣點）、重開顯示「今天的 AI 挑選」不重挑、再挑一次扣 1 點（ledger −1）；測完已刪除測試資料。
 - 2026-11-23 Pro 額外功能：Pro 不受全站每日上限（`try-on/server/member-limits.ts`）；我的身形（`member_bodies` 已上雲端並讀回 RLS 開、無 API 權限；本機實測存 1/1、第二組被擋、刪除後 0/1）。

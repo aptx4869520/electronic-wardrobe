@@ -46,7 +46,13 @@ things Plus cannot do. FASHN (docs.fashn.ai, read 2026-11-23) bills balanced 1k 
    cut-out are drawn on a fixed 768 × 1024 canvas, so a 2k mannequin picture would mean redrawing that
    pipeline. A 2k job's key ends in "|hd2", so earlier keys and pictures are untouched; FASHN returned
    1770 × 2370 for a 2k portrait (65 s, 6 credits) and the result is kept up to 2560 px on its long side.
-   Pro (or an account without limits) sees the switch on Model → Your photo, at 4 points a piece. The look key carries
+   Pro (or an account without limits) sees the switch on Model → Your photo, at 4 points a piece.
+   **Look videos (done locally, 2026-11-23)**: on the Photos page, under a photo try-on opened large.
+   Kept in try_on_looks as "video1|<photo id>|<size>", so the claim, its points, the refund when FASHN
+   fails and the polling are the try-ons' own; mannequin lists leave "video" keys out. The MP4 goes to a
+   private look-videos bucket (video/mp4, 25 MB), since garment-images takes images only and FASHN's own
+   links are not kept. A video being made moves on whenever its photo is opened again. Tested end to
+   end locally: 5 s 720p came back in about 90 s at 828 × 1108 and played from the bucket. The look key carries
    the resolution so a 1k and a 2k picture of one look are kept apart.
 5. **Next ideas that cost nothing to run**: a lookbook export of a week or a trip.
 

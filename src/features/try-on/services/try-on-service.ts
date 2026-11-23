@@ -333,7 +333,8 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
     // The member's finished mannequin looks, newest first (Photos → Mannequin looks). Photo try-ons
     // (keys starting "photo") are listed by the photo try-on service.
     async looks(limit = SAVED_PHOTOS_LIMIT): Promise<readonly SavedPhoto[]> {
-      const records = (await tryOns.listReadyExcept(["photo"], limit))
+      // Photo try-ons and look videos (ADR 0103) are listed by their own services.
+      const records = (await tryOns.listReadyExcept(["photo", "video"], limit))
         .filter((record) => record.storageKey?.startsWith(`workspaces/${workspaceId}/`));
       const urls = await store.createSignedReadUrls(records.map((record) => record.storageKey as string), TRY_ON_POLICY.readUrlSeconds);
       return records.flatMap((record) => {
@@ -350,7 +351,7 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
     async forget(id: string): Promise<boolean> {
       const record = await tryOns.getById(id);
       // A picture already set aside (deleted, or made again) is not the look's any more.
-      if (!record || record.status !== "ready" || record.lookKey.startsWith("photo") || record.lookKey.startsWith("retired:")) return false;
+      if (!record || record.status !== "ready" || record.lookKey.startsWith("photo") || record.lookKey.startsWith("video") || record.lookKey.startsWith("retired:")) return false;
       const keys = sideOf(record.lookKey) === "front" ? [record.lookKey, `${BACK_KEY_PREFIX}${record.lookKey}`] : [record.lookKey];
       for (const key of keys) {
         const picture = await tryOns.retire(key);
@@ -437,7 +438,7 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
     // Checks the running step; when it is done, keeps its picture and starts the next one.
     async advance(id: string): Promise<TryOnView | null> {
       const record = await tryOns.getById(id);
-      if (!record || /^photo(?:1|2-white-studio)\|/.test(record.lookKey)) return null;
+      if (!record || /^photo(?:1|2-white-studio)\|/.test(record.lookKey) || record.lookKey.startsWith("video")) return null;
       const side = sideOf(record.lookKey);
       const ids = lookKeyBody(record.lookKey)
         .split("+").map((part) => LOOK_PART.exec(part)?.[1]).filter((value): value is string => Boolean(value));

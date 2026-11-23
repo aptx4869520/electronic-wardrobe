@@ -55,3 +55,8 @@
 .side { position: absolute; top: 10px; left: 10px; padding: 3px 8px; border-radius: 999px; color: var(--color-ink); background: color-mix(in srgb, var(--color-canvas) 88%, transparent); font-size: .68rem; pointer-events: none; }
 /* A mannequin look is a whole standing figure: fitted in, never cropped at the feet. */
 .grid[data-kind="look"] .card img { object-fit: contain; }
+
+/* A look video in the photo's place (ADR 0103), the same size the photo takes, with room for the panel. */
+.viewer[open] { gap: 14px; align-content: center; }
+.viewerVideo { max-width: 100%; max-height: calc(100dvh - 200px); border-radius: 12px; background: #fff; }
+.viewer[data-video] img { max-height: calc(100dvh - 200px); }

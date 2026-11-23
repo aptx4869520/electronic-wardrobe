@@ -7,6 +7,7 @@ import { deleteSavedPhoto, listSavedPhotos } from "@/features/try-on/actions/pho
 import { deleteMannequinLook, listMannequinLooks } from "@/features/try-on/actions/try-on";
 import type { SavedPhoto } from "@/features/try-on/photo-try-on-types";
 import { useLocale, useMessages } from "@/i18n/client";
+import { LookVideoPanel } from "@/features/try-on/components/look-video-panel";
 import styles from "@/features/try-on/components/saved-photos.module.css";
 
 // The two kinds of finished picture the Photos page keeps, each on its own tab.
@@ -50,7 +51,9 @@ export function SavedPhotos({ photos: initial, names, kind = "photo", openId = n
   // Closed by a click: the photo it returns focus to should look untouched, not keyboard-selected.
   // Closed by Escape: focus stays on the photo, for whoever is moving by keyboard.
   const closedByPointer = useRef(false);
-  const close = (byPointer: boolean) => { closedByPointer.current = byPointer; setOpen(null); };
+  const close = (byPointer: boolean) => { closedByPointer.current = byPointer; setOpen(null); setPlaying(null); };
+  // A look video played in the photo's place (ADR 0103).
+  const [playing, setPlaying] = useState<string | null>(null);
   useEffect(() => {
     const box = viewer.current;
     if (open) box?.showModal();
@@ -131,18 +134,23 @@ export function SavedPhotos({ photos: initial, names, kind = "photo", openId = n
           <Link href={text.startHref} className={styles.start}>{text.start}</Link>
         </div>
       )}
-      <dialog ref={viewer} className={styles.viewer} onCancel={() => close(false)} onClick={() => close(true)} aria-label={t.viewer}>
+      <dialog ref={viewer} className={styles.viewer} data-video={kind === "photo" || undefined} onCancel={() => close(false)} onClick={() => close(true)} aria-label={t.viewer}>
         {open ? (
           <>
             <figure className={styles.viewerFigure}>
               {/* The cross sits in the photo's own corner, next to what it closes. */}
               <span className={styles.viewerFrame}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={open.imageUrl} alt={t.viewerAlt(text.alt, DATE.format(new Date(open.createdAt)))} />
+                {playing ? (
+                  <video src={playing} className={styles.viewerVideo} autoPlay loop muted playsInline controls onClick={event => event.stopPropagation()} />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={open.imageUrl} alt={t.viewerAlt(text.alt, DATE.format(new Date(open.createdAt)))} />
+                )}
                 <button type="button" className={styles.viewerClose} aria-label={t.closeViewer} onClick={event => { event.stopPropagation(); close(event.detail > 0); }}><CloseIcon /></button>
               </span>
               {worn(open) ? <figcaption>{worn(open)}</figcaption> : null}
             </figure>
+            {kind === "photo" ? <LookVideoPanel photoId={open.id} onPlay={setPlaying} /> : null}
           </>
         ) : null}
       </dialog>
