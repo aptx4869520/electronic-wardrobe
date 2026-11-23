@@ -51,3 +51,5 @@ heat, how they get about, layers or one piece) and saves them to the outfit pref
 skip. The rule-based pick (`src/features/weather/outfit-pick.ts`) is free and unlimited, replacing
 "free once a day" in the earlier paid-weather plan, because it costs nothing to run; the AI pick
 stays priced in points.
+- 2026-11-23: The Chinese site is Chinese throughout, labels included: nav, section and setting names, tabs, category, kind, season and style names, body shapes and units (replaces the "labels stay English" entry above). Only the brand Ordrobe and the pass names Standard/Plus/Pro stay as they are. Garment words come from `garment` in en.ts / zh-TW.ts through `garmentWords()` (`src/features/garments/garment-words.ts`); stored keys and the English names in `constants.ts` (input parsing, AI prompts) are unchanged. Owner: "應該都要是中文不是只有內容", "都要中文".
+- 2026-11-23: First-month offer: the Standard pass bought by the month costs NT$99 the first time a workspace buys any pass, with its full 42 points; yearly passes and Plus/Pro are not discounted. Worst case (every point used) loses about NT$7 a member. Owner chose it from four options.

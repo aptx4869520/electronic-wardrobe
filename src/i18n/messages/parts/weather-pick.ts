@@ -63,7 +63,7 @@ export const en = {
 export const zhTW: typeof en = {
   open: "今天穿什麼",
   openLabel: "從衣櫃挑今天要穿的",
-  title: "Today",
+  title: "今天",
   close: "關閉",
   range: (min, max) => `${min}–${max}°C`,
   rain: (percent) => `降雨 ${percent}%`,

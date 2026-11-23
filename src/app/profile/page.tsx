@@ -251,7 +251,7 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
           {linkedMethods.length > 0 ? (
             <div className={styles.settingsRow}>
               <HintLabel className={styles.settingsLabel} label={p.settings.signInMethods} hint={p.settings.signInMethodsHint} />
-              <span className={styles.settingsValue}><LinkedMethods methods={linkedMethods} /></span>
+              <span className={styles.settingsValue}><LinkedMethods methods={linkedMethods} emailName={t.account.login.email} /></span>
             </div>
           ) : null}
           {viewer.linkedMethods?.includes("email") && viewer.email ? (

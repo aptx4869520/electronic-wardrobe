@@ -1,5 +1,5 @@
 import { PageLoading } from "@/components/page-loading/page-loading";
 
 export default function Loading() {
-  return <PageLoading layout="grid" label="Loading Compose…" />;
+  return <PageLoading layout="grid" page="outfits" />;
 }

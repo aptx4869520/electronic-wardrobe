@@ -5,7 +5,6 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useRef, useState } from "react";
 import {
-  GARMENT_FILTER_LABELS,
   GARMENT_FILTERS,
   matchesGarmentSearch,
   type GarmentFilter,
@@ -29,6 +28,7 @@ import reveal from "@/components/reveal-label/reveal-label.module.css";
 import styles from "@/features/outfits/components/outfit-builder.module.css";
 import { WeatherChip } from "@/features/weather/components/weather-chip";
 import { WeatherPick } from "@/features/weather/components/weather-pick";
+import { garmentWords } from "@/features/garments/garment-words";
 
 interface OutfitBuilderProps {
   readonly workspace: OutfitWorkspace;
@@ -102,6 +102,7 @@ function sameSet(a: readonly string[], b: readonly string[]) {
 
 export function OutfitBuilder({ workspace, mode, friend, initialLookId }: OutfitBuilderProps) {
   const messages = useMessages();
+  const g = garmentWords(messages.garment);
   const t = messages.compose.builder;
   const weatherWords = messages.weatherPick;
   const VIEWS = VIEW_IDS.map((option) => ({ ...option, label: option.id === "flat" ? t.showFlat : t.show360 }));
@@ -461,7 +462,7 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
                     transition={{ type: "spring", stiffness: 420, damping: 36 }}
                   />
                 ) : null}
-                <span className={styles.filterLabel}>{GARMENT_FILTER_LABELS[filter]}</span>
+                <span className={styles.filterLabel}>{g.category(filter)}</span>
               </button>
             ))}
           </div>
@@ -484,7 +485,7 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
                   className={styles.garmentOption}
                   type="button"
                   aria-pressed={isSelected}
-                  aria-label={(isSelected ? t.removeOption : t.addOption)(garment.name, GARMENT_FILTER_LABELS[garment.category])}
+                  aria-label={(isSelected ? t.removeOption : t.addOption)(garment.name, g.category(garment.category))}
                   onClick={() => toggleGarment(garment)}
                   ref={(node) => {
                     if (node) garmentButtonRefs.current.set(garment.id, node);

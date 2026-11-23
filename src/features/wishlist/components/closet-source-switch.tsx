@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useReportBusy } from "@/components/page-loading/busy";
 import styles from "@/features/wishlist/components/wishlist.module.css";
+import { useMessages } from "@/i18n/client";
 
 const SOURCES = [
-  { key: "mine", label: "Mine", href: "/closet" },
-  { key: "wishlist", label: "Wishlist", href: "/closet?view=wishlist" },
+  { key: "mine", href: "/closet" },
+  { key: "wishlist", href: "/closet?view=wishlist" },
 ] as const;
 
 type Source = (typeof SOURCES)[number]["key"];
@@ -21,6 +22,7 @@ const FLOW = { type: "spring", stiffness: 420, damping: 24, mass: 0.8 } as const
 // server; meanwhile the side being left dims (data-pending, wishlist.module.css) and the top bar runs.
 export function ClosetSourceSwitch({ current }: { readonly current: Source }) {
   const router = useRouter();
+  const t = useMessages().common.closetSources;
   const [pending, startTransition] = useTransition();
   // The side pressed while the page still shows `from`; forgotten once the page has moved on.
   const [chosen, setChosen] = useState<{ readonly from: Source; readonly to: Source } | null>(null);
@@ -28,7 +30,7 @@ export function ClosetSourceSwitch({ current }: { readonly current: Source }) {
   useReportBusy(pending);
 
   return (
-    <nav className={styles.sourceSwitch} aria-label="Closet" data-pending={pending || undefined}>
+    <nav className={styles.sourceSwitch} aria-label={t.label} data-pending={pending || undefined}>
       {SOURCES.map((source) => (
         <a
           key={source.key}
@@ -44,7 +46,7 @@ export function ClosetSourceSwitch({ current }: { readonly current: Source }) {
           }}
         >
           {source.key === shown ? <motion.span layoutId="closet-source-pill" className={styles.sourcePill} transition={FLOW} aria-hidden="true" /> : null}
-          <span className={styles.sourceLabel}>{source.label}</span>
+          <span className={styles.sourceLabel}>{t[source.key]}</span>
         </a>
       ))}
     </nav>

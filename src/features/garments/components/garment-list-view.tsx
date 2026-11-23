@@ -3,15 +3,15 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { listWornDays } from "@/features/calendar/actions/calendar";
 import { localDay } from "@/features/calendar/calendar-day";
 import { GarmentImage } from "@/features/garments/components/garment-image";
-import { sizeLabel, subcategoryLabel } from "@/features/garments/constants";
+import { sizeLabel } from "@/features/garments/constants";
 import { perWear, wearByPiece, type PieceWear, type WornDayLike } from "@/features/garments/piece-wear";
 import { usePrice } from "@/features/preferences/components/price-format";
-import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import type { Garment } from "@/features/garments/types";
 import { garmentHasPhoto } from "@/features/wardrobe/member-wardrobe";
 import { useLocale, useMessages } from "@/i18n/client";
 import { shortDayFormat } from "@/i18n/messages";
 import styles from "@/features/garments/components/closet.module.css";
+import { garmentWords } from "@/features/garments/garment-words";
 
 interface GarmentListViewProps {
   readonly garments: readonly Garment[];
@@ -30,6 +30,7 @@ const NO_WEAR: ReadonlyMap<string, PieceWear> = new Map();
 export function GarmentListView({ garments, onOpen, withWear = false }: GarmentListViewProps) {
   const formatPrice = usePrice();
   const t = useMessages().list;
+  const g = garmentWords(useMessages().garment);
   const dayFormat = shortDayFormat(useLocale());
   const shortDay = (value: string) => dayFormat.format(new Date(`${value}T00:00:00Z`));
   const [days, setDays] = useState<readonly WornDayLike[] | null>(null);
@@ -56,7 +57,7 @@ export function GarmentListView({ garments, onOpen, withWear = false }: GarmentL
     >
       <ul className={styles.list} role="list" data-wear={withWear || undefined}>
         {garments.map((garment) => {
-          const kind = garment.subcategory ? subcategoryLabel(garment.category, garment.subcategory) : GARMENT_FILTER_LABELS[garment.category];
+          const kind = garment.subcategory ? g.kind(garment.category, garment.subcategory) : g.category(garment.category);
           const details = [kind, garment.color, garment.size ? sizeLabel(garment.size) : null].filter(Boolean).join(" · ");
           const photo = garmentHasPhoto(garment);
           const worn = wear.get(garment.id);

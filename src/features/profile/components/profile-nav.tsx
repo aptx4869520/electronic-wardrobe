@@ -13,7 +13,8 @@ export function ProfileNav({ current, counts, showMembers = false }: {
   // Administrators also see Members (ADR 0097); the page checks on the server as well.
   readonly showMembers?: boolean;
 }) {
-  const t = useMessages().people.profile.nav;
+  const messages = useMessages().people.profile;
+  const t = messages.nav;
   const sections = showMembers ? [...PROFILE_SECTIONS, MEMBERS_SECTION] : PROFILE_SECTIONS;
   return (
     <nav className={styles.nav} aria-label={t.sections}>
@@ -29,7 +30,7 @@ export function ProfileNav({ current, counts, showMembers = false }: {
           {section.id === current ? (
             <motion.span className={styles.navActive} layoutId="profile-nav" transition={{ type: "spring", stiffness: 420, damping: 36 }} />
           ) : null}
-          <span className={styles.navLabel}>{section.label}</span>
+          <span className={styles.navLabel}>{messages.titles[section.id]}</span>
           {counts[section.id] ? <span className={styles.navCount}>{counts[section.id]}</span> : null}
         </Link>
       ))}

@@ -216,7 +216,7 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
         {allowance && ["unavailable", "site-closed"].includes(allowance.status) && !busy ? <button type="button" className={`${styles.retry} ${reveal.reveal}`} onClick={() => void photoTryOnAllowance().then(setAllowance)}><span className={reveal.label}>{t.checkAgain}</span><ResetIcon /></button> : null}
       </div>
       <dialog ref={savedDialog} className={styles.gallery} onCancel={() => setSavedOpen(false)} aria-labelledby="photo-saved-title">
-        <div className={styles.galleryHead}><h2 id="photo-saved-title">Saved photos</h2><button type="button" aria-label={t.closeSaved} onClick={() => setSavedOpen(false)}><CloseIcon /></button></div>
+        <div className={styles.galleryHead}><h2 id="photo-saved-title">{t.savedPhotos}</h2><button type="button" aria-label={t.closeSaved} onClick={() => setSavedOpen(false)}><CloseIcon /></button></div>
         <div className={styles.galleryGrid}>{(savedList ?? []).map(p => (
           <button type="button" key={p.id} aria-pressed={isSaved(person) && person.savedId === p.id} onClick={() => { versions.current.person++; setPerson({ savedId: p.id, url: p.imageUrl }); setSavedOpen(false); }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}

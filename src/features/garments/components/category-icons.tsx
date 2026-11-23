@@ -8,7 +8,8 @@ const PROPS = {
 
 const PATHS: Readonly<Record<GarmentFilter, string>> = {
   all: "M3 3h4v4H3zM9 3h4v4H9zM3 9h4v4H3zM9 9h4v4H9z",
-  outerwear: "M6 2.5L3 4.5v9h3.5V8M10 2.5l3 2v9H9.5V8M6 2.5L8 6l2-3.5M8 6v7.5",
+  // A belted trench, with sleeves and a V neck (owner chose D of docs/proposals/outerwear-icon-sample.html).
+  outerwear: "M5.5 2.5 2.5 4.2v7.3h2M10.5 2.5l3 1.7v7.3h-2M4.5 6v7.5h7V6M5.5 2.5 8 7l2.5-4.5M8 7v6.5M4.5 9.5h7",
   tops: "M5.5 2.5L2.5 4.5l1.5 2.5 1.5-.8v7.3h5V6.2l1.5.8 1.5-2.5-3-2c-.4 1-1.3 1.6-2.5 1.6S5.9 3.5 5.5 2.5z",
   bottoms: "M4.5 2.5h7l1 11h-3L8 7l-1.5 6.5h-3zM4.5 4.5h7",
   dresses: "M6 2.5h4l-.5 3 3 8h-9l3-8zM6.5 5.5h3",

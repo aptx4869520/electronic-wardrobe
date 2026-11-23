@@ -20,7 +20,8 @@ export function linkedMethodKeys(methods: readonly string[]): LinkedMethodKey[] 
 }
 
 // The same as words: "Email · Google · GitHub".
-export function describeLinkedMethods(methods: readonly string[]): string | null {
+// `emailName` is the page's word for email ("電子郵件" on the Chinese site); Google and GitHub are names.
+export function describeLinkedMethods(methods: readonly string[], emailName: string = METHOD_NAMES.email): string | null {
   const known = linkedMethodKeys(methods);
-  return known.length > 0 ? known.map((method) => METHOD_NAMES[method]).join(" · ") : null;
+  return known.length > 0 ? known.map((method) => (method === "email" ? emailName : METHOD_NAMES[method])).join(" · ") : null;
 }

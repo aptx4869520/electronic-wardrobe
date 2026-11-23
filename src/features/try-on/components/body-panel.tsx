@@ -46,7 +46,7 @@ export function BodyPanel({ draft, applied, measured, isDefault, onChange, onApp
         <summary className={styles.head}>
           <BodyIcon />
           <span className={styles.eyebrow} id="body-panel-title">{t.sizes}</span>
-          <span className={styles.summaryShape}>{selected.label}</span>
+          <span className={styles.summaryShape}>{t.shapeNames[selected.id]}</span>
           <svg className={styles.chevron} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
         </summary>
         <div className={styles.controls}>
@@ -58,8 +58,8 @@ export function BodyPanel({ draft, applied, measured, isDefault, onChange, onApp
               ariaLabel={t.shape}
               ariaDescribedBy="body-template-help"
               options={[
-                ...(savedShape ? [{ value: "saved", label: t.savedShape(selected.label), disabled: true }] : []),
-                ...BODY_TEMPLATE_CHOICES.map((option) => ({ value: option.id, label: option.label })),
+                ...(savedShape ? [{ value: "saved", label: t.savedShape(t.shapeNames[selected.id]), disabled: true }] : []),
+                ...BODY_TEMPLATE_CHOICES.map((option) => ({ value: option.id, label: t.shapeNames[option.id] })),
               ]}
               onChange={(id) => {
                 if (id === "reference" || isBodyTemplateId(id)) onChange(bodyForTemplate(id), false);
@@ -75,7 +75,7 @@ export function BodyPanel({ draft, applied, measured, isDefault, onChange, onApp
               <label key={name} className={styles.slider}>
                 <span className={styles.label}>{label}</span>
                 <span className={styles.value}>
-                  {draft[name]} cm
+                  {draft[name]} {t.unit}
                   {short ? <span className={styles.reached}>{t.reaches(reached)}</span> : null}
                 </span>
                 <input

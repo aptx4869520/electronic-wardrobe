@@ -39,7 +39,7 @@ export default function TermsZhRoute() {
 
       <h2>點數、方案與付款</h2>
       <ul>
-        <li>部分功能需要點數。價格、各方案內容與每項功能的點數，都會在付款前顯示於 <Link href="/plans">Plans</Link> 頁面。</li>
+        <li>部分功能需要點數。價格、各方案內容與每項功能的點數，都會在付款前顯示於 <Link href="/plans">方案</Link> 頁面。</li>
         <li>以新台幣透過綠界（ECPay）收費，其他貨幣的價格僅供參考。</li>
         <li>方案是依你選擇的期間一次付清，不會自動續約。</li>
         <li>購買的點數不會過期。點數沒有現金價值，也不能轉移到其他帳號。</li>

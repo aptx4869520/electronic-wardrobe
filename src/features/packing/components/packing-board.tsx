@@ -1,5 +1,7 @@
 "use client";
 
+import { BackIcon } from "@/components/icons/action-icons";
+import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { DatePicker } from "@/components/date-picker/date-picker";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,6 +17,7 @@ import { useLocale, useMessages } from "@/i18n/client";
 import { shortDayFormat, type Messages } from "@/i18n/messages";
 import type { Locale } from "@/i18n/locales";
 import styles from "@/features/packing/components/packing-board.module.css";
+import { garmentWords } from "@/features/garments/garment-words";
 
 export interface PackingPiece {
   readonly id: string;
@@ -42,6 +45,7 @@ export function isPastTrip(list: Pick<PackingList, "startsOn" | "endsOn">, today
 // and the wardrobe to add from. Changes show at once and are saved behind them.
 export function PackingBoard({ lists: initial, pieces }: { readonly lists: readonly PackingList[]; readonly pieces: readonly PackingPiece[] }) {
   const t = useMessages().compose.packing;
+  const g = garmentWords(useMessages().garment);
   const locale = useLocale();
   const dates = (list: Pick<PackingList, "startsOn" | "endsOn">) => datesOf(list, locale, t);
   const router = useRouter();
@@ -115,12 +119,18 @@ export function PackingBoard({ lists: initial, pieces }: { readonly lists: reado
   const onChosen = new Set(chosen?.items.map((item) => item.garmentId) ?? []);
   const query = search.trim().toLowerCase();
   const addable = pieces.filter((piece) => !onChosen.has(piece.id)
-    && (!query || `${piece.name} ${GARMENT_FILTER_LABELS[piece.category]}`.toLowerCase().includes(query)));
+    && (!query || `${piece.name} ${g.category(piece.category)} ${GARMENT_FILTER_LABELS[piece.category]}`.toLowerCase().includes(query)));
 
   return (
     <div className={styles.board} aria-busy={pending}>
       <aside className={styles.rail}>
-        <h1 className={styles.title}>{t.title}</h1>
+        <header className={styles.titleRow}>
+          <Link href="/calendar" className={`${styles.back} ${reveal.reveal}`} aria-label={t.backAria}>
+            <BackIcon />
+            <span className={`${reveal.label} ${reveal.labelAfter}`}>{t.back}</span>
+          </Link>
+          <h1 className={styles.title}>{t.title}</h1>
+        </header>
         {current.length ? <ListGroup dates={dates} lists={current} chosenId={chosenId} onChoose={(id) => { setChosenId(id); setConfirmDelete(false); }} /> : null}
         {past.length ? (
           <div className={styles.pastGroup}>

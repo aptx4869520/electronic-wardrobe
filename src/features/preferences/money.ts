@@ -34,13 +34,13 @@ export function currencySymbol(currency: string = DEFAULT_CURRENCY): string {
   return formatOf(currency).formatToParts(0).find((part) => part.type === "currency")?.value ?? currency;
 }
 
-// "US Dollar (US$)" for the Settings list.
-export function currencyLabel(currency: string): string {
+// "US Dollar (US$)" for the Settings list, or "美元（US$）" on the Chinese site.
+export function currencyLabel(currency: string, locale: string = "en"): string {
   let name = currency;
   try {
-    name = new Intl.DisplayNames(["en"], { type: "currency" }).of(currency) ?? currency;
+    name = new Intl.DisplayNames([locale], { type: "currency" }).of(currency) ?? currency;
   } catch {
     // An engine without DisplayNames: the code alone.
   }
-  return `${name} (${currencySymbol(currency)})`;
+  return locale.startsWith("zh") ? `${name}（${currencySymbol(currency)}）` : `${name} (${currencySymbol(currency)})`;
 }

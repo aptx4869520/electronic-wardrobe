@@ -1,11 +1,13 @@
 /* Settings → Outfit preferences (owner, 2026-11-23). */
-/* The same card as the settings rows above it. */
-.form { display: grid; gap: 4px; padding: 6px 20px 18px; border-radius: 16px; background: color-mix(in srgb, var(--color-surface) 85%, transparent); }
-.intro { margin: 8px 0 10px; color: var(--color-muted); font-size: 0.8rem; line-height: 1.5; }
-.row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; font-size: 0.88rem; }
+/* Each preference its own soft tile, like the settings rows above (owner, 2026-11-23: not one block). */
+.form { display: grid; gap: 6px; }
+.intro { margin: 0 4px 2px; color: var(--color-muted); font-size: 0.8rem; line-height: 1.5; }
+.row, .notes { padding: 10px 20px; border-radius: 16px; background: color-mix(in srgb, var(--color-surface) 85%, transparent); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 62px; font-size: 0.88rem; }
 .select {
   flex: none;
-  width: 240px;
+  /* The same width as the lists above (preference-controls.module.css), so they line up. */
+  width: 220px;
   min-height: 36px;
   padding: 0 12px;
   border: 1px solid color-mix(in srgb, var(--color-ink) 14%, transparent);
@@ -30,7 +32,7 @@
 }
 .chip[aria-pressed="true"] { background: var(--color-ink); color: var(--color-inverse); box-shadow: var(--raise-dark); }
 .chip:not(:disabled):active { transform: translateY(1px); box-shadow: var(--press); }
-.notes { position: relative; display: grid; gap: 4px; margin-top: 10px; font-size: 0.88rem; }
+.notes { position: relative; display: grid; gap: 4px; padding-block: 14px; font-size: 0.88rem; }
 .notes small { color: var(--color-muted); font-size: 0.74rem; line-height: 1.45; }
 .notes textarea {
   width: 100%;
@@ -48,7 +50,7 @@
 }
 .notes textarea:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .notes em { justify-self: end; color: var(--color-muted); font-size: 0.7rem; font-style: normal; font-variant-numeric: tabular-nums; }
-.foot { display: flex; justify-content: flex-end; margin-top: 6px; }
+.foot { display: flex; justify-content: flex-end; margin-top: 4px; }
 .save {
   display: inline-flex;
   align-items: center;
@@ -68,8 +70,8 @@
 .save:disabled { opacity: 0.6; cursor: progress; }
 
 @media (max-width: 640px) {
-  .form { padding: 4px 14px 16px; }
-  .row { flex-wrap: wrap; gap: 8px; padding: 6px 0; }
+  .row, .notes { padding-inline: 14px; }
+  .row { flex-wrap: wrap; gap: 8px; padding-block: 10px; }
   .select { width: 100%; }
   .chips { justify-content: flex-start; max-width: none; }
 }

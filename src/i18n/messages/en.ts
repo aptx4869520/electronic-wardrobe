@@ -106,7 +106,27 @@ export const en = {
     adding: "Adding…",
     savedFromFriends: "Saved from friends",
   },
+  // Garment words shown on pages (owner, 2026-11-23: zh-TW is Chinese throughout). Stored keys stay English.
+  garment: {
+    categories: { all: "All", outerwear: "Outerwear", tops: "Tops", bottoms: "Bottoms", dresses: "Dresses", footwear: "Shoes", bags: "Bags", accessories: "Accessories" },
+    kinds: {
+      tote: "Tote", handbag: "Handbag", shoulder: "Shoulder bag", crossbody: "Crossbody", clutch: "Clutch", backpack: "Backpack", "belt-bag": "Belt bag",
+      hat: "Hat", scarf: "Scarf", belt: "Belt", sunglasses: "Sunglasses", necklace: "Necklace", gloves: "Gloves", other: "Other",
+      trousers: "Trousers", skirt: "Skirt", shorts: "Shorts", "mini-skirt": "Mini skirt", "midi-skirt": "Midi skirt", "maxi-skirt": "Maxi skirt",
+      sneakers: "Sneakers", loafers: "Loafers", oxfords: "Oxfords & derbies", "mary-janes": "Mary Janes", "ballet-flats": "Ballet flats", mules: "Mules", slingbacks: "Slingbacks",
+      heels: "Heels & pumps", sandals: "Sandals", slides: "Slides", clogs: "Clogs", "ankle-boots": "Ankle boots", "chelsea-boots": "Chelsea boots", "knee-boots": "Knee-high boots",
+      "western-boots": "Western boots", "combat-boots": "Combat boots", sleeveless: "Sleeveless", "long-sleeve": "Long sleeve", "short-sleeve": "Short sleeve", blazer: "Blazer", jacket: "Jacket",
+    } as Record<string, string>,
+    vest: "Vest",
+    tankTop: "Tank top",
+    coat: "Coat",
+    seasons: { spring: "Spring", summer: "Summer", autumn: "Autumn", winter: "Winter", "all-season": "All seasons" },
+    styles: { minimal: "Minimal", "avant-garde": "Avant-garde", formal: "Formal", casual: "Casual", street: "Street", vintage: "Vintage", sporty: "Sporty", romantic: "Romantic", Monochrome: "Monochrome" } as Record<string, string>,
+  },
   common: {
+    pageLoading: { calendar: "Loading the calendar…", closet: "Loading your closet…", friends: "Loading friends…", invite: "Opening the invite…", model: "Loading your looks…", outfits: "Loading Compose…", packing: "Loading packing lists…", photos: "Loading your photos…", profile: "Loading your profile…" },
+    loading: "Loading",
+    closetSources: { label: "Closet", mine: "Mine", wishlist: "Wishlist" },
     datePicker: { previous: "Previous month", next: "Next month", clear: "Clear", today: "Today", weekdays: ["M", "T", "W", "T", "F", "S", "S"] },
   },
   closet: closetPart.en,

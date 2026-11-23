@@ -3,10 +3,9 @@
 import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
 import { localDay } from "@/features/calendar/calendar-day";
-import { GARMENT_CATEGORIES, styleLabel } from "@/features/garments/constants";
+import { GARMENT_CATEGORIES } from "@/features/garments/constants";
 import { useCurrencySymbol, usePrice } from "@/features/preferences/components/price-format";
 import { useMessages } from "@/i18n/client";
-import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import type { GarmentCategory } from "@/features/garments/types";
 import {
@@ -24,6 +23,7 @@ import {
 import { wardrobeInsights, type IdlePiece } from "@/features/insights/wardrobe-insights";
 import { wardrobeStats, type ColorFamily, type PieceWear, type StatsGarment, type WornDay } from "@/features/insights/wardrobe-stats";
 import styles from "@/features/insights/components/wardrobe-dashboard.module.css";
+import { garmentWords } from "@/features/garments/garment-words";
 
 // Profile → Overview (ADR 0048, redesigned 2026-11-22 at the owner's request): the wardrobe read three
 // ways. Money: what it cost, where the value sits, which pieces earn their price. Wardrobe: how it grew
@@ -47,6 +47,7 @@ const percent = (share: number) => `${Math.round(share * 100)}%`;
 export function WardrobeDashboard({ garments, days }: { readonly garments: readonly StatsGarment[]; readonly days: readonly WornDay[] }) {
   const today = useToday();
   const t = useMessages().people.insights;
+  const g = garmentWords(useMessages().garment);
   const monthShort = (month: string) => t.monthNames[Number(month.slice(5, 7)) - 1];
   const monthLong = (month: string) => t.monthLong(monthShort(month), month.slice(0, 4));
   // Prices in the wardrobe's currency; the charts' short amounts too ("US$1.2k").
@@ -60,13 +61,13 @@ export function WardrobeDashboard({ garments, days }: { readonly garments: reado
   const wearsLogged = stats.loggedDays > 0;
   const priced = stats.pricedItems > 0;
   const logWears = <Link href="/calendar" className={styles.tileLink}>{t.tiles.logWears}</Link>;
-  const categoryName = (category: GarmentCategory) => GARMENT_FILTER_LABELS[category];
+  const categoryName = (category: GarmentCategory) => g.category(category);
 
   return (
     <div className={styles.dashboard}>
       {stats.summary.length > 0 ? (
         <p className={styles.summary}>
-          {t.summaryBefore}<strong>{stats.summary.map((word) => styleLabel(word)).join(" / ")}</strong>{t.summaryAfter}
+          {t.summaryBefore}<strong>{stats.summary.map((word) => g.style(word)).join(" / ")}</strong>{t.summaryAfter}
         </p>
       ) : null}
 
@@ -204,7 +205,7 @@ export function WardrobeDashboard({ garments, days }: { readonly garments: reado
           </Card>
           <Card title={t.wardrobe.style.title} note={stats.styledItems > 0 ? t.wardrobe.style.note(stats.styledItems) : undefined} wide>
             {stats.styles.length > 0 ? (
-              <RankedBars label={t.wardrobe.style.chart} items={stats.styles.map((share) => ({ key: share.key, label: styleLabel(share.key), value: share.share, detail: t.pieces(share.count) }))} />
+              <RankedBars label={t.wardrobe.style.chart} items={stats.styles.map((share) => ({ key: share.key, label: g.style(share.key), value: share.share, detail: t.pieces(share.count) }))} />
             ) : <Empty>{t.wardrobe.style.empty}</Empty>}
           </Card>
         </div>
@@ -229,7 +230,7 @@ export function WardrobeDashboard({ garments, days }: { readonly garments: reado
                 label={t.wearing.often.chart}
                 format={(value) => String(Math.round(value))}
                 columns={insights.wearBuckets.map((bucket) => ({
-                  label: bucket.label,
+                  label: bucket.label === "Not worn" ? t.wearing.often.notWorn : bucket.label,
                   value: bucket.count,
                   title: bucket.label === "Not worn" ? t.wearing.often.notWornYet : t.wearing.often.wornTimes(bucket.label),
                   lines: [t.pieces(bucket.count)],

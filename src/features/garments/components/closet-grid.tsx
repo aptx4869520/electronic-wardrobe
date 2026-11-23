@@ -19,7 +19,6 @@ import {
 } from "@/features/garments/closet-url";
 import {
   countGarmentsByFilter,
-  GARMENT_FILTER_LABELS,
   GARMENT_FILTERS,
   parseGarmentFilter,
   type GarmentFilter,
@@ -37,6 +36,7 @@ import { resolveGarmentSelection } from "@/features/garments/services/garment-ac
 import { useMessages } from "@/i18n/client";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/garments/components/closet.module.css";
+import { garmentWords } from "@/features/garments/garment-words";
 
 interface ClosetGridProps {
   readonly garments: readonly Garment[];
@@ -53,6 +53,7 @@ export function ClosetLoading() {
 
 export function ClosetGrid({ garments, looks, canEdit, initialView = "circle" }: ClosetGridProps) {
   const t = useMessages().closet.grid;
+  const g = garmentWords(useMessages().garment);
   const searchParams = useSearchParams();
   // A friend's closet lives on /friends; opening a piece there must not move the address to /closet.
   const pathname = usePathname();
@@ -154,7 +155,7 @@ export function ClosetGrid({ garments, looks, canEdit, initialView = "circle" }:
                   onClick={() => selectFilter(filter)}
                 >
                   <span className={styles.filterIcon}><CategoryIcon filter={filter} /></span>
-                  <span>{GARMENT_FILTER_LABELS[filter]}</span>
+                  <span>{g.category(filter)}</span>
                   <small>{count}</small>
                   {isActive ? (
                     <motion.span

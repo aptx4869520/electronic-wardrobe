@@ -12,7 +12,6 @@ import { useLocale, useMessages } from "@/i18n/client";
 import { LOCALE_NAMES, LOCALES } from "@/i18n/locales";
 import styles from "@/features/preferences/components/preference-controls.module.css";
 
-const CURRENCY_OPTIONS = PRICE_CURRENCIES.map((code) => ({ value: code, label: currencyLabel(code) }));
 const AUTOMATIC = "";
 const LANGUAGE_OPTIONS = LOCALES.map((locale) => ({ value: locale, label: LOCALE_NAMES[locale] }));
 
@@ -46,6 +45,8 @@ export function CurrencySetting({ currency, chosen }: { readonly currency: strin
   const router = useRouter();
   const feedback = useActionFeedback();
   const label = useMessages().settings.currency;
+  const locale = useLocale();
+  const currencyOptions = PRICE_CURRENCIES.map((code) => ({ value: code, label: currencyLabel(code, locale) }));
   const [value, setValue] = useState(currency);
 
   function change(next: string) {
@@ -62,7 +63,7 @@ export function CurrencySetting({ currency, chosen }: { readonly currency: strin
   return (
     <span className={styles.control}>
       <span className={`${styles.status} ${feedbackHost}`} aria-hidden="true"><FeedbackIcon state={feedback.state} round={feedback.round}>{null}</FeedbackIcon></span>
-      <MorphSelect className={styles.select} ariaLabel={label} value={value} options={CURRENCY_OPTIONS}
+      <MorphSelect className={styles.select} ariaLabel={label} value={value} options={currencyOptions}
         placeholder={chosen ? undefined : label} onChange={change} disabled={feedback.busy} />
     </span>
   );

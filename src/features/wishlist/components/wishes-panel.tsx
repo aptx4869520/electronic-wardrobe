@@ -10,16 +10,15 @@ import { canTryOnWish, WishTryOn, type WishPairPiece } from "@/features/wishlist
 import { localDay } from "@/features/calendar/calendar-day";
 import { GARMENT_CATEGORIES } from "@/features/garments/constants";
 import { useCurrencySymbol, usePrice } from "@/features/preferences/components/price-format";
-import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import type { GarmentCategory } from "@/features/garments/types";
 import { shrinkPhoto } from "@/features/profile/components/shrink-photo";
 import { addWish, boughtWish, removeWish, setWishImage } from "@/features/wishlist/actions/wishes";
 import type { Wish } from "@/features/wishlist/repositories/postgres-wish-repository";
 import { useMessages } from "@/i18n/client";
 import styles from "@/features/wishlist/components/wishlist.module.css";
+import { garmentWords } from "@/features/garments/garment-words";
 
 const EMPTY = { name: "", category: "", brand: "", price: "", url: "", note: "" };
-const CATEGORY_OPTIONS = GARMENT_CATEGORIES.map((value) => ({ value, label: GARMENT_FILTER_LABELS[value] }));
 
 // "uniqlo.com" from a shop link, for the link's label.
 function shopName(url: string): string {
@@ -91,6 +90,7 @@ function WishRow({ wish, onGone, pieces, body }: {
   const [trying, setTrying] = useState(false);
   const formatPrice = usePrice();
   const t = useMessages().wishes;
+  const g = garmentWords(useMessages().garment);
   const current = { ...wish, imageUrl };
   const router = useRouter();
   const bought = useActionFeedback();
@@ -116,7 +116,7 @@ function WishRow({ wish, onGone, pieces, body }: {
       <WishPicture wish={wish} imageUrl={imageUrl} onImage={setImageUrl} onFailure={(message) => onGone(message)} />
       <div className={styles.wishTop}>
         <span className={styles.wishBadge} aria-hidden="true"><HeartIcon /></span>
-        {wish.category ? <span className={styles.wishChip}>{GARMENT_FILTER_LABELS[wish.category]}</span> : null}
+        {wish.category ? <span className={styles.wishChip}>{g.category(wish.category)}</span> : null}
         {confirmRemove ? (
           <span className={styles.wishConfirm}>
             <button type="button" className={styles.wishRemove} onClick={async () => {
@@ -126,7 +126,7 @@ function WishRow({ wish, onGone, pieces, body }: {
             <button type="button" className={styles.wishIcon} aria-label={t.keepIt} title={t.keepIt} onClick={() => setConfirmRemove(false)}><CloseIcon /></button>
           </span>
         ) : (
-          <button type="button" className={`${styles.wishIcon} ${styles.wishTrash}`} aria-label={`Remove ${wish.name}`} title="Remove" onClick={() => setConfirmRemove(true)}>
+          <button type="button" className={`${styles.wishIcon} ${styles.wishTrash}`} aria-label={`${t.remove}：${wish.name}`} title={t.remove} onClick={() => setConfirmRemove(true)}>
             <TrashIcon />
           </button>
         )}
@@ -139,7 +139,7 @@ function WishRow({ wish, onGone, pieces, body }: {
           <div className={styles.wishAsk}>
             <span>{t.whatKind}</span>
             <MorphSelect className={styles.wishSelect} ariaLabel={t.whatKind} value={category} placeholder={t.choose}
-              options={CATEGORY_OPTIONS} onChange={(value) => setCategory(value as GarmentCategory)} />
+              options={GARMENT_CATEGORIES.map((value) => ({ value, label: g.category(value) }))} onChange={(value) => setCategory(value as GarmentCategory)} />
           </div>
         ) : null}
       </div>
@@ -159,7 +159,7 @@ function WishRow({ wish, onGone, pieces, body }: {
               </button>
             ) : null}
             {wish.url ? (
-              <a className={styles.wishShop} href={wish.url} target="_blank" rel="noopener noreferrer nofollow" aria-label={`Where to buy ${wish.name}: ${shopName(wish.url)}`} title={t.whereToBuy}>
+              <a className={styles.wishShop} href={wish.url} target="_blank" rel="noopener noreferrer nofollow" aria-label={`${t.whereToBuy}：${wish.name}（${shopName(wish.url)}）`} title={t.whereToBuy}>
                 <OpenIcon /><span>{shopName(wish.url)}</span>
               </a>
             ) : null}
@@ -181,6 +181,7 @@ export function WishesPanel({ wishes: initial, pieces = [], body = null }: {
   const [wishes, setWishes] = useState(initial);
   const currencySymbol = useCurrencySymbol();
   const t = useMessages().wishes;
+  const g = garmentWords(useMessages().garment);
   const [draft, setDraft] = useState(EMPTY);
   const [picture, setPicture] = useState<File | null>(null);
   const [pictureUrl, setPictureUrl] = useState<string | null>(null);
@@ -253,7 +254,7 @@ export function WishesPanel({ wishes: initial, pieces = [], body = null }: {
           <div className={styles.wishFormFields}>
             <input {...field("name")} placeholder={t.name} maxLength={120} aria-label={t.name} className={styles.wishWide} required />
             <MorphSelect className={styles.wishSelect} ariaLabel={t.category} value={draft.category} placeholder={t.category}
-              options={[{ value: "", label: t.category }, ...CATEGORY_OPTIONS]} onChange={(category) => setDraft({ ...draft, category })} />
+              options={[{ value: "", label: t.category }, ...GARMENT_CATEGORIES.map((value) => ({ value, label: g.category(value) }))]} onChange={(category) => setDraft({ ...draft, category })} />
             <input {...field("price")} placeholder={t.price(currencySymbol)} inputMode="numeric" pattern="[0-9]*" aria-label={t.priceLabel(currencySymbol)} />
             <input {...field("brand")} placeholder={t.brand} maxLength={80} aria-label={t.brand} />
             <input {...field("url")} placeholder={t.link} type="url" maxLength={500} aria-label={t.linkLabel} />

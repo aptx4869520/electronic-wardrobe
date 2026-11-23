@@ -33,12 +33,12 @@ export async function ProfileGuide() {
           question: t.around.pagesQ,
           answer: (
             <ul>
-              <li><Link href="/closet">Closet</Link>{t.around.pages.closet}</li>
-              <li><Link href="/outfits">Compose</Link>{t.around.pages.compose}</li>
-              <li><Link href="/model">Model</Link>{t.around.pages.model}</li>
-              <li><Link href="/calendar">Calendar</Link>{t.around.pages.calendar}</li>
-              <li><Link href="/packing">Packing</Link>{t.around.pages.packing}</li>
-              <li><Link href="/friends">Friends</Link>{t.around.pages.friends}</li>
+              <li><Link href="/closet">{t.pageNames.closet}</Link>{t.around.pages.closet}</li>
+              <li><Link href="/outfits">{t.pageNames.compose}</Link>{t.around.pages.compose}</li>
+              <li><Link href="/model">{t.pageNames.model}</Link>{t.around.pages.model}</li>
+              <li><Link href="/calendar">{t.pageNames.calendar}</Link>{t.around.pages.calendar}</li>
+              <li><Link href="/packing">{t.pageNames.packing}</Link>{t.around.pages.packing}</li>
+              <li><Link href="/friends">{t.pageNames.friends}</Link>{t.around.pages.friends}</li>
               <li>Profile{t.around.pages.profile}</li>
             </ul>
           ),
@@ -72,7 +72,7 @@ export async function ProfileGuide() {
                   <div key={what}><dt>{what}</dt><dd>{points}</dd></div>
                 ))}
               </dl>
-              {t.points.balanceBefore}<Link href="/plans">Points</Link>{t.points.balanceAfter}
+              {t.points.balanceBefore}<Link href="/plans">{t.pageNames.points}</Link>{t.points.balanceAfter}
             </>
           ),
         },
@@ -86,7 +86,7 @@ export async function ProfileGuide() {
       entries: [
         {
           question: t.friends.addQ,
-          answer: <>{t.friends.addBefore}<Link href="/friends">Friends</Link>{t.friends.addAfter}</>,
+          answer: <>{t.friends.addBefore}<Link href="/friends">{t.pageNames.friends}</Link>{t.friends.addAfter}</>,
         },
         { question: t.friends.seeQ, answer: t.friends.seeA },
         {
@@ -101,7 +101,7 @@ export async function ProfileGuide() {
         { question: t.friends.stopQ, answer: t.friends.stopA },
         {
           question: t.friends.suggestQ,
-          answer: <>{t.friends.suggestBefore}<Link href="/friends">Friends</Link>{t.friends.suggestAfter}</>,
+          answer: <>{t.friends.suggestBefore}<Link href="/friends">{t.pageNames.friends}</Link>{t.friends.suggestAfter}</>,
         },
         { question: t.friends.blockQ, answer: t.friends.blockA },
         { question: t.friends.strangersQ, answer: t.friends.strangersA },

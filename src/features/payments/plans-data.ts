@@ -99,7 +99,7 @@ export async function loadPlansPage(): Promise<PlansPageData> {
             product: subscription.plan,
             tier: passOf(subscription.plan),
             allowance: PASSES[passOf(subscription.plan)].points,
-            name: `${PASSES[passOf(subscription.plan)].name} pass`,
+            name: locale === "zh-TW" ? `${PASSES[passOf(subscription.plan)].name} 月票` : `${PASSES[passOf(subscription.plan)].name} pass`,
             renews: subscription.status === "active",
             until: day(subscription.currentPeriodEnd, locale),
             daysLeft: Math.max(0, Math.ceil((subscription.currentPeriodEnd.getTime() - Date.now()) / 86_400_000)),

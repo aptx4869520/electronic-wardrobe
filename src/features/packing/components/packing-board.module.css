@@ -8,7 +8,23 @@
   padding: clamp(24px, 4vw, 56px) clamp(16px, 3vw, 32px) 120px;
 }
 
-.title { margin: 0 0 18px; font-size: 1.4rem; font-weight: 560; letter-spacing: -0.01em; }
+.titleRow { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.title { margin: 0; font-size: 1.4rem; font-weight: 560; letter-spacing: -0.01em; }
+/* The way back to the calendar, where Packing is opened from: the friends pages' round back button. */
+.back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0 11px;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 16%, transparent);
+  border-radius: 999px;
+  color: var(--color-ink);
+  font-size: 0.78rem;
+  text-decoration: none;
+}
+.back:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .label { margin: 0; color: var(--color-muted); font: 500 0.6rem/1 var(--font-geist-mono), monospace; letter-spacing: 0.1em; text-transform: uppercase; }
 
 .rail { display: grid; align-content: start; gap: 18px; }
@@ -46,7 +62,8 @@
   font: inherit;
   font-size: 0.84rem;
 }
-.dates { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+/* From and To share the row evenly, so To starts at the middle (owner, 2026-11-23). */
+.dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .dates > div { display: flex; align-items: center; gap: 8px; color: var(--color-muted); font-size: 0.72rem; }
 
 .primary, .danger, .quiet {

@@ -10,13 +10,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { deleteGarment, lookNamesForGarment, setGarmentDetail, setGarmentPurchaseDate, setGarmentHiddenFromFriends, setGarmentPriceAndStyles, setGarmentSubcategory, type GarmentDetailField } from "@/features/garments/actions/garment-actions";
 import { useCurrencySymbol, usePrice } from "@/features/preferences/components/price-format";
-import { GARMENT_CATEGORIES, GARMENT_SEASONS, MAX_PURCHASE_PRICE, SEASON_LABELS, sizeLabel, keepsSize, styleLabel, noKindLabel, subcategoryLabel, subcategoriesOf } from "@/features/garments/constants";
+import { GARMENT_CATEGORIES, GARMENT_SEASONS, MAX_PURCHASE_PRICE, sizeLabel, keepsSize, subcategoriesOf } from "@/features/garments/constants";
 import { StyleSelect } from "@/features/garments/components/style-select";
 import { GarmentSizesControl } from "@/features/garments/components/garment-sizes-control";
 import { sizeKindOf, drawingCutOf } from "@/features/garments/measurements";
 import { BrandSelect, ColorSelect, MaterialSelect, SizeSelect } from "@/features/garments/components/brand-color-select";
 import { PriceInput } from "@/components/price-input/price-input";
-import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
 import { garmentBackImageUrl } from "@/features/garments/garment-images";
 import { GarmentTiltView } from "@/features/presentation-3d/components/garment-tilt-view";
 import { PhotoVersionButton, PhotoVersionMessage, usePhotoVersion } from "@/features/garments/components/photo-version-control";
@@ -28,6 +27,7 @@ import { MorphSelect } from "@/components/morph-select/morph-select";
 import { useMessages } from "@/i18n/client";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/garments/components/closet.module.css";
+import { garmentWords } from "@/features/garments/garment-words";
 
 interface GarmentDetailContentProps {
   readonly garment: Garment;
@@ -188,6 +188,7 @@ function KindControl({ garmentId, category, kinds, initial }: {
 }) {
   const router = useRouter();
   const t = useMessages().closet.detail;
+  const g = garmentWords(useMessages().garment);
   const [value, setValue] = useState(initial);
   const [message, setMessage] = useState("");
   async function change(next: string) {
@@ -209,7 +210,7 @@ function KindControl({ garmentId, category, kinds, initial }: {
         tone="dark"
         ariaLabel={t.aria.kind}
         value={value}
-        options={[{ value: "", label: noKindLabel(category) ?? t.notRecorded }, ...kinds.map((kind) => ({ value: kind, label: subcategoryLabel(category, kind) }))]}
+        options={[{ value: "", label: g.noKind(category) ?? t.notRecorded }, ...kinds.map((kind) => ({ value: kind, label: g.kind(category, kind) }))]}
         onChange={(next) => void change(next)}
       />
       {message ? <small role="alert">{message}</small> : null}
@@ -366,6 +367,7 @@ function ChoiceControl({ garmentId, field, initial, label, brands = [], category
 function SeasonControl({ garmentId, initial }: { readonly garmentId: string; readonly initial: string }) {
   const router = useRouter();
   const t = useMessages().closet.detail;
+  const g = garmentWords(useMessages().garment);
   const [value, setValue] = useState(initial);
   const [message, setMessage] = useState("");
   async function change(next: string) {
@@ -387,7 +389,7 @@ function SeasonControl({ garmentId, initial }: { readonly garmentId: string; rea
         tone="dark"
         ariaLabel={t.aria.season}
         value={value}
-        options={[{ value: "", label: "—" }, ...GARMENT_SEASONS.map((season) => ({ value: season, label: SEASON_LABELS[season] }))]}
+        options={[{ value: "", label: "—" }, ...GARMENT_SEASONS.map((season) => ({ value: season, label: g.season(season) }))]}
         onChange={(next) => void change(next)}
       />
       {message ? <small role="alert">{message}</small> : null}
@@ -400,6 +402,7 @@ function SeasonControl({ garmentId, initial }: { readonly garmentId: string; rea
 function CategoryControl({ garmentId, initial }: { readonly garmentId: string; readonly initial: GarmentCategory }) {
   const router = useRouter();
   const t = useMessages().closet.detail;
+  const g = garmentWords(useMessages().garment);
   const [value, setValue] = useState<string>(initial);
   const [message, setMessage] = useState("");
   async function change(next: string) {
@@ -421,7 +424,7 @@ function CategoryControl({ garmentId, initial }: { readonly garmentId: string; r
         tone="dark"
         ariaLabel={t.aria.category}
         value={value}
-        options={GARMENT_CATEGORIES.map((category) => ({ value: category, label: GARMENT_FILTER_LABELS[category] }))}
+        options={GARMENT_CATEGORIES.map((category) => ({ value: category, label: g.category(category) }))}
         onChange={(next) => void change(next)}
       />
       {message ? <small role="alert">{message}</small> : null}
@@ -659,6 +662,7 @@ function PieceActions({ garmentId, canSave, children }: {
 export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] }: GarmentDetailContentProps) {
   const formatPrice = usePrice();
   const t = useMessages().closet.detail;
+  const g = garmentWords(useMessages().garment);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [show3d, setShow3d] = useState(false);
   const listed = getGarmentImages(garment);
@@ -691,11 +695,11 @@ export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] 
     [t.fields.name, text("name", t.aria.name, garment.name, t.addName)],
     [t.fields.category, canEdit
       ? <CategoryControl key={garment.id} garmentId={garment.id} initial={garment.category} />
-      : GARMENT_FILTER_LABELS[garment.category]],
+      : g.category(garment.category)],
     ...(kinds.length > 0
       ? [[t.fields.kind, canEdit
         ? <KindControl key={garment.id} garmentId={garment.id} category={garment.category} kinds={kinds} initial={garment.subcategory ?? ""} />
-        : garment.subcategory ? subcategoryLabel(garment.category, garment.subcategory) : noKindLabel(garment.category) ?? t.notRecorded] as const]
+        : garment.subcategory ? g.kind(garment.category, garment.subcategory) : g.noKind(garment.category) ?? t.notRecorded] as const]
       : []),
     [t.fields.brand, canEdit
       ? <ChoiceControl key={`${garment.id}-brand`} garmentId={garment.id} field="brand" initial={garment.brand ?? null} label={t.aria.brand} brands={ownBrands} />
@@ -710,13 +714,13 @@ export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] 
       : garment.color ?? t.notRecorded],
     [t.fields.season, canEdit
       ? <SeasonControl key={garment.id} garmentId={garment.id} initial={garment.season ?? ""} />
-      : garment.season ? SEASON_LABELS[garment.season] : t.notRecorded],
+      : garment.season ? g.season(garment.season) : t.notRecorded],
     [t.fields.material, canEdit
       ? <ChoiceControl key={`${garment.id}-material`} garmentId={garment.id} field="material" initial={garment.material ?? null} label={t.aria.material} />
       : garment.material ?? t.notRecorded],
     [t.fields.style, canEdit
       ? <StyleControl key={garment.id} garmentId={garment.id} initial={garment.styles ?? []} />
-      : garment.styles?.length ? garment.styles.map((style) => styleLabel(style)).join(", ") : t.notRecorded],
+      : garment.styles?.length ? garment.styles.map((style) => g.style(style)).join(", ") : t.notRecorded],
     ...(sizeKind
       ? [[t.fields.sizes, <GarmentSizesControl key={`${garment.id}-${sizeKind}`} garmentId={garment.id} kind={sizeKind} shirt={garment.category === "tops"} cut={drawingCutOf(garment.subcategory)} initial={garment.measurements} canEdit={canEdit} />] as const]
       : []),

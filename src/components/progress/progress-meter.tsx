@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import styles from "@/components/progress/progress-meter.module.css";
+import { useMessages } from "@/i18n/client";
 
 // A quiet "Loading 42%" line with a hairline bar. What is happening right now (`detail`) is shown
 // only while the pointer or keyboard focus is on it, and is always read out to screen readers.
@@ -11,6 +12,7 @@ export function ProgressMeter({ value, detail, compact = false }: {
   readonly detail: string;
   readonly compact?: boolean;
 }) {
+  const loadingWord = useMessages().common.loading;
   const percent = Math.max(0, Math.min(100, Math.round(value)));
   return (
     <div
@@ -24,7 +26,7 @@ export function ProgressMeter({ value, detail, compact = false }: {
       tabIndex={0}
     >
       <div className={styles.row} aria-hidden="true">
-        <span>Loading</span>
+        <span>{loadingWord}</span>
         <span className={styles.percent}>{percent}%</span>
       </div>
       <div className={styles.track} aria-hidden="true">

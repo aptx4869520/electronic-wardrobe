@@ -6,8 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { createGarment, prepareGarmentPhotoProcessing } from "@/features/garments/actions/garment-actions";
-import { GARMENT_CATEGORIES, GARMENT_SEASONS, MAX_PURCHASE_PRICE, SEASON_LABELS, keepsSize, noKindLabel, subcategoryLabel, ownBrands, subcategoriesOf } from "@/features/garments/constants";
-import { GARMENT_FILTER_LABELS } from "@/features/garments/filter";
+import { GARMENT_CATEGORIES, GARMENT_SEASONS, MAX_PURCHASE_PRICE, keepsSize, ownBrands, subcategoriesOf } from "@/features/garments/constants";
 import type { GarmentCategory } from "@/features/garments/types";
 import { StyleSelect } from "@/features/garments/components/style-select";
 import { BrandSelect, ColorSelect, MaterialSelect, SizeSelect } from "@/features/garments/components/brand-color-select";
@@ -23,6 +22,7 @@ import { PhotoGuideExample } from "@/features/garments/components/photo-guide-ex
 import { MorphSelect } from "@/components/morph-select/morph-select";
 import { estimate, ProgressMeter, useTicker } from "@/components/progress/progress-meter";
 import { useMessages } from "@/i18n/client";
+import { garmentWords } from "@/features/garments/garment-words";
 
 type Role = "front" | "back";
 
@@ -90,6 +90,7 @@ function PhotoField({
 export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly ownBrands?: readonly string[] }) {
   const router = useRouter();
   const t = useMessages().closet.createForm;
+  const g = garmentWords(useMessages().garment);
   const STAGE_LABELS: Record<UploadStage, string> = {
     preparing: t.stagePreparing,
     uploading: t.stageUploading,
@@ -328,7 +329,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
           <MorphSelect
             className={styles.select}
             value={category}
-            options={GARMENT_CATEGORIES.map((value) => ({ value, label: GARMENT_FILTER_LABELS[value] }))}
+            options={GARMENT_CATEGORIES.map((value) => ({ value, label: g.category(value) }))}
             onChange={(value) => {
               // A shoe's EU size and a garment's M do not carry over to each other, nor to a bag.
               if ((value === "footwear") !== (category === "footwear") || !keepsSize(value)) setSize("");
@@ -344,7 +345,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
             <MorphSelect
               className={styles.select}
               value={subcategory}
-              options={[{ value: "", label: noKindLabel(category) ?? "—" }, ...kinds.map((value) => ({ value, label: subcategoryLabel(category, value) }))]}
+              options={[{ value: "", label: g.noKind(category) ?? "—" }, ...kinds.map((value) => ({ value, label: g.kind(category, value) }))]}
               onChange={setSubcategory}
               disabled={detailsLocked}
             />
@@ -390,7 +391,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
           <MorphSelect
             className={styles.select}
             value={season}
-            options={[{ value: "", label: "—" }, ...GARMENT_SEASONS.map((value) => ({ value, label: SEASON_LABELS[value] }))]}
+            options={[{ value: "", label: "—" }, ...GARMENT_SEASONS.map((value) => ({ value, label: g.season(value) }))]}
             onChange={setSeason}
             disabled={detailsLocked}
           />
@@ -447,6 +448,7 @@ function SizesFields({ kind, shirt, cut, values, onChange, disabled }: {
 }) {
   const t = useMessages().closet.createForm;
   const sizesText = useMessages().closet.sizes;
+  const unit = useMessages().compose.bodyPanel.unit;
   const { required, optional } = SIZES_OF[kind];
   // The size being typed or pointed at, drawn dark on the diagram.
   const [active, setActive] = useState<MeasurementKey | null>(null);
@@ -468,7 +470,7 @@ function SizesFields({ kind, shirt, cut, values, onChange, disabled }: {
         onBlur={() => setActive((current) => (current === key ? null : current))}
         id={fieldId(key)}
         aria-label={sizesText.inCm(MEASUREMENT_FIELDS[key].label)}
-        placeholder="cm"
+        placeholder={unit}
         disabled={disabled}
         autoComplete="off"
       />
