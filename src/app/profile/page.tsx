@@ -32,6 +32,9 @@ import { createPostgresOutfitCalendarRepository } from "@/features/calendar/repo
 import { WardrobeDashboard } from "@/features/insights/components/wardrobe-dashboard";
 import { CurrencySetting, LanguageSetting, WeatherPlaceSetting } from "@/features/preferences/components/preference-controls";
 import { getMessages } from "@/i18n/server";
+import { OutfitPreferencesForm } from "@/features/preferences/components/outfit-preferences-form";
+import { NO_PREFERENCES } from "@/features/preferences/outfit-preferences";
+import { createPostgresOutfitPreferences } from "@/features/preferences/server/outfit-preferences-repository";
 import { HintLabel } from "@/components/hint-label/hint-label";
 import { PriceScope } from "@/features/preferences/components/price-format";
 import { isPriceCurrency } from "@/features/preferences/money";
@@ -149,6 +152,10 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
     ? await createPostgresMemberPreferences(runPostgresTransaction, session.context.workspaceId).read().catch(() => null)
     : null;
   const currency = isPriceCurrency(preferences?.currency) ? preferences.currency : await countryCurrency();
+  // How the member likes to be dressed (owner, 2026-11-23); blank when unreadable.
+  const outfitPreferences = session.kind === "authenticated" && section === "settings"
+    ? await createPostgresOutfitPreferences(runPostgresTransaction, session.context.workspaceId).read().catch(() => NO_PREFERENCES)
+    : NO_PREFERENCES;
 
   let content;
   const hiddenPieces = garments.filter((garment: Garment) => garment.hiddenFromFriends);
@@ -223,6 +230,11 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
           </>
         ) : null}
         </SettingsGroup>
+        {session.kind === "authenticated" ? (
+          <SettingsGroup title={t.outfit.title}>
+            <OutfitPreferencesForm initial={outfitPreferences} />
+          </SettingsGroup>
+        ) : null}
         <SettingsGroup title="Account">
           <div className={styles.settingsRow}>
             <span>Picture</span>

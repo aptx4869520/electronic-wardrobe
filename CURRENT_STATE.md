@@ -11,6 +11,13 @@ ROADMAP (owner's order of 2026-11-23; ask before each migration):
 3. Direct messages (ADR 0095: Realtime private channel `inbox:<member>` as a doorbell only; content
    always through the server, friendship and blocks checked each time). Needs a messages migration.
 4. Dark mode (System / Light / Dark in Settings; keep garment photos on a light tile; recheck charts).
+5a. Weather outfit groundwork (local commit, NOT pushed): src/features/weather/outfit-basis.ts (clo per
+   piece from the ASHRAE-handbook tables via Wikipedia/Engineering ToolBox, requiredClo heuristic,
+   warmth check with a removable layer, colour strategy); migration 20261123110000_outfit_preferences
+   applied LOCALLY only (cloud needs owner approval); Settings -> Outfit preferences (sensitivity,
+   commute, layering, styles, rotation, notes to the AI). Model comparison: tools/eval (Haiku NT$0.03,
+   Sonnet 0.43, Opus 0.86 per pick; 0/60 rule breaks each; looks too alike -> redesign with this basis).
+   Next: first-use 3-question card, occasion at pick time, like/dislike feedback, prompt v2 + rerun.
 5. Weather outfit, paid: APPROVED as proposed (rule pick free once a day; AI pick 1 point, free once a
    day on Plus/Pro; try-on at its usual price). Cost check in the 2026-11-23 report: every model tier
    stays under the lowest point price (NT$4.4 on Pro); measure real tokens with count_tokens first.

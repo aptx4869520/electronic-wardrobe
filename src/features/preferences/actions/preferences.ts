@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import { isPriceCurrency } from "@/features/preferences/money";
 import { createPostgresMemberPreferences } from "@/features/preferences/server/member-preferences";
+import { createPostgresOutfitPreferences } from "@/features/preferences/server/outfit-preferences-repository";
 import { isWeatherPlace } from "@/features/weather/places";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
 
@@ -38,6 +39,18 @@ export async function setWeatherPlace(place: unknown): Promise<PreferenceResult>
   try {
     await repository.setWeatherPlace(place);
     revalidatePath("/", "layout");
+    return { ok: true };
+  } catch {
+    return { ok: false, message: "Saving is unavailable right now. Try again soon." };
+  }
+}
+
+// Settings → Outfit preferences (owner, 2026-11-23): saved together, all fields at once.
+export async function saveOutfitPreferences(input: unknown): Promise<PreferenceResult> {
+  const session = await getPersonalWorkspaceSession();
+  if (session.kind !== "authenticated") return { ok: false, message: "Sign in to keep your preferences." };
+  try {
+    await createPostgresOutfitPreferences(runPostgresTransaction, session.context.workspaceId).save(input);
     return { ok: true };
   } catch {
     return { ok: false, message: "Saving is unavailable right now. Try again soon." };
