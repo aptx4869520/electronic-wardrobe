@@ -144,3 +144,26 @@
 .look .primary { min-height: 36px; }
 .text { border: 0; background: none; color: var(--color-muted); font: inherit; font-size: 0.82rem; cursor: pointer; padding: 8px 4px; }
 .text:hover { color: var(--color-ink); }
+
+/* The AI pick (ADR 0103): its button carries the day's free picks or the price, small beside the name. */
+.ask {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-inverse);
+  font: inherit;
+  font-size: 0.82rem;
+  box-shadow: var(--raise-dark);
+  cursor: pointer;
+}
+.ask small { opacity: 0.7; font-size: 0.72rem; }
+.ask:active { transform: translateY(1px); box-shadow: var(--press); }
+.ask:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.reason { flex: 1; margin: 0; color: var(--color-ink); font-size: 0.8rem; line-height: 1.5; }
+.aiTag { display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--color-ink) 8%, transparent); color: var(--color-muted); font-size: 0.66rem; letter-spacing: 0.04em; vertical-align: 1px; }
+.aiKept { margin: 0 0 8px; color: var(--color-muted); font-size: 0.74rem; }

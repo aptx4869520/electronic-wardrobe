@@ -104,6 +104,8 @@ export const POINT_COST = {
   character: 1,
   // One more place to keep saved characters beyond the free seven, for good (ADR 0098, owner 2026-11-22).
   characterSlot: 1,
+  // The AI weather pick past the day's free ones (ADR 0103): Claude Haiku 5.5, about NT$0.04 a pick.
+  aiPick: 1,
 } as const;
 
 // The month a grant belongs to, in Taiwan's time: "2026-11".
@@ -145,3 +147,6 @@ export const FIRST_MONTH = { product: "monthly", priceNtd: 99 } as const satisfi
 // What an offer costs this member: the first-month price when it applies, else its own price.
 export const priceFor = (product: Product, firstPass: boolean): number =>
   firstPass && product === FIRST_MONTH.product ? FIRST_MONTH.priceNtd : OFFERS[product].priceNtd;
+
+// The AI weather pick's free picks a day (ADR 0103): Plus one, Pro three; points after.
+export const AI_PICKS_FREE_A_DAY: Readonly<Record<MemberTier, number>> = { free: 0, standard: 0, plus: 1, pro: 3 };

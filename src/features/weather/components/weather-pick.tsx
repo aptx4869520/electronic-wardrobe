@@ -5,9 +5,10 @@ import { useMemo, useRef, useState } from "react";
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import type { Garment } from "@/features/garments/types";
 import type { Commute, Layering } from "@/features/preferences/outfit-preferences";
-import { saveOutfitAnswers, weatherPickContext, type PickContext } from "@/features/weather/actions/weather-pick";
+import { aiOutfitPick, saveOutfitAnswers, weatherPickContext, type AiAllowance, type PickContext } from "@/features/weather/actions/weather-pick";
+import type { AiLook } from "@/features/weather/server/ai-outfit-pick";
 import type { Sensitivity } from "@/features/weather/outfit-basis";
-import { OCCASIONS, pickOutfits, type Occasion, type PickedLook, type PickNote } from "@/features/weather/outfit-pick";
+import { OCCASIONS, pickOutfits, type Occasion, type PickNote } from "@/features/weather/outfit-pick";
 import { GARMENT_IMAGE_PLACEHOLDER } from "@/features/wardrobe/member-wardrobe";
 import { useMessages } from "@/i18n/client";
 import styles from "@/features/weather/components/weather-pick.module.css";
@@ -20,6 +21,13 @@ type Shown =
   | { readonly status: "questions"; readonly context: Ready }
   | { readonly status: "looks"; readonly context: Ready }
   | Exclude<PickContext, Ready>;
+
+// The AI pick's state (ADR 0103): asked for, its looks, or why there are none.
+type AiShown =
+  | { readonly status: "loading" }
+  | { readonly status: "ready"; readonly looks: readonly AiLook[]; readonly kept: boolean }
+  | { readonly status: "failed" }
+  | { readonly status: "short"; readonly cost: number; readonly balance: number };
 
 interface Answers {
   readonly sensitivity: Sensitivity | null;
@@ -44,6 +52,10 @@ export function WeatherPick({ garments, onWear }: {
   const [occasion, setOccasion] = useState<Occasion>("everyday");
   const [skip, setSkip] = useState<readonly string[]>([]);
   const [answers, setAnswers] = useState<Answers>({ sensitivity: null, commute: null, layering: null });
+  const [ai, setAi] = useState<AiShown | null>(null);
+  const [allowance, setAllowance] = useState<AiAllowance | null>(null);
+  // Where the weather was read for, so the AI pick reads the same day.
+  const located = useRef<{ lat: number; lon: number } | undefined>(undefined);
 
   function show(next: Shown) {
     setShown(next);
@@ -54,11 +66,13 @@ export function WeatherPick({ garments, onWear }: {
   function arrive(result: PickContext) {
     if (result.status !== "ready") { show(result); return; }
     setAnswers({ sensitivity: result.preferences.sensitivity, commute: result.preferences.commute, layering: result.preferences.layering });
+    setAllowance(result.ai);
     show({ status: result.firstTime && !readSkipped() ? "questions" : "looks", context: result });
   }
 
   function open() {
     setSkip([]);
+    setAi(null);
     show({ status: "loading" });
     void weatherPickContext().then(arrive, () => show({ status: "unavailable" }));
   }
@@ -68,7 +82,10 @@ export function WeatherPick({ garments, onWear }: {
     if (!("geolocation" in navigator)) { show({ status: "denied" }); return; }
     show({ status: "loading" });
     navigator.geolocation.getCurrentPosition(
-      (position) => void weatherPickContext({ lat: position.coords.latitude, lon: position.coords.longitude }).then(arrive, () => show({ status: "unavailable" })),
+      (position) => {
+        located.current = { lat: position.coords.latitude, lon: position.coords.longitude };
+        void weatherPickContext(located.current).then(arrive, () => show({ status: "unavailable" }));
+      },
       () => show({ status: "denied" }),
       { maximumAge: 30 * 60 * 1000, timeout: 10_000 },
     );
@@ -94,10 +111,26 @@ export function WeatherPick({ garments, onWear }: {
     });
   }, [context, garments, answers, occasion, skip]);
 
-  function wear(look: PickedLook) {
+  function wear(look: { readonly pieceIds: readonly string[] }) {
     onWear(look.pieceIds);
     close();
   }
+
+  function askAi(again: boolean) {
+    setAi({ status: "loading" });
+    void aiOutfitPick({ occasion, again, location: located.current }).then((answer) => {
+      if (answer.status === "ready") {
+        setAllowance(answer.ai);
+        setAi({ status: "ready", looks: answer.looks, kept: answer.kept });
+      } else if (answer.status === "points-short") {
+        setAi({ status: "short", cost: answer.cost, balance: answer.balance });
+      } else {
+        setAi({ status: "failed" });
+      }
+    }, () => setAi({ status: "failed" }));
+  }
+
+  const aiPrice = allowance ? (allowance.cost === 0 ? (allowance.freeLeft > 1000 ? t.ai.noCharge : t.ai.free(allowance.freeLeft)) : t.ai.cost(allowance.cost)) : "";
 
   function finishQuestions(save: boolean) {
     if (!context) return;
@@ -187,14 +220,17 @@ export function WeatherPick({ garments, onWear }: {
               <div className={styles.occasions} role="group" aria-label={t.occasionGroup}>
                 {OCCASIONS.map((entry) => (
                   <button key={entry} type="button" className={styles.chip} aria-pressed={occasion === entry}
-                    onClick={() => { setOccasion(entry); setSkip([]); }}>
+                    onClick={() => { setOccasion(entry); setSkip([]); setAi(null); }}>
                     {t.occasions[entry]}
                   </button>
                 ))}
               </div>
-              {result?.status === "not-enough" ? <p className={styles.message}>{t.notEnough}</p> : null}
-              {result?.status === "ready" && looks.length === 0 ? <p className={styles.message}>{t.noMore}</p> : null}
-              {looks.length ? (
+              {ai ? (
+                <AiLooks ai={ai} byId={byId} price={aiPrice} onWear={wear} onAgain={() => askAi(true)} onBack={() => setAi(null)} />
+              ) : null}
+              {!ai && result?.status === "not-enough" ? <p className={styles.message}>{t.notEnough}</p> : null}
+              {!ai && result?.status === "ready" && looks.length === 0 ? <p className={styles.message}>{t.noMore}</p> : null}
+              {!ai && looks.length ? (
                 <ol className={styles.looks}>
                   {looks.map((look, index) => (
                     <li key={look.pieceIds.join()} className={styles.look} aria-label={t.lookLabel(index + 1, looks.length)}>
@@ -219,18 +255,78 @@ export function WeatherPick({ garments, onWear }: {
                   ))}
                 </ol>
               ) : null}
-              {looks.length ? (
+              {!ai && (looks.length || allowance) ? (
                 <div className={styles.actions}>
-                  <button type="button" className={styles.quiet}
-                    onClick={() => setSkip([...skip, ...looks.map((look) => look.pieceIds.join(","))])}>
-                    {t.more}
-                  </button>
+                  {looks.length ? (
+                    <button type="button" className={styles.quiet}
+                      onClick={() => setSkip([...skip, ...looks.map((look) => look.pieceIds.join(","))])}>
+                      {t.more}
+                    </button>
+                  ) : null}
+                  {allowance && result?.status !== "not-enough" ? (
+                    <button type="button" className={styles.ask} onClick={() => askAi(false)}>
+                      <SparkIcon /><span>{t.ai.ask}</span><small>{aiPrice}</small>
+                    </button>
+                  ) : null}
                 </div>
               ) : null}
             </>
           ) : null}
         </div>
       </dialog>
+    </>
+  );
+}
+
+// Claude's looks (ADR 0103), in the same cards as the quick picks, each with its reason.
+function AiLooks({ ai, byId, price, onWear, onAgain, onBack }: {
+  readonly ai: AiShown;
+  readonly byId: ReadonlyMap<string, Garment>;
+  readonly price: string;
+  readonly onWear: (look: AiLook) => void;
+  readonly onAgain: () => void;
+  readonly onBack: () => void;
+}) {
+  const t = useMessages().weatherPick;
+  if (ai.status === "loading") return <p className={styles.message} aria-busy="true">{t.ai.loading}</p>;
+  return (
+    <>
+      {ai.status === "failed" ? <p className={styles.message}>{t.ai.failed}</p> : null}
+      {ai.status === "short" ? (
+        <div className={styles.message}>
+          <p>{t.ai.short(ai.cost, ai.balance)}</p>
+          <div className={styles.actions}><Link href="/plans" className={styles.primary}>{t.ai.getPoints}</Link></div>
+        </div>
+      ) : null}
+      {ai.status === "ready" ? (
+        <>
+          {ai.kept ? <p className={styles.aiKept}>{t.ai.kept}</p> : null}
+          <ol className={styles.looks}>
+            {ai.looks.map((look, index) => (
+              <li key={look.pieceIds.join()} className={styles.look} aria-label={t.lookLabel(index + 1, ai.looks.length)}>
+                <div className={styles.flat}>
+                  {look.pieceIds.map((id) => {
+                    const garment = byId.get(id);
+                    return garment ? (
+                      <span key={id} className={styles.piece}>
+                        <GarmentImage src={garment.imageUrl || GARMENT_IMAGE_PLACEHOLDER} alt={garment.name} fill sizes="88px" />
+                      </span>
+                    ) : null;
+                  })}
+                </div>
+                <p className={styles.reason}><span className={styles.aiTag}>AI</span>{look.reason}</p>
+                <button type="button" className={styles.primary} onClick={() => onWear(look)}>{t.wear}</button>
+              </li>
+            ))}
+          </ol>
+        </>
+      ) : null}
+      <div className={styles.actions}>
+        <button type="button" className={styles.text} onClick={onBack}>{t.ai.back}</button>
+        <button type="button" className={styles.ask} onClick={onAgain}>
+          <SparkIcon /><span>{t.ai.again}</span><small>{price}</small>
+        </button>
+      </div>
     </>
   );
 }

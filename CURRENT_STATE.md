@@ -47,11 +47,12 @@ Ordrobe 個人衣櫃網站：衣櫃、穿搭、模特兒試穿、日曆、打包
 
 ## 下一步
 1. 擁有者在 Preview 試「今天穿什麼」→ 收集回饋（挑得準不準、說明句是否清楚）→ 調 `outfit-pick.ts` 的分數（測試在 `outfit-pick.test.ts`）。
-2. AI 天氣穿搭（ADR 0103）：用 Claude Haiku 5.5、結構化輸出、prompt 照 `tools/eval/weather-outfit-eval.mjs` 的 v2；Plus 每天免費 1 次、Pro 3 次，超過扣點。需要擁有者在 Vercel 填 `ANTHROPIC_API_KEY`。
+2. AI 天氣穿搭（ADR 0103）已完成：`weather/server/ai-outfit-pick.ts`（Haiku 5.5、zod 結構化輸出、`keepLook` 驗證）、`aiOutfitPick` 動作、抽屜裡「AI 幫我挑」。`ai_outfit_picks` 已上雲端；Vercel 的 `ANTHROPIC_API_KEY` 擁有者已填。
 4. Pro 功能（ADR 0103）依序：2k 高解析（look key 要帶解析度，1k/2k 分開存）→ 照片試穿的穿搭影片（FASHN image-to-video，5/9/18 點，背景生成）→ 自訂背景。
 3. 分級表已上：上限在 `pricing.ts` 的 `TIER_LIMITS`，檢查在 `credits/server/room-check.ts`（新增單品、願望轉單品、打包清單、願望）；首月 NT$99 在 `startCheckout`（`hasPaidForPass`）。驗證：用從沒買過月票的帳號開 /plans → Standard 每月卡應顯示劃掉的 199 與 99；失敗先查 `payments` 是否已有 paid 的月票。
 
 ## 驗證方式
+- 2026-11-23 AI 天氣穿搭：`npm run check` exit 0（431 passed）；本機實測 Plus 第一次免費（cost 0、無扣點）、重開顯示「今天的 AI 挑選」不重挑、再挑一次扣 1 點（ledger −1）；測完已刪除測試資料。
 - 2026-11-23 Pro 額外功能：Pro 不受全站每日上限（`try-on/server/member-limits.ts`）；我的身形（`member_bodies` 已上雲端並讀回 RLS 開、無 API 權限；本機實測存 1/1、第二組被擋、刪除後 0/1）。
 - 2026-11-23 分級表與首月優惠：`npm run check` exit 0（427 passed / 96 skipped）；本機付款整合測試 16 passed（首月 99 一次、之後 199、年繳與 Plus 不打折）；訪客 /plans HTML 顯示 NT$199→NT$99 首月優惠。
 - 2026-11-23 全中文標籤：`npm run check` exit 0（424 tests passed / 95 skipped，build 成功）；本機逐頁掃描只剩使用者資料是英文。

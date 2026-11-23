@@ -38,6 +38,7 @@ function entryLabel(entry: PlanEntryView, t: Messages["account"]["plans"]): stri
   const what = reference.startsWith("upload:") ? t.entry.upload
     : reference.startsWith("touchup:") ? t.entry.touchup
       : reference.startsWith("character:") ? t.entry.character
+        : reference.startsWith("ai-pick:") ? t.entry.aiPick
         : t.entry.tryOn;
   switch (reason) {
     case "signup_grant": return t.entry.signup_grant;

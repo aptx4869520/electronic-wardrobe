@@ -59,6 +59,7 @@ const spendLabel = (reference: string) =>
   reference.startsWith("upload:") ? "Photo upload"
     : reference.startsWith("touchup:") ? "Touch up"
       : reference.startsWith("character:") ? "Pixel character"
+        : reference.startsWith("ai-pick:") ? "AI outfit pick"
         : "Try-on";
 
 function labelOf(entry: PointEntry): string {
