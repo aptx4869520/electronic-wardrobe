@@ -272,7 +272,7 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
           <div className={styles.periodSwitch} role="group" aria-label="Pay for">
             {(["month", "year"] as const).map((value) => (
               <button key={value} type="button" aria-pressed={period === value} onClick={() => setPeriod(value)}>
-                {value === "month" ? "Monthly" : "Yearly · 2 months free"}
+                {value === "month" ? "Monthly" : "Yearly"}
               </button>
             ))}
           </div>
@@ -294,7 +294,15 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
             return (
               <li key={tier} className={`${styles.card} ${tier === "plus" ? styles.featured : ""}`} data-current={plan?.tier === tier || undefined}>
                 <h3>{pass.name}{plan?.tier === tier ? <span className={styles.currentTag}>Yours</span> : null}</h3>
+                {/* A year: twelve months' price struck through above what it costs, the saving small below
+                    (owner, 2026-11-23). */}
+                {period === "year" ? <p className={styles.was}><s>{price(pass.month * 12)}</s></p> : null}
                 <p className={styles.price}>{price(offer.priceNtd)}<span>/{period}</span></p>
+                {period === "year" ? (
+                  <p className={styles.saving}>
+                    Save {price(pass.month * 12 - offer.priceNtd).replace("≈ ", "")} · {Math.round((1 - offer.priceNtd / (pass.month * 12)) * 100)}%
+                  </p>
+                ) : null}
                 {charged(offer.priceNtd)}
                 <ul className={styles.points}>
                   <li><strong>{pass.points} points</strong> every month{period === "year" ? " for 12 months" : ""}</li>

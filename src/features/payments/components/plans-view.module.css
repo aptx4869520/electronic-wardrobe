@@ -39,6 +39,9 @@
 .featured .points, .featured .detail { color: color-mix(in srgb, var(--color-inverse) 72%, transparent); }
 .price { margin: 0; font-size: 1.75rem; font-weight: 500; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 .price span { margin-left: 2px; font-size: .8rem; font-weight: 400; opacity: .7; }
+/* A year (owner, 2026-11-23): twelve months struck through, small, above; the saving, small, below. */
+.was { margin: 0 0 -2px; font-size: .78rem; opacity: .5; font-variant-numeric: tabular-nums; }
+.saving { margin: 2px 0 0; font-size: .72rem; opacity: .7; font-variant-numeric: tabular-nums; }
 .points { display: grid; gap: 6px; align-content: start; margin: 0; padding: 0; list-style: none; color: var(--color-muted); font-size: .8rem; line-height: 1.45; }
 .points li::before { content: "·"; margin-right: 8px; }
 
