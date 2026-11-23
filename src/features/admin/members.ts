@@ -13,6 +13,8 @@ export interface AuthAccount {
 // What Ordrobe's own tables say about it, keyed by the Supabase user id.
 export interface SiteAccount {
   readonly authId: string;
+  // The Ordrobe account, for writing to them (ADR 0095 addendum).
+  readonly appUserId: string;
   readonly displayName: string;
   readonly avatarUrl: string | null;
   readonly pieces: number;
@@ -21,6 +23,7 @@ export interface SiteAccount {
 
 export interface MemberRow {
   readonly id: string;
+  readonly appUserId: string | null;
   readonly email: string | null;
   readonly displayName: string | null;
   readonly avatarUrl: string | null;
@@ -45,6 +48,7 @@ export function joinMembers(
       const site = byAuthId.get(account.id);
       return {
         id: account.id,
+        appUserId: site?.appUserId ?? null,
         email: account.email,
         displayName: site?.displayName ?? null,
         avatarUrl: site?.avatarUrl ?? null,

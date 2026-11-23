@@ -1,0 +1,53 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>聊天視窗樣稿</title>
+<style>
+:root{--canvas:#f1efe9;--ink:#0b0b0b;--muted:#66625b;--line:#cbc5bb;--surface:#f8f6f1;--inverse:#f7f4ee;--danger:#b3261e}
+*{box-sizing:border-box}body{margin:0;padding:24px 16px 40px;background:var(--canvas);font:14px/1.5 -apple-system,"PingFang TC",sans-serif;color:var(--ink)}
+h1{font-size:20px;margin:0 0 4px}p.lead{color:var(--muted);margin:0 0 20px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:20px}@media(max-width:600px){.grid{grid-template-columns:1fr}}
+.stage{position:relative;height:430px;border:1px solid var(--line);border-radius:18px;background:repeating-linear-gradient(0deg,transparent 0 38px,rgba(0,0,0,.03) 38px 39px),var(--canvas);overflow:hidden}
+.stage h2{position:absolute;left:16px;top:12px;margin:0;font-size:15px}.stage .note{position:absolute;left:16px;top:36px;right:16px;color:var(--muted);font-size:12px;margin:0}
+.face{width:28px;height:28px;border-radius:8px;background:#ddd6c9;display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
+.msgs{flex:1;padding:10px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.b{max-width:78%;padding:7px 11px;border-radius:15px 15px 15px 5px;background:color-mix(in srgb,var(--ink) 7%,var(--surface));font-size:12.5px}
+.b.me{align-self:flex-end;border-radius:15px 15px 5px 15px;background:var(--ink);color:var(--inverse)}
+.share{align-self:flex-end;width:150px;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden;font-size:11.5px}
+.share .pic{height:84px;background:linear-gradient(160deg,#e9e4da,#d4cdbf);display:grid;place-items:center;color:var(--muted)}.share .cap{padding:6px 8px}
+.input{margin:8px;height:32px;border:1px solid var(--line);border-radius:16px;background:var(--canvas);color:var(--muted);font-size:12px;display:flex;align-items:center;padding:0 5px 0 12px;gap:8px}
+.input .plus{margin-left:auto;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--inverse);display:grid;place-items:center}
+.x{margin-left:auto;color:var(--muted);font-size:13px;letter-spacing:6px}
+.dot{position:absolute;top:-3px;right:-3px;min-width:16px;height:16px;border-radius:8px;background:var(--danger);color:#fff;font-size:10px;display:grid;place-items:center;padding:0 4px}
+.A .win{position:absolute;bottom:0;width:200px;height:300px;background:var(--surface);border:1px solid var(--line);border-bottom:0;border-radius:12px 12px 0 0;display:flex;flex-direction:column;box-shadow:0 -6px 24px rgba(0,0,0,.08)}
+.A .win header{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);font-weight:600;font-size:12.5px}.A .win.min{height:45px}
+.B .win{position:absolute;right:76px;bottom:16px;width:230px;height:320px;background:var(--surface);border-radius:20px;display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(0,0,0,.18)}
+.B .win header{display:flex;align-items:center;gap:8px;padding:12px 14px;font-weight:600;font-size:13px}
+.B .rail{position:absolute;right:16px;bottom:16px;display:grid;gap:10px}.B .rail .face{width:46px;height:46px;border-radius:50%;box-shadow:0 6px 16px rgba(0,0,0,.15);position:relative}.on{outline:2px solid var(--ink);outline-offset:2px}
+.C .bar{position:absolute;right:12px;bottom:0;display:flex;align-items:flex-end;gap:8px}
+.C .tab{width:130px;height:36px;background:var(--ink);color:var(--inverse);border-radius:10px 10px 0 0;display:flex;align-items:center;gap:8px;padding:0 10px;font-size:12px;position:relative}.C .tab .face,.C .win header .face{width:22px;height:22px;background:#3a3833;color:var(--inverse)}
+.C .win{width:230px;height:310px;background:var(--surface);border:1px solid var(--ink);border-bottom:0;border-radius:12px 12px 0 0;display:flex;flex-direction:column}
+.C .win header{display:flex;align-items:center;gap:8px;padding:9px 10px;background:var(--ink);color:var(--inverse);border-radius:11px 11px 0 0;font-size:12.5px;font-weight:600}.C .win header .x{color:#aaa}
+.D .panel{position:absolute;right:12px;bottom:12px;width:300px;height:330px;background:var(--surface);border:1px solid var(--line);border-radius:18px;display:grid;grid-template-columns:52px 1fr;overflow:hidden;box-shadow:0 12px 36px rgba(0,0,0,.12)}
+.D .side{border-right:1px solid var(--line);display:grid;align-content:start;gap:10px;padding:10px 0;justify-items:center}.D .side .face{width:34px;height:34px;border-radius:50%;position:relative}
+.D .main{display:flex;flex-direction:column;min-width:0}.D header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);font-weight:600;font-size:12.5px}
+.phone{margin-top:28px}.phone .stage{height:220px;max-width:340px}.fab{position:absolute;right:16px;bottom:16px;width:52px;height:52px;border-radius:50%;background:var(--ink);color:var(--inverse);display:grid;place-items:center;font-size:20px;box-shadow:0 8px 20px rgba(0,0,0,.2)}
+</style>
+<h1>聊天視窗樣稿（私訊第二階段）</h1><p class="lead">桌機在其他頁面時右下角的聊天視窗。四種都能同時開三個對話，其餘收成頭像。對話裡那張卡片是「分享穿搭」的樣子；輸入框右邊的「＋」用來分享穿搭、單品、照片。</p>
+<div class="grid">
+<div class="stage A"><h2>A　經典底部視窗</h2><p class="note">像 Facebook：視窗貼齊底邊並排，可縮成標題列。熟悉、能同時看多個對話。</p>
+ <div class="win" style="right:12px"><header><span class="face">小</span>小美<span class="x">–×</span></header><div class="msgs"><div class="b">週末穿什麼？</div><div class="b me">這套如何</div><div class="share"><div class="pic">穿搭圖</div><div class="cap"><b>週末市集</b><br>4 件</div></div></div><div class="input">輸入訊息<span class="plus">+</span></div></div>
+ <div class="win" style="right:220px"><header><span class="face">阿</span>阿哲<span class="x">–×</span></header><div class="msgs"><div class="b">外套哪裡買的</div></div><div class="input">輸入訊息<span class="plus">+</span></div></div>
+ <div class="win min" style="right:428px"><header><span class="face">Y</span>Yuki<span class="x">–×</span></header></div>
+</div>
+<div class="stage B"><h2>B　浮動卡片＋頭像軌</h2><p class="note">右側一排圓頭像，點哪個開哪個；一次只展開一張浮起的卡片。最乾淨、最不擋內容。</p>
+ <div class="win"><header><span class="face">小</span>小美<span class="x">–×</span></header><div class="msgs"><div class="b">週末穿什麼？</div><div class="b me">這套如何</div><div class="share"><div class="pic">穿搭圖</div><div class="cap"><b>週末市集</b><br>4 件</div></div></div><div class="input">輸入訊息<span class="plus">+</span></div></div>
+ <div class="rail"><span class="face on">小</span><span class="face">阿<span class="dot">2</span></span><span class="face">Y</span></div>
+</div>
+<div class="stage C"><h2>C　黑色分頁列</h2><p class="note">底部一排黑色分頁（含未讀數），點開的那個往上展開。對比強，貼近站上黑白基調。</p>
+ <div class="bar"><div class="tab"><span class="face">Y</span>Yuki</div><div class="tab"><span class="face">阿</span>阿哲<span class="dot">2</span></div>
+ <div class="win"><header><span class="face">小</span>小美<span class="x">–×</span></header><div class="msgs"><div class="b">週末穿什麼？</div><div class="b me">這套如何</div><div class="share"><div class="pic">穿搭圖</div><div class="cap"><b>週末市集</b><br>4 件</div></div></div><div class="input">輸入訊息<span class="plus">+</span></div></div></div>
+</div>
+<div class="stage D"><h2>D　迷你收件匣</h2><p class="note">一個面板：左邊直排對話頭像、右邊是對話，像縮小版的訊息頁。切換最快，但面積最大。</p>
+ <div class="panel"><div class="side"><span class="face on">小</span><span class="face">阿<span class="dot">2</span></span><span class="face">Y</span></div><div class="main"><header><span class="face">小</span>小美<span class="x">–×</span></header><div class="msgs"><div class="b">週末穿什麼？</div><div class="b me">這套如何</div><div class="share"><div class="pic">穿搭圖</div><div class="cap"><b>週末市集</b><br>4 件</div></div></div><div class="input">輸入訊息<span class="plus">+</span></div></div></div>
+</div>
+</div>
+<div class="phone"><div class="stage"><h2>手機（四種共用）</h2><p class="note">依 ADR 0095：右下角一顆圓鈕，顯示未讀數，點了到訊息頁。</p><div class="fab">✉<span class="dot">3</span></div></div></div>
+</html>

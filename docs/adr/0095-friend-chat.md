@@ -51,3 +51,20 @@ content through the server) stays.
 - Screens: "Messages" in the account menu with the unread count; `/messages` and `/messages?with=<id>`;
   "Message" on each friend in the friends list. Times are compared in Postgres (microseconds), and the
   thread pages back by milliseconds, the precision the browser holds.
+
+## Addendum (2026-11-24): phase 2 as built
+
+- Shares (`20261124100000_message_shares.sql`): `messages.kind` look / piece / photo with `ref_id`; a share
+  may carry a line of text. Only which one is stored; the server reads it again from the sender's
+  wardrobe every time (`messages/server/shares.ts`) under the friends' rules (ADR 0030), so something
+  deleted or kept from friends shows as "no longer shared" (owner: "跟著原物變"). Sending checks the
+  thing is the sender's own and shareable. Photos are kept photo try-ons; the picker says only the
+  recipient will see it (ADR 0078).
+- Dock (owner chose sample B, `docs/proposals/chat-dock-samples.html`): desktop pages other than
+  `/messages` show a rail of round faces (open chats and chats with unread messages, up to five) and one
+  floating chat card; what is open is kept for the tab. Phones show a round button that opens `/messages`.
+  "Message" links open the dock on a desktop (`MessageLink`), `/messages` elsewhere.
+- New-message pop-up under the header, styled as ADR 0093's; not shown for the conversation in front.
+  One shared inbox per tab (`messages/client/message-inbox.ts`) feeds the menu, the dock and the pop-up.
+- A ring while the tab is hidden waits until it is visible before marking anything read.
+- Administrators: Profile → Members has "Message" on each member (`MemberRow.appUserId`).

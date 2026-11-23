@@ -279,7 +279,7 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
   } else if (section === "members") {
     const result = await listMembers(viewer);
     content = result.kind === "ok"
-      ? <MembersList members={result.members} />
+      ? <MembersList members={result.members} messageLabel={t.people.messages.message} />
       : <p className={styles.muted}>{p.membersUnavailable}</p>;
   } else if (editing) {
     content = (

@@ -34,7 +34,7 @@ describe("joinMembers (ADR 0097)", () => {
   ];
 
   it("joins each account with its closet, newest first", () => {
-    const rows = joinMembers(accounts, [{ authId: "b", displayName: "Bea", avatarUrl: null, pieces: 3, points: 12 }], () => false);
+    const rows = joinMembers(accounts, [{ authId: "b", appUserId: "usr_b", displayName: "Bea", avatarUrl: null, pieces: 3, points: 12 }], () => false);
     expect(rows.map((row) => row.id)).toEqual(["b", "a"]);
     expect(rows[0]).toMatchObject({ displayName: "Bea", pieces: 3, points: 12, providers: ["email", "github"] });
   });

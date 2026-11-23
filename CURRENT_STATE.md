@@ -10,7 +10,7 @@ Ordrobe 個人衣櫃網站：衣櫃、穿搭、模特兒試穿、日曆、打包
 1. 中英文第二階段（已完成，見下）。
 2. 天氣穿搭：免費規則版已上（見下）。剩：喜歡/不喜歡回饋（需新資料表，先問）、付費 AI 版 prompt v2、重跑 eval（約 NT$40–80，需同意）、選模型。
 3. 方案分級表與首月優惠：已完成（ADR 0102）。剩：Plus/Pro 每日免費 AI 穿搭、Pro 每月含照片試穿與專屬功能（各自另做）。
-4. 私訊（ADR 0095）：第一階段已上雲端（2026-11-24 讀回 RLS 開、無 API 權限、Realtime 政策在）並推 Preview（cbad81b）。第二階段：右下角聊天視窗、新訊息彈窗、分享穿搭／單品／照片。
+4. 私訊（ADR 0095）：第一階段已上雲端並推 Preview（cbad81b）。第二階段（分享、右下角浮動聊天 B、新訊息彈窗、會員列表傳訊息）已上雲端（2026-11-24 讀回 kind/ref_id 限制）並推 Preview。
 5. 深色模式。
 6. 首頁樣稿 `docs/proposals/home-sample.html` 等擁有者看過。
 
@@ -46,13 +46,14 @@ Ordrobe 個人衣櫃網站：衣櫃、穿搭、模特兒試穿、日曆、打包
 - 本機先開 Colima 再開 Next.js（否則 ECONNREFUSED 54322）。
 
 ## 下一步
-0. 私訊第一階段：用兩個帳號在 Preview 互傳：對方頁面不重新整理就出現新訊息、選單未讀數會變；失敗先查 Vercel 的 `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY` 與瀏覽器 console 的 Realtime 訂閱狀態。
+0. 私訊第二階段：Preview 用兩個帳號互傳：桌機右下角頭像與卡片、彈窗、分享單品/穿搭/照片、手機圓鈕。失敗先查瀏覽器 console 與 Vercel 的 `SUPABASE_*` 環境變數。
 1. 擁有者在 Preview 試「今天穿什麼」→ 收集回饋（挑得準不準、說明句是否清楚）→ 調 `outfit-pick.ts` 的分數（測試在 `outfit-pick.test.ts`）。
 2. AI 天氣穿搭（ADR 0103）已完成：`weather/server/ai-outfit-pick.ts`（Haiku 5.5、zod 結構化輸出、`keepLook` 驗證）、`aiOutfitPick` 動作、抽屜裡「AI 幫我挑」。`ai_outfit_picks` 已上雲端；Vercel 的 `ANTHROPIC_API_KEY` 擁有者已填。
 4. Pro 功能（ADR 0103）：2k、影片、棚拍背景、照片頁換場景、上傳穿搭照、Pro 調價已上 Preview。生成時用參考照當背景（背景列「＋」，key `|ref-`）與點數紀錄分開標示已推 Preview（c7e3c19）；選參考照實際生成一次仍待擁有者在 Preview 試。
 3. 分級表已上：上限在 `pricing.ts` 的 `TIER_LIMITS`，檢查在 `credits/server/room-check.ts`（新增單品、願望轉單品、打包清單、願望）；首月 NT$99 在 `startCheckout`（`hasPaidForPass`）。驗證：用從沒買過月票的帳號開 /plans → Standard 每月卡應顯示劃掉的 199 與 99；失敗先查 `payments` 是否已有 paid 的月票。
 
 ## 驗證方式
+- 2026-11-24 私訊第二階段：`npm run check` exit 0（444 passed）；整合測試 13 項（含分享種類與附言）；本機瀏覽器：手機寬度「傳訊息」進訊息頁、分享單品加附言、桌機「傳訊息」開浮動卡片、縮小後好友來訊出現彈窗與頭像未讀數、從彈窗打開即已讀、單品改成不給好友看後顯示「已不再分享」、手機圓鈕在導覽列上方；分享照片與穿搭（測試帳號無照片、穿搭含隱藏單品）與管理員會員列表（本機沒設 ADMIN_EMAILS）未實測。測試資料已刪除。
 - 2026-11-24 私訊第一階段：`npm run check` exit 0（444 passed）；整合測試 7 項（好友可傳、未讀與已讀、陌生人被擋且不留空對話、解除好友與封鎖後唯讀、管理員例外與回覆、每分鐘 20 則、分頁）；本機瀏覽器：傳送、伺服器門鈴讓開著的對話即時出現新訊息、其他頁選單顯示「訊息 2」、解除好友後顯示唯讀提示、手機單欄與返回鍵；傳送含門鈴約 23 ms。測試好友與對話已刪除。
 - 2026-11-23 參考照背景與點數標示：`npm run check` exit 0；本機方案頁顯示「換場景」「穿搭影片」「穿搭影片（已退回）」；Pro 背景列有「＋」；選檔案步驟無法自動化，實際用參考照生成一次未驗證；測試資料已清除、餘額 56。
 - 2026-11-23 換場景：`npm run check` exit 0（442 passed）；6 張模型比較（`tools/eval/scene-samples.mjs`）選 nano-banana-pro；本機暫改 Pro 看到上傳按鈕與換場景面板、影片新價 5/12/24；Plus 看不到上傳；選檔案的步驟無法自動化，實際點完一次換場景未驗證；測試資料已清除、餘額 56。

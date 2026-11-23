@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { MessageLink } from "@/features/messages/components/chat-dock";
 import { useCallback, useState, useTransition, type ReactNode } from "react";
 import { Toast, type ToastMessage } from "@/components/toast/toast";
 import { useReportBusy } from "@/components/page-loading/busy";
@@ -330,9 +331,11 @@ export function FriendsPanel({
                           <Link href={friendHref(friend.userId)}>{t.linkCloset}</Link>
                           <Link href={friendHref(friend.userId, "looks")}>{t.linkLooks}</Link>
                           <Link href={friendHref(friend.userId, "suggest")}>{t.linkSuggest}</Link>
-                          <Link href={`/messages?with=${encodeURIComponent(friend.userId)}`}>{chat}</Link>
                         </span>
                       ) : null}
+                      <MessageLink person={{ id: friend.userId, name: friend.name, avatarUrl: friend.avatarUrl, characterUrl: null }} className={styles.chatLink}>
+                        {chat}
+                      </MessageLink>
                       <button
                         type="button"
                         className={`${styles.manageToggle} ${reveal.reveal}`}

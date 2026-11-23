@@ -44,12 +44,13 @@ async function authAccounts(): Promise<AuthAccount[] | null> {
 async function siteAccounts(): Promise<SiteAccount[]> {
   const result = await runPostgresTransaction((transaction) => transaction.query<{
     auth_id: string;
+    app_user_id: string;
     display_name: string;
     avatar_url: string | null;
     pieces: string;
     points: string;
   }>(
-    `select ai.provider_subject as auth_id, u.display_name, u.avatar_url,
+    `select ai.provider_subject as auth_id, u.id as app_user_id, u.display_name, u.avatar_url,
             (select count(*) from public.garments g where g.workspace_id = w.id and not g.is_sample) as pieces,
             (select coalesce(sum(c.delta), 0) from public.credit_entries c where c.workspace_id = w.id) as points
        from public.auth_identities ai
@@ -59,6 +60,7 @@ async function siteAccounts(): Promise<SiteAccount[]> {
   ));
   return result.rows.map((row) => ({
     authId: row.auth_id,
+    appUserId: row.app_user_id,
     displayName: row.display_name,
     avatarUrl: row.avatar_url,
     pieces: Number(row.pieces),

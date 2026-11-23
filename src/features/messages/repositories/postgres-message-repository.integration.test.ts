@@ -107,6 +107,19 @@ describeDatabase("PostgreSQL MessageRepository (ADR 0095)", () => {
     expect(await asMember(ben).unreadCount()).toBe(0);
   });
 
+  it("keeps a share as its kind and which one, with or without a line of text", async () => {
+    const plain = await asMember(ana).send(ben.appUserId, "", { kind: "piece", refId: "grm_1" });
+    expect(plain).toMatchObject({ kind: "sent", message: { kind: "piece", refId: "grm_1", body: "" } });
+    await asMember(ana).send(ben.appUserId, "This one?", { kind: "look", refId: "out_1" });
+    expect(await asMember(ana).send(ben.appUserId, "x", { kind: "nope" as "look", refId: "out_1" })).toEqual({ kind: "invalid" });
+    expect(await asMember(ana).send(ben.appUserId, "x", { kind: "look", refId: "bad id!" })).toEqual({ kind: "invalid" });
+    const thread = await asMember(ben).thread(ana.appUserId);
+    expect(thread!.messages.slice(-2).map((m) => [m.kind, m.refId, m.body])).toEqual([["piece", "grm_1", ""], ["look", "out_1", "This one?"]]);
+    const [summary] = await asMember(ben).conversations();
+    expect(summary.lastMessage).toMatchObject({ kind: "look", body: "This one?" });
+    await asMember(ben).markRead(ana.appUserId);
+  });
+
   it("refuses strangers, empty and over-long messages, and writing to oneself", async () => {
     expect(await asMember(cai).send(ana.appUserId, "hi")).toEqual({ kind: "not-allowed" });
     expect(await asMember(cai).thread(ana.appUserId)).toBeNull();

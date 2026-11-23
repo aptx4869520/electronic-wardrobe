@@ -18,15 +18,22 @@ export interface ChatPerson {
   readonly characterUrl: string | null;
 }
 
+export type ShareKind = "look" | "piece" | "photo";
+export type MessageKind = "text" | ShareKind;
+export const SHARE_KINDS: readonly ShareKind[] = ["look", "piece", "photo"];
+
 export interface ConversationSummary {
   readonly other: ChatPerson;
-  readonly lastMessage: { readonly body: string; readonly fromMe: boolean; readonly at: Date } | null;
+  readonly lastMessage: { readonly id: string; readonly body: string; readonly kind: MessageKind; readonly fromMe: boolean; readonly at: Date } | null;
   readonly unread: number;
 }
 
 export interface ChatMessage {
   readonly id: string;
   readonly fromMe: boolean;
+  // Text, or one of the sender's looks, pieces or photos (ADR 0095 phase 2); `refId` says which.
+  readonly kind: MessageKind;
+  readonly refId: string | null;
   readonly body: string;
   readonly createdAt: Date;
 }
@@ -48,7 +55,8 @@ export interface MessageRepository {
   conversations(): Promise<readonly ConversationSummary[]>;
   // The conversation with `otherId`, or an empty one with a friend; null when there is nothing to show.
   thread(otherId: string, before?: { readonly at: Date; readonly id: string } | null): Promise<Thread | null>;
-  send(otherId: string, body: string): Promise<SendResult>;
+  // A share must already be checked as the viewer's own and shareable (see actions/messages.ts).
+  send(otherId: string, body: string, share?: { readonly kind: ShareKind; readonly refId: string } | null): Promise<SendResult>;
   // Marks everything in the conversation with `otherId` as read.
   markRead(otherId: string): Promise<void>;
   unreadCount(): Promise<number>;
@@ -122,16 +130,16 @@ export function createPostgresMessageRepository(
       return run(async (transaction) => {
         const result = await transaction.query<{
           other_id: string; display_name: string; avatar_url: string | null; character_url: string | null;
-          body: string | null; sender_id: string | null; sent_at: Date | null; unread: string;
+          last_id: string | null; body: string | null; kind: MessageKind | null; sender_id: string | null; sent_at: Date | null; unread: string;
         }>(
           `select other.id as other_id, other.display_name, other.avatar_url, other.character_url,
-                  last.body, last.sender_id, last.created_at as sent_at,
+                  last.id as last_id, last.body, last.kind, last.sender_id, last.created_at as sent_at,
                   (select count(*) from public.messages m
                     where m.conversation_id = c.id and m.sender_id <> $1
                       and m.created_at > coalesce(case when c.member_a = $1 then c.a_read_at else c.b_read_at end, '-infinity')) as unread
              from public.conversations c
              join public.app_users other on other.id = case when c.member_a = $1 then c.member_b else c.member_a end
-             left join lateral (select body, sender_id, created_at from public.messages
+             left join lateral (select id, body, kind, sender_id, created_at from public.messages
                                  where conversation_id = c.id order by created_at desc, id desc limit 1) last on true
             where (c.member_a = $1 or c.member_b = $1) and c.last_message_at is not null
             order by c.last_message_at desc
@@ -141,7 +149,7 @@ export function createPostgresMessageRepository(
         return result.rows.map((row) => ({
           other: { id: row.other_id, displayName: row.display_name, avatarUrl: row.avatar_url, characterUrl: row.character_url },
           lastMessage: row.body !== null && row.sent_at
-            ? { body: row.body, fromMe: row.sender_id === viewerId, at: row.sent_at }
+            ? { id: row.last_id ?? "", body: row.body, kind: row.kind ?? "text", fromMe: row.sender_id === viewerId, at: row.sent_at }
             : null,
           unread: Number(row.unread),
         }));
@@ -158,8 +166,8 @@ export function createPostgresMessageRepository(
         // No conversation yet: shown only to someone who may start one.
         if (!conversation) return canSend ? { other, canSend, messages: [], hasEarlier: false } : null;
         // Paged by the time as the browser has it (milliseconds), so the cursor it sends back is exact.
-        const result = await transaction.query<{ id: string; sender_id: string; body: string; created_at: Date }>(
-          `select id, sender_id, body, created_at from public.messages
+        const result = await transaction.query<{ id: string; sender_id: string; kind: MessageKind; ref_id: string | null; body: string; created_at: Date }>(
+          `select id, sender_id, kind, ref_id, body, created_at from public.messages
             where conversation_id = $1
               and ($2::timestamptz is null or (date_trunc('milliseconds', created_at), id) < ($2::timestamptz, $3::text))
             order by date_trunc('milliseconds', created_at) desc, id desc
@@ -170,15 +178,19 @@ export function createPostgresMessageRepository(
         return {
           other,
           canSend,
-          messages: rows.map((row) => ({ id: row.id, fromMe: row.sender_id === viewerId, body: row.body, createdAt: row.created_at })),
+          messages: rows.map((row) => ({
+            id: row.id, fromMe: row.sender_id === viewerId, kind: row.kind, refId: row.ref_id, body: row.body, createdAt: row.created_at,
+          })),
           hasEarlier: result.rows.length > THREAD_PAGE_SIZE,
         };
       });
     },
 
-    async send(otherId, rawBody) {
+    async send(otherId, rawBody, share = null) {
       const body = cleanMessage(rawBody);
-      if (!usable(otherId) || body.length === 0 || body.length > MESSAGE_MAX_LENGTH) return { kind: "invalid" };
+      const validShare = share && SHARE_KINDS.includes(share.kind) && ID_PATTERN.test(share.refId);
+      if (share && !validShare) return { kind: "invalid" };
+      if (!usable(otherId) || (!share && body.length === 0) || body.length > MESSAGE_MAX_LENGTH) return { kind: "invalid" };
       return run(async (transaction) => {
         if (!(await personOf(transaction, otherId))) return { kind: "invalid" } as const;
         const [a, b] = pair(viewerId, otherId);
@@ -201,9 +213,9 @@ export function createPostgresMessageRepository(
         );
         if (Number(recent.rows[0].n) >= MESSAGES_PER_MINUTE) return { kind: "too-fast" } as const;
         const inserted = await transaction.query<{ id: string; created_at: Date }>(
-          `insert into public.messages (id, conversation_id, sender_id, body) values ($1, $2, $3, $4)
+          `insert into public.messages (id, conversation_id, sender_id, kind, ref_id, body) values ($1, $2, $3, $4, $5, $6)
            returning id, created_at`,
-          [`msg_${randomUUID()}`, conversation.id, viewerId, body],
+          [`msg_${randomUUID()}`, conversation.id, viewerId, share?.kind ?? "text", share?.refId ?? null, body],
         );
         const message = inserted.rows[0];
         const mine = conversation.member_a === viewerId ? "a_read_at" : "b_read_at";
@@ -223,7 +235,7 @@ export function createPostgresMessageRepository(
         );
         return {
           kind: "sent",
-          message: { id: message.id, fromMe: true, body, createdAt: message.created_at },
+          message: { id: message.id, fromMe: true, kind: share?.kind ?? "text", refId: share?.refId ?? null, body, createdAt: message.created_at },
           recipientSubject: subject.rows[0]?.provider_subject ?? null,
         } as const;
       });

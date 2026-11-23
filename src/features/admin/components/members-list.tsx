@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { MemberRow } from "@/features/admin/members";
+import { MessageLink } from "@/features/messages/components/chat-dock";
 import { LinkedMethods } from "@/features/profile/components/linked-methods";
 import { MaskedEmail } from "@/features/profile/components/masked-email";
 import styles from "@/features/admin/components/members-list.module.css";
@@ -9,7 +10,7 @@ const day = (iso: string) =>
 
 // Profile → Members, for administrators (ADR 0097): one row per account, newest first. Addresses start
 // half hidden, as on the member's own Settings.
-export function MembersList({ members }: { readonly members: readonly MemberRow[] }) {
+export function MembersList({ members, messageLabel }: { readonly members: readonly MemberRow[]; readonly messageLabel: string }) {
   return (
     <div className={styles.list}>
       <p className={styles.summary}>{members.length} {members.length === 1 ? "member" : "members"}</p>
@@ -39,6 +40,14 @@ export function MembersList({ members }: { readonly members: readonly MemberRow[
                   {member.unlimited ? "Unlimited points" : member.points === null ? "—" : `${member.points} points`}
                 </p>
               </div>
+              {member.appUserId ? (
+                <MessageLink
+                  person={{ id: member.appUserId, name, avatarUrl: member.avatarUrl, characterUrl: null }}
+                  className={styles.message}
+                >
+                  {messageLabel}
+                </MessageLink>
+              ) : null}
             </li>
           );
         })}

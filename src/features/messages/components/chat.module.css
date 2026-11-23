@@ -1,0 +1,324 @@
+/* One conversation (ADR 0095), on /messages and in the docked chat card. */
+.thread {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.pick {
+  margin: auto;
+  padding: 24px;
+  color: var(--color-muted);
+}
+
+.messages {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.thread[data-compact] .messages { padding: 12px; }
+
+.earlier {
+  align-self: center;
+  margin-bottom: 8px;
+  padding: 6px 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.first {
+  margin: auto;
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.day {
+  margin: 12px 0 6px;
+  color: var(--color-muted);
+  font-size: 0.76rem;
+  text-align: center;
+}
+
+.bubbleRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.bubbleRow[data-mine] { flex-direction: row-reverse; }
+
+.stack {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  max-width: min(72%, 520px);
+}
+
+.bubbleRow[data-mine] .stack { justify-items: end; }
+.thread[data-compact] .stack { max-width: 80%; }
+
+.bubble {
+  margin: 0;
+  padding: 9px 14px;
+  border-radius: 18px 18px 18px 6px;
+  background: color-mix(in srgb, var(--color-ink) 7%, var(--color-surface));
+  font-size: 0.93rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bubbleRow[data-mine] .bubble {
+  border-radius: 18px 18px 6px 18px;
+  background: var(--color-ink);
+  color: var(--color-inverse);
+}
+
+.bubble[data-pending] { opacity: 0.6; }
+
+.time {
+  flex: none;
+  color: var(--color-muted);
+  font-size: 0.7rem;
+}
+
+/* A shared look, piece or photo. */
+.share {
+  width: 200px;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  background: var(--color-surface);
+}
+
+.thread[data-compact] .share { width: 170px; }
+
+.share[data-pending] {
+  height: 140px;
+  opacity: 0.5;
+  background: color-mix(in srgb, var(--color-ink) 6%, var(--color-surface));
+}
+
+.share img { display: block; width: 100%; }
+.shareLook,
+.sharePhoto { aspect-ratio: 3 / 4; object-fit: cover; background: var(--color-canvas); }
+.sharePiece { aspect-ratio: 1; object-fit: contain; padding: 8px; background: var(--color-canvas); }
+
+.shareStrip {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  aspect-ratio: 1;
+  padding: 6px;
+  background: var(--color-canvas);
+}
+
+.shareStrip img,
+.shareStrip span { width: 100%; height: 100%; object-fit: contain; }
+
+.sharePlaceholder {
+  display: block;
+  aspect-ratio: 1;
+  background: linear-gradient(160deg, #e9e4da, #d4cdbf);
+}
+
+.shareCaption {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 0.82rem;
+}
+
+.shareCaption b { font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.shareCaption span { color: var(--color-muted); font-size: 0.74rem; }
+
+.shareGone {
+  margin: 0;
+  padding: 14px;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
+
+/* The "+" picker, rising over the bottom of the conversation. */
+.picker {
+  position: absolute;
+  right: 8px;
+  bottom: 66px;
+  left: 8px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  max-height: min(360px, 70%);
+  border: 1px solid var(--color-line);
+  border-radius: 18px;
+  background: var(--color-surface);
+  box-shadow: 0 14px 40px rgb(0 0 0 / 0.14);
+}
+
+.pickerHead {
+  display: flex;
+  align-items: center;
+  padding: 8px 8px 4px;
+}
+
+.pickerTabs { display: flex; gap: 4px; }
+
+.pickerTabs button {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.pickerTabs button[aria-selected="true"] {
+  background: var(--color-ink);
+  color: var(--color-inverse);
+}
+
+.pickerClose {
+  margin-left: auto;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.pickerNote {
+  margin: 0;
+  padding: 4px 14px 10px;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.pickerGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 4px 10px 12px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.pickerGrid button {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pickerGrid img,
+.pickerGrid .sharePlaceholder {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 12px;
+  object-fit: cover;
+  background: var(--color-canvas);
+}
+
+.pickerGrid button:hover img,
+.pickerGrid button:focus-visible img { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+
+.pickerGrid span {
+  overflow: hidden;
+  font-size: 0.74rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid var(--color-line);
+}
+
+.thread[data-compact] .composer { padding: 10px; }
+
+.composer textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  max-height: 140px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 21px;
+  background: var(--color-canvas);
+  color: inherit;
+  font: inherit;
+  font-size: 0.93rem;
+  field-sizing: content;
+  resize: none;
+}
+
+.plus,
+.send {
+  flex: none;
+  height: 42px;
+  border: 0;
+  background: var(--color-ink);
+  color: var(--color-inverse);
+  font: inherit;
+  cursor: pointer;
+}
+
+.plus {
+  width: 42px;
+  border-radius: 50%;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.plus[aria-expanded="true"] { transform: rotate(45deg); }
+
+.send {
+  padding: 0 18px;
+  border-radius: 21px;
+  font-weight: 600;
+}
+
+.thread[data-compact] .send { padding: 0 14px; }
+.send:disabled { opacity: 0.35; cursor: default; }
+
+.readOnly,
+.problem {
+  margin: 0;
+  padding: 12px 16px;
+  border-top: 1px solid var(--color-line);
+  color: var(--color-muted);
+  font-size: 0.86rem;
+}
+
+.problem {
+  border-top: 0;
+  padding-top: 0;
+  color: var(--color-danger);
+}
