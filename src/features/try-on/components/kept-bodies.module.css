@@ -1,0 +1,30 @@
+/* "My bodies" on Model (ADR 0103): quiet chips under the sizes, in the panel's own type. */
+.kept { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--color-ink) 10%, transparent); }
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.title { font-size: 0.82rem; }
+.count { color: var(--color-muted); font: 500 0.7rem/1 var(--font-geist-mono), monospace; font-variant-numeric: tabular-nums; }
+/* The panel styles its own lists; these stay a row of pills. */
+.kept .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.kept .chips li { display: inline-flex; width: auto; align-items: center; border-radius: 999px; background: var(--color-surface); box-shadow: var(--raise-light); }
+.chip, .remove { border: 0; background: none; color: var(--color-ink); font: inherit; cursor: pointer; }
+.chip { min-height: 32px; padding: 0 4px 0 14px; font-size: 0.8rem; }
+.remove { width: 28px; min-height: 32px; color: var(--color-muted); font-size: 0.9rem; }
+.remove:hover { color: var(--color-ink); }
+.chip:focus-visible, .remove:focus-visible, .text:focus-visible, .save:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 999px; }
+.form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.form input {
+  flex: 1 1 140px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 14%, transparent);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.82rem;
+}
+.save { min-height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--color-ink); color: var(--color-inverse); font: inherit; font-size: 0.8rem; box-shadow: var(--raise-dark); cursor: pointer; }
+.save:disabled { opacity: 0.4; cursor: default; }
+.text { justify-self: start; padding: 4px 0; border: 0; background: none; color: var(--color-muted); font: inherit; font-size: 0.78rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.text:hover { color: var(--color-ink); }
+.message { margin: 0; color: var(--color-muted); font-size: 0.74rem; line-height: 1.45; }

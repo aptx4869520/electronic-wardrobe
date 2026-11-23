@@ -125,6 +125,7 @@ export const zhTW: Messages = {
   },
   common: {
     limits: {
+      bodies: (n: number) => n === 1 ? "目前方案只能存 1 組身形。Pro 可以存 5 組；用同一個名稱儲存會取代原本那組。" : `目前方案最多存 ${n} 組身形，請先刪除一組。`,
       pieces: (n: number) => `目前方案最多 ${n} 件單品。升級月票可以放更多，已存的單品都會保留。`,
       packingLists: (n: number) => `目前方案最多 ${n} 份打包清單。升級月票可以建立更多，或刪掉已結束的旅程。`,
       wishes: (n: number) => `目前方案最多 ${n} 個願望。升級月票可以加更多，或移除不需要的願望。`,

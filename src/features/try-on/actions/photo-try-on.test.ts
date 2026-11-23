@@ -4,6 +4,8 @@ vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidate }));
 vi.mock("@/features/auth/personal-workspace-session", () => ({ getPersonalWorkspaceSession: mocks.session }));
 vi.mock("@/features/try-on/server/photo-try-on-service-for", () => ({ photoTryOnServiceFor: mocks.factory }));
 vi.mock("@/features/try-on/services/try-on-service", () => ({ limitsFor: mocks.limits }));
+// The Pro check reads the tier from the database; here it is the plain limits.
+vi.mock("@/features/try-on/server/member-limits", () => ({ tryOnLimitsFor: async (_workspaceId: string, viewer: unknown) => mocks.limits(viewer) }));
 import { advancePhotoTryOn, photoTryOnAllowance, startPhotoTryOn } from "@/features/try-on/actions/photo-try-on";
 
 const service = { allowance: vi.fn(), start: vi.fn(), advance: vi.fn() };

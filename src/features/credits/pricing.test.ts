@@ -15,6 +15,13 @@ describe("what each tier keeps (ADR 0102)", () => {
     expect(isFull("plus", "pieces", 100_000)).toBe(false);
     expect(isFull("pro", "wishes", 100_000)).toBe(false);
   });
+
+  it("keeps one body for everyone but Pro, which keeps five (ADR 0103)", () => {
+    expect(isFull("plus", "bodies", 1)).toBe(true);
+    expect(isFull("free", "bodies", 0)).toBe(false);
+    expect(isFull("pro", "bodies", 4)).toBe(false);
+    expect(isFull("pro", "bodies", 5)).toBe(true);
+  });
 });
 
 describe("the first-month offer (ADR 0102)", () => {

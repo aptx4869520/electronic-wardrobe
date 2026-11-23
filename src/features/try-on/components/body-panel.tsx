@@ -7,6 +7,7 @@ import { bodyId, holdBody, rangesAt } from "@/features/try-on/body/body-key";
 import type { BodyMeasurementKey, BodySpec } from "@/features/try-on/body/body-model";
 import { BODY_TEMPLATE_CHOICES, BODY_TEMPLATE_REVISION, bodyForTemplate, isBodyTemplateId } from "@/features/try-on/body/body-templates";
 import { useMessages } from "@/i18n/client";
+import { KeptBodies } from "@/features/try-on/components/kept-bodies";
 import styles from "@/features/try-on/components/body-panel.module.css";
 
 // The mannequin's sizes (ADR 0054): five measured controls beside it. Moving one previews the body; Apply makes
@@ -101,6 +102,7 @@ export function BodyPanel({ draft, applied, measured, isDefault, onChange, onApp
             );
           })}
           <p className={styles.hint}>{t.hint}</p>
+          <KeptBodies draft={draft} onLoad={(body) => onChange(holdBody(body), false)} />
           <div className={styles.buttons}>
             <button type="button" className={`${styles.apply} ${reveal.reveal}`} onClick={onApply} disabled={!changed}><span className={reveal.label}>{t.apply}</span><CheckIcon /></button>
             <button type="button" className={reveal.reveal} onClick={onReset} disabled={isDefault}><span className={reveal.label}>{t.reset}</span><ResetIcon /></button>

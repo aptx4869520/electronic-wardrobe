@@ -12,6 +12,7 @@ const COUNT_SQL: Readonly<Record<RoomKind, string>> = {
   pieces: "select count(*)::int as n from public.garments where workspace_id = $1 and not is_sample",
   packingLists: "select count(*)::int as n from public.packing_lists where workspace_id = $1",
   wishes: "select count(*)::int as n from public.wishes where workspace_id = $1",
+  bodies: "select count(*)::int as n from public.member_bodies where workspace_id = $1",
 };
 
 export async function memberTier(transaction: SqlTransaction, workspaceId: string, now: Date = new Date()): Promise<MemberTier> {

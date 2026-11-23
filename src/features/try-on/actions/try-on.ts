@@ -1,11 +1,11 @@
 "use server";
 
+import { tryOnLimitsFor } from "@/features/try-on/server/member-limits";
 import { revalidatePath } from "next/cache";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import type { SavedPhoto } from "@/features/try-on/photo-try-on-types";
 import { readBody } from "@/features/try-on/body/body-key";
 import { tryOnServiceFor } from "@/features/try-on/server/try-on-service-for";
-import { limitsFor } from "@/features/try-on/services/try-on-service";
 import type { TryOnService, TryOnView } from "@/features/try-on/services/try-on-service";
 
 // Member try-on (ADR 0026). The member comes from the verified session only; the browser sends
@@ -25,7 +25,7 @@ async function asMember(act: (service: TryOnService) => Promise<TryOnActionResul
   const session = await getPersonalWorkspaceSession();
   if (session.kind === "unauthenticated" || session.kind === "auth-not-configured") return { status: "sign-in-required" };
   if (session.kind !== "authenticated") return { status: "unavailable" };
-  const service = tryOnServiceFor(session.context, limitsFor(session.viewer));
+  const service = tryOnServiceFor(session.context, await tryOnLimitsFor(session.context.workspaceId, session.viewer));
   if (!service) return { status: "unavailable" };
   try {
     return (await act(service)) ?? { status: "unavailable" };
@@ -76,7 +76,7 @@ export async function previewTryOn(garmentIds: unknown, body: unknown): Promise<
   const session = await getPersonalWorkspaceSession();
   if (session.kind === "unauthenticated" || session.kind === "auth-not-configured") return { status: "sign-in-required" };
   if (session.kind !== "authenticated") return { status: "unavailable" };
-  const service = tryOnServiceFor(session.context, limitsFor(session.viewer));
+  const service = tryOnServiceFor(session.context, await tryOnLimitsFor(session.context.workspaceId, session.viewer));
   if (!service) return { status: "unavailable" };
   try {
     const picture = await service.preview(garmentIds, readBody(body));
@@ -98,7 +98,7 @@ export async function advanceTryOn(id: unknown): Promise<TryOnActionResult> {
 export async function listMannequinLooks(): Promise<readonly SavedPhoto[] | null> {
   const session = await getPersonalWorkspaceSession();
   if (session.kind !== "authenticated") return null;
-  const service = tryOnServiceFor(session.context, limitsFor(session.viewer));
+  const service = tryOnServiceFor(session.context, await tryOnLimitsFor(session.context.workspaceId, session.viewer));
   if (!service) return null;
   try {
     return await service.looks();
@@ -113,7 +113,7 @@ export async function deleteMannequinLook(id: unknown): Promise<boolean> {
   if (typeof id !== "string" || !TRY_ON_ID.test(id)) return false;
   const session = await getPersonalWorkspaceSession();
   if (session.kind !== "authenticated") return false;
-  const service = tryOnServiceFor(session.context, limitsFor(session.viewer));
+  const service = tryOnServiceFor(session.context, await tryOnLimitsFor(session.context.workspaceId, session.viewer));
   if (!service) return false;
   try {
     const removed = await service.forget(id);

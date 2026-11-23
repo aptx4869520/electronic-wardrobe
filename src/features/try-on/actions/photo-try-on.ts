@@ -1,10 +1,10 @@
 "use server";
+import { tryOnLimitsFor } from "@/features/try-on/server/member-limits";
 import { revalidatePath } from "next/cache";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import { PHOTO_INPUT_MAX_BYTES, PHOTO_MAX_PRODUCTS, type PhotoTryOnResult, type SavedPhoto } from "@/features/try-on/photo-try-on-types";
 import { photoTryOnServiceFor } from "@/features/try-on/server/photo-try-on-service-for";
 import { describeError, type PhotoTryOnService } from "@/features/try-on/services/photo-try-on-service";
-import { limitsFor } from "@/features/try-on/services/try-on-service";
 
 const TRY_ON_ID = /^tryon_[0-9a-f-]{36}$/;
 
@@ -12,7 +12,7 @@ async function asMember<T>(act: (service: PhotoTryOnService) => Promise<T>, fall
   const session = await getPersonalWorkspaceSession();
   if (session.kind === "unauthenticated" || session.kind === "auth-not-configured") return fallback.signedOut;
   if (session.kind !== "authenticated") return fallback.unavailable;
-  const service = photoTryOnServiceFor(session.context, limitsFor(session.viewer));
+  const service = photoTryOnServiceFor(session.context, await tryOnLimitsFor(session.context.workspaceId, session.viewer));
   if (!service) return fallback.unavailable;
   try { return await act(service); } catch (e) {
     console.error(`Photo try-on action failed: ${describeError(e)}`);

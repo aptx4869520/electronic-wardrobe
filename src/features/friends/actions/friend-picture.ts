@@ -1,12 +1,12 @@
 "use server";
 
+import { tryOnLimitsFor } from "@/features/try-on/server/member-limits";
 import { revalidatePath } from "next/cache";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import { createPostgresFriendPictureRepository } from "@/features/friends/repositories/postgres-friend-picture-repository";
 import { createPostgresCurrentMemberOutfitRepository } from "@/features/outfits/repositories/postgres-current-member-outfit-repository";
 import { readBody } from "@/features/try-on/body/body-key";
 import { tryOnServiceFor } from "@/features/try-on/server/try-on-service-for";
-import { limitsFor } from "@/features/try-on/services/try-on-service";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
 
 // What friends see of a look (ADR 0078): the default mannequin's picture, or one the member made on
@@ -27,7 +27,7 @@ export async function shareLookPicture(input: unknown): Promise<FriendPictureRes
   if (session.kind !== "authenticated") return { ok: false, reason: "sign-in-required" };
   try {
     const look = await createPostgresCurrentMemberOutfitRepository(runPostgresTransaction, session.context).getById(lookId);
-    const service = tryOnServiceFor(session.context, limitsFor(session.viewer));
+    const service = tryOnServiceFor(session.context, await tryOnLimitsFor(session.context.workspaceId, session.viewer));
     if (!look || look.garmentIds.length === 0 || !service) return { ok: false, reason: "failed" };
     const picture = await service.peek(look.garmentIds, "front", readBody(body));
     if (picture.status !== "ready") return { ok: false, reason: "no-picture" };

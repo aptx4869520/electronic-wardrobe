@@ -118,13 +118,14 @@ export function monthKey(at: Date): string {
 // What each member may keep (ADR 0102): pieces in the closet (samples not counted), packing lists and
 // wishes. Null is no limit. A member over a limit keeps everything and only cannot add more.
 export type MemberTier = "free" | PassTier;
-export type RoomKind = "pieces" | "packingLists" | "wishes";
+// Bodies: named sets of sizes kept on Model (ADR 0103), Pro five, others one.
+export type RoomKind = "pieces" | "packingLists" | "wishes" | "bodies";
 
 export const TIER_LIMITS: Readonly<Record<MemberTier, Readonly<Record<RoomKind, number | null>>>> = {
-  free: { pieces: 100, packingLists: 3, wishes: 20 },
-  standard: { pieces: 300, packingLists: 10, wishes: 100 },
-  plus: { pieces: null, packingLists: null, wishes: null },
-  pro: { pieces: null, packingLists: null, wishes: null },
+  free: { pieces: 100, packingLists: 3, wishes: 20, bodies: 1 },
+  standard: { pieces: 300, packingLists: 10, wishes: 100, bodies: 1 },
+  plus: { pieces: null, packingLists: null, wishes: null, bodies: 1 },
+  pro: { pieces: null, packingLists: null, wishes: null, bodies: 5 },
 };
 
 // The limit of one kind for a tier; null when there is none.

@@ -125,6 +125,7 @@ export const en = {
   },
   common: {
     limits: {
+      bodies: (n: number) => n === 1 ? "Your plan keeps one body. Pro keeps five; replace this one by saving under its name." : `Your plan keeps ${n} bodies. Remove one to keep another.`,
       pieces: (n: number) => `Your plan holds ${n} pieces. A pass makes room for more; everything you have stays.`,
       packingLists: (n: number) => `Your plan holds ${n} packing lists. A pass makes room for more, or delete a finished trip.`,
       wishes: (n: number) => `Your plan holds ${n} wishes. A pass makes room for more, or remove one you no longer want.`,
