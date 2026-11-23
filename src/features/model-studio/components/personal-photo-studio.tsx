@@ -1,5 +1,6 @@
 "use client";
 
+import { STUDIO_IDS, studioSwatch, type StudioId } from "@/features/try-on/services/studio-background-ids";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -49,6 +50,8 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
   const [allowance, setAllowance] = useState<PhotoTryOnResult | null>(null);
   // 2k for Pro (ADR 0103): offered only when the allowance names its price.
   const [hd, setHd] = useState(false);
+  // A studio for a new photo's portrait (ADR 0103), Pro only; null is the white studio.
+  const [studio, setStudio] = useState<StudioId | null>(null);
   const [result, setResult] = useState<PhotoTryOnResult | null>(null);
   const [submitted, setSubmitted] = useState("");
   const [starting, setStarting] = useState(false);
@@ -72,7 +75,12 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
   const balance = allowance?.status === "not-started" ? allowance.balance ?? null : null;
   const hdPieceCost = allowance?.status === "not-started" ? allowance.hdPieceCost ?? null : null;
   const useHd = hd && hdPieceCost !== null;
-  const cost = allowance?.status === "not-started" && balance !== null ? (useHd ? hdPieceCost : allowance.pieceCost ?? 0) * pieceCount : null;
+  // A new photo's first piece also makes the portrait from the face, so it costs more (owner, 2026-11-23).
+  const pieceCost = allowance?.status === "not-started" ? (useHd ? hdPieceCost : allowance.pieceCost) ?? 0 : 0;
+  const portraitCost = allowance?.status === "not-started" ? (useHd ? allowance.hdPortraitCost : allowance.portraitCost) ?? pieceCost : pieceCost;
+  const cost = allowance?.status === "not-started" && balance !== null
+    ? (pieceCount === 0 ? 0 : person && isSaved(person) ? pieceCost * pieceCount : portraitCost + pieceCost * (pieceCount - 1))
+    : null;
   const eligible = allowance?.status === "not-started" && (allowance.remaining === null || allowance.remaining > 0)
     && (cost === null || balance === null || balance >= cost);
 
@@ -128,6 +136,7 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
     form.set("garmentIds", JSON.stringify(selectedIds));
     if (source === "upload" && product) form.set("product", product.blob, "product.jpg");
     if (useHd) form.set("hd", "1");
+    if (studio && hdPieceCost !== null && !isSaved(person)) form.set("studio", studio);
     try {
       let next = await startPhotoTryOn(form);
       if (current !== run.current) return;
@@ -212,10 +221,20 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
       <div className={styles.footer}>
         {busy ? <ProgressMeter value={photoPercent(result?.status === "processing" ? result.steps : Math.max(1, selectedIds.length), stepStart.step, now - stepStart.since, isSaved(person))} detail={result?.status === "processing" ? t.tryingOn(Math.min(result.step + 1, result.steps), result.steps) : t.preparingTryOn} /> : !ready ? (
           <>
+            {hdPieceCost !== null && !(person && isSaved(person)) ? (
+              <div className={styles.studios} role="radiogroup" aria-label={t.background}>
+                <span>{t.background}</span>
+                {([null, ...STUDIO_IDS] as const).map((id) => (
+                  <button key={id ?? "bright"} type="button" role="radio" aria-checked={studio === id} disabled={busy}
+                    aria-label={t.studios[id ?? "bright"]} data-tip={t.studios[id ?? "bright"]} className={styles.studioSwatch}
+                    style={{ background: studioSwatch(id) }} onClick={() => setStudio(id)} />
+                ))}
+              </div>
+            ) : null}
             {hdPieceCost !== null ? (
               <label className={styles.hd}>
                 <input type="checkbox" checked={hd} disabled={busy} onChange={(event) => setHd(event.target.checked)} />
-                <span>{t.hd}</span><small>{t.hdHint(hdPieceCost)}</small>
+                <span>{t.hd}</span><small>{person && isSaved(person) ? t.hdHint(hdPieceCost, hdPieceCost) : t.hdHint(allowance?.status === "not-started" ? allowance.hdPortraitCost ?? hdPieceCost : hdPieceCost, hdPieceCost)}</small>
               </label>
             ) : null}
             <button type="button" className={`${styles.generate} ${reveal.reveal}`} disabled={!person || !hasProducts || !eligible || !!preparing} onClick={() => void generate()}><span className={reveal.label}>{t.tryItOn}</span><HangerIcon /></button>

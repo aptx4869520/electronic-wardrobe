@@ -52,7 +52,23 @@ things Plus cannot do. FASHN (docs.fashn.ai, read 2026-11-23) bills balanced 1k 
    fails and the polling are the try-ons' own; mannequin lists leave "video" keys out. The MP4 goes to a
    private look-videos bucket (video/mp4, 25 MB), since garment-images takes images only and FASHN's own
    links are not kept. A video being made moves on whenever its photo is opened again. Tested end to
-   end locally: 5 s 720p came back in about 90 s at 828 × 1108 and played from the bucket. The look key carries
+   end locally: 5 s 720p came back in about 90 s at 828 × 1108 and played from the bucket.
+   **Studio backgrounds (done locally, 2026-11-23)**: Pro picks a studio for a new photo try-on's portrait:
+   white (the default, unchanged), warm beige, concrete grey, charcoal, black or window light. The owner
+   asked for "clean, empty studios of different styles, no objects", chose from samples, dropped sage and
+   terracotta, and added black and window light. Each is drawn in code (a wall curving into the floor,
+   soft light, for window light slanted panes of daylight with no window shown), so no photo assets are
+   kept. A studio's key carries "|bg-<id>" before any "|hd2"; the white studio's prompt and reference
+   are byte for byte as before, so earlier keys hold. A saved photo keeps the background it has.
+   Then (owner, 2026-11-23, after FASHN's own showcase pictures): a brighter, cleaner high-key white is
+   the default for every new photo, and the first white studio stays as "soft white" (its prompt and
+   picture unchanged). Studios on offer: bright white (default), soft white, warm beige, concrete grey,
+   charcoal, black, window light.
+7. **Next (approved 2026-11-23)**: "change the scene" on the Photos page for Pro, from a member's photo
+   and a reference photograph, on a Replicate multi-image model chosen from samples (nano-banana,
+   nano-banana-pro, multi-image-kontext-pro); FASHN has no such feature.
+6. **A new photo's first step costs 5 points** (owner, 2026-11-23; 8 at 2k): it is FASHN product-to-model
+   with the face reference, 2 + 3 credits, and had been charged 2 points like any later piece. The look key carries
    the resolution so a 1k and a 2k picture of one look are kept apart.
 5. **Next ideas that cost nothing to run**: a lookbook export of a week or a trip.
 

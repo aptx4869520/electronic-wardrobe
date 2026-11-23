@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import { PHOTO_INPUT_MAX_BYTES, PHOTO_MAX_PRODUCTS, type PhotoTryOnResult, type SavedPhoto } from "@/features/try-on/photo-try-on-types";
 import { photoTryOnServiceFor } from "@/features/try-on/server/photo-try-on-service-for";
+import { isStudioId, type StudioId } from "@/features/try-on/services/studio-background-ids";
 import { describeError, type PhotoTryOnService } from "@/features/try-on/services/photo-try-on-service";
 
 const TRY_ON_ID = /^tryon_[0-9a-f-]{36}$/;
@@ -45,7 +46,7 @@ export async function startPhotoTryOn(form: FormData): Promise<PhotoTryOnResult>
     catch { return invalid("Choose your wardrobe pieces again."); }
     if (!Array.isArray(garmentIds) || garmentIds.length > PHOTO_MAX_PRODUCTS || !garmentIds.every(id => typeof id === "string" && /^garment_[0-9a-f-]{36}$/.test(id))) return invalid("Choose your wardrobe pieces again.");
     return showOnPhotos(await service.start({ ...(typeof saved === "string" ? { savedId: saved } : person instanceof File ? { person: new Uint8Array(await person.arrayBuffer()) } : {}),
-      ...(product instanceof File ? { product: new Uint8Array(await product.arrayBuffer()) } : {}), garmentIds, hd: form.get("hd") === "1" }));
+      ...(product instanceof File ? { product: new Uint8Array(await product.arrayBuffer()) } : {}), garmentIds, hd: form.get("hd") === "1", studio: isStudioId(form.get("studio")) ? form.get("studio") as StudioId : null }));
   }, RESULT);
 }
 

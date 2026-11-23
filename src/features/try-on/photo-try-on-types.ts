@@ -5,7 +5,7 @@ export type PhotoTryOnResult =
   | { readonly status: "ready"; readonly id: string; readonly imageUrl: string }
   | { readonly status: "failed"; readonly id: string }
   // `balance`: the member's points, null when not charged; each piece costs `pieceCost` points (ADR 0082).
-  | { readonly status: "not-started"; readonly remaining: number | null; readonly limit: number | null; readonly balance?: number | null; readonly pieceCost?: number; readonly hdPieceCost?: number | null }
+  | { readonly status: "not-started"; readonly remaining: number | null; readonly limit: number | null; readonly balance?: number | null; readonly pieceCost?: number; readonly hdPieceCost?: number | null; readonly portraitCost?: number; readonly hdPortraitCost?: number | null }
   | { readonly status: "points-short"; readonly cost: number; readonly balance: number }
   | { readonly status: "quota-exceeded" | "site-closed" | "sign-in-required" | "unavailable" }
   | { readonly status: "invalid-input"; readonly message: string };

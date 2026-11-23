@@ -1,4 +1,5 @@
 import { whiteStudioReference } from "@/features/try-on/services/white-studio-reference";
+import { isStudioId, studioPrompt, studioReference, type StudioId } from "@/features/try-on/services/studio-backgrounds";
 import { POINT_COST } from "@/features/credits/pricing";
 import { createHash, randomUUID } from "node:crypto";
 import sharp from "sharp";
@@ -15,7 +16,9 @@ const LEGACY_PREFIX = "photo1|";
 // face-to-portrait step (the slowest and dearest) is not repeated.
 const SAVED_PREFIX = "photo3-saved|";
 const PHOTO_PREFIXES = [PREFIX, SAVED_PREFIX, LEGACY_PREFIX] as const;
-const STUDIO_PROMPT = "Create a realistic full-length fashion photograph of the person identified by face_reference, wearing the referenced product. Match the face identity, skin tone and hair from the reference; do not copy its background or crop. Show the entire person, head and feet, in a natural relaxed front-facing standing pose with arms slightly clear of the torso. The person is fully dressed. Use a bright white seamless cyclorama studio wall curving continuously into a white floor, soft diffused lighting and subtle natural contact shadows. No hard horizon, visible corners, props, text or frames. Use background_reference for the empty studio setting. Match the product's colour, fabric, details and shape.";
+// The portrait step's words (ADR 0103): what every studio shares, then the white studio's own.
+const PORTRAIT_BASE = "Create a realistic full-length fashion photograph of the person identified by face_reference, wearing the referenced product. Match the face identity, skin tone and hair from the reference; do not copy its background or crop. Show the entire person, head and feet, in a natural relaxed front-facing standing pose with arms slightly clear of the torso. The person is fully dressed.";
+const STUDIO_PROMPT = PORTRAIT_BASE + " Use a bright white seamless cyclorama studio wall curving continuously into a white floor, soft diffused lighting and subtle natural contact shadows. No hard horizon, visible corners, props, text or frames. Use background_reference for the empty studio setting. Match the product's colour, fabric, details and shape.";
 const STARTING = "photo-starting:";
 // Each step's prompt kind rides on the look key ("|po": plain, then outer layer). The storage bucket
 // accepts images only, so a JSON manifest cannot be stored beside the photos.
@@ -72,6 +75,15 @@ export interface PhotoTryOnDependencies {
 // A 2k job's key ends so (ADR 0103); a 1k job's key is as it always was.
 const HD_SUFFIX = "|hd2";
 const isHd = (lookKey: string) => lookKey.endsWith(HD_SUFFIX);
+// A portrait on another studio than the white one (ADR 0103) names it in its key, before any "|hd2".
+const studioOf = (lookKey: string): StudioId | null => {
+  const id = /\|bg-([a-z-]+)/.exec(lookKey)?.[1];
+  return isStudioId(id) ? id : null;
+};
+// No studio chosen is the bright default; "soft-white" is the first white studio, word for word.
+const portraitOf = async (studio: StudioId | null) => studio === "soft-white"
+  ? { prompt: STUDIO_PROMPT, reference: await whiteStudioReference() }
+  : { prompt: studioPrompt(PORTRAIT_BASE, studio ?? "bright"), reference: await studioReference(studio ?? "bright") };
 
 export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
   const now = d.now ?? (() => new Date());
@@ -123,12 +135,13 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
     try {
       const [person, product] = await Promise.all([d.store.read(currentKey), d.store.read(`${root(r.id)}/product-${r.step}.jpg`)]);
       const createPortrait = r.lookKey.startsWith(PREFIX) && r.step === 0;
+      const portrait = createPortrait ? await portraitOf(studioOf(r.lookKey)) : null;
       const predictionId = await d.predictions.start({ model: createPortrait ? "fashn/product-to-model" : "fashn/tryon-max", input: {
         ...(createPortrait ? {
           face_reference: uri(person), face_reference_mode: "match_reference",
-          background_reference: uri(await whiteStudioReference()), aspect_ratio: "3:4",
+          background_reference: uri(portrait!.reference), aspect_ratio: "3:4",
         } : { model_image: uri(person) }),
-        product_image: uri(product), prompt: createPortrait ? STUDIO_PROMPT : m.prompts[r.step],
+        product_image: uri(product), prompt: portrait ? portrait.prompt : m.prompts[r.step],
         generation_mode: "balanced", resolution: isHd(r.lookKey) ? "2k" : "1k", output_format: "jpeg", seed: 42,
       } });
       await d.tryOns.advance(r.id, marker, { step: r.step, predictionId, storageKey: currentKey });
@@ -144,13 +157,16 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
       const remaining = d.dailyLimit === null ? null : Math.max(0, d.dailyLimit - await d.tryOns.countSince(since()));
       if (remaining !== 0 && d.siteDailyLimit !== null && await d.tryOns.countAllSince(since()) >= d.siteDailyLimit) return { status: "site-closed" };
       const balance = d.points ? (await d.points.balance()).total : null;
-      return { status: "not-started", remaining, limit: d.dailyLimit, balance, pieceCost: POINT_COST.photoStep, hdPieceCost: d.hd ? POINT_COST.photoStep + POINT_COST.hdStep : null };
+      return { status: "not-started", remaining, limit: d.dailyLimit, balance, pieceCost: POINT_COST.photoStep, hdPieceCost: d.hd ? POINT_COST.photoStep + POINT_COST.hdStep : null,
+        portraitCost: POINT_COST.photoPortrait, hdPortraitCost: d.hd ? POINT_COST.hdPortrait : null };
     },
     // `person` is a face photo; `savedId` instead starts from a kept full-length picture.
-    async start(input: { person?: Uint8Array; savedId?: string; product?: Uint8Array; garmentIds?: readonly string[]; hd?: boolean }): Promise<PhotoTryOnResult> {
+    async start(input: { person?: Uint8Array; savedId?: string; product?: Uint8Array; garmentIds?: readonly string[]; hd?: boolean; studio?: StudioId | null }): Promise<PhotoTryOnResult> {
       let person: Uint8Array; const products: Product[] = []; let worn: string[] = [];
       if (input.hd && !d.hd) return invalid("High resolution is for the Pro pass.");
-      const stepCost = POINT_COST.photoStep + (input.hd ? POINT_COST.hdStep : 0);
+      // A studio is chosen for a new photo's portrait; a saved photo keeps the background it has.
+      const studio = input.savedId ? null : input.studio ?? null;
+      if (studio && !d.hd) return invalid("Studio backgrounds are for the Pro pass.");
       const prefix = input.savedId ? SAVED_PREFIX : PREFIX;
       try {
         if (input.savedId) {
@@ -178,15 +194,23 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
         }
       } catch (e) { return invalid(e instanceof PhotoInputError ? e.message : "The photos could not be prepared."); }
       const hash = createHash("sha256").update(prefix);
-      if (prefix === PREFIX) hash.update(STUDIO_PROMPT).update(await whiteStudioReference());
+      if (prefix === PREFIX) {
+        const portrait = await portraitOf(studio);
+        hash.update(portrait.prompt).update(portrait.reference);
+      }
       hash.update(person);
       for (const p of products) hash.update(createHash("sha256").update(p.bytes).update(PROMPT + KINDS[p.kind]).digest());
-      const claim = await d.tryOns.claim(`${prefix}${hash.digest("hex")}|${products.map(p => p.kind).join("")}${input.hd ? HD_SUFFIX : ""}`, {
+      // A new photo's first step makes the portrait from the face (5 points, 8 at 2k); every other step puts
+      // one piece on (2 points, 4 at 2k).
+      const stepCost = POINT_COST.photoStep + (input.hd ? POINT_COST.hdStep : 0);
+      const portraitCost = input.hd ? POINT_COST.hdPortrait : POINT_COST.photoPortrait;
+      const cost = prefix === PREFIX ? portraitCost + stepCost * (products.length - 1) : stepCost * products.length;
+      const claim = await d.tryOns.claim(`${prefix}${hash.digest("hex")}|${products.map(p => p.kind).join("")}${studio ? `|bg-${studio}` : ""}${input.hd ? HD_SUFFIX : ""}`, {
         member: d.dailyLimit ?? Infinity, site: d.siteDailyLimit ?? Infinity,
-        ...(d.points ? { cost: stepCost * products.length, at: now() } : {}),
+        ...(d.points ? { cost, at: now() } : {}),
       }, since(), worn);
       if (claim.kind === "quota-exceeded" || claim.kind === "site-closed") return { status: claim.kind };
-      if (claim.kind === "points-short") return { status: "points-short", cost: stepCost * products.length, balance: claim.balance };
+      if (claim.kind === "points-short") return { status: "points-short", cost, balance: claim.balance };
       const r = claim.record;
       if (claim.kind === "existing") return view(r, products.length);
       try {

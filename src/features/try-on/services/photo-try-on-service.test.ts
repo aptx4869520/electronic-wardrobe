@@ -9,6 +9,7 @@ import { createPhotoTryOnService, normalizeTryOnPhoto } from "@/features/try-on/
 
 const photo = async (color = "#bca987") => new Uint8Array(await sharp({ create: { width: 256, height: 384, channels: 3, background: color } }).jpeg().toBuffer());
 async function fixture(limits = { daily: 3 as number | null, site: 40 as number | null }, hd = false) {
+  const costs: (number | undefined)[] = [];
   const rows = new Map<string, TryOnRecord>(); const objects = new Map<string, Uint8Array>();
   const targets: PredictionTarget[] = []; const garments = new Map<string, CurrentMemberGarment>();
   let failure = false; let startGate: Promise<void> | null = null;
@@ -20,6 +21,7 @@ async function fixture(limits = { daily: 3 as number | null, site: 40 as number 
     countSince: async () => [...rows.values()].filter(r => r.status !== "failed").length,
     countAllSince: async () => [...rows.values()].filter(r => r.status !== "failed").length,
     claim: async (key, limit, _since, garmentIds = null) => {
+      costs.push(limit.cost);
       const existing = [...rows.values()].find(r => r.lookKey === key);
       if (existing && existing.status !== "failed") return { kind: "existing", record: existing };
       const count = [...rows.values()].filter(r => r.status !== "failed").length;
@@ -56,12 +58,13 @@ async function fixture(limits = { daily: 3 as number | null, site: 40 as number 
   const service = createPhotoTryOnService({ workspaceId: "owner", tryOns, store, predictions,
     garments: { getById: async id => garments.get(id) ?? null }, media: { listGarmentImages: async () => images },
     dailyLimit: limits.daily, siteDailyLimit: limits.site, hd,
+    points: { balance: async () => ({ total: 100 }) },
   });
   async function add(id: string, category = "tops", key = `workspaces/owner/garments/${id}.jpg`) {
     garments.set(id, { id, category } as CurrentMemberGarment);
     images.set(id, { front: { assetId: id, storageProvider: "memory", storageKey: key } }); objects.set(key, await photo(category === "tops" ? "#ff0000" : "#0000ff"));
   }
-  return { service, rows, objects, targets, store, tryOns, add, output,
+  return { service, rows, objects, targets, store, tryOns, add, output, costs,
     failProvider: () => { failure = true; }, gateStart: (p: Promise<void>) => { startGate = p; } };
 }
 
@@ -93,6 +96,40 @@ describe("private personal-photo try-on", () => {
     expect(pro.targets.map(t => (t.input as { resolution?: string }).resolution).sort()).toEqual(["1k", "2k"]);
   });
 
+  it("charges a new photo's first step 5 points (8 at 2k) and each piece after it 2 (4 at 2k)", async () => {
+    const f = await fixture({ daily: null, site: null }, true);
+    expect(await f.service.allowance()).toMatchObject({ portraitCost: 5, hdPortraitCost: 8 });
+    await f.add("garment_top"); await f.add("garment_bottom", "bottoms");
+    await f.service.start({ person: await photo(), garmentIds: ["garment_top", "garment_bottom"] });
+    await f.service.start({ person: await photo("#123456"), garmentIds: ["garment_top", "garment_bottom"], hd: true });
+    expect(f.costs).toEqual([5 + 2, 8 + 4]);
+  });
+
+  it("puts a new photo on a chosen studio for Pro only, keyed apart from the white studio (ADR 0103)", async () => {
+    const person = await photo(); const product = await photo("#aa1122");
+    expect(await (await fixture()).service.start({ person, product, studio: "black" })).toMatchObject({ status: "invalid-input" });
+    const pro = await fixture({ daily: null, site: null }, true);
+    await pro.service.start({ person, product });
+    await pro.service.start({ person, product, studio: "window-light" });
+    const keys = [...pro.rows.values()].map(r => r.lookKey);
+    expect(keys.filter(k => k.includes("|bg-window-light"))).toHaveLength(1);
+    expect(keys.filter(k => !k.includes("|bg-"))).toHaveLength(1);
+    const [white, studio] = pro.targets.map(t => t.input as { prompt: string; background_reference: string });
+    // The default is the bright studio (owner, 2026-11-23).
+    expect(white.prompt).toContain("bright high-key pure white seamless studio");
+    expect(studio.prompt).toContain("natural daylight");
+    expect(studio.background_reference).not.toBe(white.background_reference);
+  });
+
+  it("draws every studio background as a 3:4 picture", async () => {
+    const { STUDIO_IDS, studioReference } = await import("@/features/try-on/services/studio-backgrounds");
+    // "soft-white" is the original white studio, drawn by white-studio-reference.ts.
+    for (const id of ["bright" as const, ...STUDIO_IDS.filter((studio) => studio !== "soft-white")]) {
+      const meta = await sharp(Buffer.from(await studioReference(id))).metadata();
+      expect([meta.width, meta.height]).toEqual([768, 1024]);
+    }
+  });
+
   it("starts only FASHN with the normalized person and product, then cleans private inputs", async () => {
     const f = await fixture(); const person = await photo(); const product = await photo("#aa1122");
     const r = await f.service.start({ person, product }); expect(r.status).toBe("processing");
@@ -102,8 +139,9 @@ describe("private personal-photo try-on", () => {
     expect(f.targets[0].input).toMatchObject({ aspect_ratio: "3:4", face_reference_mode: "match_reference", generation_mode: "balanced", resolution: "1k" });
     const backdrop = Buffer.from(String(f.targets[0].input.background_reference).split(",")[1], "base64");
     const backdropMeta = await sharp(backdrop).metadata(); expect([backdropMeta.width, backdropMeta.height]).toEqual([768, 1024]);
-    const { channels } = await sharp(backdrop).stats(); expect(channels.every(c => c.min >= 230)).toBe(true);
-    expect(f.targets[0].input.prompt).toContain("white seamless cyclorama");
+    // The bright default (owner, 2026-11-23): near white, its edges only a little shaded.
+    const { channels } = await sharp(backdrop).stats(); expect(channels.every(c => c.mean >= 235 && c.min >= 200)).toBe(true);
+    expect(f.targets[0].input.prompt).toContain("white seamless studio");
     expect(f.targets[0].input.prompt).toContain("person"); expect(f.targets[0].input.prompt).not.toContain("mannequin");
     if (r.status !== "processing") throw new Error("expected job");
     const ready = await f.service.advance(r.id); expect(ready.status).toBe("ready");

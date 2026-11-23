@@ -108,6 +108,10 @@ export const POINT_COST = {
   aiPick: 1,
   // A photo try-on step at 2k for Pro (ADR 0103): FASHN charges one credit more a step; two points more.
   hdStep: 2,
+  // A new photo try-on's first step (owner, 2026-11-23): FASHN product-to-model with the face reference
+  // costs 2 + 3 credits, so 5 points; at 2k 3 + 3 credits, so 8. Each piece after it is a photoStep.
+  photoPortrait: 5,
+  hdPortrait: 8,
 } as const;
 
 // The month a grant belongs to, in Taiwan's time: "2026-11".

@@ -65,3 +65,10 @@
 .hd { display: inline-flex; align-items: center; gap: 8px; color: var(--color-ink); font-size: .78rem; cursor: pointer; }
 .hd input { width: 16px; height: 16px; margin: 0; accent-color: var(--color-ink); }
 .hd small { color: var(--color-muted); font-size: .7rem; }
+
+/* Studio backgrounds for Pro (ADR 0103): a row of wall swatches, the chosen one ringed. */
+.studios { display: inline-flex; align-items: center; gap: 8px; color: var(--color-muted); font-size: .74rem; }
+.studioSwatch { width: 22px; height: 22px; padding: 0; border: 1px solid color-mix(in srgb, var(--color-ink) 16%, transparent); border-radius: 999px; cursor: pointer; }
+.studioSwatch[aria-checked="true"] { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+.studioSwatch:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.studioSwatch:disabled { opacity: .5; cursor: default; }
