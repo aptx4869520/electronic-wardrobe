@@ -10,7 +10,7 @@ Ordrobe 個人衣櫃網站：衣櫃、穿搭、模特兒試穿、日曆、打包
 1. 中英文第二階段（已完成，見下）。
 2. 天氣穿搭：免費規則版已上（見下）。剩：喜歡/不喜歡回饋（需新資料表，先問）、付費 AI 版 prompt v2、重跑 eval（約 NT$40–80，需同意）、選模型。
 3. 方案分級表與首月優惠：已完成（ADR 0102）。剩：Plus/Pro 每日免費 AI 穿搭、Pro 每月含照片試穿與專屬功能（各自另做）。
-4. 私訊（ADR 0095）：第一階段本機完成（見下），未上雲端、未推送。第二階段：右下角聊天視窗、新訊息彈窗、分享穿搭／單品／照片。
+4. 私訊（ADR 0095）：第一階段已上雲端（2026-11-24 讀回 RLS 開、無 API 權限、Realtime 政策在）並推 Preview（cbad81b）。第二階段：右下角聊天視窗、新訊息彈窗、分享穿搭／單品／照片。
 5. 深色模式。
 6. 首頁樣稿 `docs/proposals/home-sample.html` 等擁有者看過。
 
@@ -46,7 +46,7 @@ Ordrobe 個人衣櫃網站：衣櫃、穿搭、模特兒試穿、日曆、打包
 - 本機先開 Colima 再開 Next.js（否則 ECONNREFUSED 54322）。
 
 ## 下一步
-0. 私訊第一階段（2026-11-24，本機）：migration `20261124090000_direct_messages.sql` 只套用本機。上雲端前先問擁有者 → `$SB db push --linked --yes` → `$SB db query --linked` 讀回 conversations/messages 與 realtime.messages 政策。雲端上線後用兩個 Pro/一般帳號在 Preview 互傳：對方頁面不重新整理就出現新訊息、選單未讀數會變；失敗先查 Vercel 的 `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY` 與瀏覽器 console 的 Realtime 訂閱狀態。
+0. 私訊第一階段：用兩個帳號在 Preview 互傳：對方頁面不重新整理就出現新訊息、選單未讀數會變；失敗先查 Vercel 的 `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY` 與瀏覽器 console 的 Realtime 訂閱狀態。
 1. 擁有者在 Preview 試「今天穿什麼」→ 收集回饋（挑得準不準、說明句是否清楚）→ 調 `outfit-pick.ts` 的分數（測試在 `outfit-pick.test.ts`）。
 2. AI 天氣穿搭（ADR 0103）已完成：`weather/server/ai-outfit-pick.ts`（Haiku 5.5、zod 結構化輸出、`keepLook` 驗證）、`aiOutfitPick` 動作、抽屜裡「AI 幫我挑」。`ai_outfit_picks` 已上雲端；Vercel 的 `ANTHROPIC_API_KEY` 擁有者已填。
 4. Pro 功能（ADR 0103）：2k、影片、棚拍背景、照片頁換場景、上傳穿搭照、Pro 調價已上 Preview。生成時用參考照當背景（背景列「＋」，key `|ref-`）與點數紀錄分開標示已推 Preview（c7e3c19）；選參考照實際生成一次仍待擁有者在 Preview 試。
