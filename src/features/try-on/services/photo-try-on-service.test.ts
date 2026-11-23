@@ -121,6 +121,22 @@ describe("private personal-photo try-on", () => {
     expect(studio.background_reference).not.toBe(white.background_reference);
   });
 
+  it("makes a new photo in the member's own setting photo for Pro, and does not keep that photo (ADR 0103)", async () => {
+    const person = await photo(); const product = await photo("#aa1122"); const setting = await photo("#335577");
+    expect(await (await fixture()).service.start({ person, product, reference: setting })).toMatchObject({ status: "invalid-input" });
+    const pro = await fixture({ daily: null, site: null }, true);
+    const started = await pro.service.start({ person, product, reference: setting });
+    expect(started.status).toBe("processing");
+    const [record] = [...pro.rows.values()];
+    expect(record.lookKey).toMatch(/\|ref-[0-9a-f]{16}$/);
+    const input = pro.targets[0].input as { prompt: string; background_reference: string };
+    expect(input.prompt).toContain("light direction, colour temperature, shadows and mood");
+    expect([...pro.objects.keys()].some(key => key.endsWith("/scene-ref.jpg"))).toBe(true);
+    if (started.status !== "processing") throw new Error("expected job");
+    expect((await pro.service.advance(started.id)).status).toBe("ready");
+    expect([...pro.objects.keys()].some(key => key.endsWith("/scene-ref.jpg"))).toBe(false);
+  });
+
   it("draws every studio background as a 3:4 picture", async () => {
     const { STUDIO_IDS, studioReference } = await import("@/features/try-on/services/studio-backgrounds");
     // "soft-white" is the original white studio, drawn by white-studio-reference.ts.

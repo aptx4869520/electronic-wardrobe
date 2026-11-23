@@ -84,6 +84,10 @@ const studioOf = (lookKey: string): StudioId | null => {
   return isStudioId(id) ? id : null;
 };
 // No studio chosen is the bright default; "soft-white" is the first white studio, word for word.
+// A photograph of the member's own as the setting (owner, 2026-11-23: choose the scene when the photo is
+// made): its light, colour and mood carried onto the person. Its key ends in "|ref-<hash>".
+const REFERENCE_PROMPT = PORTRAIT_BASE + " Place the person in the setting of background_reference, standing on its ground at a natural scale, with the light direction, colour temperature, shadows and mood of that photograph. Keep the setting as it is, with no other people, text or frames. Match the product's colour, fabric, details and shape.";
+const hasReference = (lookKey: string) => /\|ref-[0-9a-f]+/.test(lookKey);
 const portraitOf = async (studio: StudioId | null) => studio === "soft-white"
   ? { prompt: STUDIO_PROMPT, reference: await whiteStudioReference() }
   : { prompt: studioPrompt(PORTRAIT_BASE, studio ?? "bright"), reference: await studioReference(studio ?? "bright") };
@@ -110,7 +114,8 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
     return { status: "processing", id: r.id, step: r.step, steps };
   }
   async function cleanup(id: string) {
-    await d.store.remove([`${root(id)}/person.jpg`, `${root(id)}/manifest.json`,
+    // The member's reference photo goes with the other inputs: kept only while the photo is made.
+    await d.store.remove([`${root(id)}/person.jpg`, `${root(id)}/manifest.json`, `${root(id)}/scene-ref.jpg`,
       ...Array.from({ length: PHOTO_MAX_PRODUCTS }, (_, i) => `${root(id)}/product-${i}.jpg`),
       ...Array.from({ length: PHOTO_MAX_PRODUCTS }, (_, i) => `${root(id)}/step-${i}.jpg`)]).catch(() => undefined);
   }
@@ -141,7 +146,9 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
     try {
       const [person, product] = await Promise.all([d.store.read(currentKey), d.store.read(`${root(r.id)}/product-${r.step}.jpg`)]);
       const createPortrait = r.lookKey.startsWith(PREFIX) && r.step === 0;
-      const portrait = createPortrait ? await portraitOf(studioOf(r.lookKey)) : null;
+      const portrait = !createPortrait ? null
+        : hasReference(r.lookKey) ? { prompt: REFERENCE_PROMPT, reference: await d.store.read(`${root(r.id)}/scene-ref.jpg`) }
+        : await portraitOf(studioOf(r.lookKey));
       const predictionId = await d.predictions.start({ model: createPortrait ? "fashn/product-to-model" : "fashn/tryon-max", input: {
         ...(createPortrait ? {
           face_reference: uri(person), face_reference_mode: "match_reference",
@@ -167,12 +174,18 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
         portraitCost: POINT_COST.photoPortrait, hdPortraitCost: d.hd ? POINT_COST.hdPortrait : null };
     },
     // `person` is a face photo; `savedId` instead starts from a kept full-length picture.
-    async start(input: { person?: Uint8Array; savedId?: string; product?: Uint8Array; garmentIds?: readonly string[]; hd?: boolean; studio?: StudioId | null }): Promise<PhotoTryOnResult> {
+    async start(input: { person?: Uint8Array; savedId?: string; product?: Uint8Array; garmentIds?: readonly string[]; hd?: boolean; studio?: StudioId | null; reference?: Uint8Array | null }): Promise<PhotoTryOnResult> {
       let person: Uint8Array; const products: Product[] = []; let worn: string[] = [];
       if (input.hd && !d.hd) return invalid("High resolution is for the Pro pass.");
       // A studio is chosen for a new photo's portrait; a saved photo keeps the background it has.
-      const studio = input.savedId ? null : input.studio ?? null;
+      const studio = input.savedId || input.reference ? null : input.studio ?? null;
       if (studio && !d.hd) return invalid("Studio backgrounds are for the Pro pass.");
+      if (input.reference && (!d.hd || input.savedId)) return invalid("Your own setting photo is for a new photo on the Pro pass.");
+      let reference: Uint8Array | null = null;
+      if (input.reference) {
+        try { reference = await normalizeTryOnPhoto(input.reference); }
+        catch (e) { return invalid(e instanceof PhotoInputError ? e.message : "The setting photo could not be prepared."); }
+      }
       const prefix = input.savedId ? SAVED_PREFIX : PREFIX;
       try {
         if (input.savedId) {
@@ -201,7 +214,7 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
       } catch (e) { return invalid(e instanceof PhotoInputError ? e.message : "The photos could not be prepared."); }
       const hash = createHash("sha256").update(prefix);
       if (prefix === PREFIX) {
-        const portrait = await portraitOf(studio);
+        const portrait = reference ? { prompt: REFERENCE_PROMPT, reference } : await portraitOf(studio);
         hash.update(portrait.prompt).update(portrait.reference);
       }
       hash.update(person);
@@ -211,7 +224,7 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
       const stepCost = POINT_COST.photoStep + (input.hd ? POINT_COST.hdStep : 0);
       const portraitCost = input.hd ? POINT_COST.hdPortrait : POINT_COST.photoPortrait;
       const cost = prefix === PREFIX ? portraitCost + stepCost * (products.length - 1) : stepCost * products.length;
-      const claim = await d.tryOns.claim(`${prefix}${hash.digest("hex")}|${products.map(p => p.kind).join("")}${studio ? `|bg-${studio}` : ""}${input.hd ? HD_SUFFIX : ""}`, {
+      const claim = await d.tryOns.claim(`${prefix}${hash.digest("hex")}|${products.map(p => p.kind).join("")}${studio ? `|bg-${studio}` : ""}${reference ? `|ref-${createHash("sha256").update(reference).digest("hex").slice(0, 16)}` : ""}${input.hd ? HD_SUFFIX : ""}`, {
         member: d.dailyLimit ?? Infinity, site: d.siteDailyLimit ?? Infinity,
         ...(d.points ? { cost, at: now() } : {}),
       }, since(), worn);
@@ -221,6 +234,7 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
       if (claim.kind === "existing") return view(r, products.length);
       try {
         for (let i = 0; i < products.length; i++) await d.store.write(`${root(r.id)}/product-${i}.jpg`, products[i].bytes, "image/jpeg");
+        if (reference) await d.store.write(`${root(r.id)}/scene-ref.jpg`, reference, "image/jpeg");
         // Written last: a poll waits for it, so it never starts from a half-uploaded job.
         await d.store.write(`${root(r.id)}/person.jpg`, person, "image/jpeg");
         return launch(r, await manifest(r));

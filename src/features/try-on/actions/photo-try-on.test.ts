@@ -41,8 +41,8 @@ describe("personal-photo action boundary", () => {
   it("uses the verified workspace and shared limits, forwarding file bytes without remote URLs", async () => {
     await startPhotoTryOn(form());
     expect(mocks.factory).toHaveBeenCalledWith(context, { daily: 3, site: 40 });
-    // Not asked for 2k or a studio (ADR 0103): the form carries neither.
-    expect(service.start).toHaveBeenCalledWith({ person: new Uint8Array([1, 2, 3]), product: new Uint8Array([4, 5, 6]), garmentIds: [], hd: false, studio: null });
+    // Not asked for 2k, a studio or a setting photo (ADR 0103): the form carries none.
+    expect(service.start).toHaveBeenCalledWith({ person: new Uint8Array([1, 2, 3]), product: new Uint8Array([4, 5, 6]), garmentIds: [], hd: false, studio: null, reference: null });
   });
   it("refuses missing/oversized files and malformed garment identifiers before service start", async () => {
     const missing = form(); missing.delete("person");

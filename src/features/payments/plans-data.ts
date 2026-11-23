@@ -19,6 +19,9 @@ import type { Locale } from "@/i18n/locales";
 export interface PlanEntryView {
   readonly key: string;
   readonly label: string;
+  // A try-on spend's own kind (ADR 0103): look videos and changed scenes share the try-ons' "tryon:"
+  // reference, so it is read from the job's key.
+  readonly kind?: "video" | "scene";
   readonly delta: number;
   readonly date: string;
 }
@@ -74,6 +77,22 @@ function labelOf(entry: PointEntry): string {
   }
 }
 
+// Which try-on spends were look videos or changed scenes, from their jobs' keys. A read that fails leaves
+// them as try-ons.
+async function withKinds(entries: readonly PlanEntryView[], workspaceId: string): Promise<readonly PlanEntryView[]> {
+  const ids = [...new Set(entries.flatMap((entry) => /^(?:spend|refund):tryon:(tryon_[0-9a-f-]{36})/.exec(entry.key)?.[1] ?? []))];
+  if (!ids.length) return entries;
+  const kinds = await runPostgresTransaction((transaction) => transaction.query<{ id: string; look_key: string }>(
+    "select id, look_key from public.try_on_looks where workspace_id = $1 and id = any($2::text[])",
+    [workspaceId, ids],
+  )).then((result) => new Map(result.rows.map((row) => [row.id, row.look_key.startsWith("video1|") ? "video" as const : row.look_key.startsWith("scene1|") ? "scene" as const : null])))
+    .catch(() => new Map<string, "video" | "scene" | null>());
+  return entries.map((entry) => {
+    const kind = kinds.get(/tryon:(tryon_[0-9a-f-]{36})/.exec(entry.key)?.[1] ?? "");
+    return kind ? { ...entry, kind } : entry;
+  });
+}
+
 export async function loadPlansPage(): Promise<PlansPageData> {
   const config = readEcpayConfig();
   const payments = !paymentsConfigured() ? "off" : config?.stage ? "test" : "on";
@@ -109,9 +128,9 @@ export async function loadPlansPage(): Promise<PlansPageData> {
             daysLeft: Math.max(0, Math.ceil((subscription.currentPeriodEnd.getTime() - Date.now()) / 86_400_000)),
           }
           : null,
-        recent: summary.recent.map((entry) => ({
+        recent: await withKinds(summary.recent.map((entry) => ({
           key: `${entry.reason}:${entry.reference}`, label: labelOf(entry), delta: entry.delta, date: day(entry.createdAt, locale),
-        })),
+        })), session.context.workspaceId),
         free: !limitsFor(session.viewer).charge,
         firstPass: !(await runPostgresTransaction((transaction) => hasPaidForPass(transaction, session.context.workspaceId))),
       },

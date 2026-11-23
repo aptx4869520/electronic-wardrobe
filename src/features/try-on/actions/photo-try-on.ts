@@ -38,6 +38,8 @@ export async function startPhotoTryOn(form: FormData): Promise<PhotoTryOnResult>
     const invalid = (message: string): PhotoTryOnResult => ({ status: "invalid-input", message });
     if (!(form instanceof FormData)) return invalid("Choose your photos first.");
     const person = form.get("person"); const product = form.get("product"); const saved = form.get("saved");
+    // The member's own setting photo for a new photo (ADR 0103), Pro only; checked again by the service.
+    const reference = form.get("reference");
     if (saved !== null && (typeof saved !== "string" || !TRY_ON_ID.test(saved))) return invalid("Choose your saved photo again.");
     if (saved === null && (!(person instanceof File) || !person.size || person.size > PHOTO_INPUT_MAX_BYTES)) return invalid("Choose a person photo under 2 MB after preparation.");
     if (product !== null && (!(product instanceof File) || !product.size || product.size > PHOTO_INPUT_MAX_BYTES)) return invalid("Choose a product photo under 2 MB after preparation.");
@@ -46,7 +48,8 @@ export async function startPhotoTryOn(form: FormData): Promise<PhotoTryOnResult>
     catch { return invalid("Choose your wardrobe pieces again."); }
     if (!Array.isArray(garmentIds) || garmentIds.length > PHOTO_MAX_PRODUCTS || !garmentIds.every(id => typeof id === "string" && /^garment_[0-9a-f-]{36}$/.test(id))) return invalid("Choose your wardrobe pieces again.");
     return showOnPhotos(await service.start({ ...(typeof saved === "string" ? { savedId: saved } : person instanceof File ? { person: new Uint8Array(await person.arrayBuffer()) } : {}),
-      ...(product instanceof File ? { product: new Uint8Array(await product.arrayBuffer()) } : {}), garmentIds, hd: form.get("hd") === "1", studio: isStudioId(form.get("studio")) ? form.get("studio") as StudioId : null }));
+      ...(product instanceof File ? { product: new Uint8Array(await product.arrayBuffer()) } : {}), garmentIds, hd: form.get("hd") === "1", studio: isStudioId(form.get("studio")) ? form.get("studio") as StudioId : null,
+      reference: reference instanceof File && reference.size > 0 && reference.size <= PHOTO_INPUT_MAX_BYTES ? new Uint8Array(await reference.arrayBuffer()) : null }));
   }, RESULT);
 }
 

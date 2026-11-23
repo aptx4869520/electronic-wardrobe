@@ -52,6 +52,10 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
   const [hd, setHd] = useState(false);
   // A studio for a new photo's portrait (ADR 0103), Pro only; null is the white studio.
   const [studio, setStudio] = useState<StudioId | null>(null);
+  // Or the member's own setting photo (owner, 2026-11-23), Pro only; it replaces any studio.
+  const [setting, setSetting] = useState<{ readonly blob: Blob; readonly url: string } | null>(null);
+  const settingInput = useRef<HTMLInputElement>(null);
+  useEffect(() => () => { if (setting) URL.revokeObjectURL(setting.url); }, [setting]);
   const [result, setResult] = useState<PhotoTryOnResult | null>(null);
   const [submitted, setSubmitted] = useState("");
   const [starting, setStarting] = useState(false);
@@ -136,7 +140,8 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
     form.set("garmentIds", JSON.stringify(selectedIds));
     if (source === "upload" && product) form.set("product", product.blob, "product.jpg");
     if (useHd) form.set("hd", "1");
-    if (studio && hdPieceCost !== null && !isSaved(person)) form.set("studio", studio);
+    if (setting && hdPieceCost !== null && !isSaved(person)) form.set("reference", setting.blob, "setting.jpg");
+    else if (studio && hdPieceCost !== null && !isSaved(person)) form.set("studio", studio);
     try {
       let next = await startPhotoTryOn(form);
       if (current !== run.current) return;
@@ -225,10 +230,23 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
               <div className={styles.studios} role="radiogroup" aria-label={t.background}>
                 <span>{t.background}</span>
                 {([null, ...STUDIO_IDS] as const).map((id) => (
-                  <button key={id ?? "bright"} type="button" role="radio" aria-checked={studio === id} disabled={busy}
+                  <button key={id ?? "bright"} type="button" role="radio" aria-checked={!setting && studio === id} disabled={busy}
                     aria-label={t.studios[id ?? "bright"]} data-tip={t.studios[id ?? "bright"]} className={styles.studioSwatch}
-                    style={{ background: studioSwatch(id) }} onClick={() => setStudio(id)} />
+                    style={{ background: studioSwatch(id) }} onClick={() => { setStudio(id); setSetting(null); }} />
                 ))}
+                <button type="button" role="radio" aria-checked={!!setting} disabled={busy} aria-label={t.ownSetting} data-tip={t.ownSetting}
+                  className={`${styles.studioSwatch} ${styles.ownSetting}`}
+                  style={setting ? { backgroundImage: `url(${setting.url})` } : undefined} onClick={() => settingInput.current?.click()}>
+                  {setting ? null : "+"}
+                </button>
+                <input ref={settingInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(event) => {
+                  const file = event.target.files?.[0]; event.target.value = "";
+                  if (!file) return;
+                  void preparePhoto(file, { background: "#ffffff" }).then((blob) => {
+                    if (blob.size > PHOTO_INPUT_MAX_BYTES) throw new Error(t.tooLarge);
+                    setSetting({ blob, url: URL.createObjectURL(blob) });
+                  }).catch((error) => setMessage(error instanceof Error ? error.message : t.cannotOpen));
+                }} />
               </div>
             ) : null}
             {hdPieceCost !== null ? (

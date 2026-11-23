@@ -39,6 +39,8 @@ function entryLabel(entry: PlanEntryView, t: Messages["account"]["plans"]): stri
     : reference.startsWith("touchup:") ? t.entry.touchup
       : reference.startsWith("character:") ? t.entry.character
         : reference.startsWith("ai-pick:") ? t.entry.aiPick
+        : entry.kind === "video" ? t.entry.video
+        : entry.kind === "scene" ? t.entry.scene
         : t.entry.tryOn;
   switch (reason) {
     case "signup_grant": return t.entry.signup_grant;

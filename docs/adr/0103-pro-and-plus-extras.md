@@ -72,6 +72,12 @@ things Plus cannot do. FASHN (docs.fashn.ai, read 2026-11-23) bills balanced 1k 
    "scene1|<photo>|<reference hash>"; the reference is sent to the model and never stored. Pro may also
    add their own outfit photo ("own1|"), kept as it is, free, so real photos can have their scene changed
    or become videos.
+   **The owner meant the scene chosen when the photo is made (2026-11-23)**: so a Pro member may also give
+   their own setting photo as the background of a new photo try-on, next to the studios ("+" after the
+   swatches). FASHN product-to-model takes it as background_reference with words to carry its light,
+   colour and mood (as the street, café and park samples did); same price as a studio; the key ends in
+   "|ref-<hash>" and the photo is kept only while the try-on is made. The Photos page's change of scene
+   stays, for photos already made and the member's own photos ("保留，兩個並存").
 8. **Pro-only prices raised (owner, 2026-11-23: "只有PRO才有的專屬功能毛利可以拉高一點")**: 5 s 1080p video
    9 → 12, 10 s 1080p 18 → 24, a 2k first piece 8 → 10 and each after 4 → 5. 5 s 720p (Plus too) and
    studios unchanged.
