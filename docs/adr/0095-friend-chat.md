@@ -34,3 +34,20 @@ content through the server) stays.
    friends-only and read-only rules, length and rate limits, the Realtime doorbell.
 2. Docked chat windows, new-message pop-ups joined with ADR 0093's, sharing looks, pieces and pictures.
 3. Optional: typing indicator, sending photos from the device.
+
+## Addendum (2026-11-24): phase 1 as built
+
+- Tables (`20261124090000_direct_messages.sql`, RLS on, no API grants): `conversations` (one row per pair,
+  smaller member id first; `a_read_at`/`b_read_at` = read up to; `admin_id` = an administrator who wrote,
+  whom the member may answer) and `messages` (`kind` only `text` for now, 1–2000 characters).
+- Sending is checked on every send in `postgres-message-repository.ts`: not across a block; friends, or the
+  sender is an administrator, or the other side is the administrator who wrote here. A refused send stores
+  nothing. 20 messages a minute per member (owner, 2026-11-24). Unfriending or a block keeps the
+  conversation readable, without the box to write.
+- Doorbell: policy "Members listen to their own inbox" on `realtime.messages` (select only, topic
+  `inbox:<auth.uid()>`); the server rings with its secret key after a send (`messages/server/doorbell.ts`).
+  The browser keeps one channel per tab (`messages/client/inbox-ring.ts`) for the menu's unread count and
+  the open page.
+- Screens: "Messages" in the account menu with the unread count; `/messages` and `/messages?with=<id>`;
+  "Message" on each friend in the friends list. Times are compared in Postgres (microseconds), and the
+  thread pages back by milliseconds, the precision the browser holds.

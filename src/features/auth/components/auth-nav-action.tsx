@@ -10,6 +10,8 @@ import { getSocialInbox, type InboxItem, type SocialInbox } from "@/features/fri
 import { FriendFace } from "@/features/friends/components/friend-face";
 import { InboxPopup } from "@/features/friends/components/inbox-popup";
 import { decideNotice, readSeen, writeSeen, type InboxNotice } from "@/features/friends/inbox-notice";
+import { getMessageInbox } from "@/features/messages/actions/messages";
+import { useInboxRing } from "@/features/messages/client/inbox-ring";
 import { useMessages } from "@/i18n/client";
 import type { Messages } from "@/i18n/messages";
 import styles from "@/components/app-shell/app-shell.module.css";
@@ -56,6 +58,29 @@ function useSocialInbox(enabled: boolean) {
   return { inbox: enabled ? inbox : null, notice: enabled ? notice : null, dismiss };
 }
 
+// Unread messages (ADR 0095): read on every page change, when the page comes back into view, and at
+// once when the doorbell rings.
+function useUnreadMessages(enabled: boolean) {
+  const pathname = usePathname();
+  const [unread, setUnread] = useState(0);
+  const load = useCallback(() => {
+    getMessageInbox().catch(() => null).then((next) => { if (next) setUnread(next.unread); });
+  }, []);
+  useEffect(() => {
+    if (!enabled) return;
+    load();
+    const onVisible = () => { if (document.visibilityState === "visible") load(); };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("messages:read", load);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("messages:read", load);
+    };
+  }, [enabled, pathname, load]);
+  useInboxRing(load, enabled);
+  return enabled ? unread : 0;
+}
+
 // The menu's line for one kind of waiting item: the newest sender's face and name (ADR 0093).
 function waitingLabel(items: readonly InboxItem[], t: Messages["account"]["navAction"]): string {
   const [first] = items;
@@ -73,6 +98,7 @@ export function AuthNavAction() {
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const { inbox, notice, dismiss } = useSocialInbox(status === "authenticated");
+  const unread = useUnreadMessages(status === "authenticated");
 
   // A press outside the menu, or Escape, closes it.
   useEffect(() => {
@@ -107,7 +133,7 @@ export function AuthNavAction() {
 
   const requests = inbox?.requests ?? [];
   const suggestions = inbox?.suggestions ?? [];
-  const waiting = requests.length + suggestions.length;
+  const waiting = requests.length + suggestions.length + unread;
   const close = () => setOpen(false);
 
   // A menu icon opens a strip beside it: Profile, Friends, Points (the Points page), Log out, and anything waiting.
@@ -141,6 +167,11 @@ export function AuthNavAction() {
         ) : null)}
         <Link href="/profile" onClick={close} aria-current={pathname === "/profile" ? "page" : undefined}>{t.profile}</Link>
         <Link href="/friends" onClick={close} aria-current={pathname === "/friends" ? "page" : undefined}>{t.friends}</Link>
+        <Link href="/messages" onClick={close} aria-current={pathname === "/messages" ? "page" : undefined}
+          aria-label={unread > 0 ? t.messagesUnread(unread) : undefined} data-unread={unread > 0 || undefined}>
+          {t.messages}
+          {unread > 0 ? <span className={styles.unreadCount} aria-hidden="true">{unread > 99 ? "99+" : unread}</span> : null}
+        </Link>
         <Link href="/plans" onClick={close} aria-current={pathname === "/plans" ? "page" : undefined}>{t.points}</Link>
         <button
           type="button"

@@ -127,6 +127,7 @@ export function FriendsPanel({
   friends, incoming, outgoing, blocked, suggestions, sent = [], show = ALL_PARTS, mode = "full", saved,
 }: FriendsPanelProps) {
   const t = useMessages().people.friends.panel;
+  const chat = useMessages().people.messages.message;
   const has = (part: FriendsPanelPart) => show.includes(part);
   const hub = mode === "hub";
   const [pending, startTransition] = useTransition();
@@ -329,6 +330,7 @@ export function FriendsPanel({
                           <Link href={friendHref(friend.userId)}>{t.linkCloset}</Link>
                           <Link href={friendHref(friend.userId, "looks")}>{t.linkLooks}</Link>
                           <Link href={friendHref(friend.userId, "suggest")}>{t.linkSuggest}</Link>
+                          <Link href={`/messages?with=${encodeURIComponent(friend.userId)}`}>{chat}</Link>
                         </span>
                       ) : null}
                       <button

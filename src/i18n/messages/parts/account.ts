@@ -395,6 +395,8 @@ export const en = {
   navAction: {
     profile: "Profile",
     friends: "Friends",
+    messages: "Messages",
+    messagesUnread: (n: number) => `Messages, ${n} unread`,
     points: "Points",
     logIn: "Log in",
     account: "Account",
@@ -645,6 +647,8 @@ export const zhTW: typeof en = {
   navAction: {
     profile: "個人頁",
     friends: "好友",
+    messages: "訊息",
+    messagesUnread: (n: number) => `訊息，${n} 則未讀`,
     points: "點數",
     logIn: "登入",
     account: "帳號",

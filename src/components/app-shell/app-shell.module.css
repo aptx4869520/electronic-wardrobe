@@ -405,3 +405,19 @@ html[data-visiting] .shell > main { height: 100dvh; overflow: hidden; }
     background: var(--color-ink);
   }
 }
+
+/* Unread messages beside "Messages" in the account menu (ADR 0095). */
+.unreadCount {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--color-danger);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1;
+}
