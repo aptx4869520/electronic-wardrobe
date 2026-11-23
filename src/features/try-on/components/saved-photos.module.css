@@ -60,3 +60,6 @@
 .viewer[open] { gap: 14px; align-content: center; }
 .viewerVideo { max-width: 100%; max-height: calc(100dvh - 200px); border-radius: 12px; background: #fff; }
 .viewer[data-video] img { max-height: calc(100dvh - 200px); }
+/* Pro also has "change the scene" under it (ADR 0103): the photo gives up more room. */
+.viewer[data-scene] img, .viewer[data-scene] .viewerVideo { max-height: calc(100dvh - 330px); }
+.viewer[data-scene] { overflow-y: auto; }

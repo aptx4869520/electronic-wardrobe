@@ -9,12 +9,13 @@ import type { ReplicatePredictions } from "@/lib/server/media/replicate-predicti
 // try-ons: a faceless mannequin barely moves (samples, 2026-11-23).
 
 export const VIDEO_PREFIX = "video1|";
-const PHOTO_PREFIXES = ["photo2-white-studio|", "photo3-saved|", "photo1|"] as const;
+import { isKeptPhotoKey } from "@/features/try-on/photo-prefixes";
 
 export const VIDEO_SIZES = {
   "5s-720p": { duration: 5, resolution: "720p", points: 5, tiers: ["plus", "pro"] },
-  "5s-1080p": { duration: 5, resolution: "1080p", points: 9, tiers: ["pro"] },
-  "10s-1080p": { duration: 10, resolution: "1080p", points: 18, tiers: ["pro"] },
+  // Pro only, at a higher margin (owner, 2026-11-23: 9 → 12, 18 → 24).
+  "5s-1080p": { duration: 5, resolution: "1080p", points: 12, tiers: ["pro"] },
+  "10s-1080p": { duration: 10, resolution: "1080p", points: 24, tiers: ["pro"] },
 } as const satisfies Record<string, { duration: 5 | 10; resolution: string; points: number; tiers: readonly MemberTier[] }>;
 export type VideoSize = keyof typeof VIDEO_SIZES;
 export const isVideoSize = (value: unknown): value is VideoSize => typeof value === "string" && value in VIDEO_SIZES;
@@ -77,7 +78,7 @@ export function createLookVideoService(d: LookVideoDependencies) {
     async start(photoId: string, size: VideoSize): Promise<StartVideoResult> {
       if (!d.allowed.includes(size)) return { status: "not-allowed" };
       const photo = await d.tryOns.getById(photoId);
-      if (!photo || photo.status !== "ready" || !owned(photo.storageKey) || !PHOTO_PREFIXES.some((prefix) => photo.lookKey.startsWith(prefix))) {
+      if (!photo || photo.status !== "ready" || !owned(photo.storageKey) || !isKeptPhotoKey(photo.lookKey)) {
         return { status: "no-photo" };
       }
       const cost = VIDEO_SIZES[size].points;

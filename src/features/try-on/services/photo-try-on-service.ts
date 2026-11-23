@@ -1,4 +1,5 @@
 import { whiteStudioReference } from "@/features/try-on/services/white-studio-reference";
+import { KEPT_PHOTO_PREFIXES, OWN_PHOTO_PREFIX } from "@/features/try-on/photo-prefixes";
 import { isStudioId, studioPrompt, studioReference, type StudioId } from "@/features/try-on/services/studio-backgrounds";
 import { POINT_COST } from "@/features/credits/pricing";
 import { createHash, randomUUID } from "node:crypto";
@@ -16,6 +17,8 @@ const LEGACY_PREFIX = "photo1|";
 // face-to-portrait step (the slowest and dearest) is not repeated.
 const SAVED_PREFIX = "photo3-saved|";
 const PHOTO_PREFIXES = [PREFIX, SAVED_PREFIX, LEGACY_PREFIX] as const;
+// Every photo the Photos page keeps, own photos and changed scenes too (photo-prefixes.ts).
+const KEPT_PREFIXES = KEPT_PHOTO_PREFIXES;
 // The portrait step's words (ADR 0103): what every studio shares, then the white studio's own.
 const PORTRAIT_BASE = "Create a realistic full-length fashion photograph of the person identified by face_reference, wearing the referenced product. Match the face identity, skin tone and hair from the reference; do not copy its background or crop. Show the entire person, head and feet, in a natural relaxed front-facing standing pose with arms slightly clear of the torso. The person is fully dressed.";
 const STUDIO_PROMPT = PORTRAIT_BASE + " Use a bright white seamless cyclorama studio wall curving continuously into a white floor, soft diffused lighting and subtle natural contact shadows. No hard horizon, visible corners, props, text or frames. Use background_reference for the empty studio setting. Match the product's colour, fabric, details and shape.";
@@ -91,7 +94,10 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
   const root = (id: string) => `workspaces/${d.workspaceId}/try-on/${id}/photo`;
   const uri = (bytes: Uint8Array) => `data:image/jpeg;base64,${Buffer.from(bytes).toString("base64")}`;
   const invalid = (message: string): PhotoTryOnResult => ({ status: "invalid-input", message });
+  // A photo FASHN makes here; only these are moved on by advance.
   const isPhoto = (r: TryOnRecord | null): r is TryOnRecord => Boolean(r && PHOTO_PREFIXES.some(p => r.lookKey.startsWith(p)));
+  // Any photo the Photos page keeps: listed, deleted, and a starting picture for a new try-on.
+  const isKept = (r: TryOnRecord | null): r is TryOnRecord => Boolean(r && KEPT_PREFIXES.some(p => r.lookKey.startsWith(p)));
   const owned = (key: string | null | undefined): key is string => Boolean(key?.startsWith(`workspaces/${d.workspaceId}/`));
 
   async function view(r: TryOnRecord, steps = 1): Promise<PhotoTryOnResult> {
@@ -172,7 +178,7 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
         if (input.savedId) {
           if (input.person) return invalid("Choose your face photo or a saved photo, not both.");
           const saved = await d.tryOns.getById(input.savedId);
-          if (!isPhoto(saved) || saved.status !== "ready" || !owned(saved.storageKey)) return invalid("This saved photo is no longer available.");
+          if (!isKept(saved) || saved.status !== "ready" || !owned(saved.storageKey)) return invalid("This saved photo is no longer available.");
           person = await normalizeTryOnPhoto(await d.store.read(saved.storageKey), 30 * 1024 * 1024);
         } else if (input.person) person = await normalizeTryOnPhoto(input.person);
         else return invalid("Choose your face photo or a saved photo first.");
@@ -224,7 +230,7 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
       }
     },
     async list(): Promise<readonly SavedPhoto[]> {
-      const records = (await d.tryOns.listReadyByPrefix(PHOTO_PREFIXES, SAVED_PHOTOS_LIMIT)).filter(r => owned(r.storageKey));
+      const records = (await d.tryOns.listReadyByPrefix(KEPT_PREFIXES, SAVED_PHOTOS_LIMIT)).filter(r => owned(r.storageKey));
       const urls = await d.store.createSignedReadUrls(records.map(r => r.storageKey as string), 3600);
       return records.flatMap(r => { const imageUrl = urls.get(r.storageKey as string);
         return imageUrl ? [{ id: r.id, imageUrl, createdAt: r.updatedAt.toISOString(), garmentIds: r.garmentIds ?? null }] : []; });
@@ -232,10 +238,26 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
     // Sets the picture aside (it still counts toward the day's limit) and deletes its file.
     async remove(id: string): Promise<boolean> {
       const r = await d.tryOns.getById(id);
-      if (!isPhoto(r) || r.status !== "ready") return false;
+      if (!isKept(r) || r.status !== "ready") return false;
       const key = await d.tryOns.retire(r.lookKey);
       if (owned(key)) await d.store.remove([key]);
       return true;
+    },
+    // The member's own outfit photo (ADR 0103), kept as it is: nothing is made and nothing is charged.
+    // Pro only, like the scene change it is mostly for.
+    async keepOwn(bytes: Uint8Array): Promise<PhotoTryOnResult> {
+      if (!d.hd) return invalid("Your own photos are for the Pro pass.");
+      let photo: Uint8Array;
+      try { photo = await normalizeTryOnPhoto(bytes); }
+      catch (e) { return invalid(e instanceof PhotoInputError ? e.message : "The photo could not be prepared."); }
+      const claim = await d.tryOns.claim(`${OWN_PHOTO_PREFIX}${createHash("sha256").update(photo).digest("hex")}`,
+        { member: Infinity, site: Infinity }, since(), null);
+      if (claim.kind !== "claimed" && claim.kind !== "existing") return { status: "unavailable" };
+      if (claim.kind === "existing") return view(claim.record);
+      const key = `${root(claim.record.id)}/result.jpg`;
+      await d.store.write(key, photo, "image/jpeg");
+      await d.tryOns.advance(claim.record.id, null, { step: 1, predictionId: null, storageKey: key, status: "ready" });
+      return view({ ...claim.record, status: "ready", storageKey: key });
     },
     async advance(id: string): Promise<PhotoTryOnResult> {
       const r = await d.tryOns.getById(id);

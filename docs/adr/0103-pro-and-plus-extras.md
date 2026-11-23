@@ -64,13 +64,17 @@ things Plus cannot do. FASHN (docs.fashn.ai, read 2026-11-23) bills balanced 1k 
    the default for every new photo, and the first white studio stays as "soft white" (its prompt and
    picture unchanged). Studios on offer: bright white (default), soft white, warm beige, concrete grey,
    charcoal, black, window light.
-7. **Next (approved 2026-11-23)**: "change the scene" on the Photos page for Pro, from a member's photo
-   and a reference photograph, on a Replicate multi-image model chosen from samples (nano-banana,
-   nano-banana-pro, multi-image-kontext-pro); FASHN has no such feature.
-6. **A new photo's first step costs 5 points** (owner, 2026-11-23; 8 at 2k): it is FASHN product-to-model
-   with the face reference, 2 + 3 credits, and had been charged 2 points like any later piece. The look key carries
-   the resolution so a 1k and a 2k picture of one look are kept apart.
-5. **Next ideas that cost nothing to run**: a lookbook export of a week or a trip.
+7. **Change the scene (done locally, 2026-11-23)**: on the Photos page a Pro member opens a photo, picks a
+   reference photograph, and gets a new photo in its light, setting and mood, by Replicate
+   google/nano-banana-pro at 2K (US$0.134 an image on Google's price list; Replicate shows none). Of three
+   models tried on two pairs, only it relit the person to match; nano-banana pasted the person in and
+   changed their shoes, multi-image-kontext-pro barely used the reference. 6 points. The new photo is
+   "scene1|<photo>|<reference hash>"; the reference is sent to the model and never stored. Pro may also
+   add their own outfit photo ("own1|"), kept as it is, free, so real photos can have their scene changed
+   or become videos.
+8. **Pro-only prices raised (owner, 2026-11-23: "只有PRO才有的專屬功能毛利可以拉高一點")**: 5 s 1080p video
+   9 → 12, 10 s 1080p 18 → 24, a 2k first piece 8 → 10 and each after 4 → 5. 5 s 720p (Plus too) and
+   studios unchanged.
 
 ## Consequences
 

@@ -106,12 +106,17 @@ export const POINT_COST = {
   characterSlot: 1,
   // The AI weather pick past the day's free ones (ADR 0103): Claude Haiku 5.5, about NT$0.04 a pick.
   aiPick: 1,
-  // A photo try-on step at 2k for Pro (ADR 0103): FASHN charges one credit more a step; two points more.
-  hdStep: 2,
+  // A photo try-on step at 2k for Pro (ADR 0103): FASHN charges one credit more a step; three points more
+  // (owner, 2026-11-23: Pro-only features at a higher margin, 4 → 5 points a piece).
+  hdStep: 3,
   // A new photo try-on's first step (owner, 2026-11-23): FASHN product-to-model with the face reference
   // costs 2 + 3 credits, so 5 points; at 2k 3 + 3 credits, so 8. Each piece after it is a photoStep.
   photoPortrait: 5,
-  hdPortrait: 8,
+  // At 2k 10 (8 until the owner raised Pro-only prices, 2026-11-23).
+  hdPortrait: 10,
+  // "Change the scene" (ADR 0103): Replicate google/nano-banana-pro at 2K, US$0.134 an image
+  // by Google's price list (about NT$4.4), Pro only, 6 points.
+  scene: 6,
 } as const;
 
 // The month a grant belongs to, in Taiwan's time: "2026-11".

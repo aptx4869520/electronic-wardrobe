@@ -8,6 +8,10 @@ import { deleteMannequinLook, listMannequinLooks } from "@/features/try-on/actio
 import type { SavedPhoto } from "@/features/try-on/photo-try-on-types";
 import { useLocale, useMessages } from "@/i18n/client";
 import { LookVideoPanel } from "@/features/try-on/components/look-video-panel";
+import { ScenePanel } from "@/features/try-on/components/scene-panel";
+import { preparePhoto } from "@/features/media/client/prepare-photo";
+import { keepOwnPhoto } from "@/features/try-on/actions/photo-try-on";
+import { PHOTO_INPUT_MAX_BYTES } from "@/features/try-on/photo-try-on-types";
 import styles from "@/features/try-on/components/saved-photos.module.css";
 
 // The two kinds of finished picture the Photos page keeps, each on its own tab.
@@ -27,11 +31,13 @@ const KIND = {
 // one large, download it or delete it. Wearing new pieces on a photo starts from Model → Your photo
 // try-on → Saved photos.
 // `openId`: a picture to show large at once (a photo try-on that just finished).
-export function SavedPhotos({ photos: initial, names, kind = "photo", openId = null }: {
+export function SavedPhotos({ photos: initial, names, kind = "photo", openId = null, pro = null }: {
   readonly photos: readonly SavedPhoto[];
   readonly names: Readonly<Record<string, string>>;
   readonly kind?: SavedKind;
   readonly openId?: string | null;
+  // Pro adds their own photos and changes a photo's scene (ADR 0103); null for everyone else.
+  readonly pro?: { readonly scenePoints: number | null } | null;
 }) {
   const t = useMessages().compose.savedPhotos;
   const locale = useLocale();
@@ -73,6 +79,30 @@ export function SavedPhotos({ photos: initial, names, kind = "photo", openId = n
     finally { setBusy(null); }
   }
 
+  // A new photo (their own, or a changed scene) joins the list and opens large.
+  async function showNew(id: string) {
+    const fresh = await listSavedPhotos();
+    if (!fresh) return;
+    setPhotos(fresh);
+    setPlaying(null);
+    setOpen(fresh.find(p => p.id === id) ?? null);
+  }
+
+  const ownInput = useRef<HTMLInputElement>(null);
+  const [adding, setAdding] = useState(false);
+  async function addOwn(file: File) {
+    setMessage(""); setAdding(true);
+    try {
+      const blob = await preparePhoto(file, { background: "#ffffff" });
+      if (blob.size > PHOTO_INPUT_MAX_BYTES) throw new Error("too large");
+      const form = new FormData(); form.set("photo", blob, "photo.jpg");
+      const result = await keepOwnPhoto(form);
+      if (result.status !== "ready") throw new Error(result.status);
+      await showNew(result.id);
+    } catch { setMessage(t.uploadFailed); }
+    finally { setAdding(false); }
+  }
+
   async function download(id: string) {
     setMessage("");
     try {
@@ -96,6 +126,13 @@ export function SavedPhotos({ photos: initial, names, kind = "photo", openId = n
           <Link href="/photos?view=looks" aria-current={kind === "look" ? "page" : undefined}>{t.tabLooks}</Link>
         </nav>
         <p>{text.intro}</p>
+        {kind === "photo" && pro ? (
+          <>
+            <button type="button" className={styles.start} disabled={adding} onClick={() => ownInput.current?.click()}>{adding ? t.uploading : t.upload}</button>
+            <input ref={ownInput} type="file" accept="image/jpeg,image/png,image/webp" hidden
+              onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void addOwn(file); }} />
+          </>
+        ) : null}
       </header>
       {message ? <p role="alert" className={styles.error}>{message}</p> : null}
       {photos.length ? (
@@ -134,7 +171,7 @@ export function SavedPhotos({ photos: initial, names, kind = "photo", openId = n
           <Link href={text.startHref} className={styles.start}>{text.start}</Link>
         </div>
       )}
-      <dialog ref={viewer} className={styles.viewer} data-video={kind === "photo" || undefined} onCancel={() => close(false)} onClick={() => close(true)} aria-label={t.viewer}>
+      <dialog ref={viewer} className={styles.viewer} data-video={kind === "photo" || undefined} data-scene={(kind === "photo" && pro) || undefined} onCancel={() => close(false)} onClick={() => close(true)} aria-label={t.viewer}>
         {open ? (
           <>
             <figure className={styles.viewerFigure}>
@@ -151,6 +188,7 @@ export function SavedPhotos({ photos: initial, names, kind = "photo", openId = n
               {worn(open) ? <figcaption>{worn(open)}</figcaption> : null}
             </figure>
             {kind === "photo" ? <LookVideoPanel photoId={open.id} onPlay={setPlaying} /> : null}
+            {kind === "photo" && pro ? <ScenePanel photoId={open.id} points={pro.scenePoints} onMade={id => void showNew(id)} /> : null}
           </>
         ) : null}
       </dialog>

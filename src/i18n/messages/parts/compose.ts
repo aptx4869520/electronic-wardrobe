@@ -287,6 +287,23 @@ export const en = {
 
   // Photos: the kept pictures.
   savedPhotos: {
+    upload: "Add my outfit photo",
+    uploading: "Adding…",
+    uploadFailed: "That photo could not be added. Try a JPEG, PNG or WebP under 2 MB.",
+    scene: {
+      label: "Change the scene",
+      hint: "Add a photograph whose light and mood you like; this photo is made again in that scene. The reference is not kept.",
+      choose: "Choose a reference photo",
+      change: (points: string) => `Change the scene · ${points}`,
+      points: (n: number) => `${n} points`,
+      free: "free",
+      making: "Changing the scene, about half a minute…",
+      failed: "The scene could not be changed. Its points were given back.",
+      short: (cost: number, balance: number) => `This needs ${cost} points; you have ${balance}.`,
+      unavailable: "The scene cannot be changed right now. Try again later.",
+      getPoints: "Get points",
+      referenceAlt: "The reference photograph",
+    },
     video: {
       label: "Look video",
       sizes: { "5s-720p": "5 s · 720p", "5s-1080p": "5 s · 1080p", "10s-1080p": "10 s · 1080p" },
@@ -708,6 +725,23 @@ export const zhTW: typeof en = {
   },
 
   savedPhotos: {
+    upload: "上傳穿搭照",
+    uploading: "上傳中⋯",
+    uploadFailed: "這張照片沒有加進來。請用 2 MB 以內的 JPEG、PNG 或 WebP。",
+    scene: {
+      label: "換場景",
+      hint: "上傳一張你喜歡光線和氛圍的照片，把這張照片換成同樣的場景。參考照不會被保存。",
+      choose: "選參考照",
+      change: (points) => `換場景 · ${points}`,
+      points: (n) => `${n} 點`,
+      free: "免費",
+      making: "正在換場景，約半分鐘⋯",
+      failed: "這次沒有換成功，點數已退回。",
+      short: (cost, balance) => `需要 ${cost} 點，目前有 ${balance} 點。`,
+      unavailable: "目前無法換場景，請稍後再試。",
+      getPoints: "取得點數",
+      referenceAlt: "參考照片",
+    },
     video: {
       label: "穿搭影片",
       sizes: { "5s-720p": "5 秒 · 720p", "5s-1080p": "5 秒 · 1080p", "10s-1080p": "10 秒 · 1080p" },

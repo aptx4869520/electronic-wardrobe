@@ -86,7 +86,7 @@ describe("private personal-photo try-on", () => {
     expect(await plain.service.allowance()).toMatchObject({ hdPieceCost: null });
 
     const pro = await fixture({ daily: null, site: null }, true);
-    expect(await pro.service.allowance()).toMatchObject({ pieceCost: 2, hdPieceCost: 4 });
+    expect(await pro.service.allowance()).toMatchObject({ pieceCost: 2, hdPieceCost: 5 });
     const sharp2k = await pro.service.start({ person, product, hd: true });
     const standard = await pro.service.start({ person, product });
     expect(sharp2k.status).toBe("processing"); expect(standard.status).toBe("processing");
@@ -96,13 +96,13 @@ describe("private personal-photo try-on", () => {
     expect(pro.targets.map(t => (t.input as { resolution?: string }).resolution).sort()).toEqual(["1k", "2k"]);
   });
 
-  it("charges a new photo's first step 5 points (8 at 2k) and each piece after it 2 (4 at 2k)", async () => {
+  it("charges a new photo's first step 5 points (10 at 2k) and each piece after it 2 (5 at 2k)", async () => {
     const f = await fixture({ daily: null, site: null }, true);
-    expect(await f.service.allowance()).toMatchObject({ portraitCost: 5, hdPortraitCost: 8 });
+    expect(await f.service.allowance()).toMatchObject({ portraitCost: 5, hdPortraitCost: 10 });
     await f.add("garment_top"); await f.add("garment_bottom", "bottoms");
     await f.service.start({ person: await photo(), garmentIds: ["garment_top", "garment_bottom"] });
     await f.service.start({ person: await photo("#123456"), garmentIds: ["garment_top", "garment_bottom"], hd: true });
-    expect(f.costs).toEqual([5 + 2, 8 + 4]);
+    expect(f.costs).toEqual([5 + 2, 10 + 5]);
   });
 
   it("puts a new photo on a chosen studio for Pro only, keyed apart from the white studio (ADR 0103)", async () => {

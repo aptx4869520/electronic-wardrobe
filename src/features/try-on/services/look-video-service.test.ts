@@ -63,7 +63,7 @@ describe("look videos (ADR 0103)", () => {
     const f = fixture();
     const started = await f.service.start(PHOTO, "5s-1080p");
     expect(started).toMatchObject({ status: "processing", size: "5s-1080p" });
-    expect(f.claims).toEqual([{ key: `video1|${PHOTO}|5s-1080p`, cost: 9 }]);
+    expect(f.claims).toEqual([{ key: `video1|${PHOTO}|5s-1080p`, cost: 12 }]);
     expect(f.targets[0]).toMatchObject({ model: "fashn/image-to-video", input: { duration: 5, resolution: "1080p" } });
     const done = await f.service.advance((started as { id: string }).id);
     expect(done).toMatchObject({ status: "ready", size: "5s-1080p" });

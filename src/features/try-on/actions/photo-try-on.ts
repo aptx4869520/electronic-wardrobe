@@ -68,3 +68,12 @@ export async function deleteSavedPhoto(id: unknown): Promise<boolean> {
     return removed;
   }, { signedOut: false, unavailable: false });
 }
+
+// The member's own outfit photo onto the Photos page (ADR 0103), Pro only; nothing is made or charged.
+export async function keepOwnPhoto(form: FormData): Promise<PhotoTryOnResult> {
+  return asMember<PhotoTryOnResult>(async service => {
+    const photo = form instanceof FormData ? form.get("photo") : null;
+    if (!(photo instanceof File) || !photo.size || photo.size > PHOTO_INPUT_MAX_BYTES) return { status: "invalid-input", message: "Choose a photo under 2 MB after preparation." };
+    return showOnPhotos(await service.keepOwn(new Uint8Array(await photo.arrayBuffer())));
+  }, RESULT);
+}
