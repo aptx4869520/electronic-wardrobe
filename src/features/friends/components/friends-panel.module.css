@@ -216,14 +216,18 @@
 
 /* "Message" on every friend, sharing or not (ADR 0095). */
 .chatLink {
-  padding: 6px 12px;
-  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
   background: var(--color-ink);
   color: var(--color-inverse);
-  font-size: 0.74rem;
-  text-decoration: none;
-  white-space: nowrap;
+  transition: transform 160ms ease;
 }
+
+.chatLink:hover,
+.chatLink:focus-visible { outline: none; transform: scale(1.06); }
 
 /* Manage (owner, 2026-10-24): a round "…" whose label opens on hover; filled while the row is open. */
 .panel button.manageToggle {

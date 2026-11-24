@@ -1,6 +1,6 @@
 import Image from "next/image";
 import type { MemberRow } from "@/features/admin/members";
-import { MessageLink } from "@/features/messages/components/chat-dock";
+import { MessageIcon, MessageLink } from "@/features/messages/components/chat-dock";
 import { LinkedMethods } from "@/features/profile/components/linked-methods";
 import { MaskedEmail } from "@/features/profile/components/masked-email";
 import styles from "@/features/admin/components/members-list.module.css";
@@ -44,8 +44,9 @@ export function MembersList({ members, messageLabel }: { readonly members: reado
                 <MessageLink
                   person={{ id: member.appUserId, name, avatarUrl: member.avatarUrl, characterUrl: null }}
                   className={styles.message}
+                  label={messageLabel}
                 >
-                  {messageLabel}
+                  <MessageIcon size={20} />
                 </MessageLink>
               ) : null}
             </li>

@@ -37,15 +37,19 @@ export function openChat(person: ChatPersonView): boolean {
 }
 
 // A "Message" link that opens the dock on a desktop and /messages elsewhere.
-export function MessageLink({ person, className, children }: {
+export function MessageLink({ person, className, label, children }: {
   readonly person: ChatPersonView;
   readonly className?: string;
+  // For a link that shows only MessageIcon.
+  readonly label?: string;
   readonly children: React.ReactNode;
 }) {
   return (
     <Link
       href={`/messages?with=${encodeURIComponent(person.id)}`}
       className={className}
+      aria-label={label}
+      title={label}
       onClick={(event: MouseEvent) => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
         if (openChat(person)) event.preventDefault();
@@ -53,6 +57,15 @@ export function MessageLink({ person, className, children }: {
     >
       {children}
     </Link>
+  );
+}
+
+// The speech bubble used for messages (the phone button, and "Message" on a person).
+export function MessageIcon({ size = 24 }: { readonly size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z" />
+    </svg>
   );
 }
 
@@ -192,7 +205,7 @@ export function ChatDock() {
         {popupView}
         {onMessagesPage ? null : (
           <Link href="/messages" className={styles.fab} aria-label={t.fab(unread)}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z" /></svg>
+            <MessageIcon />
             {unread > 0 ? <span className={styles.count}>{unread > 99 ? "99+" : unread}</span> : null}
           </Link>
         )}

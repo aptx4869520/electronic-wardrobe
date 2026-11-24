@@ -11,7 +11,7 @@ Ordrobe 個人衣櫃網站：衣櫃、穿搭、模特兒試穿、日曆、打包
 2. 天氣穿搭：免費規則版已上（見下）。剩：喜歡/不喜歡回饋（需新資料表，先問）、付費 AI 版 prompt v2、重跑 eval（約 NT$40–80，需同意）、選模型。
 3. 方案分級表與首月優惠：已完成（ADR 0102）。剩：Plus/Pro 每日免費 AI 穿搭、Pro 每月含照片試穿與專屬功能（各自另做）。
 4. 私訊（ADR 0095）：第一階段已上雲端並推 Preview（cbad81b）。第二階段（分享、右下角浮動聊天 B、新訊息彈窗、會員列表傳訊息）已上雲端（2026-11-24 讀回 kind/ref_id 限制）並推 Preview。
-5. 深色模式：本機完成（變數在 `src/app/globals.css`，切換鈕 `features/preferences/components/theme-toggle.tsx`，首次繪製腳本 `features/preferences/theme.ts`；設定 → 外觀可選跟隨系統／淺色／深色），未推送。
+5. 深色模式：本機完成（變數在 `src/app/globals.css`，切換鈕 `features/preferences/components/theme-toggle.tsx`，首次繪製腳本 `features/preferences/theme.ts`；設定 → 外觀可選跟隨系統／淺色／深色）已推 Preview（314d224）。之後本機改動：切換圖示移到漢堡選單右邊（訪客在「登入」右邊），平常透明度 0.4、懸停為 1；會員列表與好友列表的「傳訊息」改成訊息圖示圓鈕，未推送。
 6. 首頁樣稿 `docs/proposals/home-sample.html` 等擁有者看過。
 
 ## 目前狀態

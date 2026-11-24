@@ -103,10 +103,10 @@ export function AuthNavAction() {
     const returnPath = pathname === "/login" || pathname === "/" ? AFTER_SIGN_IN : pathname;
     return (
       <span className={styles.visitorActions}>
-        <ThemeToggle className={styles.themeIcon} />
         <Link className={styles.headerAction} href={`/login?next=${encodeURIComponent(returnPath)}`}>
           {t.logIn}
         </Link>
+        <ThemeToggle className={styles.themeIcon} />
       </span>
     );
   }
@@ -119,6 +119,8 @@ export function AuthNavAction() {
   // A menu icon opens a strip beside it: Profile, Friends, Points (the Points page), Log out, and anything waiting.
   // Requests are answered on the profile's Friends section.
   return (
+    // The light/dark switch sits to the right of the menu button (owner, 2026-11-24), faint until hovered.
+    <span className={styles.visitorActions}>
     <div className={styles.profileMenu} ref={menuRef} data-open={open}>
       {/* The pop-up sits where the menu opens, so the open menu takes its place (it shows the same items). */}
       <InboxPopup notice={open ? null : notice} onDone={dismiss} />
@@ -153,7 +155,6 @@ export function AuthNavAction() {
           {unread > 0 ? <span className={styles.unreadCount} aria-hidden="true">{unread > 99 ? "99+" : unread}</span> : null}
         </Link>
         <Link href="/plans" onClick={close} aria-current={pathname === "/plans" ? "page" : undefined}>{t.points}</Link>
-        <ThemeToggle withLabel />
         <button
           type="button"
           disabled={loggingOut}
@@ -170,5 +171,7 @@ export function AuthNavAction() {
         </button>
       </nav>
     </div>
+    <ThemeToggle className={styles.themeIcon} />
+    </span>
   );
 }

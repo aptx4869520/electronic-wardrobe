@@ -422,8 +422,8 @@ html[data-visiting] .shell > main { height: 100dvh; overflow: hidden; }
   line-height: 1;
 }
 
-/* The light/dark switch (owner, 2026-11-24): an icon beside "Log in" for visitors; in the account menu it
-   is one of the pills, with its icon. */
+/* The light/dark switch (owner, 2026-11-24): an icon to the right of the menu button, or of "Log in" for
+   visitors. */
 .visitorActions {
   display: inline-flex;
   align-items: center;
@@ -440,13 +440,16 @@ html[data-visiting] .shell > main { height: 100dvh; overflow: hidden; }
   border-radius: 50%;
   background: transparent;
   color: var(--color-ink);
+  /* Faint until hovered or focused (owner, 2026-11-24). How faint: this opacity. */
+  opacity: 0.4;
   cursor: pointer;
+  transition: opacity 180ms ease, background-color 180ms ease;
 }
 
 .themeIcon:hover,
 .themeIcon:focus-visible {
   outline: none;
+  opacity: 1;
   background: color-mix(in srgb, var(--color-ink) 8%, transparent);
 }
 
-.profileMenuPanel button[data-theme-toggle] { gap: 6px; }
