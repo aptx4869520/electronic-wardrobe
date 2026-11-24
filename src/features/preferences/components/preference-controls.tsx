@@ -1,12 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { MorphSelect } from "@/components/morph-select/morph-select";
 import { FeedbackIcon, feedbackHost, useActionFeedback } from "@/components/action-feedback/action-feedback";
 import { setCurrency, setWeatherPlace } from "@/features/preferences/actions/preferences";
 import { currencyLabel, PRICE_CURRENCIES } from "@/features/preferences/money";
 import { WEATHER_PLACES } from "@/features/weather/places";
+import { chosenTheme, switchTheme, type ThemeChoice } from "@/features/preferences/components/theme-toggle";
 import { setLocale } from "@/i18n/actions";
 import { useLocale, useMessages } from "@/i18n/client";
 import { LOCALE_NAMES, LOCALES } from "@/i18n/locales";
@@ -35,6 +36,31 @@ export function LanguageSetting() {
       <span className={`${styles.status} ${feedbackHost}`} aria-hidden="true"><FeedbackIcon state={feedback.state} round={feedback.round}>{null}</FeedbackIcon></span>
       <MorphSelect className={styles.select} ariaLabel="Language / 語言" value={locale} options={LANGUAGE_OPTIONS}
         onChange={change} disabled={feedback.busy} />
+    </span>
+  );
+}
+
+function subscribeTheme(notify: () => void) {
+  const observer = new MutationObserver(notify);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
+}
+
+// Settings → Appearance (owner, 2026-11-24): follow the device, or always light or dark. Kept in this
+// browser; the change opens in a circle from this control, as the menu's switch does.
+export function AppearanceSetting() {
+  const t = useMessages().settings;
+  const host = useRef<HTMLSpanElement>(null);
+  const choice = useSyncExternalStore(subscribeTheme, chosenTheme, () => "system" as ThemeChoice);
+  const options = [
+    { value: "system", label: t.themeSystem },
+    { value: "light", label: t.themeLight },
+    { value: "dark", label: t.themeDark },
+  ];
+  return (
+    <span className={styles.control} ref={host}>
+      <MorphSelect className={styles.select} ariaLabel={t.appearance} value={choice} options={options}
+        onChange={(next) => { if (host.current && (next === "system" || next === "light" || next === "dark")) switchTheme(next, host.current); }} />
     </span>
   );
 }

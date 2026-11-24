@@ -64,7 +64,7 @@
   border: 2px solid var(--color-surface);
   border-radius: 10px;
   background: var(--color-danger);
-  color: #fff;
+  color: var(--color-on-danger);
   font-size: 0.68rem;
   font-weight: 600;
   line-height: 1;

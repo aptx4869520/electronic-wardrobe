@@ -60,5 +60,5 @@
 .related {
   margin-top: 40px;
   padding-top: 16px;
-  border-top: 1px solid var(--color-line, rgba(127, 127, 127, 0.25));
+  border-top: 1px solid var(--color-line);
 }

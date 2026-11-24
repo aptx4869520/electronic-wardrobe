@@ -51,7 +51,7 @@
   transition: transform 150ms ease, opacity 150ms ease;
 }
 /* The recommended pass's buy button: style "D", a gradient that drifts on hover (owner, 2026-11-23). */
-.featured .buy { color: #26300a; background: var(--accent-gradient); background-size: 200% 100%; background-position: 0% 50%; box-shadow: var(--raise-dark); transition: background-position 400ms ease; }
+.featured .buy { color: var(--color-on-accent); background: var(--accent-gradient); background-size: 200% 100%; background-position: 0% 50%; box-shadow: var(--raise-dark); transition: background-position 400ms ease; }
 .featured .buy:hover { background-position: 100% 50%; }
 .buy:hover:not(:disabled) { transform: translateY(-1px); }
 .buy:disabled { opacity: .45; cursor: default; }
@@ -124,7 +124,7 @@
 .passesHead .sectionTitle { margin: 0; }
 .periodSwitch { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--color-ink) 6%, transparent); }
 .periodSwitch button { min-height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--color-muted); font: inherit; font-size: .78rem; cursor: pointer; transition: background 160ms ease, color 160ms ease; }
-.periodSwitch button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-ink); box-shadow: 0 1px 2px rgb(0 0 0 / .06); }
+.periodSwitch button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-ink); box-shadow: var(--shadow-soft); }
 .passCards { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 .passCards .points strong { color: inherit; font-weight: 560; }
 .currentTag { margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, currentColor 12%, transparent); font-size: .66rem; font-weight: 500; vertical-align: 2px; }

@@ -131,7 +131,7 @@
 .sharePlaceholder {
   display: block;
   aspect-ratio: 1;
-  background: linear-gradient(160deg, #e9e4da, #d4cdbf);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--color-canvas) 96%, var(--color-ink)), color-mix(in srgb, var(--color-canvas) 86%, var(--color-ink)));
 }
 
 .shareCaption {

@@ -172,12 +172,12 @@
 
 .notice[data-tone="guide"] {
   background: rgb(176 128 40 / 12%);
-  color: #75501a;
+  color: color-mix(in srgb, rgb(176 128 40) 55%, var(--color-ink));
 }
 
 .notice[data-tone="error"] {
-  background: rgb(156 61 48 / 9%);
-  color: #94392d;
+  background: color-mix(in srgb, var(--color-danger) 9%, transparent);
+  color: color-mix(in srgb, var(--color-danger) 80%, var(--color-ink));
 }
 
 /* Email and password (2026-10-24): labelled fields, the same height and fill as the email row. */

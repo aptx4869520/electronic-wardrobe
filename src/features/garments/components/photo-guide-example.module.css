@@ -9,7 +9,7 @@
 .picture[data-kind=flat] { width: 100%; max-width: 220px; justify-self: center; aspect-ratio: 3/4; }
 .sample { display: grid; gap: 8px; min-width: 0; }
 /* Real photos, shown whole: the bad examples are photographed that way, not faked with effects. */
-.picture { position: relative; display: block; aspect-ratio: 3/4; overflow: hidden; border-radius: 9px; background: #e9e6df; }
+.picture { position: relative; display: block; aspect-ratio: 3/4; overflow: hidden; border-radius: 9px; background: color-mix(in srgb, var(--color-canvas) 97%, var(--color-ink)); }
 .picture img { object-fit: cover; }
 .caption { font-size: .68rem; color: var(--color-muted); }
 @media (hover:none) { .trigger { width: 34px; height: 34px; } }

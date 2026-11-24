@@ -79,8 +79,8 @@
 .primary:not(:disabled):active, .danger:not(:disabled):active, .quiet:not(:disabled):active { transform: translateY(1px); box-shadow: var(--press); }
 .primary { background: var(--color-ink); color: var(--color-inverse); }
 .primary:disabled { cursor: default; opacity: 0.4; }
-.danger { background: var(--color-danger); color: #fff; }
-.quiet { background: #fbfaf7; color: var(--color-muted); box-shadow: var(--raise-light); }
+.danger { background: var(--color-danger); color: var(--color-on-danger); }
+.quiet { background: var(--color-surface); color: var(--color-muted); box-shadow: var(--raise-light); }
 .quiet:hover { color: var(--color-ink); }
 
 .main { display: grid; align-content: start; gap: 18px; min-width: 0; }

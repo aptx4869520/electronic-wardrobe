@@ -13,7 +13,7 @@
 .host.host:has(> .spin) { opacity: 1; cursor: progress; }
 
 .ring {
-  --feedback-color: var(--color-success, #2f6b3b);
+  --feedback-color: var(--color-success);
   position: absolute;
   inset: -3px;
   padding: 2px;
@@ -42,16 +42,16 @@
 }
 @keyframes feedback-turn { to { rotate: 360deg; } }
 
-.ring[data-answer="error"] { --feedback-color: var(--color-danger, #b3261e); }
+.ring[data-answer="error"] { --feedback-color: var(--color-danger); }
 
 .mark {
   display: inline-grid;
   place-items: center;
-  color: var(--color-success, #2f6b3b);
+  color: var(--color-success);
   animation: feedback-pop 420ms cubic-bezier(.3, 1.6, .5, 1) both;
 }
 
-.mark[data-answer="error"] { color: var(--color-danger, #b3261e); }
+.mark[data-answer="error"] { color: var(--color-danger); }
 
 /* On a dark button the plain colours are too dim: a lighter green and red. */
 :global([data-feedback-on="dark"]) .ring { --feedback-color: #5fd08a; }

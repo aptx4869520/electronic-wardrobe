@@ -11,6 +11,7 @@ import { FriendFace } from "@/features/friends/components/friend-face";
 import { InboxPopup } from "@/features/friends/components/inbox-popup";
 import { decideNotice, readSeen, writeSeen, type InboxNotice } from "@/features/friends/inbox-notice";
 import { useMessageInbox } from "@/features/messages/client/message-inbox";
+import { ThemeToggle } from "@/features/preferences/components/theme-toggle";
 import { useMessages } from "@/i18n/client";
 import type { Messages } from "@/i18n/messages";
 import styles from "@/components/app-shell/app-shell.module.css";
@@ -101,9 +102,12 @@ export function AuthNavAction() {
     // From the home page or the sign-in page itself, signing in leads to the closet.
     const returnPath = pathname === "/login" || pathname === "/" ? AFTER_SIGN_IN : pathname;
     return (
-      <Link className={styles.headerAction} href={`/login?next=${encodeURIComponent(returnPath)}`}>
-        {t.logIn}
-      </Link>
+      <span className={styles.visitorActions}>
+        <ThemeToggle className={styles.themeIcon} />
+        <Link className={styles.headerAction} href={`/login?next=${encodeURIComponent(returnPath)}`}>
+          {t.logIn}
+        </Link>
+      </span>
     );
   }
 
@@ -149,6 +153,7 @@ export function AuthNavAction() {
           {unread > 0 ? <span className={styles.unreadCount} aria-hidden="true">{unread > 99 ? "99+" : unread}</span> : null}
         </Link>
         <Link href="/plans" onClick={close} aria-current={pathname === "/plans" ? "page" : undefined}>{t.points}</Link>
+        <ThemeToggle withLabel />
         <button
           type="button"
           disabled={loggingOut}

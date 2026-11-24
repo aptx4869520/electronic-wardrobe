@@ -1,5 +1,5 @@
-/* Look videos under a photo in the Photos viewer (ADR 0103): light type on the dark backdrop. */
-.panel { display: grid; justify-items: center; gap: 8px; max-width: min(640px, 100%); color: var(--color-inverse, #fff); font-size: .78rem; cursor: default; }
+/* Look videos under a photo in the Photos viewer (ADR 0103): light type on the dark backdrop (fixed in both themes). */
+.panel { display: grid; justify-items: center; gap: 8px; max-width: min(640px, 100%); color: #f7f4ee; font-size: .78rem; cursor: default; }
 .label { display: flex; align-items: center; gap: 8px; margin: 0; letter-spacing: .04em; opacity: .85; }
 .tier { padding: 1px 8px; border-radius: 999px; background: rgb(255 255 255 / 16%); font-size: .68rem; }
 .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
@@ -12,7 +12,7 @@
 .size small { opacity: .7; font-size: .7rem; }
 .size[aria-checked="true"] { border-color: #fff; background: rgb(255 255 255 / 14%); }
 .size:disabled { opacity: .45; cursor: default; }
-.make { border-color: #fff; background: #fff; color: var(--color-ink); font-weight: 500; }
+.make { border-color: #fff; background: #fff; color: var(--color-on-accent); font-weight: 500; }
 .make:disabled { opacity: .5; cursor: default; }
 .played { display: inline-flex; gap: 6px; }
 .quiet { border-color: transparent; text-decoration: underline; text-underline-offset: 3px; }

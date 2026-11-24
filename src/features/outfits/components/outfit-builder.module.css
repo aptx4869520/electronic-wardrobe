@@ -518,7 +518,7 @@
 .savedLooksConfirm .savedLooksDelete {
   border-color: var(--color-danger);
   background: var(--color-danger);
-  color: #fff;
+  color: var(--color-on-danger);
 }
 
 /* The saved-looks list's box (MorphSelect); the right padding leaves room for the delete button. */

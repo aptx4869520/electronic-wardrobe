@@ -5,6 +5,7 @@ import { AppShell } from "@/components/app-shell/app-shell";
 import { LocaleProvider } from "@/i18n/client";
 import { messagesFor } from "@/i18n/messages";
 import { getLocale } from "@/i18n/server";
+import { THEME_SCRIPT } from "@/features/preferences/theme";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -28,7 +29,11 @@ async function LocaleRoot({ children }: { readonly children: ReactNode }) {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="zh-Hant-TW" className={`${geistSans.variable} ${geistMono.variable}`}>
+    // The theme script sets data-theme before React loads, so React is told the attribute may differ.
+    <html lang="zh-Hant-TW" className={`${geistSans.variable} ${geistMono.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
         <Suspense fallback={null}>
           <LocaleRoot>{children}</LocaleRoot>

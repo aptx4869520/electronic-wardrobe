@@ -416,8 +416,37 @@ html[data-visiting] .shell > main { height: 100dvh; overflow: hidden; }
   padding: 0 5px;
   border-radius: 9px;
   background: var(--color-danger);
-  color: #fff;
+  color: var(--color-on-danger);
   font-size: 0.68rem;
   font-weight: 600;
   line-height: 1;
 }
+
+/* The light/dark switch (owner, 2026-11-24): an icon beside "Log in" for visitors; in the account menu it
+   is one of the pills, with its icon. */
+.visitorActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.themeIcon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.themeIcon:hover,
+.themeIcon:focus-visible {
+  outline: none;
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+}
+
+.profileMenuPanel button[data-theme-toggle] { gap: 6px; }

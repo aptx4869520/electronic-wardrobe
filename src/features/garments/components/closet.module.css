@@ -31,7 +31,7 @@
   height: 100%;
   padding: 18px clamp(16px, 1.5vw, 24px) 18px 20px;
   overflow: hidden;
-  background: rgb(241 239 233 / 86%);
+  background: color-mix(in srgb, var(--color-canvas) 86%, transparent);
   backdrop-filter: blur(18px) saturate(0.92);
   transform: translateX(calc(-100% + 20px));
   transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -44,9 +44,9 @@
   right: 7px;
   width: 3px;
   height: 3px;
-  background: rgb(29 27 24 / 34%);
+  background: color-mix(in srgb, var(--color-ink) 34%, transparent);
   border-radius: 50%;
-  box-shadow: 0 -7px 0 rgb(29 27 24 / 20%), 0 7px 0 rgb(29 27 24 / 20%);
+  box-shadow: 0 -7px 0 color-mix(in srgb, var(--color-ink) 20%, transparent), 0 7px 0 color-mix(in srgb, var(--color-ink) 20%, transparent);
   content: "";
   transform: translateY(-50%);
   transition: opacity 180ms ease;
@@ -141,7 +141,7 @@
   min-width: 0;
   overflow: clip;
   background:
-    radial-gradient(circle at 54% 46%, rgb(255 255 255 / 42%), transparent 42%),
+    radial-gradient(circle at 54% 46%, color-mix(in srgb, var(--color-surface) 42%, transparent), transparent 42%),
     var(--color-canvas);
 }
 
@@ -183,11 +183,11 @@
 .viewToggleThumb {
   position: absolute;
   inset: 1px;
-  background: rgb(255 255 255 / 70%);
+  background: color-mix(in srgb, var(--color-surface) 70%, transparent);
   border-radius: 999px;
   box-shadow:
     0 4px 14px rgb(25 23 20 / 9%),
-    0 1px 0 rgb(255 255 255 / 85%) inset;
+    0 1px 0 color-mix(in srgb, var(--color-surface) 85%, transparent) inset;
   backdrop-filter: blur(14px) saturate(1.12);
 }
 
@@ -272,7 +272,7 @@
   position: relative;
   overflow: hidden;
   aspect-ratio: 1;
-  background: #ebe9e3;
+  background: color-mix(in srgb, var(--color-canvas) 97%, var(--color-ink));
   border-radius: 16px;
 }
 
@@ -291,8 +291,8 @@
   left: 10px;
   padding: 4px 8px;
   border-radius: 999px;
-  background: rgb(255 255 255 / 72%);
-  color: rgb(17 17 17 / 62%);
+  background: color-mix(in srgb, var(--color-surface) 72%, transparent);
+  color: color-mix(in srgb, var(--color-ink) 62%, transparent);
   font: 500 0.55rem/1 var(--font-geist-mono), monospace;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -337,7 +337,7 @@
   padding: clamp(20px, 2vw, 34px);
   overflow: hidden;
   color: var(--color-ink);
-  background: rgb(241 239 233 / 91%);
+  background: color-mix(in srgb, var(--color-canvas) 91%, transparent);
   border: 0;
   backdrop-filter: blur(15px) saturate(0.84);
   overscroll-behavior: contain;

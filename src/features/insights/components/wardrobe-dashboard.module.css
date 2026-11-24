@@ -113,7 +113,7 @@
   width: 44px;
   height: 44px;
   border-radius: 10px;
-  background: #ebe9e3;
+  background: color-mix(in srgb, var(--color-canvas) 97%, var(--color-ink));
 }
 
 .thumb img { object-fit: contain; padding: 4px; }

@@ -30,7 +30,7 @@ import { ProfileShell } from "@/features/profile/components/profile-shell";
 import { SavedNotice } from "@/features/profile/components/saved-notice";
 import { createPostgresOutfitCalendarRepository } from "@/features/calendar/repositories/postgres-outfit-calendar-repository";
 import { WardrobeDashboard } from "@/features/insights/components/wardrobe-dashboard";
-import { CurrencySetting, LanguageSetting, WeatherPlaceSetting } from "@/features/preferences/components/preference-controls";
+import { AppearanceSetting, CurrencySetting, LanguageSetting, WeatherPlaceSetting } from "@/features/preferences/components/preference-controls";
 import { getMessages } from "@/i18n/server";
 import { OutfitPreferencesForm } from "@/features/preferences/components/outfit-preferences-form";
 import { NO_PREFERENCES } from "@/features/preferences/outfit-preferences";
@@ -206,6 +206,10 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
           <div className={styles.settingsRow}>
             <HintLabel className={styles.settingsLabel} label={t.settings.language} hint={t.settings.languageHint} />
             <LanguageSetting />
+          </div>
+          <div className={styles.settingsRow}>
+            <HintLabel className={styles.settingsLabel} label={t.settings.appearance} hint={t.settings.appearanceHint} />
+            <AppearanceSetting />
           </div>
         {session.kind === "authenticated" ? (
           <>

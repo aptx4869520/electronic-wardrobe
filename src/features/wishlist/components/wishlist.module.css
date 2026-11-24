@@ -42,7 +42,7 @@
   position: absolute;
   inset: 0;
   border-radius: 999px;
-  background: rgb(255 255 255 / 70%);
+  background: color-mix(in srgb, var(--color-surface) 70%, transparent);
   box-shadow: 0 4px 14px rgb(25 23 20 / 9%);
 }
 
@@ -84,7 +84,7 @@
   margin-bottom: 6px;
   overflow: hidden;
   border-radius: 16px;
-  background: #ebe9e3;
+  background: color-mix(in srgb, var(--color-canvas) 97%, var(--color-ink));
 }
 
 .media img { object-fit: contain; padding: 8%; }
@@ -103,7 +103,7 @@
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: rgb(255 255 255 / 78%);
+  background: color-mix(in srgb, var(--color-surface) 78%, transparent);
   color: var(--color-ink);
   cursor: pointer;
 }
@@ -180,13 +180,13 @@
   border: 0;
   border-radius: 999px;
   /* A raised round base (owner, 2026-11-23, style A+B). */
-  background: #fbfaf7;
+  background: var(--color-surface);
   box-shadow: var(--raise-light);
   color: var(--color-ink);
   cursor: pointer;
   transition: background 160ms ease, rotate 200ms ease;
 }
-.wishClose:hover { background: #fff; rotate: 90deg; }
+.wishClose:hover { background: color-mix(in srgb, var(--color-surface) 90%, var(--color-ink)); rotate: 90deg; }
 .wishClose:active { box-shadow: var(--press); }
 /* Compact (owner, 2026-11-23): a square for the picture on the left, the fields in two columns beside
    it, the button under them; no wider than it needs to be. */
@@ -286,7 +286,7 @@
   cursor: pointer;
 }
 .wishIcon:hover { background: color-mix(in srgb, var(--color-ink) 6%, transparent); color: var(--color-ink); }
-.wishRemove { min-height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--color-danger); color: #fff; font: inherit; font-size: 0.76rem; cursor: pointer; }
+.wishRemove { min-height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--color-danger); color: var(--color-on-danger); font: inherit; font-size: 0.76rem; cursor: pointer; }
 
 /* With wishes above, no friends' pieces saved is one quiet line, not a page. */
 .emptyLine { margin: 0; color: var(--color-muted); font-size: 0.84rem; }
@@ -307,7 +307,7 @@
   margin: -6px -6px 4px;
   overflow: hidden;
   border-radius: 14px;
-  background: #fff;
+  background: var(--color-photo);
 }
 .wishPicture[data-empty] { background: color-mix(in srgb, var(--color-ink) 4%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 8%, transparent); }
 .wishPicture img { width: 100%; height: 100%; object-fit: contain; }
@@ -373,7 +373,7 @@
   transition: background 160ms ease, border-color 160ms ease;
 }
 .wishFormPicture:hover { border-color: color-mix(in srgb, var(--color-ink) 40%, transparent); background: var(--color-surface); color: var(--color-ink); }
-.wishFormPicture[data-filled] { border-style: solid; background: #fff; }
+.wishFormPicture[data-filled] { border-style: solid; background: var(--color-photo); }
 .wishFormPicture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .wishFormPicture svg { flex: none; width: 18px; height: 18px; }
 @media (max-width: 560px) {
@@ -420,7 +420,7 @@
 .tryPiece:hover { background: color-mix(in srgb, var(--color-ink) 4%, transparent); }
 .tryPiece[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--color-ink); }
 .tryPiece:disabled { cursor: default; opacity: 0.4; }
-.tryThumb { position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 10px; background: #fff; }
+.tryThumb { position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 10px; background: var(--color-photo); }
 .tryThumb img { object-fit: contain; }
 .tryName { overflow: hidden; font-size: 0.72rem; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 720px) {

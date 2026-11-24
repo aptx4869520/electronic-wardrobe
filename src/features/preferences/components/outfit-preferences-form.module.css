@@ -23,7 +23,7 @@
   padding: 0 12px;
   border: 0;
   border-radius: 999px;
-  background: #fbfaf7;
+  background: var(--color-surface);
   color: var(--color-muted);
   font: inherit;
   font-size: 0.78rem;
