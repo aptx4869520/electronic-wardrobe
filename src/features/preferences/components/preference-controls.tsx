@@ -60,7 +60,7 @@ export function AppearanceSetting() {
   return (
     <span className={styles.control} ref={host}>
       <MorphSelect className={styles.select} ariaLabel={t.appearance} value={choice} options={options}
-        onChange={(next) => { if (host.current && (next === "system" || next === "light" || next === "dark")) switchTheme(next, host.current); }} />
+        onChange={(next) => { if (host.current && (next === "system" || next === "light" || next === "dark")) void switchTheme(next, host.current); }} />
     </span>
   );
 }

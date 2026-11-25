@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore, type MouseEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from "react";
 import { THEME_STORAGE_KEY, type Theme } from "@/features/preferences/theme";
 import { useMessages } from "@/i18n/client";
 
@@ -32,7 +32,8 @@ export function chosenTheme(): ThemeChoice {
   return chosen === "light" || chosen === "dark" ? chosen : "system";
 }
 
-export function switchTheme(next: ThemeChoice, from: HTMLElement) {
+// Resolves once the new colours are fully shown.
+export function switchTheme(next: ThemeChoice, from: HTMLElement): Promise<void> {
   const root = document.documentElement;
   const box = from.getBoundingClientRect();
   const x = box.left + box.width / 2;
@@ -52,11 +53,10 @@ export function switchTheme(next: ThemeChoice, from: HTMLElement) {
   // Nothing changes on screen (e.g. "system" while the device already shows the same theme): no reveal.
   const before = currentTheme();
   const after = next === "system" ? (window.matchMedia(DARK_QUERY).matches ? "dark" : "light") : next;
-  if (before === after) { apply(); return; }
-  if (typeof document.startViewTransition !== "function") { apply(); return; }
+  if (before === after || typeof document.startViewTransition !== "function") { apply(); return Promise.resolve(); }
   root.dataset.themeSwitching = "";
   const transition = document.startViewTransition(apply);
-  void transition.finished.finally(() => { delete root.dataset.themeSwitching; });
+  return transition.finished.catch(() => undefined).finally(() => { delete root.dataset.themeSwitching; });
 }
 
 export function ThemeToggle({ className, withLabel = false, onSwitched }: {
@@ -69,14 +69,46 @@ export function ThemeToggle({ className, withLabel = false, onSwitched }: {
   const theme = useSyncExternalStore(subscribe, currentTheme, () => "light" as Theme);
   const next: Theme = theme === "dark" ? "light" : "dark";
   const label = next === "dark" ? t.themeDark : t.themeLight;
+  // While the reveal plays the page is covered by its snapshot, so the browser reports the pointer as
+  // having left the switch and the faint resting look came back under the pointer (owner, 2026-11-25).
+  // Leaves during the reveal are ignored; afterwards the switch stays lit while the pointer is still
+  // where it pressed, until it really leaves.
+  const [lit, setLit] = useState(false);
+  const switching = useRef(false);
+  const self = useRef<HTMLButtonElement>(null);
+  // The browser already counted the pointer as gone, so no leave comes when it really goes: the first
+  // move outside the switch puts the faint look back.
+  useEffect(() => {
+    if (!lit) return;
+    const onMove = (event: PointerEvent) => {
+      if (switching.current) return;
+      if (!(event.target instanceof Node && self.current?.contains(event.target))) setLit(false);
+    };
+    document.addEventListener("pointermove", onMove);
+    return () => document.removeEventListener("pointermove", onMove);
+  }, [lit]);
   return (
     <button
+      ref={self}
       type="button"
       className={className}
       aria-label={withLabel ? undefined : label}
       data-theme-toggle
+      data-lit={lit || undefined}
+      onMouseLeave={() => { if (!switching.current) setLit(false); }}
       onClick={(event: MouseEvent<HTMLButtonElement>) => {
-        switchTheme(next, event.currentTarget);
+        const button = event.currentTarget;
+        const { clientX, clientY } = event;
+        const byPointer = event.detail > 0;
+        switching.current = true;
+        setLit(byPointer);
+        void switchTheme(next, button).then(() => {
+          switching.current = false;
+          const under = document.elementFromPoint(clientX, clientY);
+          setLit(byPointer && Boolean(under && button.contains(under)));
+        });
+        // A pointer press should not leave the switch focused (the keyboard keeps focus).
+        if (event.detail > 0) event.currentTarget.blur();
         onSwitched?.();
       }}
     >

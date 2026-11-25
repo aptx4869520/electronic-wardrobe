@@ -447,7 +447,8 @@ html[data-visiting] .shell > main { height: 100dvh; overflow: hidden; }
 }
 
 .themeIcon:hover,
-.themeIcon:focus-visible {
+.themeIcon:focus-visible,
+.themeIcon[data-lit] {
   outline: none;
   opacity: 1;
   background: color-mix(in srgb, var(--color-ink) 8%, transparent);

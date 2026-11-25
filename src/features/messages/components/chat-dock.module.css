@@ -25,13 +25,14 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 54px;
-  height: 54px;
+  /* How big the round faces are: these two and the face rule below (owner, 2026-11-25: smaller). */
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: var(--color-surface);
-  box-shadow: 0 8px 22px rgb(11 11 11 / 18%);
+  box-shadow: 0 6px 16px rgb(11 11 11 / 18%);
   cursor: pointer;
   transition: transform 160ms ease, box-shadow 160ms ease;
 }
@@ -43,13 +44,15 @@
   box-shadow: 0 12px 28px rgb(11 11 11 / 24%);
 }
 
-.head[data-active] { outline: 2px solid var(--color-ink); outline-offset: 3px; }
+/* The open chat: a ring hugging the face (a gap in the page colour, then ink). */
+.head[data-active] { box-shadow: 0 0 0 2px var(--color-canvas), 0 0 0 4px var(--color-ink), 0 6px 16px rgb(11 11 11 / 18%); }
 
-/* The face fills the round head. */
-.head > span:first-child {
-  width: 54px;
-  height: 54px;
+/* The face fills the round head, whether it is a character, a picture (an <img>) or a letter. */
+.head > :first-child {
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
+  object-fit: cover;
 }
 
 .count {
@@ -58,9 +61,9 @@
   right: -3px;
   display: grid;
   place-items: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
   border: 2px solid var(--color-surface);
   border-radius: 10px;
   background: var(--color-danger);
