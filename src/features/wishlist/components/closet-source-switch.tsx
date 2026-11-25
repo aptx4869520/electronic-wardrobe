@@ -10,6 +10,8 @@ import { useMessages } from "@/i18n/client";
 const SOURCES = [
   { key: "mine", href: "/closet" },
   { key: "wishlist", href: "/closet?view=wishlist" },
+  // Plus and Pro only (owner, 2026-11-26).
+  { key: "archive", href: "/closet?view=archive" },
 ] as const;
 
 type Source = (typeof SOURCES)[number]["key"];
@@ -20,7 +22,11 @@ const FLOW = { type: "spring", stiffness: 420, damping: 24, mass: 0.8 } as const
 // A member's closet has two sides (ADR 0045): their own pieces, and friends' pieces they saved. The
 // pill slides at the press (owner, 2026-10-27) rather than when the other side has arrived from the
 // server; meanwhile the side being left dims (data-pending, wishlist.module.css) and the top bar runs.
-export function ClosetSourceSwitch({ current }: { readonly current: Source }) {
+export function ClosetSourceSwitch({ current, archive = false }: {
+  readonly current: Source;
+  // Whether the Archive side is offered (Plus and Pro).
+  readonly archive?: boolean;
+}) {
   const router = useRouter();
   const t = useMessages().common.closetSources;
   const [pending, startTransition] = useTransition();
@@ -31,7 +37,7 @@ export function ClosetSourceSwitch({ current }: { readonly current: Source }) {
 
   return (
     <nav className={styles.sourceSwitch} aria-label={t.label} data-pending={pending || undefined}>
-      {SOURCES.map((source) => (
+      {SOURCES.filter((source) => source.key !== "archive" || archive).map((source) => (
         <a
           key={source.key}
           href={source.href}

@@ -326,7 +326,8 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
         ) : null}
         <PriceScope currency={currency}>
         <WardrobeDashboard
-          garments={garments.map((garment) => ({
+          // Pieces put away are still owned and count (owner, 2026-11-26); sold or given ones do not.
+          garments={[...garments, ...wardrobe.archived.filter((garment) => garment.archive?.reason === "stored")].map((garment) => ({
             id: garment.id,
             name: garment.name,
             brand: garment.brand,

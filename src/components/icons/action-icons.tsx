@@ -75,6 +75,15 @@ export function ResetIcon() {
 }
 
 // Deletes something for good.
+// The archive (owner, 2026-11-26): a box with a lid.
+export function ArchiveIcon() {
+  return (
+    <svg {...PROPS} width={14} height={14}>
+      <path d="M2 3.5h12v2.5H2zM3 6v6.5a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V6M6.5 8.5h3" />
+    </svg>
+  );
+}
+
 export function TrashIcon() {
   return (
     <svg {...PROPS} width={14} height={14}>

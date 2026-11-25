@@ -16,7 +16,7 @@ async function CurrentModel() {
   if (wardrobe.kind === "unavailable") return <WardrobeUnavailable reason={wardrobe.reason} />;
   // The member's own body, saved when they last applied the sliders (ADR 0077).
   const savedBody = wardrobe.kind === "member" ? await readMemberBody({ workspaceId: wardrobe.ownerId }) : null;
-  return <LookShowcase mode={wardrobe.kind} garments={wardrobe.garments} looks={wardrobe.outfits} savedBody={savedBody} />;
+  return <LookShowcase mode={wardrobe.kind} garments={wardrobe.garments} archived={wardrobe.kind === "member" ? wardrobe.archived : []} looks={wardrobe.outfits} savedBody={savedBody} />;
 }
 
 export default function ModelRoute() {

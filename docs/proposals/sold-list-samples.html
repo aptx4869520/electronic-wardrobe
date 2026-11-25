@@ -1,0 +1,85 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>已售出清單樣稿</title>
+<style>
+:root{--canvas:#f1efe9;--ink:#0b0b0b;--muted:#66625b;--line:#cbc5bb;--surface:#f8f6f1;--inverse:#f7f4ee;--accent:#c9ff32;--success:#2f6b3b;--danger:#b3261e}
+*{box-sizing:border-box}body{margin:0;padding:24px 16px 48px;background:var(--canvas);color:var(--ink);font:14px/1.5 -apple-system,"PingFang TC",sans-serif}
+h1{font-size:20px;margin:0 0 4px}p.lead{color:var(--muted);margin:0 0 20px;font-size:13px}
+section.s{margin:0 0 34px;padding:18px;border:1px solid var(--line);border-radius:20px;background:color-mix(in srgb,var(--surface) 55%,transparent)}
+section.s h2{margin:0 0 2px;font-size:16px}section.s>p{margin:0 0 14px;color:var(--muted);font-size:12.5px}
+.tabs{display:flex;gap:6px;margin-bottom:14px}.tab{padding:6px 13px;border-radius:999px;font-size:12.5px;color:var(--muted);background:color-mix(in srgb,var(--ink) 5%,transparent)}.tab.on{background:var(--ink);color:var(--inverse)}
+.pic{display:grid;place-items:center;font-size:34px;background:linear-gradient(160deg,#ebe7df,#dcd6cb);border-radius:12px}
+.sum{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}.stat{padding:10px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);min-width:120px}.stat small{display:block;color:var(--muted);font-size:11.5px}.stat b{font-size:18px}
+.pos{color:var(--success)}.neg{color:var(--danger)}
+/* A */
+.A .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.A .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:8px;position:relative}
+.A .pic{aspect-ratio:3/4;filter:grayscale(.85) opacity(.7)}
+.A .stamp{position:absolute;top:16px;left:16px;padding:3px 9px;border-radius:999px;background:var(--ink);color:var(--inverse);font-size:11px}
+.A .card p{margin:8px 2px 0;font-size:13px}.A .card small{display:block;margin:0 2px;color:var(--muted);font-size:11.5px}
+/* B */
+.B table{width:100%;border-collapse:collapse;background:var(--surface);border-radius:14px;overflow:hidden;font-size:13px}
+.B th{text-align:left;font-weight:500;color:var(--muted);font-size:11.5px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.B td{padding:10px 12px;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}.B td.n{text-align:right;font-variant-numeric:tabular-nums}
+.B .thumb{width:36px;height:44px;font-size:18px;display:inline-grid;vertical-align:middle;margin-right:8px;filter:grayscale(.8)}
+/* C */
+.C .month{margin:0 0 8px;color:var(--muted);font-size:12px}
+.C .row{display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center;padding:10px;border-radius:14px;background:var(--surface);margin-bottom:8px}
+.C .pic{width:56px;height:68px;font-size:24px;filter:grayscale(.8)}.C .row small{color:var(--muted);font-size:11.5px;display:block}
+.C .line{position:relative;padding-left:18px;border-left:2px solid var(--line);margin-left:6px}
+/* D */
+.D .shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.D .card{display:grid;grid-template-columns:72px 1fr;gap:10px;padding:10px;border-radius:16px;background:var(--surface);border:1px dashed var(--line)}
+.D .pic{height:88px;font-size:28px;opacity:.75}
+.D .card p{margin:0;font-size:13px;font-weight:600}.D .card small{display:block;color:var(--muted);font-size:11.5px}.D .tag{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:999px;font-size:11px;background:color-mix(in srgb,var(--accent) 70%,transparent)}
+/* dialog */
+.dlg{max-width:420px;padding:18px;border-radius:20px;background:var(--surface);border:1px solid var(--line);box-shadow:0 14px 36px rgb(0 0 0/12%)}
+.dlg h3{margin:0 0 4px;font-size:16px}.dlg p{margin:0 0 12px;color:var(--muted);font-size:12.5px}
+.f{display:grid;gap:4px;margin-bottom:10px}.f span{font-size:12px;font-weight:600}.f span small{font-weight:400;color:var(--muted)}
+.in{height:40px;border:1px solid var(--line);border-radius:12px;background:var(--canvas);display:flex;align-items:center;padding:0 12px;color:var(--muted);font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{padding:5px 11px;border-radius:999px;border:1px solid var(--line);font-size:12px}.chip.on{background:var(--ink);color:var(--inverse);border-color:var(--ink)}
+.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}.btn{padding:9px 16px;border-radius:999px;font-size:13px;font-weight:600}.btn.q{color:var(--muted)}.btn.p{background:var(--ink);color:var(--inverse)}
+</style>
+<h1>已售出清單樣稿</h1><p class="lead">衣櫃頁多一個分頁「已售出」，和現有衣服分開。四種清單呈現方式，最下方是「移到已售出」的對話框（四種共用）。</p>
+
+<section class="s A"><h2>A　灰階卡片 + 「已售出」標籤</h2><p>和衣櫃一樣的卡片格狀，照片轉灰、左上角標「已售出」，卡片下方寫賣出日期與價格。最一致、一眼看出是過去的衣服。</p>
+<div class="tabs"><span class="tab">我的</span><span class="tab">願望清單</span><span class="tab on">已售出 4</span></div>
+<div class="grid">
+<div class="card"><span class="stamp">已售出</span><div class="pic">🧥</div><p>駝色羊毛大衣</p><small>2026/10/12 · 賣 NT$2,800</small></div>
+<div class="card"><span class="stamp">已售出</span><div class="pic">👟</div><p>白色球鞋</p><small>2026/08/03 · 賣 NT$900</small></div>
+<div class="card"><span class="stamp">已售出</span><div class="pic">👜</div><p>黑色托特包</p><small>2026/05/20 · 賣 NT$1,500</small></div>
+<div class="card"><span class="stamp">已售出</span><div class="pic">👖</div><p>直筒牛仔褲</p><small>2026/02/14 · 未記錄價格</small></div>
+</div></section>
+
+<section class="s B"><h2>B　帳本表格</h2><p>一列一件：買價、賣價、差額、穿過幾次、每次成本。適合在意「回收多少」的人，資訊密度最高；手機上要橫滑或收成兩行。</p>
+<div class="tabs"><span class="tab">我的</span><span class="tab">願望清單</span><span class="tab on">已售出 4</span></div>
+<table><tr><th>單品</th><th>賣出日期</th><th class="n">買價</th><th class="n">賣價</th><th class="n">差額</th><th class="n">穿過</th></tr>
+<tr><td><span class="pic thumb">🧥</span>駝色羊毛大衣</td><td>2026/10/12</td><td class="n">6,000</td><td class="n">2,800</td><td class="n neg">−3,200</td><td class="n">24 次</td></tr>
+<tr><td><span class="pic thumb">👟</span>白色球鞋</td><td>2026/08/03</td><td class="n">3,200</td><td class="n">900</td><td class="n neg">−2,300</td><td class="n">51 次</td></tr>
+<tr><td><span class="pic thumb">👜</span>黑色托特包</td><td>2026/05/20</td><td class="n">1,200</td><td class="n">1,500</td><td class="n pos">+300</td><td class="n">9 次</td></tr>
+<tr><td><span class="pic thumb">👖</span>直筒牛仔褲</td><td>2026/02/14</td><td class="n">1,800</td><td class="n">—</td><td class="n">—</td><td class="n">33 次</td></tr>
+</table></section>
+
+<section class="s C"><h2>C　依月份的時間軸</h2><p>按賣出月份分組，像一份「衣櫃離開紀錄」。適合回顧，最有故事感；找特定一件比較慢。</p>
+<div class="tabs"><span class="tab">我的</span><span class="tab">願望清單</span><span class="tab on">已售出 4</span></div>
+<div class="line"><p class="month">2026 年 10 月</p>
+<div class="row"><div class="pic">🧥</div><div><b>駝色羊毛大衣</b><small>陪你 2 年 · 穿過 24 次 · 在二手平台賣出</small></div><b>NT$2,800</b></div>
+<p class="month">2026 年 8 月</p>
+<div class="row"><div class="pic">👟</div><div><b>白色球鞋</b><small>陪你 1 年 · 穿過 51 次 · 朋友買走</small></div><b>NT$900</b></div>
+<p class="month">2026 年 5 月</p>
+<div class="row"><div class="pic">👜</div><div><b>黑色托特包</b><small>陪你 8 個月 · 穿過 9 次</small></div><b>NT$1,500</b></div></div></section>
+
+<section class="s D"><h2>D　總覽數字 + 橫式小卡</h2><p>上方先給總數：賣了幾件、回收多少、平均回收率；下方是虛線外框的橫式小卡（虛線代表已不在衣櫃）。兼顧統計與瀏覽。</p>
+<div class="tabs"><span class="tab">我的</span><span class="tab">願望清單</span><span class="tab on">已售出 4</span></div>
+<div class="sum"><div class="stat"><small>已賣出</small><b>4 件</b></div><div class="stat"><small>共回收</small><b>NT$5,200</b></div><div class="stat"><small>平均回收率</small><b>47%</b></div></div>
+<div class="shelf">
+<div class="card"><div class="pic">🧥</div><div><p>駝色羊毛大衣</p><small>2026/10/12 賣出</small><small>買 6,000 → 賣 2,800</small><span class="tag">回收 47%</span></div></div>
+<div class="card"><div class="pic">👟</div><div><p>白色球鞋</p><small>2026/08/03 賣出</small><small>買 3,200 → 賣 900</small><span class="tag">回收 28%</span></div></div>
+<div class="card"><div class="pic">👜</div><div><p>黑色托特包</p><small>2026/05/20 賣出</small><small>買 1,200 → 賣 1,500</small><span class="tag">回收 125%</span></div></div>
+</div></section>
+
+<section class="s"><h2>「移到已售出」對話框（四種共用）</h2><p>在單品紀錄面板按「移到已售出」後跳出；只有賣出日期預設今天，其他都選填。之後可以在已售出清單裡修改，或「移回衣櫃」。</p>
+<div class="dlg"><h3>把「駝色羊毛大衣」移到已售出</h3><p>它會離開衣櫃、穿搭和天氣挑選，但照片、穿著紀錄和日曆都會保留。</p>
+<div class="two"><label class="f"><span>賣出日期</span><div class="in">2026年11月26日</div></label><label class="f"><span>賣出價格 <small>（選填）</small></span><div class="in">NT$</div></label></div>
+<label class="f"><span>賣到哪裡 <small>（選填）</small></span><div class="chips"><span class="chip on">二手平台</span><span class="chip">朋友</span><span class="chip">二手店</span><span class="chip">其他</span></div></label>
+<label class="f"><span>備註 <small>（選填）</small></span><div class="in">例如：買家、平台名稱</div></label>
+<div class="actions"><span class="btn q">取消</span><span class="btn p">移到已售出</span></div></div></section>
+</html>

@@ -6,6 +6,22 @@ import type { GarmentCategory, GarmentSeason, GarmentStyle } from "@/features/ga
 // authorized member context when it is created; no method accepts an owner, user, or
 // workspace ID, so callers cannot redirect a read or write to someone else's data.
 
+// The archive (owner, 2026-11-26): sold, given away, donated, thrown out, or stored (still owned).
+export const ARCHIVE_REASONS = ["sold", "given", "donated", "discarded", "stored"] as const;
+export type ArchiveReason = (typeof ARCHIVE_REASONS)[number];
+export const SOLD_CHANNELS = ["marketplace", "friend", "resale_shop", "other"] as const;
+export type SoldChannel = (typeof SOLD_CHANNELS)[number];
+
+export interface GarmentArchive {
+  readonly reason: ArchiveReason;
+  // YYYY-MM-DD: the day it left or was put away.
+  readonly on: string;
+  // Only for a sale.
+  readonly soldPrice: number | null;
+  readonly soldChannel: SoldChannel | null;
+  readonly note: string | null;
+}
+
 export interface CurrentMemberGarment {
   readonly id: string;
   readonly name: string;
@@ -33,6 +49,8 @@ export interface CurrentMemberGarment {
   readonly hiddenFromFriends: boolean;
   // Added with a new account (ADR 0044); otherwise an ordinary piece.
   readonly isSample: boolean;
+  // Null while the piece is in the wardrobe.
+  readonly archive: GarmentArchive | null;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -57,6 +75,8 @@ export type UpdateCurrentMemberGarmentMetadataInput = Partial<CreateCurrentMembe
 
 export interface CurrentMemberGarmentPageOptions {
   readonly limit?: number;
+  // The archive instead of the wardrobe (owner, 2026-11-26). The wardrobe is the default.
+  readonly archived?: boolean;
   // Opaque value from a previous page's `nextCursor`.
   readonly after?: string;
 }
@@ -85,4 +105,9 @@ export interface CurrentMemberGarmentRepository {
   lookNamesUsing(id: string): Promise<readonly string[]>;
   // Returns false when the garment is not in this workspace.
   setHiddenFromFriends(id: string, hidden: boolean): Promise<boolean>;
+  // Moves a piece into the archive, or changes its archive details; null for a piece not found.
+  // A sale's price and channel are dropped for any other reason.
+  archive(id: string, archive: GarmentArchive): Promise<CurrentMemberGarment | null>;
+  // Moves an archived piece back into the wardrobe; false when it is not found.
+  unarchive(id: string): Promise<boolean>;
 }

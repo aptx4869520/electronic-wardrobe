@@ -116,7 +116,7 @@ export function createPostgresSuggestionRepository(run: TransactionRunner, viewe
         // Every piece is the friend's and one they let friends see.
         const visible = await transaction.query<{ count: string }>(
           `select count(*) from public.garments
-            where workspace_id = $1 and id = any($2) and not hidden_from_friends`,
+            where workspace_id = $1 and id = any($2) and not hidden_from_friends and archived_at is null`,
           [workspaceId, ids],
         );
         if (Number(visible.rows[0]?.count ?? 0) !== ids.length) return "invalid";

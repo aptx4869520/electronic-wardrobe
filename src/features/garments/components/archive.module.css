@@ -1,0 +1,215 @@
+/* Closet → Archive (owner chose sample A, 2026-11-26): grey cards with a stamp. How grey the pictures
+   are: .picture filter. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(46%, 180px), 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 8px 12px;
+  border: 1px solid var(--color-line);
+  border-radius: 18px;
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.card:hover,
+.card:focus-visible {
+  outline: none;
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-soft);
+}
+
+.picture {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  margin-bottom: 6px;
+  border-radius: 12px;
+  object-fit: contain;
+  background: var(--color-photo);
+  filter: grayscale(0.85) opacity(0.72);
+  transition: filter 200ms ease;
+}
+
+.card:hover .picture { filter: grayscale(0.4) opacity(0.9); }
+
+.stamp {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 1;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-inverse);
+  font-size: 0.72rem;
+}
+
+/* Still owned, only put away: a lighter stamp. */
+.stamp[data-reason="stored"] {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+
+.name {
+  padding: 0 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.meta {
+  padding: 0 4px;
+  color: var(--color-muted);
+  font-size: 0.76rem;
+}
+
+.empty,
+.notice {
+  max-width: 640px;
+  margin: 0;
+  color: var(--color-muted);
+  line-height: 1.6;
+}
+
+/* The dialog. */
+.dialog {
+  width: min(460px, calc(100vw - 32px));
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-float);
+}
+
+.dialog::backdrop { background: rgb(11 11 11 / 36%); }
+
+.form {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.body {
+  margin: -6px 0 0;
+  color: var(--color-muted);
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.field legend,
+.label {
+  padding: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.field small { color: var(--color-muted); font-weight: 400; }
+
+.two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  padding: 6px 13px;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.chip[aria-pressed="true"] {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-inverse);
+}
+
+.input {
+  width: 100%;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-canvas);
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.message {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: 0.84rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.actions button {
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary { background: var(--color-ink); color: var(--color-inverse); }
+.quiet { background: transparent; color: var(--color-muted); }
+.restore { margin-right: auto; background: transparent; color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-line); }
+.actions button:disabled { opacity: 0.5; cursor: default; }
+
+/* "Archived" beside a piece in an old look (owner, 2026-11-26). */
+.inLook {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+  color: var(--color-muted);
+  font-size: 0.68rem;
+  white-space: nowrap;
+}

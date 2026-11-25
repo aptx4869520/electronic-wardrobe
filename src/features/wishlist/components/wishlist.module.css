@@ -356,7 +356,8 @@
 .wishFormPicture {
   position: relative;
   display: grid;
-  align-self: start;
+  /* Centred against the fields beside it (owner, 2026-11-26). */
+  align-self: center;
   place-content: center;
   justify-items: center;
   gap: 6px;

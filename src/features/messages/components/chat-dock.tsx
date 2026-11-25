@@ -256,7 +256,13 @@ export function ChatDock() {
                     data-active={person.id === active || undefined}
                     aria-label={count > 0 ? `${t.openChat(person.name)} (${t.unread(count)})` : t.openChat(person.name)}
                     aria-pressed={person.id === active}
-                    onClick={() => (person.id === active ? setSaved((s) => ({ ...s, active: null })) : open(person))}
+                    onClick={(event) => {
+                      if (person.id === active) setSaved((s) => ({ ...s, active: null }));
+                      else open(person);
+                      // A pointer press should not leave the face focused: the site dims a focused button,
+                      // which kept a closed chat looking open (owner, 2026-11-25). The keyboard keeps focus.
+                      if (event.detail > 0) event.currentTarget.blur();
+                    }}
                   >
                     <FriendFace name={person.name} avatarUrl={person.avatarUrl} characterUrl={person.characterUrl} size="large" />
                     {count > 0 ? <span className={styles.count}>{count > 99 ? "99+" : count}</span> : null}

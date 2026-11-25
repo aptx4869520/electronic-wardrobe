@@ -8,6 +8,7 @@ import { MonthPicker } from "@/features/calendar/components/month-picker";
 import { OpenIcon, SwapIcon } from "@/components/icons/action-icons";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { GarmentImage } from "@/features/garments/components/garment-image";
+import archiveStyles from "@/features/garments/components/archive.module.css";
 import styles from "@/features/calendar/components/outfit-calendar.module.css";
 import { useQuietTodayWeather } from "@/features/weather/components/use-today-weather";
 import { SkyIcon } from "@/features/weather/components/weather-icons";
@@ -32,6 +33,8 @@ interface CalendarGarment {
   readonly id: string;
   readonly name: string;
   readonly imageUrl: string;
+  // In the archive (owner, 2026-11-26): still shown on the days it was worn, marked.
+  readonly archived?: boolean;
 }
 
 interface CalendarLook {
@@ -57,6 +60,7 @@ export function OutfitCalendar({ month, grid, days, member, garments, looks }: {
   readonly looks: readonly CalendarLook[];
 }) {
   const t = useMessages().compose.calendar;
+  const archivedLabel = useMessages().closet.archive.inLook;
   const intlLocale = useLocale() === "zh-TW" ? "zh-TW" : "en";
   const MONTH_LABEL = new Intl.DateTimeFormat(intlLocale, { month: "long", year: "numeric", timeZone: "UTC" });
   const DAY_LABEL = new Intl.DateTimeFormat(intlLocale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
@@ -207,6 +211,7 @@ export function OutfitCalendar({ month, grid, days, member, garments, looks }: {
                       <span className={styles.pieceThumb}><GarmentImage src={garment.imageUrl} alt="" fill sizes="40px" /></span>
                     ) : <span className={styles.pieceThumb} />}
                     {garment?.name ?? t.deletedPiece}
+                    {garment?.archived ? <span className={archiveStyles.inLook}>{archivedLabel}</span> : null}
                   </li>
                 );
               })}

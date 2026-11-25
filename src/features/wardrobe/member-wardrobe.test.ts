@@ -22,6 +22,7 @@ function garment(id: string, overrides: Partial<CurrentMemberGarment> = {}): Cur
     primaryMediaId: null,
     hiddenFromFriends: false,
     isSample: false,
+    archive: null,
     purchasePrice: null,
     purchasedOn: null,
     styles: [],

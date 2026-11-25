@@ -31,7 +31,10 @@ export interface GarmentImageUrls {
 }
 
 export interface MemberWardrobe {
+  // The pieces in the wardrobe: what can be worn, picked, packed and counted.
   readonly garments: readonly Garment[];
+  // The archive (owner, 2026-11-26): only for showing old looks and the archive list.
+  readonly archived: readonly Garment[];
   readonly outfits: readonly Outfit[];
 }
 
@@ -82,6 +85,7 @@ export function toGarmentView(
     backDepthImageUrl: images?.backDepth,
     hiddenFromFriends: garment.hiddenFromFriends,
     isSample: garment.isSample,
+    archive: garment.archive ?? undefined,
     createdAt: garment.createdAt,
     updatedAt: garment.updatedAt,
   };
@@ -107,19 +111,25 @@ export async function loadMemberWardrobe(input: {
   readonly ownerId: string;
   readonly garments: Pick<CurrentMemberGarmentRepository, "listPage">;
   readonly outfits: Pick<CurrentMemberOutfitRepository, "listPage">;
+  // Also read the archive (the member's own wardrobe only).
+  readonly withArchive?: boolean;
   readonly resolveImages?: (
     garments: readonly CurrentMemberGarment[],
   ) => Promise<ReadonlyMap<string, GarmentImageUrls>>;
 }): Promise<MemberWardrobe> {
-  const [garments, outfits] = await Promise.all([
+  const [garments, archived, outfits] = await Promise.all([
     collectPages((options) => input.garments.listPage(options)),
+    // Read only when asked: a friend's visit never sees the archive.
+    input.withArchive ? collectPages((options) => input.garments.listPage({ ...options, archived: true })) : Promise.resolve([]),
     collectPages((options) => input.outfits.listPage(options)),
   ]);
-  const images = input.resolveImages ? await input.resolveImages(garments) : new Map();
-  const visibleGarmentIds = new Set(garments.map((garment) => garment.id));
+  const images = input.resolveImages ? await input.resolveImages([...garments, ...archived]) : new Map();
+  // An old look keeps its archived pieces, marked where it is shown (owner, 2026-11-26).
+  const visibleGarmentIds = new Set([...garments, ...archived].map((garment) => garment.id));
 
   return {
     garments: garments.map((garment) => toGarmentView(garment, input.ownerId, images.get(garment.id))),
+    archived: archived.map((garment) => toGarmentView(garment, input.ownerId, images.get(garment.id))),
     outfits: outfits.map((outfit) => toOutfitView(outfit, input.ownerId, visibleGarmentIds)),
   };
 }

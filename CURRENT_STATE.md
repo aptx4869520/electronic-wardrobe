@@ -11,7 +11,8 @@ Ordrobe 個人衣櫃網站：衣櫃、穿搭、模特兒試穿、日曆、打包
 2. 天氣穿搭：免費規則版已上（見下）。剩：喜歡/不喜歡回饋（需新資料表，先問）、付費 AI 版 prompt v2、重跑 eval（約 NT$40–80，需同意）、選模型。
 3. 方案分級表與首月優惠：已完成（ADR 0102）。剩：Plus/Pro 每日免費 AI 穿搭、Pro 每月含照片試穿與專屬功能（各自另做）。
 4. 私訊（ADR 0095）：第一階段已上雲端並推 Preview（cbad81b）。第二階段（分享、右下角浮動聊天 B、新訊息彈窗、會員列表傳訊息）已上雲端（2026-11-24 讀回 kind/ref_id 限制）並推 Preview。
-5. 深色模式：本機完成（變數在 `src/app/globals.css`，切換鈕 `features/preferences/components/theme-toggle.tsx`，首次繪製腳本 `features/preferences/theme.ts`；設定 → 外觀可選跟隨系統／淺色／深色）已推 Preview（314d224）。之後本機改動：切換圖示移到漢堡選單右邊（訪客在「登入」右邊），平常透明度 0.4、懸停為 1；會員列表與好友列表的「傳訊息」改成訊息圖示圓鈕，已推（be4bf44）。2026-11-25 本機：浮動聊天頭像縮成 44px 並讓照片頭像也裁圓；切換圖示按下後維持清楚直到滑鼠移出（圓形轉場會讓瀏覽器誤判滑鼠已離開），未推送。
+5. 深色模式：本機完成（變數在 `src/app/globals.css`，切換鈕 `features/preferences/components/theme-toggle.tsx`，首次繪製腳本 `features/preferences/theme.ts`；設定 → 外觀可選跟隨系統／淺色／深色）已推 Preview（314d224）。之後本機改動：切換圖示移到漢堡選單右邊（訪客在「登入」右邊），平常透明度 0.4、懸停為 1；會員列表與好友列表的「傳訊息」改成訊息圖示圓鈕，已推（be4bf44）。2026-11-25：浮動聊天頭像改圓並縮小、切換圖示按下後維持清楚已推（52233b4）。之後本機：頭像再縮到 38px；展開中的頭像刻意變淡（0.62），收起立即恢復；點擊頭像後不留焦點（全站 `button:focus-visible` 會把按鈕變淡），未推送。同日：全站 `button:focus-visible` 改成淡墨底色（含圖片的按鈕加淡環），不再用 opacity，見 `docs/UI_TUNING.md`；只在無頭瀏覽器驗證這條 CSS，尚未在網站實際點過，未推送。
+7. 封存（2026-11-26，本機完成、未推送）：migration `20261126090000_garments_archive.sql` 只套本機；衣櫃「封存」分頁（`features/garments/components/archive-*.tsx`）、紀錄面板封存圖示、權限 `garments/server/archive-access.ts`（Plus/Pro/不限制帳號）、動作 `garments/actions/archive-actions.ts`。衣櫃資料分 `garments`（衣櫃內）與 `archived`；舊穿搭在模特兒頁與日曆標「已封存」；收納中計入統計；件數上限與好友、天氣、打包、建議都排除封存單品。
 6. 首頁樣稿 `docs/proposals/home-sample.html` 等擁有者看過。
 
 ## 目前狀態
@@ -20,6 +21,7 @@ Ordrobe 個人衣櫃網站：衣櫃、穿搭、模特兒試穿、日曆、打包
 - 天氣穿搭基礎（928de52，已推）：`src/features/weather/outfit-basis.ts`、Settings → Outfit preferences。
 - 免費天氣穿搭（2026-11-23，DECISIONS 同日）：Compose 天氣膠囊旁「今天穿什麼」→ 底部抽屜（樣稿 A）。第一次問三題（存進 outfit_preferences，只改這三欄）、選場合、三套橫滑、「穿這套」放上舞台、「換三套」。規則在 `outfit-pick.ts`（瀏覽器端計算），伺服器只給天氣/偏好/穿著紀錄（`actions/weather-pick.ts`）。不限次數。
 - 天氣預報會丟掉已結束的時段，全部過期就不走快取重抓（之前膠囊會顯示舊預報）。
+- 天氣「自動」（2026-11-26，本機、未推送）：沒選地點且瀏覽器沒給座標時，改用 Vercel 的 IP 位置標頭（`x-vercel-ip-latitude/longitude`）找最近縣市，不存；本機沒有這些標頭，所以本機仍會要求位置。中文提示的 Settings 改成「設定」。
 - 已上雲端並讀回（2026-11-23）：member_preferences、wish_image、outfit_preferences（RLS 開、anon/authenticated 無權限）。CWA 天氣已在 Compose。
 
 ## 已知問題
@@ -53,6 +55,7 @@ Ordrobe 個人衣櫃網站：衣櫃、穿搭、模特兒試穿、日曆、打包
 3. 分級表已上：上限在 `pricing.ts` 的 `TIER_LIMITS`，檢查在 `credits/server/room-check.ts`（新增單品、願望轉單品、打包清單、願望）；首月 NT$99 在 `startCheckout`（`hasPaidForPass`）。驗證：用從沒買過月票的帳號開 /plans → Standard 每月卡應顯示劃掉的 199 與 99；失敗先查 `payments` 是否已有 paid 的月票。
 
 ## 驗證方式
+- 2026-11-26 封存：`npm run check` exit 0（448 passed）；資料庫整合測試全部 84 passed（新增 3 項封存）；本機瀏覽器：紀錄面板封存（賣掉、NT$900、二手平台）→ 自動到封存分頁、卡片「已售出」；修改成收納中後價格清除；移回衣櫃；範例大衣封存後衣櫃不再出現、模特兒頁顯示「（已封存）」。日曆標示、深色模式下的封存畫面、降級後的隱藏訊息未實測。測試資料已還原。
 - 2026-11-24 深色模式：`npm run check` exit 0（444 passed）；本機瀏覽器：系統深色時直接深色、選單切換圓形從按鈕展開（停在一半截圖確認）、重新整理保留選擇且不閃色、console 無錯誤；深色逐頁看過衣櫃（環形、格狀、單品紀錄面板）、願望清單、穿搭、模特兒、照片、日曆、點數、個人頁、首頁大圖；淺色衣櫃與願望清單外觀不變；設定 → 外觀選淺色會記住、選跟隨系統清除記錄並隨窗格系統深淺即時改變。手機寬度與 Safari 未實測。
 - 2026-11-24 私訊第二階段：`npm run check` exit 0（444 passed）；整合測試 13 項（含分享種類與附言）；本機瀏覽器：手機寬度「傳訊息」進訊息頁、分享單品加附言、桌機「傳訊息」開浮動卡片、縮小後好友來訊出現彈窗與頭像未讀數、從彈窗打開即已讀、單品改成不給好友看後顯示「已不再分享」、手機圓鈕在導覽列上方；分享照片與穿搭（測試帳號無照片、穿搭含隱藏單品）與管理員會員列表（本機沒設 ADMIN_EMAILS）未實測。測試資料已刪除。
 - 2026-11-24 私訊第一階段：`npm run check` exit 0（444 passed）；整合測試 7 項（好友可傳、未讀與已讀、陌生人被擋且不留空對話、解除好友與封鎖後唯讀、管理員例外與回覆、每分鐘 20 則、分頁）；本機瀏覽器：傳送、伺服器門鈴讓開著的對話即時出現新訊息、其他頁選單顯示「訊息 2」、解除好友後顯示唯讀提示、手機單欄與返回鍵；傳送含門鈴約 23 ms。測試好友與對話已刪除。

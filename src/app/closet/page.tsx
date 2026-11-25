@@ -16,6 +16,10 @@ import { PriceScope } from "@/features/preferences/components/price-format";
 import { memberCurrency } from "@/features/preferences/server/member-preferences";
 import { getMessages } from "@/i18n/server";
 import { garmentHasPhoto } from "@/features/wardrobe/member-wardrobe";
+import { ArchiveAccess } from "@/features/garments/components/archive-access";
+import { ArchiveGrid } from "@/features/garments/components/archive-grid";
+import { archiveAllowed } from "@/features/garments/server/archive-access";
+import archiveStyles from "@/features/garments/components/archive.module.css";
 import wishlistStyles from "@/features/wishlist/components/wishlist.module.css";
 
 // Switching a packshot to the photo's own cutout (ADR 0074) may cut the photo out on request:
@@ -33,8 +37,29 @@ async function CurrentCloset({ searchParams }: { readonly searchParams: ClosetRo
   const wardrobe = await getCurrentWardrobe();
   if (wardrobe.kind === "unavailable") return <WardrobeUnavailable reason={wardrobe.reason} />;
   if (wardrobe.kind !== "member") return <ClosetPage garments={wardrobe.garments} looks={wardrobe.outfits} mode={wardrobe.kind} />;
+  // The archive is for Plus and Pro (owner, 2026-11-26); after a downgrade it is hidden, not removed.
+  const allowed = await archiveAllowed(wardrobe.ownerId, wardrobe.viewer).catch(() => false);
+  const view = (await searchParams).view;
 
-  if ((await searchParams).view === "wishlist") {
+  if (view === "archive") {
+    const t = (await getMessages()).closet.archive;
+    const currency = await memberCurrency(wardrobe.ownerId);
+    return (
+      <PriceScope currency={currency}>
+        {/* The same page frame as the Wishlist side: room under the fixed Mine / Wishlist / Archive switch. */}
+        <div className={wishlistStyles.page}>
+          <ClosetSourceSwitch current="archive" archive={allowed} />
+          {allowed ? <ArchiveGrid pieces={wardrobe.archived} /> : (
+            <p className={archiveStyles.notice}>
+              {wardrobe.archived.length > 0 ? t.hiddenAfterDowngrade(wardrobe.archived.length) : t.plusOnly}
+            </p>
+          )}
+        </div>
+      </PriceScope>
+    );
+  }
+
+  if (view === "wishlist") {
     const pieces = await getWishlist();
     // The member's own wishes (ADR 0099) come first; friends' saved pieces below.
     const session = await getPersonalWorkspaceSession();
@@ -48,7 +73,7 @@ async function CurrentCloset({ searchParams }: { readonly searchParams: ClosetRo
     const currency = await memberCurrency(wardrobe.ownerId);
     return (
       <div className={wishlistStyles.page}>
-        <ClosetSourceSwitch current="wishlist" />
+        <ClosetSourceSwitch current="wishlist" archive={allowed} />
         {wishes ? <PriceScope currency={currency}><WishesPanel wishes={wishes} pieces={ownPieces} body={body} /></PriceScope> : null}
         {wishes ? <h2 className={wishlistStyles.sectionHead}>{(await getMessages()).wishes.savedFromFriends}</h2> : null}
         {pieces ? <WishlistGrid pieces={pieces} compact={wishes !== null} /> : <WardrobeUnavailable reason="unavailable" />}
@@ -59,8 +84,10 @@ async function CurrentCloset({ searchParams }: { readonly searchParams: ClosetRo
   const currency = await memberCurrency(wardrobe.ownerId);
   return (
     <PriceScope currency={currency}>
-      <ClosetSourceSwitch current="mine" />
-      <ClosetPage garments={wardrobe.garments} looks={wardrobe.outfits} mode="member" />
+      <ClosetSourceSwitch current="mine" archive={allowed} />
+      <ArchiveAccess allowed={allowed}>
+        <ClosetPage garments={wardrobe.garments} looks={wardrobe.outfits} mode="member" />
+      </ArchiveAccess>
     </PriceScope>
   );
 }

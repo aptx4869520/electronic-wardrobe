@@ -137,7 +137,7 @@ export const en = {
     },
     pageLoading: { calendar: "Loading the calendar…", closet: "Loading your closet…", friends: "Loading friends…", invite: "Opening the invite…", model: "Loading your looks…", outfits: "Loading Compose…", packing: "Loading packing lists…", photos: "Loading your photos…", profile: "Loading your profile…" },
     loading: "Loading",
-    closetSources: { label: "Closet", mine: "Mine", wishlist: "Wishlist" },
+    closetSources: { label: "Closet", mine: "Mine", wishlist: "Wishlist", archive: "Archive" },
     datePicker: { previous: "Previous month", next: "Next month", clear: "Clear", today: "Today", weekdays: ["M", "T", "W", "T", "F", "S", "S"] },
   },
   closet: closetPart.en,

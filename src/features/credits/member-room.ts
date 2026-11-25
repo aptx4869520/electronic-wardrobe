@@ -9,7 +9,8 @@ import type { SqlTransaction, TransactionRunner } from "@/lib/server/database/tr
 export type Room = { readonly kind: "ok" } | { readonly kind: "full"; readonly limit: number; readonly tier: MemberTier };
 
 const COUNT_SQL: Readonly<Record<RoomKind, string>> = {
-  pieces: "select count(*)::int as n from public.garments where workspace_id = $1 and not is_sample",
+  // Archived pieces do not count (owner, 2026-11-26).
+  pieces: "select count(*)::int as n from public.garments where workspace_id = $1 and not is_sample and archived_at is null",
   packingLists: "select count(*)::int as n from public.packing_lists where workspace_id = $1",
   wishes: "select count(*)::int as n from public.wishes where workspace_id = $1",
   bodies: "select count(*)::int as n from public.member_bodies where workspace_id = $1",

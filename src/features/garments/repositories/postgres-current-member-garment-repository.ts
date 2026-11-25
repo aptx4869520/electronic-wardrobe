@@ -6,6 +6,7 @@ import type {
   CurrentMemberGarmentPage,
   CurrentMemberGarmentPageOptions,
   CurrentMemberGarmentRepository,
+  GarmentArchive,
   UpdateCurrentMemberGarmentMetadataInput,
 } from "@/features/garments/repositories/current-member-garment-repository";
 import type { GarmentMeasurements } from "@/features/garments/measurements";
@@ -61,6 +62,12 @@ interface GarmentRow {
   readonly primary_media_id: string | null;
   readonly hidden_from_friends: boolean;
   readonly is_sample: boolean;
+  readonly archived_at: Date | null;
+  readonly archive_reason: GarmentArchive["reason"] | null;
+  readonly archived_on: string | null;
+  readonly sold_price: number | null;
+  readonly sold_channel: GarmentArchive["soldChannel"];
+  readonly archive_note: string | null;
   readonly created_at: Date;
   readonly updated_at: Date;
   // Microsecond-precision UTC text of created_at; JS Dates keep only milliseconds, so the
@@ -73,6 +80,7 @@ interface GarmentRow {
 const SELECT_GARMENTS = `
   select g.id, g.name, g.brand, g.category, g.subcategory, g.color, g.material, g.size, g.season, g.notes, g.purchase_price, g.purchased_on::text as purchased_on, g.styles, g.measurements,
          g.hidden_from_friends, g.is_sample, g.created_at, g.updated_at,
+         g.archived_at, g.archive_reason, g.archived_on::text as archived_on, g.sold_price, g.sold_channel, g.archive_note,
          ${exactCreatedAtSql("g")} as created_at_exact,
          (select ga.asset_id
             from public.garment_assets ga
@@ -105,6 +113,9 @@ function toGarment(row: GarmentRow): CurrentMemberGarment {
     primaryMediaId: row.primary_media_id,
     hiddenFromFriends: row.hidden_from_friends,
     isSample: row.is_sample,
+    archive: row.archived_at && row.archive_reason && row.archived_on
+      ? { reason: row.archive_reason, on: row.archived_on, soldPrice: row.sold_price, soldChannel: row.sold_channel, note: row.archive_note }
+      : null,
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
   };
@@ -141,7 +152,8 @@ export function createPostgresCurrentMemberGarmentRepository(
 
       return runTransaction(async (transaction) => {
         const values: unknown[] = [workspaceId];
-        let text = SELECT_GARMENTS;
+        // The wardrobe, or the archive (owner, 2026-11-26).
+        let text = `${SELECT_GARMENTS} and g.archived_at is ${options.archived ? "not null" : "null"}`;
         if (cursor) {
           values.push(cursor.createdAt, cursor.id);
           text += " and (g.created_at, g.id) < ($2::timestamptz, $3)";
@@ -265,6 +277,39 @@ export function createPostgresCurrentMemberGarmentRepository(
         const result = await transaction.query(
           "update public.garments set hidden_from_friends = $3 where workspace_id = $1 and id = $2",
           [workspaceId, id, hidden],
+        );
+        return (result.rowCount ?? 0) > 0;
+      });
+    },
+
+    async archive(id: string, archive: GarmentArchive): Promise<CurrentMemberGarment | null> {
+      const sold = archive.reason === "sold";
+      try {
+        return await runTransaction(async (transaction) => {
+          const result = await transaction.query(
+            `update public.garments
+                set archived_at = coalesce(archived_at, now()), archive_reason = $3, archived_on = $4::date,
+                    sold_price = $5, sold_channel = $6, archive_note = $7, updated_at = now()
+              where workspace_id = $1 and id = $2`,
+            [workspaceId, id, archive.reason, archive.on, sold ? archive.soldPrice : null, sold ? archive.soldChannel : null, archive.note?.trim() || null],
+          );
+          if ((result.rowCount ?? 0) === 0) return null;
+          const row = await selectOne(transaction, workspaceId, id);
+          return row ? toGarment(row) : null;
+        });
+      } catch (error) {
+        translateWriteError(error);
+      }
+    },
+
+    async unarchive(id: string): Promise<boolean> {
+      return runTransaction(async (transaction) => {
+        const result = await transaction.query(
+          `update public.garments
+              set archived_at = null, archive_reason = null, archived_on = null, sold_price = null,
+                  sold_channel = null, archive_note = null, updated_at = now()
+            where workspace_id = $1 and id = $2 and archived_at is not null`,
+          [workspaceId, id],
         );
         return (result.rowCount ?? 0) > 0;
       });

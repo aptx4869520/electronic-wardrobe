@@ -1,3 +1,4 @@
+import type { GarmentArchive } from "@/features/garments/repositories/current-member-garment-repository";
 import type { GARMENT_CATEGORIES, GARMENT_SEASONS, GARMENT_STYLES } from "@/features/garments/constants";
 import type { GarmentMeasurements } from "@/features/garments/measurements";
 
@@ -38,6 +39,8 @@ export interface Garment {
   readonly hiddenFromFriends?: boolean;
   // Added with a new account (ADR 0044), labelled "Sample" in the closet.
   readonly isSample?: boolean;
+  // In the archive (owner, 2026-11-26): why and when; absent while it is in the wardrobe.
+  readonly archive?: GarmentArchive;
   readonly createdAt: string;
   readonly updatedAt: string;
 }

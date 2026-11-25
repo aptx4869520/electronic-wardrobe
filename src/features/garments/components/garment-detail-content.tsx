@@ -1,4 +1,6 @@
-import { CalendarIcon, HeartIcon, LinkIcon, TrashIcon } from "@/components/icons/action-icons";
+import { ArchiveIcon, CalendarIcon, HeartIcon, LinkIcon, TrashIcon } from "@/components/icons/action-icons";
+import { useArchiveAllowed } from "@/features/garments/components/archive-access";
+import { ArchiveDialog } from "@/features/garments/components/archive-dialog";
 import { DatePicker, todayIso } from "@/components/date-picker/date-picker";
 import { wearPieceOnDay } from "@/features/calendar/actions/calendar";
 import { FeedbackIcon, feedbackHost, useActionFeedback } from "@/components/action-feedback/action-feedback";
@@ -107,6 +109,23 @@ function FriendPrivacyControl({ garmentId, hidden }: { readonly garmentId: strin
       </button>
       {message ? <p role="alert">{message}</p> : null}
     </div>
+  );
+}
+
+// Moves the piece to the archive (owner, 2026-11-26), Plus and Pro: in the record's icon row.
+function ArchiveControl({ garment }: { readonly garment: Garment }) {
+  const t = useMessages().closet.archive;
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className={styles.detailIcon} onClick={() => setOpen(true)} aria-label={t.action} title={t.actionHint}>
+        <ArchiveIcon />
+      </button>
+      {open ? (
+        <ArchiveDialog garment={garment} onClose={() => setOpen(false)} afterArchive={() => router.replace("/closet?view=archive")} />
+      ) : null}
+    </>
   );
 }
 
@@ -660,6 +679,7 @@ function PieceActions({ garmentId, canSave, children }: {
 }
 
 export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] }: GarmentDetailContentProps) {
+  const archiveAllowed = useArchiveAllowed();
   const formatPrice = usePrice();
   const t = useMessages().closet.detail;
   const g = garmentWords(useMessages().garment);
@@ -852,6 +872,7 @@ export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] 
 
         <PieceActions garmentId={garment.id} canSave={!canEdit}>
           {canEdit ? <WornToday garmentId={garment.id} /> : null}
+          {canEdit && archiveAllowed && !garment.isSample ? <ArchiveControl garment={garment} /> : null}
           {canEdit ? <DeleteGarmentControl garmentId={garment.id} /> : null}
         </PieceActions>
 

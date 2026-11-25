@@ -33,6 +33,8 @@ export type CurrentWardrobe =
       readonly viewer: AuthViewer;
       readonly ownerId: string;
       readonly garments: readonly Garment[];
+      // The archive (owner, 2026-11-26), for old looks and the archive list.
+      readonly archived: readonly Garment[];
       readonly outfits: readonly Outfit[];
     }
   | { readonly kind: "unavailable"; readonly reason: WardrobeUnavailableReason };
@@ -61,6 +63,7 @@ export const getCurrentWardrobe = cache(async (): Promise<CurrentWardrobe> => {
       ownerId: context.workspaceId,
       garments: createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, context),
       outfits: createPostgresCurrentMemberOutfitRepository(runPostgresTransaction, context),
+      withArchive: true,
       // Without Storage configured, member garments show the placeholder image.
       resolveImages: isGarmentImageStorageConfigured()
         ? (garments) => garmentImageServiceFor(context).readImageUrls(garments.map((garment) => garment.id))

@@ -48,7 +48,11 @@ async function CurrentCalendar({ searchParams }: CalendarProps) {
       grid={grid}
       days={days}
       member={wardrobe.kind === "member"}
-      garments={wardrobe.garments.map((garment) => ({ id: garment.id, name: garment.name, imageUrl: garment.imageUrl }))}
+      // Archived pieces too, so the days they were worn still show them (owner, 2026-11-26).
+      garments={[
+        ...wardrobe.garments.map((garment) => ({ id: garment.id, name: garment.name, imageUrl: garment.imageUrl })),
+        ...(wardrobe.kind === "member" ? wardrobe.archived : []).map((garment) => ({ id: garment.id, name: garment.name, imageUrl: garment.imageUrl, archived: true })),
+      ]}
       looks={wardrobe.outfits.map((look) => ({ id: look.id, name: look.name, garmentIds: look.garmentIds }))}
     />
   );

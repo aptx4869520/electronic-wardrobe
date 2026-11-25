@@ -140,7 +140,7 @@ export async function aiOutfitPick(input: unknown): Promise<AiPickResult> {
     }
     const pieces = await runPostgresTransaction((transaction) => transaction.query<AiPiece>(
       `select id, name, category, subcategory, color, material, season, coalesce(styles, '{}') as styles
-         from public.garments where workspace_id = $1 order by created_at desc`,
+         from public.garments where workspace_id = $1 and archived_at is null order by created_at desc`,
       [workspaceId],
     ));
     const locale = await getLocale();

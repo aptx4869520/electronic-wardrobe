@@ -36,6 +36,7 @@ const LIST_LIMIT = 200;
 const VISIBLE_TO_VIEWER = `
   w.created_by_app_user_id <> $1
   and not g.hidden_from_friends
+  and g.archived_at is null
   and exists (
     select 1 from public.friendships f
      where f.status = 'accepted'

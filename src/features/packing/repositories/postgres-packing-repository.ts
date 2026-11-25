@@ -137,7 +137,7 @@ export function createPostgresPackingRepository(
           await transaction.query("delete from public.packing_list_items where list_id = $1 and garment_id = $2", [listId, garmentId]);
           return;
         }
-        const piece = await transaction.query("select 1 from public.garments where id = $1 and workspace_id = $2", [garmentId, workspaceId]);
+        const piece = await transaction.query("select 1 from public.garments where id = $1 and workspace_id = $2 and archived_at is null", [garmentId, workspaceId]);
         if (!piece.rowCount) throw new RepositoryValidationError("A piece is not in this wardrobe");
         const count = await transaction.query<{ count: string }>("select count(*) from public.packing_list_items where list_id = $1", [listId]);
         if (Number(count.rows[0]?.count ?? 0) >= MAX_PACKING_ITEMS) throw new RepositoryValidationError("The list is full");

@@ -137,7 +137,7 @@ export const zhTW: Messages = {
     },
     pageLoading: { calendar: "正在載入日曆⋯", closet: "正在載入衣櫃⋯", friends: "正在載入好友⋯", invite: "正在開啟邀請⋯", model: "正在載入穿搭⋯", outfits: "正在載入穿搭頁⋯", packing: "正在載入打包清單⋯", photos: "正在載入照片⋯", profile: "正在載入個人頁⋯" },
     loading: "載入中",
-    closetSources: { label: "衣櫃", mine: "我的", wishlist: "願望清單" },
+    closetSources: { label: "衣櫃", mine: "我的", wishlist: "願望清單", archive: "封存" },
     datePicker: { previous: "上個月", next: "下個月", clear: "清除", today: "今天", weekdays: ["一", "二", "三", "四", "五", "六", "日"] },
   },
   closet: closetPart.zhTW,

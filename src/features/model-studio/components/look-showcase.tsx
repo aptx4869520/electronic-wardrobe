@@ -33,6 +33,8 @@ const PersonalPhotoStudio = dynamic(() => import("@/features/model-studio/compon
 interface LookShowcaseProps {
   readonly mode: "demo" | "member" | "friend";
   readonly garments: readonly Garment[];
+  // The member's archived pieces (owner, 2026-11-26): only so an old look still shows them, marked.
+  readonly archived?: readonly Garment[];
   readonly looks: readonly Outfit[];
   // A friend's looks show only pictures already made (by look ID); nothing is started for them.
   readonly pictures?: Readonly<Record<string, string>>;
@@ -45,10 +47,11 @@ interface LookShowcaseProps {
 // Model shows finished looks (ADR 0027): the saved looks from Compose, worn by the display
 // mannequin. Visitors see the demo's pre-made pictures; a member's look is dressed when they ask
 // and kept (ADR 0026). Picking and changing garments stays on Compose.
-export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = "/model?", savedBody = null }: LookShowcaseProps) {
+export function LookShowcase({ mode, garments, archived = [], looks, pictures = {}, basePath = "/model?", savedBody = null }: LookShowcaseProps) {
   const t = useMessages().compose.showcase;
   const params = useSearchParams();
-  const byId = useMemo(() => new Map(garments.map((garment) => [garment.id, garment])), [garments]);
+  const byId = useMemo(() => new Map([...garments, ...archived].map((garment) => [garment.id, garment])), [garments, archived]);
+  const nameArchived = useMessages().closet.archive.nameArchived;
   const [lookId, setLookId] = useState(() => {
     const asked = params.get("look");
     return looks.some((look) => look.id === asked) ? asked : looks[0]?.id ?? null;
@@ -161,7 +164,7 @@ export function LookShowcase({ mode, garments, looks, pictures = {}, basePath = 
             <div className={styles.caption}>
               <div>
                 <h2>{look.name}</h2>
-                <p>{worn.map((garment) => garment.name).join(" · ")}</p>
+                <p>{worn.map((garment) => (garment.archive ? nameArchived(garment.name) : garment.name)).join(" · ")}</p>
               </div>
               <div className={styles.actions}>
                 {/* What you do with the look first; sharing it last. Icons, named on hover. */}

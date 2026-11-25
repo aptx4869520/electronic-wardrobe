@@ -1,13 +1,17 @@
 "use server";
 
+import { headers } from "next/headers";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import { createPostgresMemberPreferences } from "@/features/preferences/server/member-preferences";
 import { currentPeriods, forecastUrl, readForecast, type Forecast } from "@/features/weather/forecast";
 import { nearestWeatherPlace, weatherPlaceOf } from "@/features/weather/places";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
 
-// The day's weather for Compose (ADR 0100): the place the member chose in Settings, or the nearest
-// county to where their browser says they are. Free; the forecast is kept for 30 minutes.
+// The day's weather for Compose (ADR 0100): the place the member chose in Settings, else the nearest
+// county to where their browser says they are, else to where their connection comes from (Vercel's
+// IP location, city-level; owner, 2026-11-26: "automatic" kept asking for a place whenever the browser
+// had no location to give). The IP location is used for this answer only and never stored. Free; the
+// forecast is kept for 30 minutes.
 
 export type WeatherResult =
   | { readonly status: "ready"; readonly forecast: Forecast; readonly english: string; readonly chosen: boolean }
@@ -33,11 +37,9 @@ export async function todayWeather(location?: unknown): Promise<WeatherResult> {
 
   let place = chosen;
   if (!place) {
-    const { lat, lon } = (location ?? {}) as { lat?: unknown; lon?: unknown };
-    if (typeof lat !== "number" || typeof lon !== "number" || !Number.isFinite(lat) || !Number.isFinite(lon)) {
-      return { status: "needs-location" };
-    }
-    place = nearestWeatherPlace(lat, lon);
+    const point = pointOf(location) ?? await connectionPoint();
+    if (!point) return { status: "needs-location" };
+    place = nearestWeatherPlace(point.lat, point.lon);
     if (!place) return { status: "outside" };
   }
 
@@ -63,4 +65,17 @@ async function readCurrent(key: string, place: string, init: RequestInit & { nex
   if (!forecast) return null;
   const periods = currentPeriods(forecast.periods, Date.now());
   return periods.length ? { ...forecast, periods } : "stale";
+}
+
+function pointOf(location: unknown): { lat: number; lon: number } | null {
+  const { lat, lon } = (location ?? {}) as { lat?: unknown; lon?: unknown };
+  return typeof lat === "number" && typeof lon === "number" && Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
+}
+
+// Where the request comes from, by Vercel's IP location headers; none locally or off Vercel.
+async function connectionPoint(): Promise<{ lat: number; lon: number } | null> {
+  const list = await headers();
+  const lat = Number.parseFloat(list.get("x-vercel-ip-latitude") ?? "");
+  const lon = Number.parseFloat(list.get("x-vercel-ip-longitude") ?? "");
+  return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
 }

@@ -27,7 +27,7 @@ export async function resolvePieceLink(garmentId: string): Promise<PieceLinkTarg
 
   const owner = await runPostgresTransaction(async (transaction) => {
     const result = await transaction.query<{ owner_id: string; hidden: boolean }>(
-      `select w.created_by_app_user_id as owner_id, g.hidden_from_friends as hidden
+      `select w.created_by_app_user_id as owner_id, (g.hidden_from_friends or g.archived_at is not null) as hidden
          from public.garments g
          join public.workspaces w on w.id = g.workspace_id and w.kind = 'personal'
         where g.id = $1`,

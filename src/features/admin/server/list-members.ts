@@ -51,7 +51,7 @@ async function siteAccounts(): Promise<SiteAccount[]> {
     points: string;
   }>(
     `select ai.provider_subject as auth_id, u.id as app_user_id, u.display_name, u.avatar_url,
-            (select count(*) from public.garments g where g.workspace_id = w.id and not g.is_sample) as pieces,
+            (select count(*) from public.garments g where g.workspace_id = w.id and not g.is_sample and g.archived_at is null) as pieces,
             (select coalesce(sum(c.delta), 0) from public.credit_entries c where c.workspace_id = w.id) as points
        from public.auth_identities ai
        join public.app_users u on u.id = ai.app_user_id

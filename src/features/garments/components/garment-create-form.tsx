@@ -374,10 +374,10 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
             disabled={detailsLocked}
           />
         </label>
-        <div className={styles.field}>
-          <span>{t.boughtOn} <small>{t.boughtHint}</small></span>
-          <DatePicker label={t.boughtOn} value={purchasedOn} max={todayIso()} onChange={setPurchasedOn} disabled={detailsLocked} />
-        </div>
+        <label className={styles.field}>
+          <span>{t.style} <small>{t.styleHint}</small></span>
+          <StyleSelect className={styles.select} value={pickedStyle} onChange={setPickedStyle} disabled={detailsLocked} />
+        </label>
         <label className={styles.field}>
           <span>{t.color} <small>{t.optional}</small></span>
           <ColorSelect className={styles.select} value={color || null} onChange={(next) => setColor(next ?? "")} disabled={detailsLocked} />
@@ -396,10 +396,10 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
             disabled={detailsLocked}
           />
         </label>
-        <label className={styles.field}>
-          <span>{t.style} <small>{t.styleHint}</small></span>
-          <StyleSelect className={styles.select} value={pickedStyle} onChange={setPickedStyle} disabled={detailsLocked} />
-        </label>
+        <div className={styles.field}>
+          <span>{t.boughtOn} <small>{t.boughtHint}</small></span>
+          <DatePicker label={t.boughtOn} value={purchasedOn} max={todayIso()} onChange={setPurchasedOn} disabled={detailsLocked} />
+        </div>
       </div>
 
       {/* The two optional extras together, under the details. */}
