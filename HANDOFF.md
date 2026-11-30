@@ -31,3 +31,35 @@ Latest 2026-11-11 test: 42994274614 failed target validation after URL Secret an
 2026-11-11 deployment preparation: latest dirty working tree passed full check (261 tests/82 skipped, 18-route build). Safe source snapshot at /private/tmp/electronic-wardrobe-deploy-20261111 with SHA256 manifest; no environment files or MCP config uploaded. Existing Vercel MCP project lookup returned 404. Official CLI device authorization is pending owner completion; target is existing project Preview, not Production. No deployment URL yet.
 
 2026-11-11 deployment success: latest local app working tree deployed to existing electronic-wardrobe Preview, dpl_3HqKe8Vv9vsLdPokTtSKbJhGNdHH, https://electronic-wardrobe-733c70vr5-aptx4869520-8417s-projects.vercel.app. CLI inspect confirms preview/Ready. Production unchanged. Initial omitted tools/ops dependency fixed in deployment snapshot; native 5 tests pass. Full local check passed (261 tests/82 skipped/18-route build). Safe snapshot and SHA256 manifest retained under /private/tmp/electronic-wardrobe-deploy-20261111; no local env or MCP uploaded. Existing Vercel auth protection retained; signed-in data and paid provider flow remain unverified. No app Git commit/push performed.
+
+2026-11-27 本機方案卡片：折扣百分比與劃線原價同列；條列採懸掛縮排，換行對齊首字。lint/typecheck/build 與隔離瀏覽器桌機／手機版面通過；未驗收完整登入頁、未提交或部署。詳見 CURRENT_STATE.md。
+
+2026-11-27 點數卡片方案標籤：方案頁、個人頁右上角同步顯示 VIP／付費名稱，免費不顯示；VIP 優先。Profile 從伺服器既有 memberTier 讀取有效方案，無 schema／權限變更。lint、typecheck、build 通過；實際 JSX 的六種方案分支與兩處 CSS 的桌機／手機隔離版面通過。完整登入頁未驗收；未提交／部署。
+
+2026-11-27：高解析勾選框已套用使用者選定 D 滑動開關（personal-photo-studio.module.css / .hd，JSX role=switch），保留原有控制狀態。lint/typecheck/build 與隔離瀏覽器點擊／鍵盤／停用／窄螢幕驗證通過；未提交／部署、未付費生成。
+
+2026-11-27 照片工具與媒體庫：已完成本機程式（ADR 0104），Model「生成」上傳、Photos 照片／影片／自動分類、修圖／裁切／擴圖／升畫質另存。沿用現有表，12點預留實際結算；真實 PostgreSQL 回滾測試與實際 UI 元件預覽通過，未付費實測／部署／提交。最新狀態與驗證見 CURRENT_STATE.md。
+
+## 2026-11-27 — Shared media collections
+
+Owner-approved ADR 0105 adds a shared collection library, multi-collection membership, create/rename/delete and collection-specific photos/videos filters. New `src/features/media-collections/`; `/photos` composes existing photo/video viewers. Migration `20261127054512_media_collections.sql` applied only locally. Production must migrate before deploying the retirement cleanup. Originals stay when a collection or membership is removed. See CURRENT_STATE.md for final validation and known boundaries.
+
+2026-11-27 follow-up: main Photos navigation/page becomes Library / 媒體庫 (media filters remain Photos / Videos). Generate empty uploader now centers below the anchored introduction through a dedicated remaining-space grid row; mobile subtracts header/tab navigation once. Temporary component preview removed; see CURRENT_STATE.md for verification.
+
+Studio navigation follow-up: see ADR 0106 for the query overwrite bug and null Native History state requirement. Studio / 創作室; Photo tools / 照片工具; hover icon navigation, right-anchored categories and 3:4 empty uploader. Local review switches to `npm run start` after build; no cloud deployment. Temporary routes removed.
+
+2026-11-27 refinements: Studio mode buttons now use distinct dress-form/person-portrait/crossed-tools icons with hover labels; Library photos/video/collections match shared responsive gutters and 1600px inner content width. Empty 3:4 uploader moved up one third of its flexible top gap. ADR 0107 adds second-row hanger clothing advice; existing weather API unchanged. See CURRENT_STATE.md for checks.
+
+2026-11-27 button rule: repo AGENTS.md now prohibits enclosing button focus rings. Studio mode group anchors a 138px base width at right, labels expand left; touch keeps readable centered labels. Global button outlines cannot override this policy; Studio keyboard focus uses a short under-icon marker, image focus a bottom marker. Actual hover/right-edge, click, Tab and 390px layout checked; temporary route removed.
+
+2026-11-27 weather toolbar A accepted: horizontal weather/hanger/What to wear; hover labels, delayed/slower weather fold. Shared pointer/keyboard reveal behavior now prevents sticky text after clicks/dialog focus return, documented in project AGENTS.md. No provider calls or points logic changed. Temporary preview route removed.
+
+2026-11-27: 正背面改為 stageFooter 內置中分段控制，未選取 border/shadow 均無；Lint、typecheck、build通過。獨立 CSS 預覽寬窄版通過；登入人台整合視覺仍待驗收。
+
+2026-11-27 Studio completion: ADR 0108 implements create/swap model, face swap, packshot and alpha PNG removal in shared photo tools, plus twelve single-line ICON entries centered on the mannequin column. `action` URL selects tools; uploads persist across switches. Fixed prices 4/6 (+6 for face reference), BG2; face/packshot use bounded fast Agent reserve12/actual settlement. Existing crop/edit/reframe/upscale/video preserved. Original retention, workspace checks, refund CAS and private categories reused; no schema/cloud/paid generation. See CURRENT_STATE.md for current validation and remaining live-test boundary.
+
+Final checkpoint: 483 passed/109 skipped; local PostgreSQL settlement 1 passed (rollback); final lint/typecheck/build passed. Real component browser checks: stage/rail center delta0, hover anchors unchanged, 390px internal single-row scroll/no document overflow, pointer labels collapse and MorphSelect close restores borderless focus. Temporary review route and owned tabs removed. No live paid generation or cloud deployment.
+
+2026-11-27 reusable Library + real FASHN smoke completed: see ADR0109 and docs/qa/fashn-2026-11-27/README.md. Five media sections, saved faces/clothes/scenes/model picker throughout Studio/photo try-on/scene-change; no new table. Ten successful real generations used19credits, private originals unchanged, test-account net38points. Real provider ImageLoadError spent−4/refund+4, API0. Local bucket rejected JSON manifests: fixed via 20261127134000 migration (local only), public=false/anonymous denied. Auth CAPTCHA left intact; signed-in browser E2E remains unverified, Actions test uses fixed context. Full check486passed/111skipped, build32routes. Synthetic test Auth/workspace/simulated payment/13storage objects cleaned; outputs retained as QA artifacts. No cloud/commit/push/deploy.
+
+2026-11-30 接手（Claude）：另一代理的創作室／媒體庫工作停在 11-27、未提交，已讀其 CURRENT_STATE 與 ADR 0104–0109。本輪：`ordrobe.com` 接上 Preview 分支並公開（Vercel 網域＋保護例外、Cloudflare A/CNAME，Turnstile 與 Supabase 原已設定），外部實測 200、`www` 308、登入頁與 Turnstile 正常；語言改為依瀏覽器、無法判斷用英文；首頁移除大圖上的字。lint 與全部單元測試（486 passed）通過；未提交、未部署。詳見 CURRENT_STATE.md。

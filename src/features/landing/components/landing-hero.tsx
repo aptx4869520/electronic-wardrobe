@@ -76,11 +76,9 @@ export function LandingHero() {
       </figure>
 
       <div className={styles.heroCopy}>
-        <p className={styles.eyebrow} data-hero-support>{t.eyebrow}</p>
-        <h1 className={styles.heroTitle} id="hero-title">
-          <span className={styles.titleLine}><span data-hero-title>{t.heroLine1}</span></span>
-          <span className={styles.titleLine}><span data-hero-title>{t.heroLine2}</span></span>
-        </h1>
+        {/* The picture speaks alone (owner, 2026-11-30: the eyebrow and headline are off the picture).
+            The headline stays for screen readers and search engines. */}
+        <h1 className={styles.visuallyHidden} id="hero-title">{t.heroLine1}{t.heroLine2}</h1>
         {status === "authenticated" ? (
           <Link className={styles.heroCta} href="/closet">
             {t.goToCloset}

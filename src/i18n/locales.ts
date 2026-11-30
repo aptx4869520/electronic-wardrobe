@@ -8,13 +8,15 @@ export const LOCALE_NAMES: Readonly<Record<Locale, string>> = { "zh-TW": "繁體
 
 export const isLocale = (value: unknown): value is Locale => typeof value === "string" && (LOCALES as readonly string[]).includes(value);
 
-// Without a choice, the browser's languages decide: any Chinese first reads as Traditional Chinese
-// (the members are in Taiwan), anything else as English.
-export function pickLocale(cookie: string | undefined | null, acceptLanguage: string | undefined | null): Locale {
+// Without a choice, the browser's first language decides: any Chinese reads as Traditional Chinese
+// (the members are in Taiwan), anything else as English, and English when the browser says nothing
+// (owner, 2026-11-30: "依瀏覽器語言，判斷不出來用英文"). Settings → Language keeps a choice in the cookie.
+export const DEFAULT_LOCALE: Locale = "en";
+
+export function pickLocale(cookie: string | undefined | null, acceptLanguage?: string | null): Locale {
   if (isLocale(cookie)) return cookie;
   const first = (acceptLanguage ?? "").split(",").map((part) => part.split(";")[0].trim().toLowerCase()).find(Boolean) ?? "";
-  if (!first) return "zh-TW";
-  return first.startsWith("zh") ? "zh-TW" : "en";
+  return first.startsWith("zh") ? "zh-TW" : DEFAULT_LOCALE;
 }
 
 // The value for <html lang>.

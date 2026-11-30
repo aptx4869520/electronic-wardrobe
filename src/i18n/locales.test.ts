@@ -14,8 +14,8 @@ describe("the site's language", () => {
     expect(pickLocale(undefined, "ja-JP")).toBe("en");
   });
 
-  it("reads Traditional Chinese when nothing says otherwise", () => {
-    expect(pickLocale(undefined, undefined)).toBe("zh-TW");
-    expect(pickLocale("fr", "")).toBe("zh-TW");
+  it("is English when nothing says otherwise (owner, 2026-11-30)", () => {
+    expect(pickLocale(undefined, undefined)).toBe("en");
+    expect(pickLocale("fr", "")).toBe("en");
   });
 });

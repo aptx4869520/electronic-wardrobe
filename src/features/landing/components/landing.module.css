@@ -357,3 +357,16 @@
   .wardrobe { height: 460svh; }
   .wardrobeHandle { height: 80px; }
   }
+
+/* Read by screen readers and search engines, not shown (the hero's headline, owner 2026-11-30). */
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
