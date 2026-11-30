@@ -1,0 +1,31 @@
+{
+  "dedicatedTestWorkspace": true,
+  "entries": [
+    {
+      "reason": "purchase",
+      "pool": "paid",
+      "delta": 100
+    },
+    {
+      "reason": "refund",
+      "pool": "plan",
+      "delta": 42
+    },
+    {
+      "reason": "signup_grant",
+      "pool": "plan",
+      "delta": 30
+    },
+    {
+      "reason": "spend",
+      "pool": "plan",
+      "delta": -80
+    },
+    {
+      "reason": "subscription_grant",
+      "pool": "plan",
+      "delta": 150
+    }
+  ],
+  "netBalance": 242
+}

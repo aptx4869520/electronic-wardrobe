@@ -133,11 +133,12 @@ button {
 }
 
 /* Borderless button focus: a faint ink wash laid over the button's own background (so filled buttons keep
-   their colour), plus a soft ring when a picture covers the wash. Never opacity: focus returns to a trigger
+   their colour), plus a bottom marker when a picture covers the wash. Never opacity: focus returns to a trigger
    after a menu or dialog closes and can linger after a click, and a dimmed button reads as disabled
    (owner, 2026-11-25, option A). */
 button:focus-visible {
-  outline: 0;
+  /* Project rule: feature styles must not reintroduce an enclosing focus ring. */
+  outline: 0 !important;
   background-image: linear-gradient(
     color-mix(in srgb, var(--color-ink) 7%, transparent),
     color-mix(in srgb, var(--color-ink) 7%, transparent)
@@ -145,7 +146,7 @@ button:focus-visible {
 }
 
 button:focus-visible:has(img, picture, canvas) {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ink) 12%, transparent);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--color-ink) 45%, transparent);
 }
 
 a:focus-visible {

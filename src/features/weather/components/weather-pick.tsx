@@ -11,6 +11,7 @@ import type { Sensitivity } from "@/features/weather/outfit-basis";
 import { OCCASIONS, pickOutfits, type Occasion, type PickNote } from "@/features/weather/outfit-pick";
 import { GARMENT_IMAGE_PLACEHOLDER } from "@/features/wardrobe/member-wardrobe";
 import { useMessages } from "@/i18n/client";
+import reveal from "@/components/reveal-label/reveal-label.module.css";
 import styles from "@/features/weather/components/weather-pick.module.css";
 
 type Ready = Extract<PickContext, { status: "ready" }>;
@@ -162,8 +163,8 @@ export function WeatherPick({ garments, onWear }: {
 
   return (
     <>
-      <button type="button" className={styles.open} onClick={open} aria-label={t.openLabel} aria-haspopup="dialog">
-        <SparkIcon /><span>{t.open}</span>
+      <button type="button" className={`${styles.open} ${reveal.reveal}`} onClick={open} aria-label={t.openLabel} aria-haspopup="dialog">
+        <SparkIcon /><span className={`${reveal.label} ${reveal.labelAfter}`}>{t.open}</span>
       </button>
 
       <dialog ref={dialogRef} className={styles.sheet} aria-labelledby="weather-pick-title"

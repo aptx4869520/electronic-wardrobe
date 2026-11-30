@@ -1,3 +1,4 @@
+import { photoCategory } from "@/features/photo-tools/options";
 import { whiteStudioReference } from "@/features/try-on/services/white-studio-reference";
 import { KEPT_PHOTO_PREFIXES, OWN_PHOTO_PREFIX } from "@/features/try-on/photo-prefixes";
 import { isStudioId, studioPrompt, studioReference, type StudioId } from "@/features/try-on/services/studio-backgrounds";
@@ -247,7 +248,7 @@ export function createPhotoTryOnService(d: PhotoTryOnDependencies) {
       const records = (await d.tryOns.listReadyByPrefix(KEPT_PREFIXES, SAVED_PHOTOS_LIMIT)).filter(r => owned(r.storageKey));
       const urls = await d.store.createSignedReadUrls(records.map(r => r.storageKey as string), 3600);
       return records.flatMap(r => { const imageUrl = urls.get(r.storageKey as string);
-        return imageUrl ? [{ id: r.id, imageUrl, createdAt: r.updatedAt.toISOString(), garmentIds: r.garmentIds ?? null }] : []; });
+        return imageUrl ? [{ id: r.id, imageUrl, createdAt: r.updatedAt.toISOString(), category: photoCategory(r.lookKey), garmentIds: r.garmentIds ?? null }] : []; });
     },
     // Sets the picture aside (it still counts toward the day's limit) and deletes its file.
     async remove(id: string): Promise<boolean> {

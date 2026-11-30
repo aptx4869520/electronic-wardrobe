@@ -98,7 +98,7 @@ All values live in `MOTION.turntable` in `src/lib/config/motion.ts` (ADR 0010).
 | Image hover speed | `.media img transition` | same file | Current `480ms`; useful range `320–600ms` |
 | Image hover amount | `.card:hover .media img` | same file | Current `1.018`; useful range `1.005–1.03` |
 | Filter marker speed | `MOTION.duration.state` | `src/lib/config/motion.ts` | Current `0.26s` |
-| Borderless button focus | `button:focus-visible` | `src/app/globals.css` | Uses opacity instead of a rectangular focus ring |
+| Borderless button focus | `button:focus-visible` | `src/app/globals.css` | Faint ink wash (`--color-ink` 7%) layered as `background-image` over the button's own background, plus a 3px ink 12% ring when the button holds an image; no rectangular ring. Never opacity: focus returns to the trigger after a menu or dialog closes and a dimmed button reads as disabled (2026-11-25, owner picked option A) |
 | Detail canvas | `.detailOverlay` | Closet CSS | Native full-viewport dialog; keep safe-area padding and `overscroll-behavior` intact |
 | Detail close control | `.detailClose` | Closet CSS | Minimum `44px`; mobile position includes safe-area insets |
 | Detail thumbnail focus | `.detailThumbnail:focus-visible` | Closet CSS | Uses the global focus color with a `2px` ring; do not reduce its contrast |
@@ -251,3 +251,46 @@ Face-reference mode (ADR 0067): personal-photo-studio now labels the right impor
 2026-11-04 photo refresh: flat-lay is one larger 220px example using the owner-supplied dress-on-wood photo at public/photo-guides/flat-lay-on-wood.png (copied unaltered). The sides pair uses black-wool-coat front/back assets. The taller flat-lay placement reserves 410px; two-image examples keep the existing 270px placement allowance.
 
 2026-11-13 everyday-photo examples: every example now uses one light blue dress as a phone photo (`public/photo-guides/dress-*.webp`, 600×800, no EXIF). The straight-on shot is the owner's real photo; tilted, light-on-white, dim-light and back were generated from it (google/nano-banana); the cropped one is cut from the real photo. Pictures are 3:4 with `object-fit: cover`; the CSS effects that faked bad examples are gone. Two-image panels reserve 300px (was 270px).
+
+### 方案價格與條列（2026-11-27）
+- `src/features/payments/components/plans-view.module.css`：`.was` 的 `gap: 10px` 控制原價與折扣間距；`.points li` 的 `padding-inline-start: 12px` 控制項目符號到文字的縮排，偽元素定位在起始側，讓後續行對齊首字。
+
+### 點數卡片方案標籤（2026-11-27）
+- 方案頁 `plans-view.module.css`：`.balanceHeader` 將標題與方案分置左右，`gap: 16px`；`.currentPlan` 控制方案字級。
+- 個人頁 `profile-shell.module.css`：`.pointsHeader` 佔首列，`gap: 12px`；`.pointsPlan` 控制右上角方案字級。VIP 優先，免費無標籤。
+
+### 高解析滑動開關 D（2026-11-27）
+- `src/features/model-studio/components/personal-photo-studio.module.css`：`.hd input` 軌道 38×23px，`::before` 滑塊 17px，checked 位移 15px；背景與文字沿用網站色彩變數，transition 180ms。`.hd` 文字間距 10px，最小點擊列高 36px；focus-visible 使用外框，不改透明度；只有 disabled 才變淡。
+
+### 照片工具與媒體分類（2026-11-27）
+- `features/photo-tools/photo-tools.module.css`：工具列 40px 最小按鈕、8px 間距；面板最大640px、內距16/20px；裁切預覽寬200px，嚴格保留所選比例。共用 reveal-label 負責 ICON 展開文字，MorphSelect 沿用既有選單與 motion。
+- `try-on/components/saved-photos.module.css`：分類列可換行；照片詳情可縱向捲動，主圖最高56dvh；不以 opacity 改變焦點／收合狀態。手機保留按鈕文字。
+- `model-studio/components/look-showcase.tsx`：生成是第三個同款模式切換鈕，沿用原有 spring。
+
+## Shared media collections (2026-11-27)
+
+`src/features/media-collections/collections.module.css`: library width 1240px, navigation gap 16px; folder grid minimum 240px and gap 24px; folder/new cards 280px high (220px at <=520px), radius 22px. Dialog width 440px bounded to viewport minus 32px and max-height 80dvh. Existing RevealLabel animation owns compact action labels; no new motion dependency. Photo tools empty upload layout is documented below.
+
+收藏集導覽：`.viewTabs svg` 統一 18×18px，全部作品沿用 `PhotoGalleryIcon`；文字間距沿用 8px。
+
+生成空狀態：`photo-tools.module.css` 的 `.studio[data-empty]` 採 `auto / 1fr` 兩列，說明文字在第一列；`.uploadStage` 將固定尺寸上傳框放在第二列正中央，上下安全距離各 32px。`look-showcase.module.css` 的手機 Generate 高度扣除 `--header-height` 與 `--tab-bar-height`，不使用固定 translate 位移。
+
+Studio / Library follow-up (2026-11-27): `.categoryBar` fixes the category trigger at right; `.categoryOptions` expands max-width/opacity/12px x translation over 260ms. Track uses local horizontal overflow, hidden options inert. Library nav uses shared RevealLabel (260ms), distinct single-photo/play/sliders/stack/folder icons. Empty upload card: `.uploadStage` size container, width `min(360px,100cqw,100cqh*.75)`, aspect-ratio 3/4. Keeps original uploaded photo ratio unchanged.
+
+2026-11-27 follow-up: Studio mode buttons use 40px minimum targets with custom dress-form/person-portrait/crossed-tools icons and shared RevealLabel; active Motion pill preserved. Media photo/video and collection pages now use `max-width:calc(var(--layout-max) + 2*var(--page-gutter))`, horizontal padding `var(--page-gutter)`, matching Calendar (1600px inner content cap); nested collection viewers add no second gutter.
+
+Upload card position follow-up: `--empty-card-width` keeps responsive 3:4 sizing. Card aligns to stage start with margin `(stage-content-height - card-height)/3`, compared with previous centered `/2`: moves up one third of its flexible top gap, keeps the 32px safe padding and avoids fixed pixel translations.
+
+Weather advice: `weather-chip.module.css` `.weatherStack` places hanger on second row (6px gap); 36px hanger, native top-layer popover width <=360px with 16px viewport inset, 20px padding, 18px radius, 140ms pointer-leave close delay in `weather-advice.tsx`. No extra AI requests.
+
+2026-11-27 focus/left expansion: `.modeSwitch` has a 138px right-anchored base width (3×42px + 2×6px); expanded labels extend left without moving the rightmost edge. Touch uses full-width centered readable labels. Buttons have no enclosing focus outline globally; Studio keyboard focus uses a short 2px line below the icon, image buttons use a bottom marker. Project rule lives in AGENTS.md.
+
+Correction (owner, 2026-11-27): Studio labels expand RIGHT, superseding the preceding left-expansion note. `.modeSwitch` anchors its 138px base at left (`justify-content:flex-start`); icon comes before `.labelAfter`, retaining the borderless focus rule.
+
+Weather toolbar A (owner selected): horizontal weather → hanger advice → spark What to wear. `MOTION.weather.pressMs=140`, `foldSeconds=.52`; Motion owns only detail width/opacity/margin, CSS owns pressed translation/background. What to wear uses existing RevealLabel. Shared `RevealInputModality` changes only reveal text behavior by pointer/keyboard input; no blurred focus or whole-button opacity. Four layout comparisons: `docs/proposals/weather-toolbar-layouts.html`.
+
+2026-11-27: 正背面：look-showcase.module.css 的 .sideSwitch 控制 margin:12px auto 0、padding:3px、gap:2px；按鈕高36px、左右14px，容器6%淡底、選取黑底；stageFooter 位於人台圖與說明之間。
+
+Studio tool rail (ADR 0108): `.modeRail` mirrors workspace columns 1.75fr/minmax(260px,.68fr), same max-width and gap. `.modeSwitch` baseline span is count×48px−6px (42px button +6px gap), count supplied from tool registry. Start padding centers this baseline within mannequin column while hover expands right without shifting preceding ICONs. Touch start padding0, readable labels and internal single-row scrolling. New SVG icons are in photo-tool-panel.tsx. Face reference thumbnail64×80px; create default3:4.
+
+Reusable Library (ADR 0109): five ICON tabs, internal horizontal overflow on narrow screens. `.library-assets` grid min170px, 24px/18px gaps; phone two columns, 16px/12px gaps; 3:4 thumbnails. Picker width<=840px/viewport−32px, native dialog and backdrop, 130px minimum picker thumbnails. All seven built-in thumbnails come from the same server-drawn backgrounds used for generation.

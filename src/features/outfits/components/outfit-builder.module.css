@@ -82,7 +82,7 @@
   z-index: 60;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
   max-width: calc(100% - 140px);
 }

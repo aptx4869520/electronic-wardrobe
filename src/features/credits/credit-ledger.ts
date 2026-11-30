@@ -153,11 +153,40 @@ export async function refundPoints(transaction: SqlTransaction, workspaceId: str
      select 'credit_' || gen_random_uuid()::text, spent.workspace_id, spent.pool, -spent.delta, 'refund', spent.reference
        from public.credit_entries spent
       where spent.workspace_id = $1 and spent.reason = 'spend' and starts_with(spent.reference, $2)
-     on conflict (workspace_id, reason, reference, pool) do nothing
+     on conflict (workspace_id, reason, reference, pool) do update set delta = excluded.delta
+       where credit_entries.delta < excluded.delta
      returning delta`,
     [workspaceId, prefix],
   );
   return result.rows.reduce((sum, row) => sum + Number(row.delta), 0);
+}
+
+// Settle only the still-unrefunded reservation. Paid points are returned before plan points.
+// Caller completes the job via compare-and-set in this same transaction, so repeated polls cannot
+// issue another refund. Failure still raises each refund to its original spend via refundPoints.
+export async function settleReservedPoints(transaction: SqlTransaction, workspaceId: string, prefix: string, cost: number): Promise<void> {
+  if (!Number.isInteger(cost) || cost < 0) throw new Error("Invalid settled cost");
+  await lockWorkspace(transaction, workspaceId);
+  const spends = await transaction.query<{ reference: string; pool: "plan" | "paid"; spent: number; refunded: number }>(
+    `select s.reference, s.pool, -s.delta as spent, coalesce(r.delta, 0) as refunded
+       from public.credit_entries s left join public.credit_entries r
+         on r.workspace_id = s.workspace_id and r.reason = 'refund' and r.reference = s.reference and r.pool = s.pool
+      where s.workspace_id = $1 and s.reason = 'spend' and starts_with(s.reference, $2)
+      order by case when s.pool = 'paid' then 0 else 1 end, s.created_at desc`, [workspaceId, prefix]);
+  const reserved = spends.rows.reduce((n, row) => n + Number(row.spent) - Number(row.refunded), 0);
+  if (reserved < cost) throw new Error("Settlement exceeds reservation");
+  let remaining = reserved - cost;
+  for (const row of spends.rows) {
+    const give = Math.min(remaining, Number(row.spent) - Number(row.refunded));
+    if (give <= 0) continue;
+    await transaction.query(
+      `insert into public.credit_entries (id, workspace_id, pool, delta, reason, reference)
+       values ($1, $2, $3, $4, 'refund', $5)
+       on conflict (workspace_id, reason, reference, pool) do update set delta = excluded.delta
+         where credit_entries.delta < excluded.delta`,
+      [`credit_${randomUUID()}`, workspaceId, row.pool, Number(row.refunded) + give, row.reference]);
+    remaining -= give;
+  }
 }
 
 // Bought points, once per payment.

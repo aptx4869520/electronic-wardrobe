@@ -59,8 +59,9 @@
 .pointsCard:hover,
 .pointsCard:focus-visible { background: var(--color-surface); text-decoration: none; }
 
+.pointsHeader { display: flex; grid-column: 1 / -1; align-items: baseline; justify-content: space-between; gap: 12px; }
+.pointsPlan { font-size: .66rem; font-weight: 500; }
 .pointsLabel {
-  grid-column: 1 / -1;
   color: var(--color-muted);
   font: 500 0.6rem/1 var(--font-geist-mono), monospace;
   letter-spacing: 0.1em;

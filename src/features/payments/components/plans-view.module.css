@@ -8,6 +8,8 @@
   display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px;
   padding: 24px; border-radius: 20px; background: var(--color-surface); border: 1px solid var(--color-line);
 }
+.balanceHeader { display: flex; flex: 0 0 100%; align-items: baseline; justify-content: space-between; gap: 16px; }
+.currentPlan { margin: 0; font-size: .85rem; font-weight: 500; }
 .label { margin: 0; font-size: .75rem; font-weight: 500; color: var(--color-muted); text-transform: uppercase; letter-spacing: .06em; }
 .total { margin: 4px 0 2px; font-size: 3rem; font-weight: 500; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .detail { margin: 0; color: var(--color-muted); font-size: .78rem; }
@@ -39,11 +41,13 @@
 .featured .points, .featured .detail { color: color-mix(in srgb, var(--color-inverse) 72%, transparent); }
 .price { margin: 0; font-size: 1.75rem; font-weight: 500; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 .price span { margin-left: 2px; font-size: .8rem; font-weight: 400; opacity: .7; }
-/* A year (owner, 2026-11-23): twelve months struck through, small, above; the saving, small, below. */
-.was { margin: 0 0 -2px; font-size: .78rem; opacity: .5; font-variant-numeric: tabular-nums; }
+/* Original price and yearly discount share one row above the current price. */
+.was { display: flex; align-items: baseline; gap: 10px; margin: 0 0 -2px; font-size: .78rem; opacity: .5; font-variant-numeric: tabular-nums; }
 .saving { margin: 2px 0 0; font-size: .72rem; opacity: .7; font-variant-numeric: tabular-nums; }
 .points { display: grid; gap: 6px; align-content: start; margin: 0; padding: 0; list-style: none; color: var(--color-muted); font-size: .8rem; line-height: 1.45; }
-.points li::before { content: "·"; margin-right: 8px; }
+.was .saving { margin: 0; opacity: 1; }
+.points li { position: relative; padding-inline-start: 12px; }
+.points li::before { content: "·"; position: absolute; inset-inline-start: 0; }
 
 .buy {
   display: inline-grid; place-items: center; min-height: 42px; padding: 0 18px; border: 0; border-radius: 999px;

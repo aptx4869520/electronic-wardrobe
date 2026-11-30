@@ -334,7 +334,7 @@ export function createTryOnService(dependencies: TryOnServiceDependencies) {
     // (keys starting "photo") are listed by the photo try-on service.
     async looks(limit = SAVED_PHOTOS_LIMIT): Promise<readonly SavedPhoto[]> {
       // Photo try-ons and look videos (ADR 0103) are listed by their own services.
-      const records = (await tryOns.listReadyExcept(["photo", "video"], limit))
+      const records = (await tryOns.listReadyExcept(["photo", "video", "own1|", "scene1|"], limit))
         .filter((record) => record.storageKey?.startsWith(`workspaces/${workspaceId}/`));
       const urls = await store.createSignedReadUrls(records.map((record) => record.storageKey as string), TRY_ON_POLICY.readUrlSeconds);
       return records.flatMap((record) => {

@@ -43,3 +43,10 @@
 @media not ((hover: hover) and (pointer: fine)) {
   .labelAfter.label { margin-inline-start: 10px; }
 }
+
+/* Pointer-returned focus must not pin the text open after the pointer leaves. */
+@media (hover:hover) and (pointer:fine) {
+  :global(html[data-reveal-input="pointer"]) .reveal:focus-visible:not(:hover) .label {
+    max-width:0; margin-inline:0; opacity:0;
+  }
+}

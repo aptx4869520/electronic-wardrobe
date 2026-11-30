@@ -6,8 +6,8 @@ import { getCurrentWardrobe } from "@/features/wardrobe/current-wardrobe";
 import { WardrobeUnavailable } from "@/features/wardrobe/components/wardrobe-unavailable";
 
 export const metadata: Metadata = {
-  title: "Model — Ordrobe",
-  description: "Your saved looks, worn by a display mannequin.",
+  title: "Studio — Ordrobe",
+  description: "Try on looks, edit photos and create videos in your studio.",
 };
 
 // Reads the session cookie, so it streams in after the static shell.

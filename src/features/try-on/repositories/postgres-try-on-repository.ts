@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { refundPoints, spendPoints } from "@/features/credits/credit-ledger";
+import { refundPoints, settleReservedPoints, spendPoints } from "@/features/credits/credit-ledger";
 import type { TransactionRunner } from "@/lib/server/database/transaction";
 
 // Try-on pictures of one member's workspace (ADR 0026). Every call is bound to the verified
@@ -43,6 +43,7 @@ export interface ClaimLimits {
 const spendPrefix = (id: string) => `tryon:${id}:`;
 
 export interface TryOnRepository {
+  listProcessingByPrefix?(prefix: string, limit: number): Promise<readonly TryOnRecord[]>;
   findByKey(lookKey: string): Promise<TryOnRecord | null>;
   getById(id: string): Promise<TryOnRecord | null>;
   // Finished pictures for these looks (to show without starting anything).
@@ -67,6 +68,8 @@ export interface TryOnRepository {
     readonly storageKey: string | null;
     readonly status?: "ready" | "failed";
     readonly expectedStep?: number;
+    // Complete and return unused reserved points atomically, once.
+    readonly settledCost?: number;
   }): Promise<boolean>;
   fail(id: string): Promise<void>;
   // Sets a finished (or failed) picture aside so the look can be made again. The row stays, under a
@@ -99,6 +102,12 @@ const toRecord = (row: Row): TryOnRecord => ({
 
 export function createPostgresTryOnRepository(run: TransactionRunner, workspaceId: string): TryOnRepository {
   return {
+    async listProcessingByPrefix(prefix, limit) {
+      return run(async transaction => {
+        const result = await transaction.query<Row>(`select ${COLUMNS} from public.try_on_looks where workspace_id = $1 and status = 'processing' and starts_with(look_key, $2) order by updated_at desc limit $3`, [workspaceId, prefix, limit]);
+        return result.rows.map(toRecord);
+      });
+    },
     async findByKey(lookKey) {
       return run(async (transaction) => {
         const result = await transaction.query<Row>(
@@ -250,7 +259,8 @@ export function createPostgresTryOnRepository(run: TransactionRunner, workspaceI
           [id, workspaceId, fromPredictionId, next.step, next.predictionId, next.storageKey, next.status ?? "processing", next.expectedStep ?? null],
         );
         const moved = (result.rowCount ?? 0) > 0;
-        // A failed picture costs FASHN nothing, so its points come back.
+        if (moved && next.status === "ready" && next.settledCost !== undefined) await settleReservedPoints(transaction, workspaceId, spendPrefix(id), next.settledCost);
+        // Failed jobs return their full reservation, including any not yet settled.
         if (moved && next.status === "failed") await refundPoints(transaction, workspaceId, spendPrefix(id));
         return moved;
       });
@@ -258,12 +268,17 @@ export function createPostgresTryOnRepository(run: TransactionRunner, workspaceI
 
     async retire(lookKey) {
       return run(async (transaction) => {
-        const result = await transaction.query<{ storage_key: string | null }>(
+        const result = await transaction.query<{ id: string; storage_key: string | null }>(
           `update public.try_on_looks
               set look_key = 'retired:' || id || '|' || look_key, updated_at = now()
             where workspace_id = $1 and look_key = $2 and status <> 'processing'
-        returning storage_key`,
+        returning id, storage_key`,
           [workspaceId, lookKey],
+        );
+        // Retirement keeps the billing row but removes its collection memberships atomically.
+        if (result.rowCount) await transaction.query(
+          "delete from public.media_collection_items where workspace_id=$1 and media_id=$2",
+          [workspaceId, result.rows[0].id],
         );
         return result.rows[0]?.storage_key ?? null;
       });

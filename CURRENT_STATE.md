@@ -1,5 +1,5 @@
 # Current State
-Updated: 2026-11-30 · `feature/supabase-auth`（已推到 4831f42；之後的創作室／媒體庫與下列 11-30 項目未提交）；Production 分支仍為 `feature/midterm-integration`（舊版、Firebase 登入）。
+Updated: 2026-11-30 · `feature/supabase-auth`（2026-11-30 創作室／媒體庫與驗收修正一併提交推送）；Production 分支仍為 `feature/midterm-integration`（舊版、Firebase 登入）。
 
 ## 目標
 Ordrobe 個人衣櫃、穿搭、創作室、媒體庫與社交。舊狀態見 [封存](docs/archive/CURRENT_STATE-before-photo-tools-2026-11-27.md)；決策見 DECISIONS.md／ADR。
@@ -7,6 +7,7 @@ Ordrobe 個人衣櫃、穿搭、創作室、媒體庫與社交。舊狀態見 [�
 ## 目前狀態
 - 2026-11-30 網址：`ordrobe.com` 已上線，綁定 Preview 分支 `feature/supabase-auth`（Vercel 專案網域 gitBranch），`www` 308 轉 `ordrobe.com`；Cloudflare DNS 新增 A `@`→216.198.79.1、CNAME `www`→`3c03836f1bb2ac0a.vercel-dns-017.com`（僅 DNS）；Vercel 部署保護例外加入 `ordrobe.com`（其餘 Preview 網址仍受保護）。Turnstile 與 Supabase Site URL／`https://ordrobe.com/**` 原本就已設定。正式上線時改把網域接到 Production。
 - 2026-11-30 語言（未提交）：沒選過語言時依瀏覽器第一語言，中文→繁中、其他或無→英文（`i18n/locales.ts`）；`<html lang>` 靜態預設 `en`，載入後依語言更新。首頁大圖移除小標與大標，`<h1>` 改為僅讀屏可見（`landing-hero.tsx`）。
+- 2026-11-30 驗收修正（未提交）：場景名稱單一來源＝`compose.ts` 的 `photoStudio.studios`（明亮白／柔白／暖米色／水泥灰／暖炭灰／純黑／自然窗光），`library-assets/words.ts` 引用它；參考圖頁「臉部照／衣服圖」同時篩選列表；選圖器未載入顯示「載入中」，只有失敗才顯示「目前無法使用」。
 - 媒體庫改為照片／影片／模特兒／場景／參考圖；移除照片工具導覽入口；generated model-create自動進模特兒。
 - 私人素材使用library1角色，不新增資料表；支援模特兒／場景／臉部照／衣服圖上傳、免費保存、選用、移除；預設7個server-drawn場景同列。
 - 共用選圖器已接入創作室主照片、臉部參考、生成背景、照片試穿臉／人／衣服、既有照片換場景；URL只帶穩定ID，伺服器重新查權限。
@@ -40,16 +41,17 @@ Ordrobe 個人衣櫃、穿搭、創作室、媒體庫與社交。舊狀態見 [�
 ## 注意事項
 - 本機啟動：在專案資料夾 `colima start` → `npx supabase start` → `npm run dev`（3000），用 `http://127.0.0.1:3000` 開（cookie 綁 127.0.0.1）。舊註記「3000 跑正式 build、dev 用 3001」已不適用。
 - 未commit/push/deploy；保留既有dirty工作。不提交.env、.mcp.json、.gitignore與tools生成輸出。
-- 正式發布前需先套收藏集與JSON MIME migration；此次沒有雲端變更。
+- 2026-11-30 已把收藏集（20261127054512）與 JSON MIME（20261127134000）兩支 migration 套到雲端，`migration list --linked` 讀回確認。
 - 專用本機Auth／工作區／模擬付款與13個Storage物件已清理；只保留合成樣本報告，未刪使用者內容。
 - 付費測試FASHN_LIVE_SMOKE／FASHN_LIVE_AUDIT預設skip；再次呼叫供應商必須先取得當次授權。
+- 2026-11-30 本機驗收用：本機登入帳號「Wardrobe owner」（`wsp_f9010db1-…`）暫時加了模擬 Pro 訂閱 `sub_localpro1`＋付款 `pay_localpro1`（simulated，到 2027-12-31），媒體庫另有兩張合成測試圖（QA TEST FACE／QA TEST TEE）。使用者指示：整個產品都不需再測時才移除；移除＝刪這兩筆列（先 subscriptions 再 payments）與兩張參考圖。只在本機，雲端未動。
 
 ## 下一步
-0. 2026-11-30 接手：上述創作室／媒體庫（另一代理 11-27 完成、未提交）＋語言與首頁修改需經使用者同意再提交；提交前先停 dev server 跑 `npm run check`。上線 Preview 前須先把收藏集與 JSON MIME 兩支 migration 套到雲端（需另外同意）。
+0. 2026-11-30：創作室／媒體庫已提交推送、雲端 migration 已套。下一步在 ordrobe.com 以真實帳號確認媒體庫、收藏集、選圖器 → 預期與本機相同 → 失敗先查 Vercel runtime logs 與 Supabase 表／bucket。
 使用者在本機 `/photos?view=models|scenes|references` 以自己的正常登入驗收選圖→創作室 → 預期素材被帶入正確欄位 → 失敗先查 library-assets/actions.ts、URL參數及登入/CAPTCHA狀態。
 
 ## 驗證方式
-- 最終npm run check exit0：Lint、型別、486 passed／111 skipped、32路由正式建置通過；付費opt-in兩項另執行成功。
+- 2026-11-30 npm run check exit 0：Lint、型別、486 passed／111 skipped、32路由正式建置通過；付費opt-in兩項（11-27）另執行成功。
 - FASHN實際19credits；API／服務／本機帳本／private Storage／簽名讀取與去背alpha通過。差額退回、供應商失敗、重複請求不重扣／退通過。
 - 私人素材上傳免費、模型自動列入、7場景、自訂背景生成、未登入／跨workspace拒絕、移除自己的測試參考圖通過。
 - 瀏覽器1440px場景縮圖、390px五區導覽同列、素材兩欄、無橫向溢出；參考類型切換與帶入網址確認。

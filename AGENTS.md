@@ -27,6 +27,10 @@ Feature code lives under `src/features/<feature>/`. Only truly shared primitives
 
 ## UI rules
 
+- 按鈕不得額外出現包住整顆按鈕的一圈焦點外框：禁止用 `outline`、外圈 `box-shadow` 或重複邊框表示 focus；實心選取底色與非按鈕容器邊界不受影響。鍵盤焦點沿用全站淡底色，必要時用短底線／底部標記，不能用 opacity、縮小或隱藏。不要在 feature CSS 加回圓形／膠囊形 focus ring。
+- ICON Hover 展開文字時，創作室分頁以 ICON 為左側錨點向右展開，收起時回到原位；實測 Hover、鍵盤 Tab、點擊與打開／關閉彈窗後均不得殘留外圈。觸控裝置保留可讀標籤。
+- 桌機 ICON Hover 文字在滑鼠移開後必須自動收合，不需要再點空白處；點擊、彈窗關閉回焦點、已選取狀態都不能把文字卡在展開狀態。使用共用 RevealLabel 與輸入方式判斷，保留鍵盤 Tab／方向鍵的文字與焦點提示，不得為了收合而移除鍵盤焦點。
+
 - Global colors and visual tokens live in `src/app/globals.css`.
 - Motion duration, easing, stagger, and tilt values live in `src/lib/config/motion.ts`.
 - Feature availability lives in `src/lib/config/features.ts`.

@@ -466,6 +466,7 @@ export const en = {
     planName: (tier: string, period: "month" | "year") => `${tier} pass · ${period === "year" ? "a year" : "a month"}`,
     // Points history lines, by what the entry was for.
     entry: {
+      photoTool: "Photo tool",
       signup_grant: "Welcome points",
       monthly_grant: "Free points this month",
       subscription_grant: "Pass points this month",
@@ -729,6 +730,7 @@ export const zhTW: typeof en = {
       aiPick: "AI 天氣穿搭",
       video: "穿搭影片",
       scene: "換場景",
+      photoTool: "照片工具",
       tryOn: "試穿",
       givenBack: (what: string) => `${what}（已退回）`,
     },

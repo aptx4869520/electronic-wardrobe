@@ -2,16 +2,23 @@
 
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { CloseIcon, DownloadIcon, TrashIcon } from "@/components/icons/action-icons";
+import { CloseIcon, DownloadIcon, TrashIcon, HangerIcon, BodyIcon, PhotoUploadIcon } from "@/components/icons/action-icons";
 import { deleteSavedPhoto, listSavedPhotos } from "@/features/try-on/actions/photo-try-on";
 import { deleteMannequinLook, listMannequinLooks } from "@/features/try-on/actions/try-on";
 import type { SavedPhoto } from "@/features/try-on/photo-try-on-types";
 import { useLocale, useMessages } from "@/i18n/client";
 import { LookVideoPanel } from "@/features/try-on/components/look-video-panel";
 import { ScenePanel } from "@/features/try-on/components/scene-panel";
-import { preparePhoto } from "@/features/media/client/prepare-photo";
-import { keepOwnPhoto } from "@/features/try-on/actions/photo-try-on";
-import { PHOTO_INPUT_MAX_BYTES } from "@/features/try-on/photo-try-on-types";
+import { advancePendingPhotoTools } from "@/features/photo-tools/actions";
+import { AllMediaIcon, CategoryIcon, SceneIcon } from "@/features/media-collections/icons";
+import reveal from "@/components/reveal-label/reveal-label.module.css";
+import { PhotoToolPanel, ToolIcon } from "@/features/photo-tools/photo-tool-panel";
+import { assetWords } from "@/features/library-assets/words";
+import { photoToolWords } from "@/features/photo-tools/words";
+import type { PhotoCategory } from "@/features/photo-tools/options";
+import { CollectionPicker } from "@/features/media-collections/collection-picker";
+import { LibraryNav } from "@/features/media-collections/library-nav";
+import { savedMediaUrl } from "@/features/media-collections/actions";
 import styles from "@/features/try-on/components/saved-photos.module.css";
 
 // The two kinds of finished picture the Photos page keeps, each on its own tab.
@@ -31,7 +38,9 @@ const KIND = {
 // one large, download it or delete it. Wearing new pieces on a photo starts from Model → Your photo
 // try-on → Saved photos.
 // `openId`: a picture to show large at once (a photo try-on that just finished).
-export function SavedPhotos({ photos: initial, names, kind = "photo", openId = null, pro = null }: {
+export function SavedPhotos({ photos: initial, names, kind = "photo", openId = null, pro = null, embedded = false, asModels = false }: {
+  readonly embedded?: boolean;
+  readonly asModels?: boolean;
   readonly photos: readonly SavedPhoto[];
   readonly names: Readonly<Record<string, string>>;
   readonly kind?: SavedKind;
@@ -41,6 +50,9 @@ export function SavedPhotos({ photos: initial, names, kind = "photo", openId = n
 }) {
   const t = useMessages().compose.savedPhotos;
   const locale = useLocale();
+  const tools = photoToolWords(locale),assetsWords=assetWords(locale);
+  const [category, setCategory] = useState<PhotoCategory | "all" | "look">("all");
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
   const DATE = new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en", { year: "numeric", month: "short", day: "numeric" });
   const text = { ...KIND[kind], ...t[kind] };
   // What a photo wore (ADR 0072), or nothing when it was not recorded.
@@ -52,8 +64,27 @@ export function SavedPhotos({ photos: initial, names, kind = "photo", openId = n
   const [confirming, setConfirming] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState("");
+  const [receipt, setReceipt] = useState("");
   const [open, setOpen] = useState<SavedPhoto | null>(() => initial.find(p => p.id === openId) ?? null);
   const viewer = useRef<HTMLDialogElement>(null);
+  const [pendingTools, setPendingTools] = useState(0);
+  useEffect(() => {
+    let live = true; let polling = false;
+    async function poll() {
+      if (polling) return; polling = true;
+      try {
+        const state = await advancePendingPhotoTools(); if (!live) return;
+        setPendingTools(state.pending);
+        if (state.changed) {
+          const [fresh, looks] = await Promise.all([listSavedPhotos(), listMannequinLooks()]);
+          if (live && fresh && looks && !embedded) setPhotos([...fresh, ...looks].sort((a,b) => b.createdAt.localeCompare(a.createdAt)));
+        }
+      } finally { polling = false; }
+    }
+    void poll(); const timer = setInterval(() => void poll(), 7000);
+    return () => { live = false; clearInterval(timer); };
+  }, [embedded]);
+
   // Closed by a click: the photo it returns focus to should look untouched, not keyboard-selected.
   // Closed by Escape: focus stays on the photo, for whoever is moving by keyboard.
   const closedByPointer = useRef(false);
@@ -73,7 +104,7 @@ export function SavedPhotos({ photos: initial, names, kind = "photo", openId = n
   async function remove(id: string) {
     setBusy(id); setMessage("");
     try {
-      if (!(await text.remove(id))) throw new Error("unavailable");
+      if (!(await (photos.find(p => p.id === id)?.side ? KIND.look.remove(id) : KIND.photo.remove(id)))) throw new Error("unavailable");
       setPhotos(old => old.filter(p => p.id !== id)); setConfirming(null);
     } catch { setMessage(text.deleteFailed); }
     finally { setBusy(null); }
@@ -83,64 +114,53 @@ export function SavedPhotos({ photos: initial, names, kind = "photo", openId = n
   async function showNew(id: string) {
     const fresh = await listSavedPhotos();
     if (!fresh) return;
-    setPhotos(fresh);
+    if (!embedded) setPhotos(old => [...fresh, ...old.filter(p => p.side)]);
     setPlaying(null);
     setOpen(fresh.find(p => p.id === id) ?? null);
-  }
-
-  const ownInput = useRef<HTMLInputElement>(null);
-  const [adding, setAdding] = useState(false);
-  async function addOwn(file: File) {
-    setMessage(""); setAdding(true);
-    try {
-      const blob = await preparePhoto(file, { background: "#ffffff" });
-      if (blob.size > PHOTO_INPUT_MAX_BYTES) throw new Error("too large");
-      const form = new FormData(); form.set("photo", blob, "photo.jpg");
-      const result = await keepOwnPhoto(form);
-      if (result.status !== "ready") throw new Error(result.status);
-      await showNew(result.id);
-    } catch { setMessage(t.uploadFailed); }
-    finally { setAdding(false); }
   }
 
   async function download(id: string) {
     setMessage("");
     try {
       // Signed links expire; ask for a fresh one first.
-      const fresh = (await text.list())?.find(p => p.id === id);
-      if (!fresh) throw new Error("unavailable");
-      const response = await fetch(fresh.imageUrl);
+      const url = await savedMediaUrl(id);
+      if (!url) throw new Error("unavailable");
+      const response = await fetch(url);
       if (!response.ok) throw new Error("unavailable");
-      const url = URL.createObjectURL(await response.blob());
-      const link = document.createElement("a"); link.href = url; link.download = text.file; link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a"); link.href = objectUrl; link.download = blob.type === "image/png" ? text.file.replace(/\.jpg$/, ".png") : text.file; link.click();
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
     } catch { setMessage(text.downloadFailed); }
   }
 
   return (
-    <div className={styles.page}>
+    <div className={embedded ? styles.embedded : styles.page}>
       <header className={styles.head}>
-        <h1>{t.title}</h1>
-        <nav className={styles.tabs} aria-label={t.kindNav}>
-          <Link href="/photos" aria-current={kind === "photo" ? "page" : undefined}>{t.tabPhotos}</Link>
-          <Link href="/photos?view=looks" aria-current={kind === "look" ? "page" : undefined}>{t.tabLooks}</Link>
-        </nav>
-        <p>{text.intro}</p>
-        {kind === "photo" && pro ? (
-          <>
-            <button type="button" className={styles.start} disabled={adding} onClick={() => ownInput.current?.click()}>{adding ? t.uploading : t.upload}</button>
-            <input ref={ownInput} type="file" accept="image/jpeg,image/png,image/webp" hidden
-              onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void addOwn(file); }} />
-          </>
-        ) : null}
+        {!embedded ? <><h1>{t.title}</h1><LibraryNav media="photos" /></> : null}
+        <div className={styles.categoryBar} style={asModels?{display:"none"}:undefined}>
+          <div className={styles.categoryOptions} data-open={categoriesOpen} inert={!categoriesOpen} aria-hidden={!categoriesOpen}>
+            <div className={styles.categoryTrack}>
+              {(["all", "try-on", "look", "upload", "edit", "crop", "reframe", "upscale", "model-create", "model-swap", "face-swap", "packshot", "background-remove", "scene"] as const).map(value => {
+                const label = value === "look" ? tools.model : tools[value];
+                return <button key={value} type="button" className={`${styles.categoryOption} ${reveal.reveal}`} aria-label={label} aria-pressed={category === value} onClick={() => setCategory(value)}>
+                  {value === "all" ? <AllMediaIcon/> : value === "try-on" ? <HangerIcon/> : value === "look" ? <BodyIcon/> : value === "upload" ? <PhotoUploadIcon/> : value === "scene" ? <SceneIcon/> : <ToolIcon kind={value}/>}
+                  <span className={`${reveal.label} ${reveal.labelAfter}`}>{label}</span>
+                </button>;
+              })}
+            </div>
+          </div>
+          <button type="button" className={`${styles.categoryOption} ${reveal.reveal}`} aria-label={tools.categories} aria-expanded={categoriesOpen} data-filtered={category !== "all" || undefined} onClick={() => setCategoriesOpen(value => !value)}><CategoryIcon/><span className={`${reveal.label} ${reveal.labelAfter}`}>{tools.categories}</span></button>
+        </div>
       </header>
+      {pendingTools > 0 ? <p role="status" className={styles.meta}>{tools.making}</p> : null}
       {message ? <p role="alert" className={styles.error}>{message}</p> : null}
-      {photos.length ? (
+      {photos.filter(photo => category === "all" || (category === "look" ? !!photo.side : !photo.side && (photo.category ?? "try-on") === category)).length ? (
         <ul className={styles.grid} data-kind={kind}>
-          {photos.map(photo => (
+          {photos.filter(photo => category === "all" || (category === "look" ? !!photo.side : !photo.side && (photo.category ?? "try-on") === category)).map(photo => (
             <li key={photo.id} className={styles.card}>
               {/* Signed private images bypass image optimization. */}
-              <button type="button" className={styles.thumb} onClick={() => setOpen(photo)} aria-label={t.openLarger(DATE.format(new Date(photo.createdAt)), photo.garmentIds !== null ? worn(photo) : null)}>
+              <button type="button" className={styles.thumb} onClick={() => { setReceipt(""); setOpen(photo); }} aria-label={t.openLarger(DATE.format(new Date(photo.createdAt)), photo.garmentIds !== null ? worn(photo) : null)}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={photo.imageUrl} alt={t.thumbAlt(text.alt, photo.side === "back", DATE.format(new Date(photo.createdAt)))} loading="lazy" />
                 {photo.side === "back" ? <span className={styles.side}>{t.back}</span> : null}
@@ -156,6 +176,8 @@ export function SavedPhotos({ photos: initial, names, kind = "photo", openId = n
                   </span>
                 ) : (
                   <span className={styles.actions}>
+                    {asModels?<Link href={`/model?photo=${encodeURIComponent(photo.id)}`} aria-label={`${assetsWords.use} · ${assetsWords.model}`} data-tip={assetsWords.use}><BodyIcon/></Link>:null}
+                    <CollectionPicker mediaId={photo.id} />
                     {/* Labels float above the icons, so the row never shifts under the pointer. */}
                     <button type="button" aria-label={t.download} data-tip={t.download} onClick={() => void download(photo.id)}><DownloadIcon /></button>
                     <button type="button" aria-label={t.delete} data-tip={t.delete} onClick={() => setConfirming(photo.id)}><TrashIcon /></button>
@@ -167,7 +189,7 @@ export function SavedPhotos({ photos: initial, names, kind = "photo", openId = n
         </ul>
       ) : (
         <div className={styles.empty}>
-          <p>{text.empty}</p>
+          <p>{category !== "all" ? tools.emptyCategory : text.empty}</p>
           <Link href={text.startHref} className={styles.start}>{text.start}</Link>
         </div>
       )}
@@ -187,8 +209,10 @@ export function SavedPhotos({ photos: initial, names, kind = "photo", openId = n
               </span>
               {worn(open) ? <figcaption>{worn(open)}</figcaption> : null}
             </figure>
-            {kind === "photo" ? <LookVideoPanel photoId={open.id} onPlay={setPlaying} /> : null}
-            {kind === "photo" && pro ? <ScenePanel photoId={open.id} points={pro.scenePoints} onMade={id => void showNew(id)} /> : null}
+            <PhotoToolPanel key={open.id} photoId={open.id} imageUrl={open.imageUrl} onMade={(id, cost) => { setReceipt(cost === undefined ? "" : tools.settled(cost)); void showNew(id); }} />
+            {receipt ? <p role="status" style={{ color: "#f7f4ee", fontSize: ".8rem" }}>{receipt}</p> : null}
+            {!open.side ? <LookVideoPanel photoId={open.id} onPlay={setPlaying} /> : null}
+            {!open.side && pro ? <ScenePanel photoId={open.id} points={pro.scenePoints} onMade={id => void showNew(id)} /> : null}
           </>
         ) : null}
       </dialog>

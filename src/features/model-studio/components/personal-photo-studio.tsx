@@ -1,8 +1,11 @@
 "use client";
 
+import { LibraryPicker } from "@/features/library-assets/library-picker";
+import type { LibraryAsset } from "@/features/library-assets/types";
 import { STUDIO_IDS, studioSwatch, type StudioId } from "@/features/try-on/services/studio-background-ids";
 import { AnimatePresence, motion } from "motion/react";
-import { useRouter } from "next/navigation";
+import { useRouter,useSearchParams } from "next/navigation";
+import { listLibraryAssets } from "@/features/library-assets/actions";
 import { useEffect, useRef, useState } from "react";
 import { MorphSelect } from "@/components/morph-select/morph-select";
 import { BodyIcon, HangerIcon, CloseIcon, CheckIcon, PhotoUploadIcon, PhotoGalleryIcon, DownloadIcon, PencilIcon, ResetIcon } from "@/components/icons/action-icons";
@@ -38,6 +41,7 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
 }) {
   const t = useMessages().compose.photoStudio;
   const STATUS = t.status;
+  const initialProduct=useSearchParams().get("product");
   const [person, setPerson] = useState<LocalPhoto | SavedPerson | null>(null);
   const [savedList, setSavedList] = useState<readonly SavedPhoto[] | null>(null);
   const [savedOpen, setSavedOpen] = useState(false);
@@ -131,6 +135,26 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
     } finally { if (versions.current[slot] === version) setPreparing(null); }
   }
 
+  useEffect(()=>{let live=true;
+    if(initialProduct&&active)void listLibraryAssets(["garment"]).then(async items=>{
+      const item=items?.find(a=>a.id===initialProduct);if(!item)return;
+      const response=await fetch(item.imageUrl);if(!response.ok)throw Error();const input=await response.blob();const blob=await preparePhoto(new File([input],"garment.jpg",{type:input.type||"image/jpeg"}),{background:"#ffffff"});if(blob.size>PHOTO_INPUT_MAX_BYTES)throw Error();
+      if(live){setProduct({blob,url:URL.createObjectURL(blob)});setSource("upload");}
+    }).catch(()=>{if(live)setMessage(t.cannotOpen);});
+    return()=>{live=false;};
+  },[initialProduct,active,t.cannotOpen]);
+
+  async function chooseStoredAsset(slot:Slot,asset:LibraryAsset){
+    if(busy)return;
+    if(slot==="person"&&asset.kind==="model"){setPerson({savedId:asset.id,url:asset.imageUrl});return;}
+    try {const response=await fetch(asset.imageUrl);if(!response.ok)throw Error();const blob=await response.blob();await acceptPhoto(slot,new File([blob],"reference.jpg",{type:blob.type||"image/jpeg"}));}catch{setMessage(t.cannotOpen);}
+  }
+  async function chooseStoredScene(asset:LibraryAsset){
+    if(busy)return;
+    if(asset.builtIn){const id=asset.id.slice(7);setStudio(id==="bright"?null:id as StudioId);setSetting(null);return;}
+    try {const response=await fetch(asset.imageUrl);if(!response.ok)throw Error();const input=await response.blob();const blob=await preparePhoto(new File([input],"scene.jpg",{type:input.type||"image/jpeg"}),{background:"#ffffff"});if(blob.size>PHOTO_INPUT_MAX_BYTES)throw Error();setSetting({blob,url:URL.createObjectURL(blob)});setStudio(null);}catch{setMessage(t.cannotOpen);}
+  }
+
   async function generate() {
     if (!person || !hasProducts || busy || !eligible) return;
     const current = ++run.current;
@@ -206,7 +230,7 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
               selection={looks.length ? <div className={styles.lookChoice}><MorphSelect value={source === "look" ? look?.id ?? "" : ""} placeholder={source === "wardrobe" ? t.wardrobePieces(pieces.length) : t.savedLooks}
                 singleLine ariaLabel={t.savedLookAria} options={looks.map(x => ({ value: x.id, label: x.name }))} disabled={busy || !!preparing} onChange={id => { onSelectLook(id); setSource("look"); }} /></div> : null}
               onFile={file => void acceptPhoto("product", file)}
-              extra={<button type="button" className={reveal.reveal} disabled={busy || !!preparing} onClick={() => { setPicked(selectedIds); setSearch(""); setGallery(true); }}><span className={reveal.label}>{t.wardrobe}</span><PhotoGalleryIcon /></button>}
+              extra={<><button type="button" className={reveal.reveal} disabled={busy || !!preparing} onClick={() => { setPicked(selectedIds); setSearch(""); setGallery(true); }}><span className={reveal.label}>{t.wardrobe}</span><PhotoGalleryIcon /></button><LibraryPicker kinds={["garment"]} disabled={busy||!!preparing} onSelect={asset=>void chooseStoredAsset("product",asset)}/></>}
               onClear={source === "upload" && product ? () => { versions.current.product++; setProduct(null); } : undefined}>
               {source === "upload" && product ? <LocalImage src={product.url} alt={t.productPreviewAlt} /> : pieces.length ? (
                 <div className={styles.fan}>{pieces.slice(0, 3).map(g => <div key={g.id}><GarmentImage src={g.imageUrl} alt={g.name} fill sizes="180px" /></div>)}</div>
@@ -216,7 +240,7 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
             <div className={styles.connection} aria-hidden="true"><span /> <HangerIcon /> <span /></div>
             <ImportZone label={isSaved(person) ? t.savedPhoto : t.yourFace} disabled={busy || !!preparing} preparing={preparing === "person"}
               onFile={file => void acceptPhoto("person", file)}
-              extra={<button type="button" className={reveal.reveal} disabled={busy || !!preparing} onClick={() => { setSavedList(null); setSavedOpen(true); void listSavedPhotos().then(list => setSavedList(list ?? [])).catch(() => setSavedList([])); }}><span className={reveal.label}>{t.savedPhotos}</span><PhotoGalleryIcon /></button>}
+              extra={<><button type="button" className={reveal.reveal} disabled={busy || !!preparing} onClick={() => { setSavedList(null); setSavedOpen(true); void listSavedPhotos().then(list => setSavedList((list ?? []).filter(p=>!["library-scene","library-face","library-garment"].includes(p.category??"")))).catch(() => setSavedList([])); }}><span className={reveal.label}>{t.savedPhotos}</span><PhotoGalleryIcon /></button><LibraryPicker kinds={["model","face"]} disabled={busy||!!preparing} onSelect={asset=>void chooseStoredAsset("person",asset)}/></>}
               onClear={person ? () => { versions.current.person++; setPerson(null); } : undefined}>
               {person ? <LocalImage src={person.url} alt={isSaved(person) ? t.savedPreviewAlt : t.faceAlt} /> : <div className={styles.placeholder}><BodyIcon /><p>{t.personPlaceholderA}<br />{t.personPlaceholderB}</p></div>}
             </ImportZone>
@@ -239,6 +263,7 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
                   style={setting ? { backgroundImage: `url(${setting.url})` } : undefined} onClick={() => settingInput.current?.click()}>
                   {setting ? null : "+"}
                 </button>
+                <LibraryPicker kinds={["scene"]} disabled={busy} label={t.background} onSelect={asset=>void chooseStoredScene(asset)}/>
                 <input ref={settingInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(event) => {
                   const file = event.target.files?.[0]; event.target.value = "";
                   if (!file) return;
@@ -251,7 +276,7 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
             ) : null}
             {hdPieceCost !== null ? (
               <label className={styles.hd}>
-                <input type="checkbox" checked={hd} disabled={busy} onChange={(event) => setHd(event.target.checked)} />
+                <input type="checkbox" role="switch" checked={hd} disabled={busy} onChange={(event) => setHd(event.target.checked)} />
                 <span>{t.hd}</span><small>{person && isSaved(person) ? t.hdHint(hdPieceCost, hdPieceCost) : t.hdHint(allowance?.status === "not-started" ? allowance.hdPortraitCost ?? hdPieceCost : hdPieceCost, hdPieceCost)}</small>
               </label>
             ) : null}

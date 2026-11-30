@@ -16,5 +16,6 @@ export interface SavedPhoto {
   readonly garmentIds: readonly string[] | null;
   // A mannequin look's side (Photos → Mannequin looks); absent for a photo try-on.
   readonly side?: "front" | "back";
+  readonly category?: import("@/features/photo-tools/options").PhotoCategory;
 }
 export const SAVED_PHOTOS_LIMIT = 120;

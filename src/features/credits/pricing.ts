@@ -1,5 +1,5 @@
-// Points and what they cost (ADR 0080, 0082). One point is one FASHN credit (about NT$2.4), so a price
-// moves with what the picture costs to make. Prices are NT$, tax included.
+// Points and what they cost (ADR 0080, 0082, 0103): each feature is priced against provider cost
+// and margin; website points are not a one-to-one API-credit conversion. Prices are NT$, tax included.
 
 export type PackProduct = "pack50" | "pack150" | "pack400";
 // The passes (ADR 0099): Standard keeps the old plan products' names, so "monthly" is Standard for a month.

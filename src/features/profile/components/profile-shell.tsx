@@ -17,6 +17,7 @@ interface ProfileShellProps {
   readonly showMembers?: boolean;
   // The member's points, under their name (owner, 2026-11-22): a number, "unlimited", or null.
   readonly points?: number | "unlimited" | null;
+  readonly planName?: string | null;
   // Something to show beside the title once, such as "Profile saved".
   readonly notice?: ReactNode;
   readonly children: ReactNode;
@@ -24,7 +25,7 @@ interface ProfileShellProps {
 
 // The signed-in member's page (ADR 0031): who they are and a side menu on the left, the chosen
 // section on the right (stacked on phones).
-export async function ProfileShell({ section, title, displayName, username, avatarUrl, counts, showMembers = false, points = null, notice = null, children }: ProfileShellProps) {
+export async function ProfileShell({ section, title, displayName, username, avatarUrl, counts, showMembers = false, points = null, planName = null, notice = null, children }: ProfileShellProps) {
   const t = (await getMessages()).people.profile.shell;
   return (
     <div className={styles.shell}>
@@ -43,7 +44,10 @@ export async function ProfileShell({ section, title, displayName, username, avat
         {/* Points in their own small block under the avatar, on every section (owner, 2026-11-22). */}
         {points !== null ? (
           <Link href="/plans" className={styles.pointsCard}>
-            <span className={styles.pointsLabel}>{t.points}</span>
+            <span className={styles.pointsHeader}>
+              <span className={styles.pointsLabel}>{t.points}</span>
+              {planName ? <span className={styles.pointsPlan}>{planName}</span> : null}
+            </span>
             {points === "unlimited" ? (
               <span className={`${styles.pointsValue} ${reveal.reveal}`}>
                 <svg viewBox="0 0 48 24" width="30" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round">

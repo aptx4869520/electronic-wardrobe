@@ -5,8 +5,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 34px;
-  padding: 0 12px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 11px;
   border: 0;
   border-radius: 999px;
   background: var(--color-surface);
@@ -18,8 +19,8 @@
   cursor: pointer;
 }
 .open:active { transform: translateY(1px); box-shadow: var(--press); }
-.open:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.open svg { width: 16px; height: 16px; }
+.open:focus-visible { outline: 0; background-color: color-mix(in srgb, var(--color-ink) 7%, var(--color-surface)); }
+.open svg { width: 18px; height: 18px; flex:none; }
 
 /* The sheet rises from the bottom; on a wide screen it stays a centred column. */
 .sheet {

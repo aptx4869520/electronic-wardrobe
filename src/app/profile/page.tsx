@@ -9,6 +9,8 @@ import { CharacterCard } from "@/features/profile/components/character-card";
 import { memberCharacterFor } from "@/features/profile/server/member-character-for";
 import { POINT_COST } from "@/features/credits/pricing";
 import { createPostgresPointsReader } from "@/features/credits/credit-ledger";
+import { memberTier } from "@/features/credits/member-room";
+import { PASSES } from "@/features/credits/pricing";
 import { limitsFor } from "@/features/try-on/services/try-on-service";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import Link from "next/link";
@@ -132,6 +134,10 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
       : await createPostgresPointsReader(runPostgresTransaction, session.context.workspaceId).balance()
         .then((balance) => balance.total)
         .catch(() => null);
+  const tier = session.kind === "authenticated" && points !== null && points !== "unlimited"
+    ? await runPostgresTransaction((transaction) => memberTier(transaction, session.context.workspaceId)).catch(() => null)
+    : null;
+  const planName = points === "unlimited" ? "VIP" : tier && tier !== "free" ? PASSES[tier].name : null;
   const linkedMethods = viewer.linkedMethods ?? [];
   // The page's words in the visitor's language (owner, 2026-11-23); the rest of Settings follows later.
   const t = await getMessages();
@@ -357,6 +363,7 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
       showMembers={admin}
       notice={section === "overview" && !editing && params.saved ? <SavedNotice /> : null}
       points={points}
+      planName={planName}
     >
       {content}
     </ProfileShell>

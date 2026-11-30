@@ -25,6 +25,8 @@ export type LookVideo =
   | { readonly status: "ready"; readonly id: string; readonly size: VideoSize; readonly videoUrl: string }
   | { readonly status: "failed"; readonly id: string; readonly size: VideoSize };
 
+export interface SavedVideo { readonly id: string; readonly videoUrl: string; readonly createdAt: string; readonly size: VideoSize }
+
 export type StartVideoResult =
   | LookVideo
   | { readonly status: "not-allowed" | "no-photo" | "site-closed" | "quota-exceeded" | "unavailable" }
@@ -75,6 +77,18 @@ export function createLookVideoService(d: LookVideoDependencies) {
         .then((videos) => videos.filter((video): video is LookVideo => video !== null));
     },
 
+    async library(): Promise<readonly SavedVideo[]> {
+      const rows = (await d.tryOns.listReadyByPrefix(["video1|"], 120)).filter(r => owned(r.storageKey));
+      const urls = await d.videos.createSignedReadUrls(rows.map(r => r.storageKey!), 3600);
+      return rows.flatMap(r => { const videoUrl = urls.get(r.storageKey!); const size = r.lookKey.split("|")[2];
+        return videoUrl && isVideoSize(size) ? [{ id: r.id, videoUrl, size, createdAt: r.updatedAt.toISOString() }] : [];
+      });
+    },
+    async remove(id: string): Promise<boolean> {
+      const r = await d.tryOns.getById(id); if (!r || !isVideo(r) || r.status !== "ready" || !owned(r.storageKey)) return false;
+      const key = await d.tryOns.retire(r.lookKey); if (key && owned(key)) await d.videos.remove([key]);
+      return true;
+    },
     async start(photoId: string, size: VideoSize): Promise<StartVideoResult> {
       if (!d.allowed.includes(size)) return { status: "not-allowed" };
       const photo = await d.tryOns.getById(photoId);

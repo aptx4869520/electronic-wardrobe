@@ -257,7 +257,7 @@ export const en = {
       cancel: "Cancel",
     },
     guide: {
-      pageNames: { closet: "Closet", compose: "Compose", model: "Model", calendar: "Calendar", packing: "Packing", friends: "Friends", points: "Points" },
+      pageNames: { closet: "Closet", compose: "Compose", model: "Studio", calendar: "Calendar", packing: "Packing", friends: "Friends", points: "Points" },
       groups: {
         around: "Getting around",
         pixel: "Pixel character",
@@ -562,7 +562,7 @@ export const en = {
     nothingToShare: {
       look: "No looks to share yet. Looks with pieces kept from friends are left out.",
       piece: "No pieces to share. Pieces kept from friends are left out.",
-      photo: "No photos yet. Photo try-ons you make are kept on the Photos page.",
+      photo: "No photos yet. Photo try-ons you make are kept in the Library.",
     },
     cannotShare: "That can't be shared any more.",
     popup: (name: string) => `${name} sent you a message`,
@@ -825,7 +825,7 @@ export const zhTW: typeof en = {
       cancel: "取消",
     },
     guide: {
-      pageNames: { closet: "衣櫃", compose: "穿搭", model: "模特兒", calendar: "日曆", packing: "打包", friends: "好友", points: "點數" },
+      pageNames: { closet: "衣櫃", compose: "穿搭", model: "創作室", calendar: "日曆", packing: "打包", friends: "好友", points: "點數" },
       groups: {
         around: "基本操作",
         pixel: "像素角色",
@@ -1127,7 +1127,7 @@ export const zhTW: typeof en = {
     nothingToShare: {
       look: "還沒有可以分享的穿搭。含有不給好友看的單品的穿搭不會列出。",
       piece: "沒有可以分享的單品。不給好友看的單品不會列出。",
-      photo: "還沒有照片。照片試穿做好的照片會保存在照片頁。",
+      photo: "還沒有照片。照片試穿做好的照片會保存在媒體庫。",
     },
     cannotShare: "這項已經無法分享了。",
     popup: (name: string) => `${name} 傳了訊息給你`,

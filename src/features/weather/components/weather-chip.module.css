@@ -14,7 +14,7 @@
   font: inherit;
   font-size: 0.78rem;
   text-decoration: none;
-  box-shadow: 0 1px 6px rgb(0 0 0 / 6%), inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 8%, transparent);
+  box-shadow: 0 1px 6px rgb(0 0 0 / 6%);
   backdrop-filter: blur(8px);
   cursor: default;
 }
@@ -22,9 +22,9 @@ button.chip, a.chip { cursor: pointer; }
 button.chip:hover, a.chip:hover { background: var(--color-surface); }
 .chip[data-quiet] { color: var(--color-muted); }
 .chip[aria-busy="true"] { width: 120px; opacity: 0.5; }
-.chip[data-ready] { padding-left: 8px; }
+.chip[data-ready] { padding: 0 7px; min-height:40px; min-width:40px; flex-wrap:nowrap; gap:0; transition:transform var(--weather-press-ms,140ms) ease,background-color var(--weather-press-ms,140ms) ease; }
 /* Folded (owner, 2026-11-23): the sky alone, a small round button. */
-.chip[data-folded] { justify-content: center; width: 40px; height: 40px; min-height: 0; padding: 0; }
+.chip[data-folded] { justify-content:center; min-width:40px; min-height:40px; padding-inline:7px; }
 .chip[data-folded] .sky { margin: 0; }
 /* The sky stands a little proud of the pill, its own soft shadow under it. */
 .sky { display: inline-grid; place-items: center; margin: -6px -2px -6px 0; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 12%)); }
@@ -33,3 +33,22 @@ button.chip:hover, a.chip:hover { background: var(--color-surface); }
 .part { font-variant-numeric: tabular-nums; }
 .hint { color: var(--color-muted); }
 .hint svg { opacity: 0.8; }
+
+.weatherStack { display:flex; flex-direction:row; align-items:center; gap:6px; min-width:0; max-width:100%; }
+.adviceRow { display:flex; flex:none; align-items:center; width:auto; }
+.adviceTrigger { display:inline-grid; place-items:center; width:40px; height:40px; border:0; border-radius:999px; background:color-mix(in srgb,var(--color-surface) 82%,transparent); color:var(--color-muted); cursor:pointer; box-shadow:0 1px 6px rgb(0 0 0 / 5%); }
+.adviceTrigger svg { width:18px; height:18px; }
+.adviceTrigger:hover,.adviceTrigger[aria-expanded=true] { background:var(--color-surface); color:var(--color-ink); }
+.adviceTrigger:focus-visible { outline:2px solid var(--color-focus); outline-offset:3px; }
+.advicePanel { position:fixed; margin:0; padding:20px; box-sizing:border-box; border:1px solid var(--color-line); border-radius:18px; background:var(--color-canvas); color:var(--color-ink); box-shadow:0 18px 60px rgb(0 0 0 / 14%); overflow-y:auto; font-size:.78rem; }
+.advicePanel strong { font-size:.85rem; font-weight:500; }
+.advicePanel ol { list-style:none; padding:0; margin:16px 0; display:grid; gap:14px; }
+.advicePanel li { display:grid; gap:6px; }
+.advicePanel header { display:flex; justify-content:space-between; gap:12px; font-size:.74rem; font-weight:500; }
+.advicePanel p { margin:0; color:var(--color-muted); line-height:1.65; }
+.advicePanel small { display:block; color:var(--color-muted); line-height:1.5; font-size:.66rem; }
+
+.chip[data-ready] .sky { margin:0; flex:none; }
+.chip[data-pressing] { transform:translateY(1px); background-color:color-mix(in srgb,var(--color-ink) 8%,var(--color-surface)); }
+.details { display:inline-block; overflow:hidden; min-width:0; }
+.detailsInner { display:inline-flex; align-items:center; gap:10px; white-space:nowrap; padding-right:7px; }

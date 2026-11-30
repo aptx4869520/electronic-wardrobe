@@ -1,0 +1,173 @@
+{
+  "createdAt": "2026-11-27T13:39:41.448Z",
+  "budget": 40,
+  "observedUsage": 17,
+  "results": [
+    {
+      "name": "model-create",
+      "request": {
+        "kind": "model-create",
+        "prompt": "Photorealistic full body studio photo of a fictional adult 28-year-old East Asian female fashion model, straight black shoulder-length hair, plain navy t-shirt and beige trousers, neutral front pose, visible face and hands",
+        "ratio": "3:4",
+        "resolution": "1k"
+      },
+      "id": "tryon_cc30defa-1507-4e2c-88d7-1e883853d29f",
+      "status": "ready",
+      "reserved": 4,
+      "charged": 4,
+      "providerCredits": 2,
+      "format": "jpeg",
+      "width": 896,
+      "height": 1200,
+      "output": "model-create.jpg",
+      "originalUnchanged": true
+    },
+    {
+      "name": "reference-model",
+      "request": {
+        "kind": "model-create",
+        "prompt": "Photorealistic waist-up portrait of a different fictional adult 32-year-old woman with curly auburn hair, freckles, green eyes, plain grey top, directly facing camera, natural soft light",
+        "ratio": "3:4",
+        "resolution": "1k"
+      },
+      "id": "tryon_2674498a-686b-48e2-b09e-5b8ddd2d2d0f",
+      "status": "ready",
+      "reserved": 4,
+      "charged": 4,
+      "providerCredits": 2,
+      "format": "jpeg",
+      "width": 896,
+      "height": 1200,
+      "output": "reference-model.jpg",
+      "originalUnchanged": true
+    },
+    {
+      "name": "model-swap",
+      "request": {
+        "kind": "model-swap",
+        "prompt": "Use the reference woman's identity, preserve the navy t-shirt, beige trousers, body pose, framing and studio background",
+        "resolution": "1k",
+        "referenceId": "tryon_2674498a-686b-48e2-b09e-5b8ddd2d2d0f"
+      },
+      "id": "tryon_0e45a216-fcce-4f65-8836-feacc6afea8f",
+      "status": "ready",
+      "reserved": 10,
+      "charged": 10,
+      "providerCredits": 5,
+      "format": "jpeg",
+      "width": 864,
+      "height": 1152,
+      "output": "model-swap.jpg",
+      "originalUnchanged": true
+    },
+    {
+      "name": "face-swap",
+      "request": {
+        "kind": "face-swap",
+        "referenceId": "tryon_2674498a-686b-48e2-b09e-5b8ddd2d2d0f"
+      },
+      "id": "tryon_697d3038-889b-444a-8ab4-17643faf9af5",
+      "status": "ready",
+      "reserved": 12,
+      "charged": 2,
+      "providerCredits": 1,
+      "format": "jpeg",
+      "width": 896,
+      "height": 1200,
+      "output": "face-swap.jpg",
+      "originalUnchanged": true
+    },
+    {
+      "name": "packshot",
+      "request": {
+        "kind": "packshot"
+      },
+      "id": "tryon_67278686-ce33-4b81-9f8c-58926e0241cb",
+      "status": "ready",
+      "reserved": 12,
+      "charged": 2,
+      "providerCredits": 1,
+      "format": "jpeg",
+      "width": 704,
+      "height": 944,
+      "output": "packshot.jpg",
+      "originalUnchanged": true
+    },
+    {
+      "name": "background-remove",
+      "request": {
+        "kind": "background-remove"
+      },
+      "id": "tryon_e6d61b5a-6c72-4202-be3d-504791043bc1",
+      "status": "ready",
+      "reserved": 2,
+      "charged": 2,
+      "providerCredits": 1,
+      "format": "png",
+      "width": 704,
+      "height": 944,
+      "output": "background-remove.png",
+      "originalUnchanged": true
+    },
+    {
+      "name": "edit",
+      "request": {
+        "kind": "edit",
+        "prompt": "Change only the background to pale grey. Preserve the person and clothing exactly.",
+        "resolution": "1k"
+      },
+      "id": "tryon_5f8d9f3a-b9af-48fb-8828-a4fbdcbf348c",
+      "status": "ready",
+      "reserved": 4,
+      "charged": 4,
+      "providerCredits": 2,
+      "format": "jpeg",
+      "width": 896,
+      "height": 1200,
+      "output": "edit.jpg",
+      "originalUnchanged": true
+    },
+    {
+      "name": "reframe",
+      "request": {
+        "kind": "reframe",
+        "ratio": "9:16",
+        "resolution": "1k"
+      },
+      "id": "tryon_4e723d42-3364-4ba2-a381-0af0131054c6",
+      "status": "ready",
+      "reserved": 4,
+      "charged": 4,
+      "providerCredits": 2,
+      "format": "jpeg",
+      "width": 768,
+      "height": 1376,
+      "output": "reframe.jpg",
+      "originalUnchanged": true
+    },
+    {
+      "name": "upscale",
+      "request": {
+        "kind": "upscale"
+      },
+      "id": "tryon_8b20d48c-a387-4c4e-abb3-594e7d6324d3",
+      "status": "ready",
+      "reserved": 12,
+      "charged": 2,
+      "providerCredits": 1,
+      "format": "jpeg",
+      "width": 3539,
+      "height": 4739,
+      "output": "upscale.jpg",
+      "originalUnchanged": true
+    },
+    {
+      "name": "controlled-failure",
+      "status": "failed-as-expected",
+      "reserved": 4,
+      "charged": 0,
+      "refund": 4,
+      "providerCall": false
+    }
+  ]
+}

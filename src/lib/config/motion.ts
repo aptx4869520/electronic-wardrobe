@@ -1,4 +1,8 @@
 export const MOTION = {
+  weather: {
+    pressMs: 140,
+    foldSeconds: 0.52,
+  },
   duration: {
     micro: 0.16,
     state: 0.26,

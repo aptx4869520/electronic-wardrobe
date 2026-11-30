@@ -35,7 +35,7 @@ function postTo(action: string, fields: Readonly<Record<string, string>>) {
 function entryLabel(entry: PlanEntryView, t: Messages["account"]["plans"]): string {
   const [reason, ...rest] = entry.key.split(":");
   const reference = rest.join(":");
-  const what = reference.startsWith("upload:") ? t.entry.upload
+  const what = entry.kind === "photo-tool" ? (t.entry.photoTool) : reference.startsWith("upload:") ? t.entry.upload
     : reference.startsWith("touchup:") ? t.entry.touchup
       : reference.startsWith("character:") ? t.entry.character
         : reference.startsWith("ai-pick:") ? t.entry.aiPick
@@ -232,8 +232,13 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
 
       {member ? (
         <section className={styles.balance} aria-labelledby="balance-title">
-          <div>
+          <div className={styles.balanceHeader}>
             <h2 id="balance-title" className={styles.label}>{t.yourPoints}</h2>
+            {plan || member.free ? (
+              <p className={styles.currentPlan}>{member.free ? "VIP" : plan ? PASSES[plan.tier].name : null}</p>
+            ) : null}
+          </div>
+          <div>
             {member.free ? (
               // An infinity mark, its word opening on hover or focus (owner, 2026-11-22): the word at
               // the size of a number filled the card.
@@ -265,7 +270,7 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
           <div className={styles.planState}>
             {plan ? (
               <>
-                <p><strong>{plan.name}</strong> · {t.planUntil(plan.renews, plan.until)}</p>
+                <p>{t.planUntil(plan.renews, plan.until)}</p>
                 {ending ? (
                   <p className={styles.reminder}>
                     {plan.daysLeft <= 1 ? t.endsTomorrow : t.endsInDays(plan.daysLeft)} {t.buyAnotherMonth}
@@ -327,15 +332,16 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
             return (
               <li key={tier} className={`${styles.card} ${tier === "plus" ? styles.featured : ""}`} data-current={plan?.tier === tier || undefined}>
                 <h3>{pass.name}{plan?.tier === tier ? <span className={styles.currentTag}>{t.yours}</span> : null}</h3>
-                {/* A year: twelve months' price struck through above what it costs, the saving as a percentage
-                    only, small below (owner, 2026-11-23). */}
-                {period === "year" ? <p className={styles.was}><s>{price(pass.month * 12)}</s></p> : null}
+                {/* Keep the yearly discount beside the struck-through twelve-month price. */}
+                {period === "year" ? (
+                  <p className={styles.was}>
+                    <s>{price(pass.month * 12)}</s>
+                    <span className={styles.saving}>−{Math.round((1 - offer.priceNtd / (pass.month * 12)) * 100)}%</span>
+                  </p>
+                ) : null}
                 {/* The first-month offer (ADR 0102) in the same way: the usual price struck through above. */}
                 {cost(product) !== offer.priceNtd ? <p className={styles.was}><s>{price(offer.priceNtd)}</s></p> : null}
                 <p className={styles.price}>{price(cost(product))}<span>{t.perPeriod[period]}</span></p>
-                {period === "year" ? (
-                  <p className={styles.saving}>−{Math.round((1 - offer.priceNtd / (pass.month * 12)) * 100)}%</p>
-                ) : null}
                 {cost(product) !== offer.priceNtd ? <p className={styles.saving}>{t.firstMonth}</p> : null}
                 {charged(cost(product))}
                 <ul className={styles.points}>

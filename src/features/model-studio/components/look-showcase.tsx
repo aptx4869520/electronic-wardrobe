@@ -1,11 +1,18 @@
 "use client";
 
+import { studioLookHref, studioModeHref, studioTarget, type StudioTarget } from "@/features/model-studio/studio-navigation";
+import { StudioModeIcon } from "./studio-mode-icon";
+import { TOOL_KINDS, studioAction, type StudioAction } from "@/features/photo-tools/options";
+import { ToolIcon } from "@/features/photo-tools/photo-tool-panel";
+import { UploadStudio } from "@/features/photo-tools/upload-studio";
+import { photoToolWords } from "@/features/photo-tools/words";
+import { useLocale } from "@/i18n/client";
 import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import type { Garment } from "@/features/garments/types";
 import { demoTryOnUrl } from "@/features/model-studio/model-garments";
@@ -58,7 +65,10 @@ export function LookShowcase({ mode, garments, archived = [], looks, pictures = 
   });
   // ?photo=<id> (from the Photos page) opens Your photo try-on, starting from that kept picture.
   const askedPhoto = mode === "member" ? params.get("photo") : null;
-  const [target, setTarget] = useState<"mannequin" | "photo">(askedPhoto ? "photo" : "mannequin");
+  const target = mode === "member" ? studioTarget(params) : "mannequin";
+  const toolWords = photoToolWords(useLocale());
+  const action = studioAction(params.get("action"));
+  const [toolsOpened, setToolsOpened] = useState(target === "generate");
   const [photoOpened, setPhotoOpened] = useState(Boolean(askedPhoto));
   const copied = useActionFeedback();
   // Members' looks can be seen from the back too (ADR 0041): its own picture, made on request.
@@ -90,9 +100,20 @@ export function LookShowcase({ mode, garments, archived = [], looks, pictures = 
   const onPicture = useCallback((id: string | null) => setShown({ view, id }), [view]);
   const shownPicture = shown?.view === view && !previewing && side === "front" ? shown.id : null;
   useEffect(() => {
-    if (!lookId) return;
-    window.history.replaceState(window.history.state, "", `${basePath}look=${encodeURIComponent(lookId)}`);
-  }, [basePath, lookId]);
+    if (!lookId || target !== "mannequin") return;
+    const href = studioLookHref(window.location.href, basePath, lookId);
+    if (href) window.history.replaceState(null, "", href);
+  }, [basePath, lookId, target]);
+
+  function selectTarget(value: StudioTarget, tool?: StudioAction) {
+    const href = studioModeHref(window.location.href, basePath, value);
+    if (!href) return;
+    if (value === "photo") setPhotoOpened(true);
+    const next = new URL(href, window.location.href);
+    if (value === "generate") { setToolsOpened(true); next.searchParams.set("action", tool ?? "edit"); }
+    else next.searchParams.delete("action");
+    window.history.replaceState(null, "", `${next.pathname}${next.search}${next.hash}`);
+  }
 
   const copyLink = () => copied.run(async () => {
     await navigator.clipboard.writeText(window.location.href);
@@ -100,32 +121,25 @@ export function LookShowcase({ mode, garments, archived = [], looks, pictures = 
   });
 
   return (
-    <div className={styles.page} data-mode-switch={mode === "member" || undefined}>
+    <div className={styles.page} data-mode-switch={mode === "member" || undefined} data-target={target}>
       <h1 className={styles.srOnly}>{t.title}</h1>
-      {mode === "member" ? <div className={styles.modeSwitch} role="group" aria-label={t.targetGroup}>
-        {(["mannequin", "photo"] as const).map(value => <button type="button" key={value} aria-pressed={target === value} title={value === "mannequin" ? t.mannequinHint : t.photoHint}
-          onClick={() => { setTarget(value); if (value === "photo") setPhotoOpened(true); }}>
+      {mode === "member" ? <div className={styles.modeRail}><div className={styles.modeSwitch} style={{ "--studio-icon-count": TOOL_KINDS.length + 3 } as CSSProperties} role="group" aria-label={toolWords.studioTools}>
+        {(["mannequin", "photo"] as const).map(value => <button type="button" key={value} className={reveal.reveal} aria-label={value === "mannequin" ? t.mannequinTry : t.photoTry} aria-pressed={target === value} onClick={() => selectTarget(value)}>
           {target === value ? <motion.span className={styles.modeActive} layoutId="try-on-target" transition={{ type: "spring", stiffness: 420, damping: 36 }} /> : null}
-          <span className={styles.modeLabel}>{value === "mannequin" ? t.mannequinTry : t.photoTry}</span>
+          <span className={styles.modeIcon}><StudioModeIcon mode={value}/></span>
+          <span className={`${styles.modeLabel} ${reveal.label} ${reveal.labelAfter}`}>{value === "mannequin" ? t.mannequinTry : t.photoTry}</span>
         </button>)}
-      </div> : null}
-      {mode === "member" && photoOpened ? <div className={styles.photoWorkspace} hidden={target !== "photo"}>
+        {([...TOOL_KINDS, "video"] as const).map(value => <button type="button" key={value} className={reveal.reveal} aria-label={toolWords[value]} aria-pressed={target === "generate" && action === value} onClick={() => selectTarget("generate", value)}>
+          {target === "generate" && action === value ? <motion.span className={styles.modeActive} layoutId="try-on-target" transition={{ type: "spring", stiffness: 420, damping: 36 }} /> : null}
+          <span className={styles.modeIcon}><ToolIcon kind={value}/></span><span className={`${styles.modeLabel} ${reveal.label} ${reveal.labelAfter}`}>{toolWords[value]}</span>
+        </button>)}
+      </div></div> : null}
+      {mode === "member" && (photoOpened || target === "photo") ? <div className={styles.photoWorkspace} hidden={target !== "photo"}>
         <PersonalPhotoStudio active={target === "photo"} garments={garments} looks={looks} look={look} onSelectLook={setLookId} savedPhotoId={askedPhoto?.startsWith("tryon_") ? askedPhoto : null} />
       </div> : null}
-      <div className={styles.workspace} style={target === "photo" ? { display: "none" } : undefined}>
+      {mode === "member" && (toolsOpened || target === "generate") ? <div className={styles.toolWorkspace} hidden={target !== "generate"}><UploadStudio action={action} active={target === "generate"}/></div> : null}
+      <div className={styles.workspace} style={target !== "mannequin" ? { display: "none" } : undefined}>
         <section className={styles.stage} aria-label={t.stage}>
-          {look && mode === "member" ? (
-            <div className={styles.sideSwitch} role="group" aria-label={t.sideGroup}>
-              {(["front", "back"] as const).map((value) => (
-                <button key={value} type="button" aria-pressed={side === value} onClick={() => setSide(value)}>
-                  {side === value ? (
-                    <motion.span className={styles.sideActive} layoutId="model-side" transition={{ type: "spring", stiffness: 420, damping: 36 }} />
-                  ) : null}
-                  <span className={styles.sideLabel}>{value === "front" ? t.front : t.back}</span>
-                </button>
-              ))}
-            </div>
-          ) : null}
           <AnimatePresence initial={false} mode="wait">
           <motion.div
             key={`${look?.id ?? "none"}-${side}`}
@@ -160,6 +174,19 @@ export function LookShowcase({ mode, garments, archived = [], looks, pictures = 
           </motion.div>
           </AnimatePresence>
 
+          <div className={styles.stageFooter}>
+          {look && mode === "member" ? (
+            <div className={styles.sideSwitch} role="group" aria-label={t.sideGroup}>
+              {(["front", "back"] as const).map((value) => (
+                <button key={value} type="button" aria-pressed={side === value} onClick={() => setSide(value)}>
+                  {side === value ? (
+                    <motion.span className={styles.sideActive} layoutId="model-side" transition={{ type: "spring", stiffness: 420, damping: 36 }} />
+                  ) : null}
+                  <span className={styles.sideLabel}>{value === "front" ? t.front : t.back}</span>
+                </button>
+              ))}
+            </div>
+          ) : null}
           {look ? (
             <div className={styles.caption}>
               <div>
@@ -192,6 +219,7 @@ export function LookShowcase({ mode, garments, archived = [], looks, pictures = 
               onPinned={(id) => setPins((current) => ({ ...current, [look.id]: id }))}
             />
           ) : null}
+          </div>
         </section>
 
         <aside className={styles.looks} aria-labelledby="saved-looks-title">

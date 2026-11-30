@@ -21,7 +21,7 @@ export interface PlanEntryView {
   readonly label: string;
   // A try-on spend's own kind (ADR 0103): look videos and changed scenes share the try-ons' "tryon:"
   // reference, so it is read from the job's key.
-  readonly kind?: "video" | "scene";
+  readonly kind?: "video" | "scene" | "photo-tool";
   readonly delta: number;
   readonly date: string;
 }
@@ -85,8 +85,8 @@ async function withKinds(entries: readonly PlanEntryView[], workspaceId: string)
   const kinds = await runPostgresTransaction((transaction) => transaction.query<{ id: string; look_key: string }>(
     "select id, look_key from public.try_on_looks where workspace_id = $1 and id = any($2::text[])",
     [workspaceId, ids],
-  )).then((result) => new Map(result.rows.map((row) => [row.id, row.look_key.startsWith("video1|") ? "video" as const : row.look_key.startsWith("scene1|") ? "scene" as const : null])))
-    .catch(() => new Map<string, "video" | "scene" | null>());
+  )).then((result) => new Map(result.rows.map((row) => [row.id, row.look_key.startsWith("video1|") ? "video" as const : row.look_key.startsWith("scene1|") ? "scene" as const : row.look_key.startsWith("photo-tool1|") ? "photo-tool" as const : null])))
+    .catch(() => new Map<string, "video" | "scene" | "photo-tool" | null>());
   return entries.map((entry) => {
     const kind = kinds.get(/tryon:(tryon_[0-9a-f-]{36})/.exec(entry.key)?.[1] ?? "");
     return kind ? { ...entry, kind } : entry;

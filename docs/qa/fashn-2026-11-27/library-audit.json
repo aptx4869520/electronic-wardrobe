@@ -1,0 +1,43 @@
+{
+  "assets": {
+    "uploadFree": true,
+    "builtInScenes": 7,
+    "sceneSaved": true,
+    "faceAndGarmentSaved": true,
+    "generatedModelsListed": true,
+    "signedRead": true,
+    "unauthenticatedDenied": true,
+    "crossWorkspaceDenied": true,
+    "deleteOwnedReference": true
+  },
+  "sceneGeneration": {
+    "status": "ready",
+    "id": "tryon_819918d2-9708-4bde-9253-3a72e24c2411",
+    "websitePoints": 4,
+    "providerCredits": 2,
+    "output": "library-scene.jpg"
+  },
+  "providerFailure": {
+    "status": "failed",
+    "websiteNet": 0,
+    "providerCredits": 0,
+    "ledger": [
+      {
+        "reason": "refund",
+        "delta": 4
+      },
+      {
+        "reason": "spend",
+        "delta": -4
+      }
+    ],
+    "events": [
+      {
+        "status": 200,
+        "state": "failed",
+        "error": "ImageLoadError",
+        "credits": null
+      }
+    ]
+  }
+}

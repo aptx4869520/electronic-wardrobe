@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { LibraryPicker } from "@/features/library-assets/library-picker";
 import { useEffect, useRef, useState } from "react";
 import { preparePhoto } from "@/features/media/client/prepare-photo";
 import { advanceScene, startScene } from "@/features/try-on/actions/scene";
@@ -74,6 +75,7 @@ export function ScenePanel({ photoId, points, onMade }: {
               <img src={reference.url} alt={t.referenceAlt} style={{ width: 44, height: 44, objectFit: "cover", borderRadius: 8 }} />
             ) : null}
             <button type="button" className={styles.quiet} onClick={() => input.current?.click()}>{t.choose}</button>
+            <LibraryPicker kinds={["scene"]} disabled={!!making} onSelect={asset=>{void fetch(asset.imageUrl).then(async response=>{if(!response.ok)throw Error();const blob=await response.blob();await choose(new File([blob],"scene.jpg",{type:blob.type||"image/jpeg"}));}).catch(()=>setMessage(t.unavailable));}}/>
             <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden
               onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void choose(file); }} />
             <button type="button" className={styles.make} disabled={!reference} onClick={() => void change()}>

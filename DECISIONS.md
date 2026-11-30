@@ -64,3 +64,19 @@ stays priced in points.
 - 2026-11-24: Settings → Appearance: follow device / light / dark (owner: "設定加一個跟隨系統"); choosing "follow device" removes the stored choice.
 - 2026-11-26: Weather "automatic" falls back to the connection's city (Vercel IP location headers) when no place is chosen and the browser gives no location; used for that answer only, never stored. Order: chosen place → browser location → IP location → ask. Owner: "天氣會一直要求選位置沒辦法用自動".
 - 2026-11-26: Archive for pieces (Plus and Pro): reasons sold / given / donated / discarded / stored (stored = still owned, counts in stats); sale price and channel only for a sale; archived pieces leave the closet, weather picks and the piece limit but keep photos, record and worn history; old looks with an archived piece stay and mark it; on a downgrade the archive is hidden until an upgrade. List style A (grey cards). Owner: "A 灰階卡片", "封存＋加「收納中」", "不算", "隱藏到再升級", "保留並標示".
+
+- 2026-11-27: [Photo tools and media library (ADR 0104)](docs/adr/0104-photo-tools-and-media-library.md): owner-approved Model upload/Generate, Photos/Video/automatic categories, edit/reframe/crop/upscale as separate outputs; existing workspace authorization and point/refund transactions; upscale reserves 12 and settles actual usage, no schema change.
+
+- 2026-11-27: [Shared media collections (ADR 0105)](docs/adr/0105-shared-media-collections.md): owner approved shared collections with Photos/Video entry points and All/Photos/Videos detail filters; stable-ID many-to-many references, same-workspace FKs, private server-only access, collection deletion preserves media. Supersedes ADR 0104's no-custom-folder limitation only.
+
+- 2026-11-27: [Studio URL navigation (ADR 0106)](docs/adr/0106-studio-url-navigation.md): Studio／創作室 + Photo tools／照片工具; selection derived from URL, preserve query and use null native history state; shared hover ICON navigation, right-anchored categories and portrait 3:4 uploader. Local review uses built production preview to avoid Fast Refresh.
+
+- 2026-11-27: [Daypart weather advice (ADR 0107)](docs/adr/0107-daypart-weather-advice.md): separate second-row hanger popover, dated upcoming early/midday/evening suggestions from existing 12-hour CWA intervals, no invented hourly values or paid AI.
+
+- 2026-11-27: Owner chose weather toolbar A: weather → clothing advice → What to wear, horizontal by default, responsive wrap when needed; 140ms press before 520ms weather opening/closing. Shared hover labels auto-collapse after pointer leaves without an outside click; keyboard focus preserved. Supersedes ADR 0107's separate second row; see its addendum.
+
+2026-11-27: Owner approved front/back below the mannequin, centered within its stage; compact segmented control, no unselected border. Existing side state and Motion selection retained.
+
+- 2026-11-27: [Studio FASHN tools (ADR 0108)](docs/adr/0108-studio-fashn-tools.md): mannequin-centered single-line ICON navigation; create/swap model, face swap, Packshot and alpha PNG removal via existing private media/ledger. Direct fixed prices, bounded Agent reserve/actual settlement; originals immutable.
+
+- 2026-11-27: [Reusable Library assets (ADR 0109)](docs/adr/0109-reusable-library-assets.md): Photos/Videos/Models/Scenes/References, existing private row/key namespaces, shared fresh-URL picker, seven built-in scenes and saved source references. Local JSON-manifest MIME fix; cloud unchanged. Paid smoke evidence in docs/qa/fashn-2026-11-27/.

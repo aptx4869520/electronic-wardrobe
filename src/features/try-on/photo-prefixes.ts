@@ -6,5 +6,5 @@
 export const OWN_PHOTO_PREFIX = "own1|";
 export const SCENE_PREFIX = "scene1|";
 export const GENERATED_PHOTO_PREFIXES = ["photo2-white-studio|", "photo3-saved|", "photo1|"] as const;
-export const KEPT_PHOTO_PREFIXES = [...GENERATED_PHOTO_PREFIXES, OWN_PHOTO_PREFIX, SCENE_PREFIX] as const;
+export const KEPT_PHOTO_PREFIXES = [...GENERATED_PHOTO_PREFIXES, OWN_PHOTO_PREFIX, SCENE_PREFIX, "photo-tool1|", "library1|"] as const;
 export const isKeptPhotoKey = (lookKey: string) => KEPT_PHOTO_PREFIXES.some((prefix) => lookKey.startsWith(prefix));

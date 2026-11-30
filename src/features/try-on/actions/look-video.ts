@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import { memberTier } from "@/features/credits/member-room";
 import { lookVideoServiceFor, videoSizesFor } from "@/features/try-on/server/look-video-service-for";
@@ -60,8 +61,18 @@ export async function advanceLookVideo(id: unknown): Promise<LookVideo | null> {
   if (typeof id !== "string" || !TRY_ON_ID.test(id)) return null;
   try {
     const member = await asMember();
-    return member ? await member.service.advance(id) : null;
+    const result = member ? await member.service.advance(id) : null;
+    if (result?.status === "ready") revalidatePath("/photos");
+    return result;
   } catch {
     return null;
   }
+}
+
+export async function listSavedVideos(): Promise<readonly import("@/features/try-on/services/look-video-service").SavedVideo[] | null> {
+  try { const member = await asMember(); return member ? member.service.library() : null; } catch { return null; }
+}
+export async function deleteSavedVideo(id: unknown): Promise<boolean> {
+  if (typeof id !== "string" || !TRY_ON_ID.test(id)) return false;
+  try { const member = await asMember(); const removed = member ? await member.service.remove(id) : false; if (removed) revalidatePath("/photos"); return removed; } catch { return false; }
 }

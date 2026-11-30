@@ -62,8 +62,23 @@
 }
 
 /* 2k for Pro (ADR 0103): a quiet switch above Try it on, its price beside it. */
-.hd { display: inline-flex; align-items: center; gap: 8px; color: var(--color-ink); font-size: .78rem; cursor: pointer; }
-.hd input { width: 16px; height: 16px; margin: 0; accent-color: var(--color-ink); }
+.hd { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 10px; min-height: 36px; color: var(--color-ink); font-size: .78rem; cursor: pointer; }
+.hd input {
+  appearance: none; position: relative; flex: none; box-sizing: border-box;
+  width: 38px; height: 23px; margin: 0; border: 1px solid transparent; border-radius: 999px;
+  background: color-mix(in srgb, var(--color-ink) 16%, var(--color-canvas));
+  cursor: pointer; transition: background 180ms ease;
+}
+.hd input::before {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 17px; height: 17px;
+  border-radius: 50%; background: var(--color-surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 15%); transition: transform 180ms ease;
+}
+.hd input:checked { background: var(--color-ink); }
+.hd input:checked::before { transform: translateX(15px); }
+.hd input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+.hd input:disabled { opacity: .45; cursor: default; }
+.hd:has(input:disabled) { cursor: default; }
 .hd small { color: var(--color-muted); font-size: .7rem; }
 
 /* Studio backgrounds for Pro (ADR 0103): a row of wall swatches, the chosen one ringed. */
