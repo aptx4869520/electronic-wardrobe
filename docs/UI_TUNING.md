@@ -320,3 +320,8 @@ Picture at left, controls at right, the button always at the bottom of the right
 - Tool row: `--group-gap` 18px before 建立模特兒, 商品精修 and 製作影片. At 1200px and below it takes the whole width; on phones the tool in use scrolls into view.
 - Phones: frame `min(38svh, 340px)`; the button sticks above the tab bar, 62px shorter than the line to leave the message button free.
 - One line on each tool and the button's verb: `about` and `run` in `photo-tools/words.ts`.
+
+## Clothing advice by the hour (2026-12-10)
+
+- Hours of each part `DAYPART_HOURS` and the umbrella's 40% `RAIN_FROM_3H`: `src/features/weather/hourly-forecast.ts`. Temperatures at which the clothes change (12, 17, 22, 30°C): `detailedDressAdvice` in `daypart-advice.ts`.
+- Panel: `weather-chip.module.css`; the numbers line is `.adviceNumbers` (.72rem, muted), 4px between the lines of a row, 14px between rows.

@@ -18,7 +18,7 @@ describe("todayWeather without a chosen place", () => {
     asked.length = 0;
     vi.stubEnv("CWA_API_KEY", "test-key");
     // The forecast itself is not under test: the CWA is "down", so a place that was picked gives "unavailable".
-    vi.stubGlobal("fetch", vi.fn(async (url: string) => { asked.push(new URL(url).searchParams.get("locationName") ?? ""); return new Response("", { status: 503 }); }));
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => { const place = new URL(url).searchParams.get("locationName"); if (place) asked.push(place); return new Response("", { status: 503 }); }));
   });
   afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
@@ -45,5 +45,23 @@ describe("todayWeather without a chosen place", () => {
     requestHeaders.set("x-vercel-ip-latitude", "37.77");
     requestHeaders.set("x-vercel-ip-longitude", "-122.42");
     expect(await todayWeather()).toEqual({ status: "outside" });
+  });
+
+  it("still gives the weather when the hourly forecast fails, and adds it when it answers", async () => {
+    const period = (value: string) => [{ startTime: "2099-12-11 06:00:00", endTime: "2099-12-11 18:00:00", parameter: { parameterName: value } }];
+    const daily = { records: { location: [{ locationName: "臺北市", weatherElement: [{ elementName: "MinT", time: period("19") }, { elementName: "MaxT", time: period("21") }] }] } };
+    const hourly = { records: { Locations: [{ Location: [{ LocationName: "臺北市", WeatherElement: [{ ElementName: "溫度", Time: [{ DataTime: "2099-12-11T06:00:00+08:00", ElementValue: [{ Temperature: "19" }] }] }] }] }] } };
+    let up = false;
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      if (!new URL(url).pathname.endsWith("F-D0047-089")) return Response.json(daily);
+      if (!up) throw new Error("down");
+      return Response.json(hourly);
+    }));
+    const without = await todayWeather({ lat: 25.04, lon: 121.56 });
+    expect(without.status === "ready" && without.forecast).toMatchObject({ place: "臺北市", periods: [{ minC: 19, maxC: 21 }] });
+    expect(without.status === "ready" && without.forecast.dayparts).toBeUndefined();
+    up = true;
+    const withHourly = await todayWeather({ lat: 25.04, lon: 121.56 });
+    expect(withHourly.status === "ready" && withHourly.forecast.dayparts).toMatchObject([{ key: "morning", minC: 19, rainChance: null }]);
   });
 });

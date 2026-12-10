@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import { createPostgresMemberPreferences } from "@/features/preferences/server/member-preferences";
 import { currentPeriods, forecastUrl, readForecast, type Forecast } from "@/features/weather/forecast";
+import { hourlyUrl, readDayparts, type DaypartForecast } from "@/features/weather/hourly-forecast";
 import { nearestWeatherPlace, weatherPlaceOf } from "@/features/weather/places";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
 
@@ -23,6 +24,8 @@ export type WeatherResult =
   | { readonly status: "unavailable" };
 
 const FORECAST_SECONDS = 30 * 60;
+// The hourly forecast only refines the clothing advice, so the weather never waits long for it.
+const HOURLY_TIMEOUT_MS = 4_000;
 
 export async function todayWeather(location?: unknown): Promise<WeatherResult> {
   const key = process.env.CWA_API_KEY?.trim();
@@ -43,12 +46,15 @@ export async function todayWeather(location?: unknown): Promise<WeatherResult> {
     if (!place) return { status: "outside" };
   }
 
+  const hourly = readHourly(key, place.name);
   try {
     // A kept answer can be served stale while it refreshes, so periods already over are dropped; when
     // none is left, the forecast is asked for again without the cache.
     let forecast = await readCurrent(key, place.name, { next: { revalidate: FORECAST_SECONDS } });
     if (forecast === "stale") forecast = await readCurrent(key, place.name, { cache: "no-store" });
-    return forecast && forecast !== "stale" ? { status: "ready", forecast, english: place.english, chosen: chosen !== null } : { status: "unavailable" };
+    if (!forecast || forecast === "stale") return { status: "unavailable" };
+    const dayparts = await hourly;
+    return { status: "ready", forecast: dayparts.length ? { ...forecast, dayparts } : forecast, english: place.english, chosen: chosen !== null };
   } catch (error) {
     console.warn("Weather could not be read:", (error as Error)?.name);
     return { status: "unavailable" };
@@ -65,6 +71,19 @@ async function readCurrent(key: string, place: string, init: RequestInit & { nex
   if (!forecast) return null;
   const periods = currentPeriods(forecast.periods, Date.now());
   return periods.length ? { ...forecast, periods } : "stale";
+}
+
+// Morning, midday and evening by the hour (ADR 0112); empty when it cannot be read, and the advice then
+// uses the 12-hour forecast.
+async function readHourly(key: string, place: string): Promise<readonly DaypartForecast[]> {
+  try {
+    const response = await fetch(hourlyUrl(key, place), { next: { revalidate: FORECAST_SECONDS }, signal: AbortSignal.timeout(HOURLY_TIMEOUT_MS) });
+    if (response.ok) return readDayparts(await response.json(), place);
+    console.warn("Hourly weather answer was not OK:", response.status);
+  } catch (error) {
+    console.warn("Hourly weather could not be read:", (error as Error)?.name);
+  }
+  return [];
 }
 
 function pointOf(location: unknown): { lat: number; lon: number } | null {

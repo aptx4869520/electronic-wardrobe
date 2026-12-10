@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-input="pointer">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>穿衣建議改用逐時預報：四種做法比較</title>
+<style>
+:root{color-scheme:light;--canvas:#f1efe9;--surface:#f8f6f1;--ink:#0b0b0b;--muted:#66625b;--line:#cbc5bb;--air:#8a5a12;--feel:#1f6aa5}
+:root[data-theme=dark]{color-scheme:dark;--canvas:#141412;--surface:#1d1c19;--ink:#f1eee8;--muted:#a09b92;--line:#34322e;--air:#e0a955;--feel:#7cb9ea}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--ink);font:15px/1.65 "Noto Sans TC","PingFang TC",system-ui,sans-serif}
+main{max-width:1240px;margin:auto;padding:36px 28px 64px}
+h1{font-size:1.45rem;font-weight:600;margin:0 0 6px;line-height:1.4}
+h2{font-size:1rem;font-weight:600;margin:0}
+p{margin:0}.lead{color:var(--muted);max-width:46em}
+.top{display:flex;justify-content:space-between;gap:20px;align-items:flex-start}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus{outline:none}
+:root[data-input=keyboard] button:focus-visible{background:color-mix(in srgb,var(--ink) 18%,transparent);color:var(--ink)}
+.theme{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--muted)}
+.theme svg{width:20px}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{padding:7px 14px;border-radius:8px;color:var(--muted);transition:background .18s,color .18s}
+.seg button[aria-checked=true]{background:color-mix(in srgb,var(--ink) 11%,transparent);color:var(--ink);font-weight:600}
+@media(hover:hover){.seg button:hover,.theme:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent)}}
+.places{margin:28px 0 14px -14px}
+figure{margin:0}
+#chart{display:block;width:100%;height:auto;overflow:visible}
+#chart text{fill:var(--muted);font-size:12px}
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;color:var(--muted);font-size:.84rem;margin-bottom:8px}
+.key i{display:inline-block;width:18px;height:0;border-top:2.5px solid;vertical-align:middle;margin-right:7px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:36px 32px;margin-top:40px}
+.opt{display:flex;flex-direction:column;gap:12px}
+.opt h2 small{color:var(--feel);font-weight:600;font-size:.78rem;margin-left:8px}
+.how{color:var(--muted);font-size:.86rem;min-height:5em}
+.panel{border:1px solid var(--line);border-radius:18px;padding:20px;min-height:390px;background:var(--canvas);box-shadow:0 18px 50px rgb(0 0 0/9%)}
+:root[data-theme=dark] .panel{background:var(--surface);box-shadow:none}
+.panel strong{font-size:.85rem;font-weight:500}
+ol{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:16px}
+li header{font-size:.8rem;font-weight:600}
+.panel li{animation:in .28s ease-out both}
+@keyframes in{from{opacity:0;translate:0 5px}}
+.nums{font-size:.76rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.panel p{font-size:.85rem;color:var(--muted);margin-top:4px}
+.panel b{color:var(--ink);font-weight:600}
+.notes{color:var(--muted);font-size:.84rem;margin:0;padding-left:1.1em}
+.townrow{min-height:36px;margin:0 0 0 -8px}.townrow button{padding:5px 8px;font-size:.84rem}
+@media(max-width:1050px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){main{padding:24px 16px 48px}.grid{grid-template-columns:minmax(0,1fr)}.how,.townrow,.panel{min-height:0}.townrow:empty{display:none}#chart text{font-size:30px}}
+</style>
+</head>
+<body><main>
+<div class="top"><div><h1>穿衣建議改用逐時預報：四種做法比較</h1>
+<p class="lead">2026/12/11 的真實氣象署預報。切換地點，看同一天在四種做法下建議穿什麼。</p></div>
+<button class="theme" aria-label="切換深淺色" id="theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button></div>
+<div class="seg places" id="places" role="radiogroup" aria-label="縣市"></div>
+<figure><div class="key"><span><i style="color:var(--air)"></i>氣溫</span><span><i style="color:var(--feel);border-top-style:dashed"></i>體感溫度</span><span id="chartPlace"></span></div><svg id="chart" viewBox="0 0 1180 190" role="img" aria-label="逐時氣溫與體感溫度"></svg></figure>
+<div class="grid" id="grid"></div>
+</main>
+<script>
+const DATA=[{"name":"臺中市","now":[{"s":"2026-12-11 00:00:00","e":"2026-12-11 06:00:00","lo":20,"hi":20,"p":30},{"s":"2026-12-11 06:00:00","e":"2026-12-11 18:00:00","lo":20,"hi":25,"p":30},{"s":"2026-12-11 18:00:00","e":"2026-12-12 06:00:00","lo":20,"hi":22,"p":10}],"county":{"name":"臺中市","t":{"6":20,"7":20,"8":20,"9":21,"10":23,"11":24,"12":24,"13":25,"14":25,"15":24,"16":24,"17":23,"18":22,"19":22,"20":21,"21":21,"22":21,"23":21},"a":{"6":22,"7":21,"8":21,"9":23,"10":24,"11":25,"12":26,"13":25,"14":26,"15":25,"16":25,"17":24,"18":23,"19":23,"20":22,"21":22,"22":22,"23":22},"p":{"6":30,"9":10,"12":10,"15":10,"18":10,"21":10}},"towns":[{"name":"大甲區","t":{"6":19,"7":19,"8":19,"9":20,"10":21,"11":22,"12":22,"13":22,"14":23,"15":22,"16":22,"17":21,"18":21,"19":20,"20":20,"21":20,"22":20,"23":20},"a":{"6":16,"7":17,"8":17,"9":18,"10":18,"11":19,"12":19,"13":19,"14":19,"15":19,"16":19,"17":18,"18":18,"19":18,"20":18,"21":17,"22":18,"23":18},"p":{"6":30,"9":10,"12":10,"15":10,"18":10,"21":10}},{"name":"大里區","t":{"6":20,"7":20,"8":20,"9":22,"10":23,"11":24,"12":25,"13":25,"14":26,"15":25,"16":24,"17":24,"18":23,"19":22,"20":21,"21":21,"22":21,"23":21},"a":{"6":22,"7":22,"8":22,"9":23,"10":24,"11":25,"12":26,"13":27,"14":27,"15":26,"16":25,"17":25,"18":24,"19":24,"20":23,"21":23,"22":23,"23":22},"p":{"6":30,"9":10,"12":10,"15":10,"18":10,"21":10}},{"name":"和平區","t":{"6":19,"7":20,"8":20,"9":21,"10":22,"11":23,"12":24,"13":24,"14":24,"15":23,"16":22,"17":22,"18":21,"19":20,"20":20,"21":20,"22":19,"23":19},"a":{"6":20,"7":21,"8":21,"9":22,"10":23,"11":24,"12":25,"13":26,"14":26,"15":25,"16":25,"17":23,"18":23,"19":21,"20":21,"21":20,"22":21,"23":20},"p":{"6":30,"9":10,"12":20,"15":20,"18":20,"21":10}}]},{"name":"澎湖縣","now":[{"s":"2026-12-11 00:00:00","e":"2026-12-11 06:00:00","lo":21,"hi":22,"p":30},{"s":"2026-12-11 06:00:00","e":"2026-12-11 18:00:00","lo":21,"hi":23,"p":30},{"s":"2026-12-11 18:00:00","e":"2026-12-12 06:00:00","lo":21,"hi":22,"p":10}],"county":{"name":"澎湖縣","t":{"6":21,"7":21,"8":22,"9":22,"10":23,"11":23,"12":23,"13":23,"14":23,"15":23,"16":22,"17":22,"18":22,"19":22,"20":22,"21":22,"22":22,"23":22},"a":{"6":16,"7":17,"8":17,"9":18,"10":18,"11":19,"12":19,"13":19,"14":19,"15":18,"16":18,"17":17,"18":17,"19":17,"20":17,"21":17,"22":17,"23":17},"p":{"6":30,"9":10,"12":10,"15":10,"18":10,"21":10}},"towns":[{"name":"馬公市","t":{"6":21,"7":21,"8":22,"9":22,"10":23,"11":23,"12":23,"13":23,"14":23,"15":23,"16":22,"17":22,"18":22,"19":22,"20":22,"21":22,"22":22,"23":22},"a":{"6":16,"7":17,"8":17,"9":18,"10":18,"11":19,"12":19,"13":19,"14":19,"15":18,"16":18,"17":17,"18":17,"19":17,"20":17,"21":17,"22":17,"23":17},"p":{"6":30,"9":10,"12":10,"15":10,"18":10,"21":10}},{"name":"七美鄉","t":{"6":22,"7":22,"8":22,"9":23,"10":23,"11":24,"12":24,"13":24,"14":24,"15":23,"16":23,"17":23,"18":23,"19":22,"20":22,"21":22,"22":22,"23":22},"a":{"6":17,"7":17,"8":18,"9":18,"10":19,"11":20,"12":20,"13":20,"14":20,"15":19,"16":19,"17":18,"18":18,"19":18,"20":18,"21":18,"22":18,"23":18},"p":{"6":20,"9":10,"12":10,"15":10,"18":10,"21":10}}]},{"name":"南投縣","now":[{"s":"2026-12-11 00:00:00","e":"2026-12-11 06:00:00","lo":20,"hi":21,"p":20},{"s":"2026-12-11 06:00:00","e":"2026-12-11 18:00:00","lo":20,"hi":26,"p":30},{"s":"2026-12-11 18:00:00","e":"2026-12-12 06:00:00","lo":19,"hi":23,"p":10}],"county":{"name":"南投縣","t":{"6":20,"7":20,"8":20,"9":22,"10":23,"11":24,"12":25,"13":26,"14":26,"15":26,"16":25,"17":24,"18":23,"19":22,"20":21,"21":21,"22":21,"23":20},"a":{"6":22,"7":22,"8":22,"9":23,"10":24,"11":25,"12":26,"13":27,"14":28,"15":27,"16":27,"17":26,"18":25,"19":24,"20":23,"21":23,"22":23,"23":22},"p":{"6":30,"9":10,"12":10,"15":10,"18":10,"21":10}},"towns":[{"name":"仁愛鄉","t":{"6":17,"7":17,"8":18,"9":19,"10":21,"11":22,"12":23,"13":23,"14":24,"15":22,"16":21,"17":20,"18":19,"19":18,"20":18,"21":17,"22":17,"23":17},"a":{"6":17,"7":17,"8":18,"9":20,"10":21,"11":23,"12":24,"13":24,"14":25,"15":24,"16":23,"17":22,"18":21,"19":19,"20":18,"21":17,"22":17,"23":17},"p":{"6":20,"9":10,"12":20,"15":20,"18":20,"21":10}},{"name":"埔里鎮","t":{"6":18,"7":19,"8":19,"9":20,"10":22,"11":24,"12":25,"13":25,"14":26,"15":25,"16":24,"17":24,"18":23,"19":22,"20":21,"21":20,"22":20,"23":19},"a":{"6":20,"7":20,"8":20,"9":22,"10":24,"11":26,"12":27,"13":27,"14":28,"15":27,"16":27,"17":26,"18":25,"19":23,"20":22,"21":22,"22":21,"23":21},"p":{"6":20,"9":10,"12":10,"15":30,"18":10,"21":10}},{"name":"南投市","t":{"6":20,"7":20,"8":20,"9":22,"10":23,"11":24,"12":25,"13":26,"14":26,"15":26,"16":25,"17":24,"18":23,"19":22,"20":21,"21":21,"22":21,"23":20},"a":{"6":22,"7":22,"8":22,"9":23,"10":24,"11":25,"12":26,"13":27,"14":28,"15":27,"16":27,"17":26,"18":25,"19":24,"20":23,"21":23,"22":23,"23":22},"p":{"6":30,"9":10,"12":10,"15":10,"18":10,"21":10}}]},{"name":"臺北市","now":[{"s":"2026-12-11 00:00:00","e":"2026-12-11 06:00:00","lo":19,"hi":19,"p":30},{"s":"2026-12-11 06:00:00","e":"2026-12-11 18:00:00","lo":19,"hi":21,"p":40},{"s":"2026-12-11 18:00:00","e":"2026-12-12 06:00:00","lo":19,"hi":20,"p":50}],"county":{"name":"臺北市","t":{"6":19,"7":19,"8":19,"9":20,"10":20,"11":21,"12":21,"13":21,"14":21,"15":21,"16":21,"17":20,"18":20,"19":20,"20":20,"21":20,"22":20,"23":20},"a":{"6":19,"7":19,"8":19,"9":20,"10":21,"11":21,"12":22,"13":21,"14":21,"15":21,"16":21,"17":21,"18":20,"19":20,"20":20,"21":20,"22":20,"23":20},"p":{"6":40,"9":20,"12":20,"15":20,"18":40,"21":40}},"towns":[{"name":"大安區","t":{"6":19,"7":19,"8":19,"9":20,"10":20,"11":21,"12":21,"13":21,"14":21,"15":21,"16":21,"17":21,"18":20,"19":20,"20":20,"21":20,"22":20,"23":20},"a":{"6":19,"7":19,"8":20,"9":20,"10":21,"11":22,"12":22,"13":21,"14":22,"15":21,"16":21,"17":21,"18":21,"19":20,"20":20,"21":20,"22":20,"23":20},"p":{"6":40,"9":20,"12":20,"15":20,"18":30,"21":40}},{"name":"北投區","t":{"6":18,"7":18,"8":18,"9":19,"10":20,"11":20,"12":20,"13":20,"14":20,"15":20,"16":20,"17":20,"18":19,"19":19,"20":19,"21":19,"22":19,"23":19},"a":{"6":18,"7":18,"8":18,"9":19,"10":20,"11":21,"12":21,"13":20,"14":20,"15":20,"16":20,"17":19,"18":19,"19":19,"20":19,"21":19,"22":19,"23":19},"p":{"6":30,"9":20,"12":20,"15":20,"18":20,"21":20}},{"name":"南港區","t":{"6":18,"7":19,"8":19,"9":19,"10":20,"11":21,"12":21,"13":21,"14":21,"15":21,"16":20,"17":20,"18":20,"19":20,"20":19,"21":19,"22":19,"23":19},"a":{"6":18,"7":19,"8":19,"9":20,"10":20,"11":21,"12":21,"13":21,"14":21,"15":21,"16":21,"17":21,"18":20,"19":20,"20":20,"21":20,"22":20,"23":19},"p":{"6":60,"9":50,"12":40,"15":50,"18":50,"21":50}}]}];
+const root=document.documentElement,$=(id)=>document.getElementById(id);
+addEventListener("pointerdown",()=>root.dataset.input="pointer",true);
+addEventListener("keydown",e=>{if(/^(Tab|Arrow)/.test(e.key))root.dataset.input="keyboard"},true);
+root.dataset.theme=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";
+$("theme").onclick=()=>root.dataset.theme=root.dataset.theme==="dark"?"light":"dark";
+let c=1,town=0;
+const PARTS=[["早",6,12,8],["中",12,18,13],["晚",18,24,19]];
+// The product's own rules (src/features/weather/daypart-advice.ts).
+function advice(low,high,swing,rain,wet=50){
+ const clothes=low<12?"<b>保暖內搭、針織上衣與厚外套</b>，搭長褲。":low<17?"<b>長袖上衣搭針織衫或外套</b>，下身選長褲。":low<22?"<b>長袖或棉質上衣搭薄外套</b>，下身選長褲；暖時可脫外層。":high>=30?"選<b>透氣排汗短袖</b>，搭輕薄長褲或短褲；戶外加薄防曬外層。":"<b>透氣棉質短袖</b>搭輕薄長褲或裙裝；冷氣房可備薄罩衫。";
+ return clothes+(swing>=8?" 溫差較大，外層選容易穿脫的款式。":"")+(rain>=wet?" 帶摺傘，鞋款選防潑水材質。":"");
+}
+const vals=(o,a,b)=>Object.entries(o).filter(([h])=>+h>=a&&+h<b).map(([,v])=>v);
+const R=(v)=>[Math.min(...v),Math.max(...v)];
+function rowsNow(d){return PARTS.map(([k,,,h])=>{const at="2026-12-11 "+String(h).padStart(2,"0")+":00:00",p=d.now.find(x=>x.s<=at&&at<x.e);return{k,t:[p.lo,p.hi],f:null,p:p.p,text:advice(p.lo,p.hi,p.hi-p.lo,p.p)}})}
+function rowsHour(x,feel){return PARTS.map(([k,a,b])=>{const t=R(vals(x.t,a,b)),f=R(vals(x.a,a,b)),p=Math.max(...vals(x.p,a,b));return{k,t,f:feel?f:null,p,text:advice(feel?Math.min(t[0],f[0]):t[0],feel?Math.max(t[1],f[1]):t[1],t[1]-t[0],p,40)}})}
+function merge(rows){const g=[],j=(a,b)=>a&&[Math.min(a[0],b[0]),Math.max(a[1],b[1])];for(const r of rows){const l=g.at(-1);if(l&&l.text===r.text)g[g.length-1]={...l,k:l.k+"・"+r.k,t:j(l.t,r.t),f:j(l.f,r.f),p:Math.max(l.p,r.p)};else g.push(r)}return g}
+const range=([a,b])=>a===b?`${a}°C`:`${a}–${b}°C`;
+const panel=(rows,hourly)=>`<div class="panel"><strong>早・中・晚穿衣建議</strong><ol>${merge(rows).map(r=>`<li><header>12/11 ${r.k}</header><div class="nums">${range(r.t)}${r.f?`｜體感　${range(r.f)}`:""}${hourly?`｜雨　${r.p}%`:""}</div><p>${r.text}</p></li>`).join("")}</ol></div>`;
+const seg=(items,on,name)=>items.map((x,i)=>`<button type="button" role="radio" aria-checked="${i===on}" tabindex="${i===on?0:-1}" data-${name}="${i}">${x}</button>`).join("");
+const d=()=>DATA[c];
+function chart(x){
+ const hs=Object.keys(x.t).map(Number),all=[...Object.values(x.t),...Object.values(x.a)],lo=Math.min(...all)-1,hi=Math.max(...all)+1;
+ const X=h=>44+(h-6)*(1110/17.4),Y=v=>160-(v-lo)/(hi-lo)*142,line=o=>hs.map((h,i)=>`${i?"L":"M"}${X(h).toFixed(1)} ${Y(o[h]).toFixed(1)}`).join("");
+ let s="";for(let v=Math.ceil(lo/3)*3;v<=hi;v+=3)s+=`<line x1="44" x2="1172" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" opacity=".55"/><text x="0" y="${Y(v)+4}">${v}°</text>`;
+ for(const [k,a,b] of PARTS){s+=`<text x="${X((a+b-1)/2)}" y="188" text-anchor="middle" style="font-weight:600;fill:var(--ink)">${k}　${a}–${b} 時</text>`;if(a>6)s+=`<line x1="${X(a-.5)}" x2="${X(a-.5)}" y1="12" y2="172" stroke="var(--line)"/>`}
+ s+=`<path d="${line(x.t)}" fill="none" stroke="var(--air)" stroke-width="2.5" stroke-linejoin="round"/><path d="${line(x.a)}" fill="none" stroke="var(--feel)" stroke-width="2.5" stroke-dasharray="6 5" stroke-linejoin="round"/>`;
+ for(const h of hs)s+=`<g><circle cx="${X(h)}" cy="${Y(x.t[h])}" r="3" fill="var(--air)"/><circle cx="${X(h)}" cy="${Y(x.a[h])}" r="3" fill="var(--feel)"/><rect data-hour="${h}" x="${X(h)-32}" y="0" width="64" height="172" fill="transparent"/></g>`;
+ $("chart").innerHTML=s;label();
+}
+function label(h){const x=d().county;$("chartPlace").textContent=h===undefined?x.name+"，逐時":`${h}:00　氣溫　${x.t[h]}°C｜體感　${x.a[h]}°C`}
+$("chart").addEventListener("pointermove",e=>{const h=e.target.dataset?.hour;label(h)});
+$("chart").addEventListener("pointerleave",()=>label());
+function draw(focus){
+ const x=d(),t=x.towns[town];
+ $("places").innerHTML=seg(DATA.map(y=>y.name),c,"c");chart(x.county);
+ $("grid").innerHTML=[
+ ["現在的做法","","12 小時一筆的縣市氣溫。早和中共用同一段，所以一定相同。","",panel(rowsNow(x),false),["不用改"]],
+ ["A　縣市逐時氣溫","","同樣是縣市，但每個時段用自己那 6 小時的溫度與雨；帶傘門檻改為 40%。","",panel(rowsHour(x.county,false),true),["早、中終於分得開","風大的地方仍會低估寒意"]],
+ ["B　縣市逐時＋體感","建議","再加入氣象署的體感溫度：防冷看較低的，防熱看較高的。","",panel(rowsHour(x.county,true),true),["和 A 用同一次請求","沿海與離島差別最明顯"]],
+ ["C　鄉鎮逐時＋體感","","用瀏覽器定位找最近的鄉鎮；沒有定位時退回 B。",seg(x.towns.map(y=>y.name),town,"t"),panel(rowsHour(t,true),true),["同縣市的山區、海邊、市區分得開","只對開放定位的人有效"]],
+ ].map(([h,tag,how,tw,p,n])=>`<section class="opt"><h2>${h}${tag?`<small>${tag}</small>`:""}</h2><p class="how">${how}</p><div class="seg townrow" ${tw?'role="radiogroup" aria-label="鄉鎮"':""}>${tw}</div>${p}<ul class="notes">${n.map(y=>`<li>${y}</li>`).join("")}</ul></section>`).join("");
+ if(focus)document.querySelector(focus)?.focus();
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-c],[data-t]");if(!b)return;if(b.dataset.c){c=+b.dataset.c;town=0}else town=+b.dataset.t;draw()});
+document.addEventListener("keydown",e=>{const b=e.target.closest?.("[role=radio]");const s={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(!b||!s)return;e.preventDefault();const isC="c"in b.dataset,n=isC?DATA.length:d().towns.length,i=((isC?c:town)+s+n)%n;if(isC){c=i;town=0}else town=i;draw(`[data-${isC?"c":"t"}="${i}"]`)});
+draw();
+</script></body></html>

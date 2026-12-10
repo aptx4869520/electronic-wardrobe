@@ -6,6 +6,8 @@
 // the CWA's own OpenAPI document. Its responses carry no schema; the reading below follows a real
 // answer (checked 2026-11-23) and stays defensive: anything missing becomes null rather than failing.
 
+import type { DaypartForecast } from "./hourly-forecast";
+
 export interface ForecastPeriod {
   readonly start: string; // "2026-11-23 18:00:00", Taiwan time
   readonly end: string;
@@ -20,6 +22,8 @@ export interface ForecastPeriod {
 export interface Forecast {
   readonly place: string;
   readonly periods: readonly ForecastPeriod[];
+  // The parts of the day from the hourly forecast (ADR 0112); absent when it could not be read.
+  readonly dayparts?: readonly DaypartForecast[];
 }
 
 export const CWA_FORECAST_URL = "https://opendata.cwa.gov.tw/api/v1/rest/datastore/F-C0032-001";
