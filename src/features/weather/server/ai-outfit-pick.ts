@@ -4,6 +4,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import type { OutfitPreferences } from "@/features/preferences/outfit-preferences";
 import type { Occasion } from "@/features/weather/outfit-pick";
+import { dressingDay, type PickDay } from "@/features/weather/pick-day";
 
 // The AI weather pick (ADR 0103): Claude Haiku 5.5 picks three looks from the member's own closet for
 // the day's weather, their preferences and the occasion, with a one-line reason in the page's language.
@@ -26,7 +27,7 @@ export interface AiPiece {
 
 export interface AiPickInput {
   readonly pieces: readonly AiPiece[];
-  readonly day: { readonly minC: number; readonly maxC: number; readonly rainChance: number | null };
+  readonly day: PickDay;
   readonly preferences: OutfitPreferences;
   readonly occasion: Occasion;
   readonly recentlyWorn: readonly string[];
@@ -42,10 +43,11 @@ export interface AiLook {
 const MAX_PIECES = 160;
 
 const SYSTEM = `You pick outfits for today from the member's own wardrobe for a wardrobe app in Taiwan.
+The weather's minC and maxC are the day's low and high as they feel; swingC is the air's own range; wet says whether to dress for rain.
 Rules, all of them:
 1. A complete look: a top and bottoms, or a dress; plus shoes when the wardrobe has any. Outerwear is required when the low is below 17°C and the wardrobe has some. A bag or an accessory is optional.
-2. Layers by temperature: low below 12°C a warm coat; 12-17°C a jacket; 17-22°C a light layer; 22°C and up short sleeves; 30°C and up light and airy. A swing of 8°C or more needs a layer that comes off; name it.
-3. Chance of rain 50% or more: no suede or canvas shoes; prefer outerwear.
+2. Layers by temperature: low below 12°C a warm coat; 12-17°C a jacket; 17-22°C a light layer; 22°C and up short sleeves; 30°C and up light and airy. A swingC of 8 or more needs a layer that comes off; name it.
+3. When wet is true: no suede or canvas shoes; prefer outerwear.
 4. Never a piece worn in the last 3 days.
 5. At most three colour families in one look; one statement piece at most.
 6. The member's preferences: sensitivity "cold" dresses as if 3°C colder, "warm" as if 3°C warmer. Commute "scooter": no mini skirts, prefer trousers and a wind-proof layer; "walk" or "transit": comfortable shoes, no heels. Layering "layers" prefers two light layers to one heavy piece; "single" the opposite. Lean to the styles they like. Rotation "rotate" favours pieces not worn lately; "favourites" may repeat loved ones. Respect their notes.
@@ -87,7 +89,7 @@ export async function askForLooks(input: AiPickInput, client: Anthropic = new An
       role: "user",
       content: JSON.stringify({
         language: input.language === "zh-TW" ? "Write each reason in Traditional Chinese." : "Write each reason in English.",
-        weather: input.day,
+        weather: dressingDay(input.day),
         occasion: input.occasion,
         preferences: input.preferences,
         recentlyWorn: input.recentlyWorn,

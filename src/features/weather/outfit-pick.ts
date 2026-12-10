@@ -2,6 +2,7 @@ import type { GarmentCategory, GarmentSeason, GarmentStyle } from "@/features/ga
 import type { PieceWear } from "@/features/garments/piece-wear";
 import type { Commute, Layering, OutfitPreferences, Rotation, StyleTag } from "@/features/preferences/outfit-preferences";
 import { checkColors, checkWarmth, garmentClo, type BasisPiece, type ColorCheck, type Sensitivity, type WarmthCheck } from "@/features/weather/outfit-basis";
+import { dressingDay, type DressingDay, type PickDay } from "@/features/weather/pick-day";
 
 // The free weather outfit (owner, 2026-11-23): three looks for today from the member's own closet,
 // picked by rules a person can check rather than by a model. Warmth comes from outfit-basis (clo),
@@ -9,9 +10,10 @@ import { checkColors, checkWarmth, garmentClo, type BasisPiece, type ColorCheck,
 // layers or not, styles, favourites or rotation) and the day's occasion move the score.
 //
 // Rules a look must keep: a top and bottoms or a dress; shoes (when the closet has any); outerwear when
-// the low is under 17 °C (when the closet has any); no suede or canvas shoes at 50 % rain or more;
+// the low is under 17 °C (when the closet has any); no suede or canvas shoes on a wet day;
 // nothing worn in the last three days; three colour families at most. When the closet cannot keep a
-// rule, the look still comes, with the rule it breaks among its notes.
+// rule, the look still comes, with the rule it breaks among its notes. The low is the colder of the air
+// and how it feels, the high the warmer (pick-day, ADR 0112).
 
 export const OCCASIONS = ["everyday", "work", "date", "active"] as const;
 export type Occasion = (typeof OCCASIONS)[number];
@@ -27,12 +29,6 @@ const OCCASION_STYLES: Readonly<Record<Occasion, readonly StyleTag[]>> = {
 export interface PickPiece extends BasisPiece {
   readonly styles?: readonly GarmentStyle[];
   readonly season?: GarmentSeason;
-}
-
-export interface PickDay {
-  readonly minC: number;
-  readonly maxC: number;
-  readonly rainChance: number | null;
 }
 
 export interface PickInput {
@@ -52,6 +48,9 @@ export interface PickInput {
   // Breaks ties so equal looks differ from day to day but stay the same within one (default: today).
   readonly seed?: string;
 }
+
+// The input as the rules read it, its day as it is dressed for.
+type RulesInput = Omit<PickInput, "day"> & { readonly day: DressingDay };
 
 // Why a look was picked or what it could not keep, as codes; the page puts them into words.
 export type PickNote =
@@ -83,7 +82,6 @@ export type PickResult =
   | { readonly status: "not-enough" };
 
 const NEEDS_OUTERWEAR_BELOW = 17;
-const WET = 50;
 const PER_CATEGORY = 8;
 const BEHIND_BEST = 8;
 
@@ -102,7 +100,7 @@ function daysBetween(from: string, to: string): number {
 
 // A piece's own score, before it meets the others: the day's season, the occasion, the member's
 // styles, favourites or rotation, rain and getting about.
-function pieceScore(piece: PickPiece, input: PickInput, occasionStyles: ReadonlySet<string>, liked: ReadonlySet<string>): number {
+function pieceScore(piece: PickPiece, input: RulesInput, occasionStyles: ReadonlySet<string>, liked: ReadonlySet<string>): number {
   const { day, preferences } = input;
   let score = 0;
   const styles = piece.styles ?? [];
@@ -114,7 +112,7 @@ function pieceScore(piece: PickPiece, input: PickInput, occasionStyles: Readonly
   if (piece.season === "winter" && day.minC > 22) score -= 3;
   if ((piece.season === "summer" && day.minC >= 24) || (piece.season === "winter" && day.maxC <= 15)) score += 1;
 
-  const wet = (day.rainChance ?? 0) >= WET;
+  const { wet } = day;
   if (wet && isRainShoe(piece)) score += 2.5;
   if (wet && isOpenShoe(piece)) score -= 2;
   if (!wet && isRainShoe(piece)) score -= 2;
@@ -126,7 +124,7 @@ function pieceScore(piece: PickPiece, input: PickInput, occasionStyles: Readonly
 
 // Whether a piece belongs to the day at all, whatever the look's total: no wool knit or boots in the
 // heat, no shorts, sleeveless tops or sandals in the cold, no heavy coat on a mild day.
-function dayFit(piece: PickPiece, day: PickDay): number {
+function dayFit(piece: PickPiece, day: DressingDay): number {
   const clo = garmentClo(piece).clo;
   let fit = 0;
   if (day.maxC >= 28) {
@@ -156,7 +154,7 @@ function tieBreak(text: string): number {
   return (hash >>> 0) / 4294967296;
 }
 
-function commuteScore(piece: PickPiece, commute: Commute | null, day: PickDay): number {
+function commuteScore(piece: PickPiece, commute: Commute | null, day: DressingDay): number {
   if (!commute) return 0;
   if (commute === "scooter") {
     if (isShortSkirt(piece)) return -2.5;
@@ -170,7 +168,7 @@ function commuteScore(piece: PickPiece, commute: Commute | null, day: PickDay): 
   return 0;
 }
 
-function rotationScore(piece: PickPiece, rotation: Rotation | null, input: PickInput): number {
+function rotationScore(piece: PickPiece, rotation: Rotation | null, input: RulesInput): number {
   if (!rotation || !input.wear) return 0;
   const wear = input.wear.get(piece.id);
   if (rotation === "favourites") return Math.min(2, (wear?.wears ?? 0) * 0.25);
@@ -188,7 +186,8 @@ function shortlist(pieces: readonly PickPiece[], category: GarmentCategory, scor
 
 const lookKey = (ids: readonly string[]) => [...ids].sort().join(",");
 
-export function pickOutfits(input: PickInput): PickResult {
+export function pickOutfits(asked: PickInput): PickResult {
+  const input: RulesInput = { ...asked, day: dressingDay(asked.day) };
   const { day, preferences } = input;
   const sensitivity: Sensitivity = preferences.sensitivity ?? "normal";
   const layering: Layering | null = preferences.layering;
@@ -211,7 +210,7 @@ export function pickOutfits(input: PickInput): PickResult {
   const bottoms = shortlist(pool, "bottoms", scored, input.seed ?? input.today);
   const dresses = shortlist(pool, "dresses", scored, input.seed ?? input.today);
   const outers = shortlist(pool, "outerwear", scored, input.seed ?? input.today);
-  const wet = (day.rainChance ?? 0) >= WET;
+  const { wet } = day;
   const dryShoes = shortlist(pool, "footwear", scored).filter((shoe) => !(wet && isSuedeOrCanvas(shoe)));
   const shoes = dryShoes.length ? dryShoes : shortlist(pool, "footwear", scored);
   const scarf = day.minC < 12
@@ -271,7 +270,7 @@ function mainDifference(a: PickedLook, b: PickedLook, pieces: readonly PickPiece
 
 function judge(
   pieces: readonly PickPiece[],
-  input: PickInput,
+  input: RulesInput,
   sensitivity: Sensitivity,
   layering: Layering | null,
   scored: ReadonlyMap<string, number>,
@@ -304,7 +303,7 @@ function judge(
 
   const shoe = pieces.find((piece) => piece.category === "footwear");
   if (!shoe) notes.push({ kind: "no-shoes" });
-  const wet = (day.rainChance ?? 0) >= WET;
+  const { wet } = day;
   if (wet && shoe && isRainShoe(shoe)) notes.push({ kind: "rain-shoes", pieceId: shoe.id });
   if (wet && shoe && isSuedeOrCanvas(shoe)) { notes.push({ kind: "rain-risk", pieceId: shoe.id }); score -= 6; }
 

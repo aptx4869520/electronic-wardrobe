@@ -160,6 +160,8 @@ export function WeatherPick({ garments, onWear }: {
   };
 
   const looks = result?.status === "ready" ? result.looks : [];
+  // How the day feels, when the hourly forecast gave it: it is what the looks are picked for.
+  const feels = (day: Ready["day"]) => typeof day.feelsMinC === "number" && typeof day.feelsMaxC === "number" ? ` · ${t.feels(day.feelsMinC, day.feelsMaxC)}` : "";
 
   return (
     <>
@@ -174,7 +176,7 @@ export function WeatherPick({ garments, onWear }: {
           <span className={styles.grab} aria-hidden="true" />
           <header className={styles.head}>
             <p className={styles.eyebrow} id="weather-pick-title">
-              {t.title}{context ? ` · ${t.range(context.day.minC, context.day.maxC)}${context.day.rainChance !== null ? ` · ${t.rain(context.day.rainChance)}` : ""}` : ""}
+              {t.title}{context ? ` · ${t.range(context.day.minC, context.day.maxC)}${feels(context.day)}${context.day.rainChance !== null ? ` · ${t.rain(context.day.rainChance)}` : ""}` : ""}
             </p>
             <button type="button" className={styles.close} onClick={close} aria-label={t.close}>
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>

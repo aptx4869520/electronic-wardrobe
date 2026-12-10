@@ -6,6 +6,7 @@ import { wearByPiece, type PieceWear } from "@/features/garments/piece-wear";
 import { COMMUTES, LAYERINGS, NO_PREFERENCES, SENSITIVITIES, type OutfitPreferences } from "@/features/preferences/outfit-preferences";
 import { createPostgresOutfitPreferences } from "@/features/preferences/server/outfit-preferences-repository";
 import { todayWeather } from "@/features/weather/actions/weather";
+import { pickDay, type PickDay } from "@/features/weather/pick-day";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
 import { randomUUID } from "node:crypto";
 import { createPostgresPointsAccount, createPostgresPointsReader } from "@/features/credits/credit-ledger";
@@ -23,7 +24,7 @@ import { getLocale } from "@/i18n/server";
 export type PickContext =
   | {
       readonly status: "ready";
-      readonly day: { readonly minC: number; readonly maxC: number; readonly rainChance: number | null };
+      readonly day: PickDay;
       readonly place: string;
       readonly english: string;
       readonly preferences: OutfitPreferences;
@@ -77,9 +78,8 @@ export async function weatherPickContext(location?: unknown): Promise<PickContex
 
   const weather = await todayWeather(location);
   if (weather.status !== "ready") return { status: weather.status };
-  const now = weather.forecast.periods[0];
-  if (now.minC === null && now.maxC === null) return { status: "unavailable" };
-  const day = { minC: now.minC ?? now.maxC ?? 20, maxC: now.maxC ?? now.minC ?? 20, rainChance: now.rainChance };
+  const day = pickDay(weather.forecast, Date.now());
+  if (!day) return { status: "unavailable" };
 
   const today = taipeiDay();
   const [preferences, days] = await Promise.all([

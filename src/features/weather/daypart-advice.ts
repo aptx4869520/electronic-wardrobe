@@ -1,5 +1,6 @@
 import type { Forecast } from "./forecast";
 import { DAYPART_HOURS, type Daypart } from "./hourly-forecast";
+import { RAIN_FROM_12H } from "./pick-day";
 
 // What the advice reads, from a 12-hour period or from one part of the day by the hour.
 interface AdviceInput {
@@ -11,8 +12,6 @@ interface AdviceInput {
   readonly rainFrom?: number;
 }
 export interface DaypartRow { readonly key: Daypart; readonly at: number; readonly hourly: boolean; readonly period: AdviceInput | null }
-
-const RAIN_FROM_12H = 50;
 
 // The next morning, midday and evening: by the hour when all three are there (ADR 0112), a part staying
 // until it is over; else from the 12-hour periods around 08:00, 13:00 and 19:00 (ADR 0107).

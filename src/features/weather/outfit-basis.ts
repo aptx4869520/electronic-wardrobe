@@ -111,8 +111,9 @@ export interface WarmthCheck {
 }
 
 // How warm a look is against the day: warm enough at the low, and (on a day that swings 8 °C or more)
-// not too warm at the high once its outer layer is off.
-export function checkWarmth(pieces: readonly BasisPiece[], day: { readonly minC: number; readonly maxC: number }, sensitivity: Sensitivity = "normal"): WarmthCheck {
+// not too warm at the high once its outer layer is off. `swingC` is the air's range when minC and maxC
+// are how the day feels.
+export function checkWarmth(pieces: readonly BasisPiece[], day: { readonly minC: number; readonly maxC: number; readonly swingC?: number }, sensitivity: Sensitivity = "normal"): WarmthCheck {
   const parts = pieces.map((piece) => ({ id: piece.id, name: piece.name, ...garmentClo(piece) }));
   const total = Math.round((UNDERLAYER_CLO + parts.reduce((sum, part) => sum + part.clo, 0)) * 100) / 100;
   const needAtLow = requiredClo(day.minC, sensitivity);
@@ -120,7 +121,7 @@ export function checkWarmth(pieces: readonly BasisPiece[], day: { readonly minC:
   const outer = parts.filter((part) => pieces.find((piece) => piece.id === part.id)?.category === "outerwear")
     .sort((a, b) => b.clo - a.clo)[0];
   const removable = outer ? { id: outer.id, clo: outer.clo, withoutIt: Math.round((total - outer.clo) * 100) / 100 } : null;
-  const swing = day.maxC - day.minC >= 8;
+  const swing = (day.swingC ?? day.maxC - day.minC) >= 8;
   const TOLERANCE = 0.12;
   const coolest = removable ? removable.withoutIt : total;
   const verdict = total < needAtLow - TOLERANCE ? "too-light" : coolest > needAtHigh + 0.25 ? "too-warm" : "right";

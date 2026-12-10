@@ -82,6 +82,23 @@ describe("the free weather outfit", () => {
     expect(cold[0].pieceIds).toContain("coat");
   });
 
+  it("dresses for how it feels, not for the air alone (ADR 0112)", () => {
+    // Penghu on 2026-12-11: 21–23 °C in the air, 16–19 °C on the skin.
+    const windy = looksOf(base({ day: { minC: 21, maxC: 23, rainChance: 10, feelsMinC: 16, feelsMaxC: 19 } }));
+    for (const look of windy) {
+      expect(categories(look)).toContain("outerwear");
+      expect(look.warmth.swing).toBe(false);
+    }
+    // The same as a day whose air is that cold and that range.
+    expect(windy[0].warmth.needAtLow).toBe(looksOf(base({ day: { minC: 16, maxC: 23, rainChance: 10 } }))[0].warmth.needAtLow);
+  });
+
+  it("counts a day as wet from the chance its forecast asks for", () => {
+    const suedeOrCanvas = (extra: object) => looksOf(base({ day: { minC: 20, maxC: 24, rainChance: 40, ...extra } })).some((look) => look.pieceIds.includes("loafers") || look.pieceIds.includes("sneakers"));
+    expect(suedeOrCanvas({ rainFrom: 40 })).toBe(false);
+    expect(suedeOrCanvas({})).toBe(true);
+  });
+
   it("names the layer that comes off on a day that swings", () => {
     const [look] = looksOf(base({ day: { minC: 13, maxC: 24, rainChance: 0 } }));
     expect(look.notes.some((note) => note.kind === "layer-off")).toBe(true);
