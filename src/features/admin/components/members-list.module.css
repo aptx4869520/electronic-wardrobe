@@ -1,6 +1,7 @@
 /* Profile → Members (ADR 0097, 0110): VIP rows as quiet cards, everyone else as plain ruled rows. */
 .list {
   --member-pad: 18px;
+  container: members / inline-size;
   display: grid;
   gap: 24px;
 }
@@ -62,10 +63,17 @@
 .referral { display: flex; align-items: flex-start; gap: 5px; margin: 4px 0 0; color: var(--color-muted); font-size: 0.76rem; }
 .referral svg { flex: none; width: 14px; height: 14px; margin-top: 2px; }
 
-.facts { display: grid; justify-items: end; gap: 4px; color: var(--color-muted); font-size: 0.74rem; text-align: right; }
-.facts p { margin: 0; }
-.left { font-variant-numeric: tabular-nums; }
-.left strong { margin-right: 8px; color: var(--color-ink); font-size: 0.84rem; font-weight: 560; }
+/* One narrow block of a fixed width, so its icons line up down the list and the middle of the row stays
+   free for what comes later (owner, 2026-12-10: such as the faces of those who used a member's code). */
+.facts { display: flex; align-items: center; gap: 24px; color: var(--color-muted); font-size: 0.74rem; font-variant-numeric: tabular-nums; }
+.days { display: grid; gap: 4px; width: 132px; }
+.days p { margin: 0; white-space: nowrap; }
+.days .day { position: relative; display: flex; align-items: center; gap: 7px; width: fit-content; color: var(--color-ink); font-size: 0.8rem; }
+.day svg { display: block; width: 14px; height: 14px; fill: none; stroke: var(--color-muted); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.day .tip { right: auto; left: 0; }
+.endless { color: var(--color-ink); font-size: 1.1rem; line-height: 0; vertical-align: -0.12em; }
+.left { display: grid; gap: 3px; margin: 0; }
+.left strong { color: var(--color-ink); font-size: 0.8rem; font-weight: 560; }
 .left[data-soon] strong { color: var(--color-danger); }
 
 /* Room for both buttons even when a row has one, so they line up down the list. */
@@ -133,7 +141,8 @@
 }
 
 @media (hover: hover) {
-  .icon:hover > .tip { opacity: 1; translate: none; }
+  .icon:hover > .tip,
+  .day:hover > .tip { opacity: 1; translate: none; }
 }
 
 :global(html:not([data-reveal-input="pointer"])) .icon:focus-visible > .tip { opacity: 1; translate: none; }
@@ -160,19 +169,38 @@
 .field > span,
 .field > label { color: var(--color-muted); font-size: 0.8rem; }
 
-.periods { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+/* The chosen period is marked by one soft tint and nothing else; it slides to the next choice. Pulled out
+   by the buttons' own padding, so the first word starts on the fields' line. */
+.periods { --period-pad: 14px; position: relative; display: flex; flex-wrap: wrap; gap: 4px; margin-left: calc(var(--period-pad) * -1); isolation: isolate; anchor-scope: --member-period; }
 .periods button {
-  padding: 6px 0;
+  padding: 6px var(--period-pad);
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-radius: 10px;
   background: none;
   color: var(--color-muted);
   cursor: pointer;
   font: inherit;
-  transition: color 180ms ease, border-color 180ms ease;
+  transition: color 180ms ease;
 }
-.periods button[aria-pressed="true"] { border-color: var(--color-ink); color: var(--color-ink); font-weight: 560; }
-.periods button:focus-visible { outline: none; background: color-mix(in srgb, var(--color-ink) 10%, transparent); }
+.periods button[aria-pressed="true"] { anchor-name: --member-period; color: var(--color-ink); font-weight: 560; }
+.periods::before {
+  content: "";
+  position: absolute;
+  position-anchor: --member-period;
+  inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+  z-index: -1;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-ink) 9%, transparent);
+  transition: inset 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@supports not (anchor-scope: --member-period) {
+  .periods::before { content: none; }
+  .periods button[aria-pressed="true"] { background: color-mix(in srgb, var(--color-ink) 9%, transparent); }
+}
+@media (hover: hover) { .periods button:hover { color: var(--color-ink); } }
+/* Focus stays on a clicked button, so its own mark is for the keyboard only. */
+.periods button:focus-visible { outline: none; background-image: none; }
+:global(html[data-reveal-input="keyboard"]) .periods button:focus-visible { background-color: color-mix(in srgb, var(--color-ink) 12%, transparent); }
 
 /* Pulled out by the space around the first icon, so the minus sign starts on the fields' own line. */
 .stepper { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: -11px; }
@@ -203,10 +231,13 @@
 .brought { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; color: var(--color-muted); font-size: 0.8rem; list-style: none; }
 .brought strong { color: var(--color-ink); font-weight: 560; }
 
-/* Phones: the facts go under the name. */
-@media (max-width: 760px) {
+/* Not enough room beside the name: the facts go under it. */
+@container members (max-width: 760px) {
   .head { grid-template-columns: 40px minmax(0, 1fr) auto; }
-  .facts { grid-row: 2; grid-column: 2 / -1; justify-items: start; text-align: left; }
+  .facts { grid-row: 2; grid-column: 2 / -1; flex-wrap: wrap; gap: 12px 24px; }
+  /* The days start on the name's line, so the sign-in marks go after them. */
+  .lead { order: 1; }
+  .row[data-vip] .lead { order: 0; flex-basis: 100%; }
   .actions { grid-row: 1; grid-column: 3; }
   .field { grid-template-columns: 76px minmax(0, 1fr); }
 }

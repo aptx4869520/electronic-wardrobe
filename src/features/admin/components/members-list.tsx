@@ -23,6 +23,21 @@ const SealIcon = () => (
   </svg>
 );
 
+// Into a door: the day they joined. A clock turning back: the last time they came in.
+const JoinedIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h5v16h-5M4 12h11M11 8l4 4-4 4" /></svg>;
+const LastInIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9A8 8 0 1 1 4 12M4 4.5V9h4.5M12 8v4.5l3 1.8" /></svg>;
+
+// A day behind its icon, which says its name on hover.
+function Day({ label, children, icon }: { readonly label: string; readonly children: string; readonly icon: React.ReactNode }) {
+  return (
+    <p className={styles.day}>
+      <span role="img" aria-label={label}>{icon}</span>
+      {children}
+      <span className={styles.tip} aria-hidden="true">{label}</span>
+    </p>
+  );
+}
+
 // How much of the VIP period is left, around the member's picture.
 function Ring({ vip }: { readonly vip: MemberVip }) {
   const share = Math.min(1, Math.max(0, vip.daysLeft / vip.totalDays));
@@ -81,15 +96,19 @@ export function MembersList({ members, readAt }: { readonly members: readonly Me
             ) : null}
           </div>
           <div className={styles.facts}>
-            {grant ? (
-              <p className={styles.left} data-soon={grant.daysLeft <= SOON_DAYS || undefined}><strong>{t.daysLeft(grant.daysLeft)}</strong>{t.until(day(grant.endsAt))}</p>
-            ) : <LinkedMethods methods={member.providers} />}
-            <p>{t.joined(day(member.joinedAt))}{member.lastSignInAt ? t.lastIn(day(member.lastSignInAt)) : null}</p>
-            <p>
-              {member.pieces === null ? t.noCloset : t.pieces(member.pieces)}
-              {" · "}
-              {member.unlimited ? t.unlimited : member.points === null ? "—" : t.points(member.points)}
-            </p>
+            <div className={styles.lead}>
+              {grant ? (
+                <p className={styles.left} data-soon={grant.daysLeft <= SOON_DAYS || undefined}>{t.until(day(grant.endsAt))}<strong>{t.daysLeft(grant.daysLeft)}</strong></p>
+              ) : <LinkedMethods methods={member.providers} />}
+            </div>
+            <div className={styles.days}>
+              <Day label={t.joined} icon={<JoinedIcon />}>{day(member.joinedAt)}</Day>
+              <Day label={t.lastIn} icon={<LastInIcon />}>{member.lastSignInAt ? day(member.lastSignInAt) : "—"}</Day>
+              <p>
+                {member.pieces === null ? t.noCloset : t.pieces(member.pieces)}
+                {member.unlimited ? <>｜<span role="img" aria-label={t.unlimited} className={styles.endless}>∞</span></> : member.points === null ? null : `｜${t.points(member.points)}`}
+              </p>
+            </div>
           </div>
           <div className={styles.actions}>
             {member.appUserId ? (

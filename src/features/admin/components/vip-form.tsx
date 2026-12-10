@@ -9,7 +9,8 @@ import { formatNtd } from "@/features/payments/local-prices";
 import { useMessages } from "@/i18n/client";
 import styles from "@/features/admin/components/members-list.module.css";
 
-const PERIODS = [7, 30, 90] as const;
+// In days; the longest is VIP.maxDays.
+const PERIODS = [7, 30, 90, 180, 365] as const;
 // The pack the preview line is worked out for.
 const EXAMPLE_NTD = 900;
 const FEE_STEP = 5;
@@ -73,7 +74,7 @@ export function VipForm({ memberId, vip, readAt, day, onDone }: {
         <div className={styles.periods} role="group" aria-label={t.period}>
           {vip ? <button type="button" aria-pressed={days === null} onClick={() => setDays(null)}>{t.keepEnd}</button> : null}
           {PERIODS.map((value) => (
-            <button key={value} type="button" aria-pressed={days === value} onClick={() => setDays(value)}>{vip ? t.daysFromToday(value) : t.days(value)}</button>
+            <button key={value} type="button" aria-pressed={days === value} aria-label={vip ? t.fromToday(t.days(value)) : undefined} onClick={() => setDays(value)}>{t.days(value)}</button>
           ))}
         </div>
       </div>
