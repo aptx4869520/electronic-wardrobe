@@ -45,7 +45,7 @@ export function PhotoGuideExample({ kind }: { readonly kind: Kind }) {
     onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPlacement(null); }}
     onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); setPlacement(null); } }}>
     <button ref={trigger} type="button" className={styles.trigger} aria-label={t.triggerLabel(data.title)} aria-expanded={!!placement} aria-controls={placement ? id : undefined}
-      onFocus={event => { if (event.currentTarget.matches(":focus-visible")) show(); }} onClick={() => placement ? setPlacement(null) : show()}><PhotoGalleryIcon /></button>
+      onFocus={() => { if (document.documentElement.dataset.revealInput === "keyboard") show(); }} onClick={() => placement ? setPlacement(null) : show()}><PhotoGalleryIcon /></button>
     <AnimatePresence>{placement ? <motion.span id={id} role="note" className={styles.panel} style={placement} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 3 }} transition={{ duration: .16 }}>
       <span className={styles.title}>{data.title}</span>
       <span className={styles.pair} data-single={data.captions.length === 1 || undefined}>{data.captions.map((caption, index) => <span key={caption} className={styles.sample}>

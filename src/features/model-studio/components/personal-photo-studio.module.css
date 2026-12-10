@@ -1,15 +1,19 @@
-.studio { min-height: 100%; display: flex; flex-direction: column; max-width: 1240px; margin: 0 auto; }
-.inputs { flex: 1; display: grid; grid-template-columns: minmax(0,1fr) 64px minmax(0,1fr); gap: clamp(12px,3vw,48px); align-items: center; padding: clamp(20px,5vh,64px) 0 16px; }
-.zone { min-width: 0; border-radius: 24px; padding: 18px; outline: none; transition: background 180ms ease; }
-.zone[data-over], .zone:focus-visible { background: color-mix(in srgb,var(--color-ink) 4%,transparent); }
+/* Same columns as the other Studio tools (photo-tools/studio-bench.module.css). */
+.studio { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(260px, 0.68fr); grid-template-rows: minmax(0, 1fr); gap: clamp(28px, 4vw, 68px); width: 100%; max-width: var(--layout-max); height: 100%; min-height: 460px; margin: 0 auto; }
+.work { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.inputs { flex: 1; display: grid; grid-template-columns: minmax(0,1fr) 64px minmax(0,1fr); gap: clamp(8px,1.6vw,28px); align-items: stretch; min-height: 0; }
+.zone { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-radius: 16px; padding: 0; outline: none; transition: background 180ms ease; }
+.zone[data-over] .preview { background: color-mix(in srgb, var(--color-ink) 12%, var(--color-blank)); }
+.zone:focus-visible { background: color-mix(in srgb,var(--color-ink) 4%,transparent); }
 .zoneHead { height: 28px; display: flex; align-items: center; justify-content: center; position: relative; }
 .zoneHead h2 { margin: 0; font-size: .72rem; font-weight: 500; color: var(--color-muted); letter-spacing: .06em; text-transform: uppercase; }
 .zoneHead > button { position: absolute; right: 0; border: 0; background: transparent; color: var(--color-muted); padding: 8px; cursor: pointer; }
-.preview { height: clamp(230px,32vh,360px); position: relative; display: grid; place-items: center; margin: 28px 0 20px; }
+.preview { flex: 1; min-height: 180px; position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; margin: 12px 0 16px; padding: 12px; border-radius: 16px; background: var(--color-blank); overflow: hidden; }
+.preview:focus { outline: none; }
 .placeholder { text-align: center; color: var(--color-muted); }
-.placeholder > svg { width: 68px; height: 68px; stroke-width: .7; opacity: .5 !important; }
-.placeholder p { font-size: .85rem; line-height: 1.6; margin: 20px 0 0; }
-.localImage { min-width: 0; min-height: 0; max-width: 100%; max-height: 100%; width: 100%; height: 100%; object-fit: contain; border-radius: 20px; filter: drop-shadow(0 14px 18px rgb(25 23 20 / 9%)); }
+.placeholder > svg { color: var(--color-blank-mark); }
+.placeholder p { font-size: .85rem; line-height: 1.6; margin: 14px 0 0; }
+.localImage { min-width: 0; min-height: 0; max-width: 100%; max-height: 100%; width: 100%; height: 100%; object-fit: contain; border-radius: 10px; }
 .fan { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
 .fan > div { position: relative; flex: 0 1 45%; height: 78%; border-radius: 20px; background: var(--color-surface); box-shadow: 0 16px 30px rgb(25 23 20 / 7%); overflow: hidden; }
 .fan > div + div { margin-left: -14%; }
@@ -21,21 +25,17 @@
 .importActions button, .resultActions button, .galleryFoot button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 13px; border: 1px solid var(--color-line); border-radius: 12px; background: color-mix(in srgb,var(--color-surface) 70%,transparent); color: var(--color-ink); font: inherit; font-size: .78rem; cursor: pointer; }
 .studio button:disabled { opacity: .35; cursor: default; }
 .fileInput { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.dropHint { text-align: center; margin: 26px 0 0; color: var(--color-muted); font-size: .74rem; }
-.selection { min-height: 40px; margin-bottom: 24px; display: flex; align-items: center; justify-content: center; min-width: 0; }
+.dropHint { text-align: center; margin: 12px 0 0; color: var(--color-muted); font-size: .74rem; }
+.selection { min-height: 40px; margin-bottom: 14px; display: flex; align-items: center; justify-content: center; min-width: 0; }
 .lookChoice { display: flex; justify-content: center; width: 100%; min-width: 0; }
 .lookChoice > button { max-width: 100%; min-height: 36px; padding: 0 14px; border-radius: 10px; background: var(--color-canvas); font-size: .78rem; color: var(--color-muted); white-space: nowrap; }
-.piecesNote { position: absolute; top: 0; right: 0; font-size: .67rem; color: var(--color-muted); }
-.connection { display: flex; align-items: center; gap: 9px; color: var(--color-muted); opacity: .55; }
+.piecesNote { position: absolute; top: 12px; right: 14px; margin: 0; font-size: .67rem; color: var(--color-muted); }
+.connection { align-self: center; display: flex; align-items: center; gap: 9px; color: var(--color-muted); opacity: .55; }
 .connection span { height: 1px; width: 15px; background: var(--color-line); }
-.footer { display: grid; justify-items: center; gap: 10px; min-height: 120px; padding: 40px 16px 24px; text-align: center; }
-.footer p { margin: 0; color: var(--color-muted); font-size: .75rem; line-height: 1.5; }
-.footer .shapeNote { font-size: .68rem; max-width: 46ch; }
-.footer .error { color: var(--color-danger); max-width: 54ch; }
-.generate { display: inline-flex; align-items: center; min-height: 42px; padding: 0 16px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-ink); color: var(--color-canvas); font: inherit; font-size: .82rem; cursor: pointer; }
-.retry { display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border: 0; background: none; text-decoration: underline; color: var(--color-muted); font: inherit; font-size: .74rem; cursor: pointer; }
+.error { color: var(--color-danger) !important; }
+.retry { display: inline-flex; align-items: center; justify-self: center; min-height: 40px; padding: 0 12px; border: 0; background: none; text-decoration: underline; color: var(--color-muted); font: inherit; font-size: .74rem; cursor: pointer; }
 .result { min-height: 360px; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 18px; padding-top: 16px; }
-.result > img { max-width: 100%; width: auto; height: min(62svh,740px); object-fit: contain; border-radius: 18px; }
+.result > img { max-width: 100%; width: auto; min-height: 0; flex: 0 1 740px; object-fit: contain; border-radius: 18px; }
 .resultActions { display: flex; align-items: center; gap: 8px; }
 .gallery { width: min(720px,calc(100vw - 32px)); max-height: 84svh; padding: 24px; border: 1px solid var(--color-line); border-radius: 22px; color: var(--color-ink); background: var(--color-canvas); }
 .gallery::backdrop { background: rgb(25 23 20 / 26%); backdrop-filter: blur(8px); }
@@ -50,13 +50,13 @@
 .galleryImage img { object-fit: contain; }
 .galleryGrid button > svg { position: absolute; top: 10px; right: 10px; }
 .galleryFoot { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 12px; font-size: .75rem; color: var(--color-muted); }
+@media not ((hover: hover) and (pointer: fine)) { .dropHint { display: none; } }
 @media(max-width:720px) {
-  .inputs { grid-template-columns: minmax(0,1fr); gap: 8px; padding-top: 4px; }
-  .zone { padding: 12px 4px; }
-  .preview { height: 250px; margin: 22px 0 16px; }
+  .studio { display: flex; flex-direction: column; gap: 24px; height: auto; min-height: 0; }
+  .inputs { grid-template-columns: minmax(0,1fr); gap: 24px; }
+  .preview { flex: none; height: 250px; }
   .selection { margin-bottom: 20px; }
-  .connection { justify-content: center; transform: rotate(90deg); height: 32px; }
-  .footer { padding-top: 20px; }
+  .selection:empty, .connection { display: none; }
   .gallery { padding: 18px; }
   .result > img { height: auto; max-height: 65svh; }
 }
@@ -82,7 +82,7 @@
 .hd small { color: var(--color-muted); font-size: .7rem; }
 
 /* Studio backgrounds for Pro (ADR 0103): a row of wall swatches, the chosen one ringed. */
-.studios { display: inline-flex; align-items: center; gap: 8px; color: var(--color-muted); font-size: .74rem; }
+.studios { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--color-muted); font-size: .74rem; }
 .studioSwatch { width: 22px; height: 22px; padding: 0; border: 1px solid color-mix(in srgb, var(--color-ink) 16%, transparent); border-radius: 999px; cursor: pointer; }
 .studioSwatch[aria-checked="true"] { outline: 2px solid var(--color-ink); outline-offset: 2px; }
 .studioSwatch:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }

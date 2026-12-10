@@ -1,7 +1,4 @@
 .page { width: 100%; max-width: calc(var(--layout-max) + 2 * var(--page-gutter)); min-width: 0; margin: 0 auto; padding: clamp(18px, 2.5vw, 32px) var(--page-gutter) 64px; }
-.head { display: grid; gap: 8px; margin-bottom: 28px; }
-.head h1 { margin: 0; font-size: 1.5rem; font-weight: 500; letter-spacing: -0.01em; }
-.head p { margin: 0; max-width: 60ch; color: var(--color-muted); font-size: .85rem; line-height: 1.55; }
 .error { margin: 0 0 16px; color: var(--color-danger); font-size: .8rem; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 28px 20px; margin: 0; padding: 0; list-style: none; }
 .card { display: grid; gap: 10px; min-width: 0; }
@@ -29,7 +26,13 @@
 .viewerClose:focus-visible { opacity: 1; outline: 2px solid var(--color-on-accent); outline-offset: -4px; }
 .viewerClose svg { width: 20px; height: 20px; opacity: 1 !important; }
 .meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; font-size: .75rem; color: var(--color-muted); }
-.actions, .confirm { display: flex; align-items: center; gap: 4px; }
+.day { display: grid; gap: 1px; min-width: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.day small { font-size: .68rem; opacity: .8; }
+.actions { display: flex; flex: none; align-items: center; gap: 4px; }
+/* Asked to delete: the question replaces the day and the icons, and only the question may wrap. */
+.confirm { gap: 2px; animation: ask 200ms ease-out; }
+.question { flex: 1; min-width: 0; margin-right: 6px; color: var(--color-ink); line-height: 1.45; text-wrap: pretty; }
+@keyframes ask { from { opacity: 0; transform: translateY(4px); } }
 .actions button { position: relative; display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px; color: var(--color-ink); background: transparent; font: inherit; cursor: pointer; }
 .actions button:hover, .actions button:focus-visible { background: color-mix(in srgb, var(--color-ink) 7%, transparent); }
 .actions button svg { width: 14px; height: 14px; }
@@ -37,8 +40,14 @@
 .actions button::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; padding: 4px 8px; border-radius: 6px; color: var(--color-canvas); background: var(--color-ink); font-size: .68rem; white-space: nowrap; opacity: 0; transform: translate(-50%, 3px); transition: opacity 150ms ease, transform 150ms ease; pointer-events: none; }
 .actions button:hover::after, .actions button:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
 @media not ((hover: hover) and (pointer: fine)) { .actions button::after { display: none; } }
-.confirm button { min-height: 32px; padding: 0 10px; border: 1px solid var(--color-line); border-radius: 999px; color: var(--color-ink); background: transparent; font: inherit; cursor: pointer; }
-.confirm .danger { border-color: var(--color-danger); color: var(--color-danger); }
+.confirm button { flex: none; min-height: 32px; padding: 0 11px; border: 0; border-radius: 10px; color: var(--color-muted); background: transparent; font: inherit; white-space: nowrap; cursor: pointer; transition: background 150ms ease, color 150ms ease; }
+.confirm button:focus-visible { color: var(--color-ink); background: color-mix(in srgb, var(--color-ink) 7%, transparent); }
+.confirm .danger { color: var(--color-danger); background: color-mix(in srgb, var(--color-danger) 11%, transparent); font-weight: 560; }
+.confirm .danger:focus-visible { color: var(--color-danger); background: color-mix(in srgb, var(--color-danger) 20%, transparent); }
+@media (hover: hover) {
+  .confirm button:hover { color: var(--color-ink); background: color-mix(in srgb, var(--color-ink) 7%, transparent); }
+  .confirm .danger:hover { color: var(--color-danger); background: color-mix(in srgb, var(--color-danger) 20%, transparent); }
+}
 .confirm button:disabled { opacity: .4; cursor: default; }
 .empty { display: grid; justify-items: start; gap: 14px; padding: 48px 0; color: var(--color-muted); font-size: .85rem; }
 .empty p { margin: 0; }
@@ -80,6 +89,7 @@
 
 /* Shared collection detail owns its outer spacing. */
 .embedded { padding: 24px 0 0; width: 100%; }
+.embedded > .categoryBar { margin: 0 0 28px; }
 
 /* One right-anchored line: options extend left and collapse back into the filter icon. */
 .categoryBar { display:flex; align-items:center; justify-content:flex-end; gap:6px; width:100%; min-width:0; margin-top:8px; }

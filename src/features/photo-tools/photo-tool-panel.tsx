@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { BookmarkIcon } from "@/components/icons/action-icons";
 import { useEffect, useRef, useState } from "react";
-import { MorphSelect } from "@/components/morph-select/morph-select";
+import { clearFlag, flagFields, requireFilled } from "@/components/required-field/required-field";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { useLocale } from "@/i18n/client";
 import { startPhotoTool, advancePhotoTool, photoToolAllowance } from "./actions";
@@ -14,7 +14,13 @@ import type { LibraryAsset } from "@/features/library-assets/types";
 import { useSearchParams } from "next/navigation";
 import { RATIOS, TOOL_KINDS, TOOL_COST, usesAgent, toolCost, type ToolKind, type ToolRequest, type ToolResult } from "./options";
 import { photoToolWords } from "./words";
+import type { Crop } from "./crop-box";
+import { Segments } from "./segments";
+import { RunButton, StudioSide } from "./studio-side";
+import bench from "./studio-bench.module.css";
 import styles from "./photo-tools.module.css";
+
+const QUALITIES = ["1k", "2k"] as const;
 
 export function ToolIcon({ kind }: { readonly kind: ToolKind | "video" | "upload" | "close" }) {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -32,42 +38,55 @@ export function ToolIcon({ kind }: { readonly kind: ToolKind | "video" | "upload
       : <path d="m6 14 6-6 6 6" />}
   </svg>;
 }
-export function PhotoToolPanel({ photoId, imageUrl, initialKind = null, onMade }: { readonly photoId: string | null; readonly imageUrl: string; readonly initialKind?: ToolKind | null; readonly onMade: (id: string, cost?: number) => void }) {
+// With `initialKind` it is the Studio's right column for that one tool; without, the row of tools under an
+// open photo in the Library. In the Studio the crop is set on the picture (`crop`), and `needPhoto` points
+// at the empty frame when the button is pressed before a photo is chosen.
+export function PhotoToolPanel({ photoId, imageUrl, initialKind = null, onMade, crop: placed, onCrop, needPhoto }: { readonly photoId: string | null; readonly imageUrl: string; readonly initialKind?: ToolKind | null; readonly onMade: (id: string, cost?: number) => void; readonly crop?: Crop; readonly onCrop?: (crop: Crop) => void; readonly needPhoto?: () => void }) {
   const locale=useLocale(),t = photoToolWords(locale),assetsWords=assetWords(locale),params=useSearchParams();
   const [kind, setKind] = useState<ToolKind | null>(initialKind);
   const [allowed, setAllowed] = useState<{ allowed: boolean; charged: boolean } | null>(null);
   const [reference, setReference] = useState<{id: string; url: string} | null>(null);
+  const referenceField = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (reference && referenceField.current) clearFlag(referenceField.current); }, [reference]);
   const [referenceBusy, setReferenceBusy] = useState(false);
   const referenceInput = useRef<HTMLInputElement>(null);
   const [background,setBackground]=useState<LibraryAsset|null>(null);
   const initialReference=params.get("reference"),initialBackground=params.get("background");
   useEffect(()=>{let live=true;if(initialReference)void listLibraryAssets(["face"]).then(items=>{const item=items?.find(a=>a.id===initialReference);if(live&&item)setReference({id:item.id,url:item.imageUrl});});return()=>{live=false;};},[initialReference]);
   useEffect(()=>{let live=true;if(initialBackground)void listLibraryAssets(["scene"]).then(items=>{const item=items?.find(a=>a.id===initialBackground);if(live&&item)setBackground(item);});return()=>{live=false;};},[initialBackground]);
-  const [prompt, setPrompt] = useState(""); const [ratio, setRatio] = useState<typeof RATIOS[number]>("3:4");
-  const [resolution, setResolution] = useState<"1k" | "2k">("1k"); const [x, setX] = useState(50); const [y, setY] = useState(50);
-  const [making, setMaking] = useState<string | null>(null); const [message, setMessage] = useState("");
+  const [prompt, setPrompt] = useState(""); const [ownRatio, setOwnRatio] = useState<typeof RATIOS[number]>("3:4");
+  const [resolution, setResolution] = useState<"1k" | "2k">("1k"); const [ownX, setX] = useState(50); const [ownY, setY] = useState(50);
+  const cropping = kind === "crop" ? placed : undefined;
+  const ratio = cropping?.ratio ?? ownRatio, x = cropping?.x ?? ownX, y = cropping?.y ?? ownY;
+  const setRatio = (next: typeof RATIOS[number]) => cropping ? onCrop?.({ ...cropping, ratio: next }) : setOwnRatio(next);
+  // The job being made and where its ID is kept: another photo can be chosen while it runs.
+  const [making, setMaking] = useState<{ readonly id: string; readonly key: string } | null>(null); const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false); const locked = useRef(false); const made = useRef(onMade);
   useEffect(() => { made.current = onMade; }, [onMade]);
-  const resumeKey = `ordrobe:photo-tool:${photoId}`;
+  const resumeKey = `ordrobe:photo-tool:${photoId ?? (initialKind && initialKind !== "model-create" ? "none" : null)}`;
+  // The settings stay when the photo changes; what belongs to the photo before does not.
+  const [forPhoto, setForPhoto] = useState(photoId);
+  if (forPhoto !== photoId) { setForPhoto(photoId); setMaking(null); setMessage(""); }
   useEffect(() => {
     let live = true; void photoToolAllowance().then(value => {
       if (!live) return; setAllowed(value);
-      try { const id = localStorage.getItem(resumeKey); if (id) setMaking(id); } catch { /* optional */ }
+      try { const id = localStorage.getItem(resumeKey); if (id) setMaking({ id, key: resumeKey }); } catch { /* optional */ }
     });
     return () => { live = false; };
   }, [resumeKey]);
-  function accept(result: ToolResult | null) {
+  function accept(result: ToolResult | null, key = resumeKey) {
     if (!result || result.status === "processing") return;
-    setMaking(null); try { localStorage.removeItem(resumeKey); } catch { /* optional */ }
+    setMaking(null); try { localStorage.removeItem(key); } catch { /* optional */ }
     if (result.status === "ready") {
-      setKind(null); setMessage(result.cost !== undefined ? t.settled(result.cost) : ""); made.current(result.id, result.cost);
+      if (!initialKind) setKind(null);
+      setMessage(result.cost !== undefined ? t.settled(result.cost) : ""); made.current(result.id, result.cost);
     } else if (result.status === "points-short") setMessage(t.short(result.cost, result.balance));
     else setMessage(result.status === "failed" ? t.failed : result.status === "invalid-input" ? t.invalid : result.status === "not-allowed" ? t.pro : t.unavailable);
   }
   useEffect(() => {
     if (!making) return;
     let live = true; let checking = false;
-    const poll = async () => { if (checking) return; checking = true; try { const next = await advancePhotoTool(making); if (live) accept(next); } finally { checking = false; } };
+    const poll = async () => { if (checking) return; checking = true; try { const next = await advancePhotoTool(making.id); if (live) accept(next, making.key); } finally { checking = false; } };
     void poll(); const timer = setInterval(() => void poll(), 4000);
     return () => { live = false; clearInterval(timer); };
     // The callback uses this photo's labels and storage key; restarting on id change prevents stale opens.
@@ -95,38 +114,62 @@ export function PhotoToolPanel({ photoId, imageUrl, initialKind = null, onMade }
     locked.current = true; setSending(true); setMessage("");
     try {
       const next = await startPhotoTool(photoId, request);
-      if (next.status === "processing") { setMaking(next.id); try { localStorage.setItem(resumeKey, next.id); } catch { /* optional */ } }
+      if (next.status === "processing") { setMaking({ id: next.id, key: resumeKey }); try { localStorage.setItem(resumeKey, next.id); } catch { /* optional */ } }
       else accept(next);
     } catch { setMessage(t.unavailable); }
     finally { locked.current = false; setSending(false); }
   }
+  const describes = kind === "edit" || kind === "model-create" || kind === "model-swap";
+  const promptField = describes ? <label className={styles.field}>{kind === "model-create" ? t.modelPrompt : kind === "model-swap" ? t.swapPrompt : t.prompt}<textarea value={prompt} required minLength={3} maxLength={1000} rows={3} onChange={event => setPrompt(event.target.value)} /></label> : null;
+  const ratioField = kind === "crop" || kind === "reframe" || kind === "model-create" ? <Segments label={t.ratio} value={ratio} options={RATIOS} onChange={setRatio} /> : null;
+  const qualityField = describes || kind === "reframe" ? <Segments label={t.resolution} value={resolution} options={QUALITIES} onChange={setResolution} /> : null;
+  const referenceFields = kind === "model-create" || kind === "model-swap" || kind === "face-swap" ? <div ref={referenceField} className={styles.field} data-flag tabIndex={-1}>
+    <span>{kind === "face-swap" ? t.reference : t.optionalReference}</span>
+    <div className={styles.referenceRow}>
+      {reference ? <>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={reference.url} alt={t.reference} /><button type="button" className={styles.tool} disabled={referenceBusy || sending} onClick={() => setReference(null)}>{t.removeReference}</button></> : null}
+      <button type="button" className={`${styles.tool} ${reveal.reveal}`} aria-label={t.reference} disabled={referenceBusy || sending || !allowed?.allowed} onClick={() => referenceInput.current?.click()}><ToolIcon kind="upload"/><span className={`${reveal.label} ${reveal.labelAfter}`}>{t.choose}</span></button>
+      <LibraryPicker kinds={["face"]} disabled={referenceBusy||sending||!allowed?.allowed} onSelect={asset=>setReference({id:asset.id,url:asset.imageUrl})}/>
+      <input ref={referenceInput} type="file" hidden accept="image/jpeg,image/png,image/webp" onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void chooseReference(file); }}/>
+    </div><p className={styles.note}>{t.referenceHint}</p>
+  </div> : null;
+  const backgroundField = kind === "model-create" ? <div className={styles.field}><span>{assetsWords.background}</span><div className={styles.referenceRow}>
+    {background ? <>{/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={background.imageUrl} alt={assetLabel(background,assetsWords)}/><span>{assetLabel(background,assetsWords)}</span><button type="button" className={styles.tool} onClick={()=>setBackground(null)}>{assetsWords.remove}</button></> : <span>{assetsWords.none}</span>}
+    <LibraryPicker kinds={["scene"]} disabled={sending||!allowed?.allowed} label={assetsWords.scenes} onSelect={setBackground}/>
+  </div></div> : null;
+  const said = message ? <p className={styles.note} role="status">{message} <Link href="/plans">{t.getPoints}</Link></p> : null;
+
+  function press(within: Element | null | undefined) {
+    const filled = requireFilled(within);
+    if (needPhoto) { needPhoto(); return; }
+    if (!filled) return;
+    if (kind === "face-swap" && !reference) { if (referenceField.current) flagFields([referenceField.current]); return; }
+    void make();
+  }
+
+  if (initialKind && kind) return <StudioSide title={t[kind]} about={t.about[kind]} foot={<>
+    {said}
+    {allowed && !allowed.allowed ? <p>{t.pro}</p> : null}
+    <RunButton label={t.run[kind]} price={!cost || allowed?.charged === false ? t.free : usesAgent(kind) ? t.upTo(cost) : t.points(cost)}
+      disabled={!allowed || sending || !!making || referenceBusy || (kind !== "crop" && !allowed.allowed)} onClick={button => press(button.closest("section"))} />
+    <p className={bench.kept}>{kind === "model-create" ? t.madeIn : t.keptIn}<Link href="/photos">{t.library}</Link></p>
+  </>}>
+    {making ? <p role="status">{t.making}</p> : <>{promptField}{ratioField}{qualityField}{referenceFields}{backgroundField}{usesAgent(kind) && allowed?.charged !== false ? <p>{t.upToHint}</p> : null}</>}
+  </StudioSide>;
+
   return <section className={styles.panel} onClick={event => event.stopPropagation()} aria-label={t.tools}>
-    {!initialKind ? <div className={styles.toolbar}>
+    <div className={styles.toolbar}>
       {TOOL_KINDS.filter(value => value === "model-create" || !!photoId).map(value => <button key={value} type="button" className={`${styles.tool} ${reveal.reveal}`} aria-label={t[value]} aria-pressed={kind === value} disabled={sending || !!making} onClick={() => { setKind(kind === value ? null : value); setMessage(""); }}>
         <span className={reveal.label}>{t[value]}</span><ToolIcon kind={value} />
       </button>)}
-    </div> : null}
+    </div>
     {making ? <p className={styles.note} role="status">{t.making}</p> : kind ? <div className={styles.settings}>
-      <div className={styles.settingsHead}><strong>{t[kind]}</strong>{!initialKind ? <button type="button" className={`${styles.tool} ${reveal.reveal}`} onClick={() => setKind(null)}><span className={reveal.label}>{t.close}</span><ToolIcon kind="close" /></button> : null}</div>
-      {kind === "edit" || kind === "model-create" || kind === "model-swap" ? <label className={styles.field}>{kind === "model-create" ? t.modelPrompt : kind === "model-swap" ? t.swapPrompt : t.prompt}<textarea value={prompt} maxLength={1000} rows={3} onChange={event => setPrompt(event.target.value)} /></label> : null}
-      {kind === "crop" || kind === "reframe" || kind === "model-create" ? <label className={styles.field}>{t.ratio}<MorphSelect value={ratio} options={RATIOS.map(value => ({ value, label: value }))} onChange={value => setRatio(value as typeof ratio)} ariaLabel={t.ratio} /></label> : null}
-      {kind === "model-create" || kind === "model-swap" || kind === "face-swap" ? <div className={styles.field}>
-        <span>{kind === "face-swap" ? t.reference : t.optionalReference}</span>
-        <div className={styles.referenceRow}>
-          {reference ? <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={reference.url} alt={t.reference} /><button type="button" className={styles.tool} disabled={referenceBusy || sending} onClick={() => setReference(null)}>{t.removeReference}</button></> : null}
-          <button type="button" className={`${styles.tool} ${reveal.reveal}`} aria-label={t.reference} disabled={referenceBusy || sending || !allowed?.allowed} onClick={() => referenceInput.current?.click()}><ToolIcon kind="upload"/><span className={`${reveal.label} ${reveal.labelAfter}`}>{t.choose}</span></button>
-          <LibraryPicker kinds={["face"]} disabled={referenceBusy||sending||!allowed?.allowed} onSelect={asset=>setReference({id:asset.id,url:asset.imageUrl})}/>
-          <input ref={referenceInput} type="file" hidden accept="image/jpeg,image/png,image/webp" onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void chooseReference(file); }}/>
-        </div><p className={styles.note}>{t.referenceHint}</p>
-      </div> : null}
-      {kind === "model-create" && !initialKind ? <p className={styles.note}>{t.createHint}</p> : kind === "face-swap" ? <p className={styles.note}>{t.faceHint}</p> : kind === "packshot" ? <p className={styles.note}>{t.packshotHint}</p> : kind === "background-remove" ? <p className={styles.note}>{t.backgroundHint}</p> : null}
-      {kind === "model-create" ? <div className={styles.field}><span>{assetsWords.background}</span><div className={styles.referenceRow}>
-        {background ? <>{/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={background.imageUrl} alt={assetLabel(background,assetsWords)}/><span>{assetLabel(background,assetsWords)}</span><button type="button" className={styles.tool} onClick={()=>setBackground(null)}>{assetsWords.remove}</button></> : <span>{assetsWords.none}</span>}
-        <LibraryPicker kinds={["scene"]} disabled={sending||!allowed?.allowed} label={assetsWords.scenes} onSelect={setBackground}/>
-      </div></div> : null}
+      <div className={styles.settingsHead}><strong>{t[kind]}</strong><button type="button" className={`${styles.tool} ${reveal.reveal}`} onClick={() => setKind(null)}><span className={reveal.label}>{t.close}</span><ToolIcon kind="close" /></button></div>
+      {promptField}{ratioField}{referenceFields}
+      {kind === "model-create" ? <p className={styles.note}>{t.createHint}</p> : kind === "face-swap" ? <p className={styles.note}>{t.faceHint}</p> : kind === "packshot" ? <p className={styles.note}>{t.packshotHint}</p> : kind === "background-remove" ? <p className={styles.note}>{t.backgroundHint}</p> : null}
+      {backgroundField}
       {kind === "crop" ? <>
         <div className={styles.cropPreview} style={{ aspectRatio: ratio.replace(":", "/") }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -135,11 +178,11 @@ export function PhotoToolPanel({ photoId, imageUrl, initialKind = null, onMade }
         <label className={styles.field}>{t.x}<input type="range" min={0} max={100} value={x} onChange={event => setX(Number(event.target.value))} /></label>
         <label className={styles.field}>{t.y}<input type="range" min={0} max={100} value={y} onChange={event => setY(Number(event.target.value))} /></label>
         <p className={styles.note}>{t.cropHint}</p>
-      </> : usesAgent(kind) ? <p className={styles.note}>{kind === "upscale" ? t.upscaleHint : t.agentHint}</p> : kind === "background-remove" ? null : <label className={styles.field}>{t.resolution}<MorphSelect value={resolution} options={[{ value: "1k", label: "1k" }, { value: "2k", label: "2k" }]} onChange={value => setResolution(value as "1k" | "2k")} ariaLabel={t.resolution} /></label>}
+      </> : usesAgent(kind) ? <p className={styles.note}>{kind === "upscale" ? t.upscaleHint : t.agentHint}</p> : qualityField}
       <p className={styles.note}>{t.original}</p>
       {kind !== "crop" && allowed && !allowed.allowed ? <p className={styles.note}>{t.pro}</p> : null}
-      <div className={styles.submitRow}><span className={styles.price}>{!cost || allowed?.charged === false ? t.free : usesAgent(kind) ? t.reserve(cost) : t.points(cost)}</span><button type="button" className={`${styles.primary} ${reveal.reveal}`} disabled={!request || !allowed || sending || referenceBusy || (kind !== "crop" && !allowed.allowed) || ((kind === "edit" || kind === "model-create" || kind === "model-swap") && prompt.trim().length < 3)} onClick={() => void make()}><span className={reveal.label}>{t.make}</span><BookmarkIcon /></button></div>
+      <div className={styles.submitRow}><span className={styles.price}>{!cost || allowed?.charged === false ? t.free : usesAgent(kind) ? t.reserve(cost) : t.points(cost)}</span><button type="button" className={`${styles.primary} ${reveal.reveal}`} disabled={!request || !allowed || sending || referenceBusy || (kind !== "crop" && !allowed.allowed)} onClick={event => press(event.currentTarget.closest("section"))}><span className={reveal.label}>{t.make}</span><BookmarkIcon /></button></div>
     </div> : null}
-    {message ? <p className={styles.note} role="status">{message} <Link href="/plans">{t.getPoints}</Link></p> : null}
+    {said}
   </section>;
 }

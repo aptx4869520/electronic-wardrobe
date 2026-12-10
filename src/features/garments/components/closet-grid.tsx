@@ -101,6 +101,20 @@ export function ClosetGrid({ garments, looks, canEdit, initialView = "circle" }:
     );
   }, [currentQuery, garmentSelection.kind, pathname]);
 
+  // On a touch screen the filters open at a tap on their strip and close once one is chosen or the page
+  // is tapped; with a mouse they follow the pointer (closet.module.css).
+  const rail = useRef<HTMLElement>(null);
+  const [railOpen, setRailOpen] = useState(false);
+  const openingTap = useRef(false);
+  useEffect(() => {
+    if (!railOpen) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (!rail.current?.contains(event.target as Node)) setRailOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [railOpen]);
+
   function openGarment(garment: Garment, trigger: HTMLButtonElement) {
     returnFocusRef.current = trigger;
     recordOpen(garment.id);
@@ -121,6 +135,7 @@ export function ClosetGrid({ garments, looks, canEdit, initialView = "circle" }:
   }
 
   function selectFilter(filter: GarmentFilter) {
+    setRailOpen(false);
     window.history.pushState(
       null,
       "",
@@ -139,7 +154,20 @@ export function ClosetGrid({ garments, looks, canEdit, initialView = "circle" }:
     >
       <h1 className={styles.srOnly} id="collection-title">{t.title}</h1>
 
-      <aside className={styles.filterRail}>
+      <aside
+        ref={rail}
+        className={styles.filterRail}
+        data-open={railOpen || undefined}
+        onPointerDown={(event) => {
+          openingTap.current = event.pointerType !== "mouse" && !railOpen;
+          if (openingTap.current) setRailOpen(true);
+        }}
+        onClickCapture={(event) => {
+          // The tap that opens the rail lands on a filter not yet seen: it only opens.
+          if (openingTap.current) event.stopPropagation();
+          openingTap.current = false;
+        }}
+      >
         <div className={styles.filterScroller} role="group" aria-label={t.filterLabel}>
           <LayoutGroup id="closet-filters">
             {GARMENT_FILTERS.map((filter) => {

@@ -5,6 +5,8 @@ Updated: 2026-12-10 · `feature/supabase-auth`（2026-11-30 創作室／媒體�
 Ordrobe 個人衣櫃、穿搭、創作室、媒體庫與社交。舊狀態見 [封存](docs/archive/CURRENT_STATE-before-photo-tools-2026-11-27.md)；決策見 DECISIONS.md／ADR。
 
 ## 目前狀態
+- 2026-12-10 介面修正：全站必填欄位紅色 *＋漏填發紅抖動；點擊後不再殘留選取外觀（ADR 0111，建置時自動處理，`postcss.config.mjs`＋`tools/postcss/`）；媒體庫各分頁共用頁首不再跳位；照片說明列與刪除確認排成一行；選圖器與畫質選單排版；深色背景去光暈；「模特兒試穿」改「人台試穿」；推薦碼無人使用時不顯示「還沒有人用過」。
+- 2026-12-10 創作室改為版面 A（左圖右控、執行鈕固定位置、工具分組、裁切直接在照片上拖曳；空白區中性灰＋圖片圖示），數值見 docs/UI_TUNING.md「Studio layout A」。穿衣建議相同的時段合併成一列。
 - 2026-12-10 VIP 與推薦碼（ADR 0110，雲端 migration 已套）：管理者在個人頁「會員」發放有期限的 VIP（點數包成本價＋10%、每月上限 NT$3,000、含 Pro 功能）；註冊可填推薦碼或用 `/login?ref=CODE`（+10 點，首次原價付款再 +20 點）；會員頁看得到誰用誰的推薦碼。分潤未做。同日調整：期限加 180 天與 365 天，選取改成單一滑動淡底，會員列的加入／上次登入改用圖示並縮成右側窄欄，無限點數顯示 ∞，中間刻意留白給之後的推薦人頭像等資訊。
 - 2026-11-30 網址：`ordrobe.com` 已上線，綁定 Preview 分支 `feature/supabase-auth`（Vercel 專案網域 gitBranch），`www` 308 轉 `ordrobe.com`；Cloudflare DNS 新增 A `@`→216.198.79.1、CNAME `www`→`3c03836f1bb2ac0a.vercel-dns-017.com`（僅 DNS）；Vercel 部署保護例外加入 `ordrobe.com`（其餘 Preview 網址仍受保護）。Turnstile 與 Supabase Site URL／`https://ordrobe.com/**` 原本就已設定。正式上線時改把網域接到 Production。
 - 2026-11-30 語言：沒選過語言時依瀏覽器第一語言，中文→繁中、其他或無→英文（`i18n/locales.ts`）；`<html lang>` 靜態預設 `en`，載入後依語言更新。首頁大圖移除小標與大標，`<h1>` 改為僅讀屏可見（`landing-hero.tsx`）。

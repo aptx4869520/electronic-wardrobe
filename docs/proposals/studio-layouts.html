@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-Hant" data-theme="light">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>創作室版面草稿</title>
+<style>
+:root{--canvas:#f1efe9;--surface:#f8f6f1;--ink:#0b0b0b;--muted:#6b675f;--line:#d9d5cb;--photo:linear-gradient(160deg,#d9cfc0,#b9ab97);--figure:#8f8271}
+[data-theme=dark]{--canvas:#141412;--surface:#1e1d1a;--ink:#f3f1ea;--muted:#a09b90;--line:#36342f;--photo:linear-gradient(160deg,#4c463c,#2e2a24);--figure:#857a69}
+*{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--ink);font:14px/1.6 -apple-system,"PingFang TC",sans-serif;transition:background .25s,color .25s}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}:focus:not(:focus-visible){outline:none}button:focus-visible{outline:none;background:color-mix(in srgb,var(--ink) 10%,transparent)}
+.top{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:14px 28px;background:color-mix(in srgb,var(--canvas) 88%,transparent);backdrop-filter:blur(14px)}
+.top b{font-weight:560;margin-right:auto}.pick{display:flex;gap:4px;flex-wrap:wrap}.pick button{padding:7px 14px;border-radius:10px;color:var(--muted);transition:.16s}.pick [aria-pressed=true]{background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink)}
+.why{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:28px;max-width:1180px;margin:10px auto 22px;padding:0 28px}.why h2{font-size:1.15rem;font-weight:560;margin:0 0 4px}.why p{margin:0;color:var(--muted);font-size:.84rem}.why small{display:block;color:var(--ink);font-size:.78rem;margin-bottom:2px}
+.frame{position:relative;width:min(1180px,calc(100% - 56px));height:640px;margin:0 auto 40px;overflow:hidden;border-radius:18px;background:var(--canvas);box-shadow:0 0 0 1px var(--line),0 18px 50px rgb(0 0 0/7%);display:grid;transition:width .3s}
+[data-size=phone] .frame{width:375px;height:720px}
+/* shared parts */
+.tools{display:flex;gap:2px;align-items:center;min-width:0}.group{display:flex;gap:2px}.group+.group{margin-left:16px}
+.tool{position:relative;display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 11px;border-radius:10px;color:var(--muted);white-space:nowrap;transition:background .16s,color .16s}.tool svg{width:18px;height:18px;flex:none}.tool[aria-pressed=true]{background:var(--ink);color:var(--canvas)}
+.tool span{display:none}.tool[aria-pressed=true] span{display:inline}@media(hover:hover){.tool:not([aria-pressed=true]):hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}}
+.canvas{position:relative;display:grid;place-items:center;min:0;min-height:0;min-width:0}.photo{position:relative;height:100%;max-height:100%;aspect-ratio:3/4;max-width:100%;border-radius:16px;background:var(--photo);overflow:hidden;display:grid;place-items:end center}.photo>svg{width:56%;height:86%;color:var(--figure)}
+.swap{position:absolute;right:10px;top:10px;display:flex;gap:4px}.swap button{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:color-mix(in srgb,var(--surface) 86%,transparent)}.swap svg{width:17px;height:17px}
+.crop{position:absolute;inset:14% 9%;box-shadow:0 0 0 999px rgb(0 0 0/38%);border:1.5px solid #fff;border-radius:4px;display:none}.frame[data-tool=crop] .crop{display:block}
+.panel{display:flex;flex-direction:column;gap:16px;min-width:0;min-height:0}.panel h3{font-size:1rem;font-weight:560;margin:0}.panel .d{margin:-12px 0 0;color:var(--muted);font-size:.8rem}
+.f{display:grid;gap:7px;font-size:.78rem}.box{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:11px 13px;color:var(--muted);min-height:44px;display:flex;justify-content:space-between}.box.big{min-height:92px}.seg{display:flex;gap:4px}.seg button{flex:1;height:36px;border-radius:10px;color:var(--muted);background:color-mix(in srgb,var(--ink) 4%,transparent);font-size:.78rem}.seg [aria-pressed=true]{background:color-mix(in srgb,var(--ink) 13%,transparent);color:var(--ink)}
+.go{margin-top:auto;display:flex;align-items:center;justify-content:center;gap:10px;height:48px;border-radius:14px;background:var(--ink);color:var(--canvas);font-weight:560;width:100%;flex:none;transition:transform .16s}.go i{font-style:normal;font-weight:400;opacity:.66;font-size:.8rem}.go:active{transform:scale(.985)}
+.keep{margin:-6px 0 0;text-align:center;color:var(--muted);font-size:.72rem}
+.steps{display:none}
+/* A: picture left, controls right */
+[data-layout=a] .frame{grid-template:56px minmax(0,1fr)/minmax(0,1fr) 340px;gap:18px 44px;padding:22px 34px 28px}[data-layout=a] .tools{grid-column:1/-1}
+/* B: canvas with a bar under it */
+[data-layout=b] .frame{grid-template:56px minmax(0,1fr) auto/minmax(0,1fr);gap:14px;padding:22px 34px 24px}[data-layout=b] .tools{justify-content:center}[data-layout=b] .panel{flex-direction:row;align-items:flex-end;gap:12px;width:min(860px,100%);margin:auto;padding:12px;border-radius:18px;background:var(--surface);box-shadow:0 8px 30px rgb(0 0 0/9%)}[data-layout=b] .panel h3,[data-layout=b] .panel .d,[data-layout=b] .keep{display:none}[data-layout=b] .fields{display:flex;gap:12px;flex:1;align-items:flex-end;min-width:0}[data-layout=b] .f{flex:1}[data-layout=b] .box.big{min-height:44px}[data-layout=b] .go{width:auto;padding:0 20px;height:44px;white-space:nowrap}
+.fields{display:grid;gap:16px}
+/* C: named tools, picture, controls */
+[data-layout=c] .frame{grid-template:minmax(0,1fr)/168px minmax(0,1fr) 300px;gap:32px;padding:28px 28px 28px 20px}[data-layout=c] .tools{flex-direction:column;align-items:stretch;gap:14px;overflow:auto}[data-layout=c] .group{flex-direction:column}[data-layout=c] .group::before{content:attr(data-name);font-size:.68rem;color:var(--muted);padding:0 11px 4px}[data-layout=c] .group+.group{margin:0}[data-layout=c] .tool span{display:inline}[data-layout=c] .tool{height:34px;font-size:.82rem}
+/* D: steps */
+[data-layout=d] .frame{grid-template:56px 40px minmax(0,1fr)/minmax(0,1fr);gap:12px;padding:22px 34px 28px;justify-items:center}[data-layout=d] .steps{display:flex;gap:26px;align-items:center;color:var(--muted);font-size:.82rem}[data-layout=d] .steps button{padding:4px 2px;color:var(--muted);border-bottom:2px solid transparent}[data-layout=d] .steps [aria-pressed=true]{color:var(--ink);border-color:var(--ink)}[data-layout=d] .canvas,[data-layout=d] .panel{grid-area:3/1;transition:opacity .25s,transform .25s}[data-layout=d] .canvas{width:100%}[data-layout=d] .panel{width:min(440px,100%);padding-top:10px}[data-layout=d] .frame:not([data-step="2"]) .panel,[data-layout=d] .frame[data-step="2"] .canvas{opacity:0;pointer-events:none;transform:translateY(8px)}
+/* phone: every layout is one column; the button stays at the bottom */
+[data-size=phone] .frame{grid-template:48px minmax(0,1fr) auto/minmax(0,1fr);gap:12px;padding:16px}[data-size=phone] .tools{grid-column:1;flex-direction:row;align-items:center;gap:2px;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;mask-image:linear-gradient(90deg,#000 88%,transparent)}[data-size=phone] .group{flex-direction:row}[data-size=phone] .group::before{display:none}[data-size=phone] .tool:not([aria-pressed=true]) span{display:none}[data-size=phone] .panel .d,[data-size=phone] .keep{display:none}[data-size=phone] .panel h3{display:none}[data-size=phone] .box.big{min-height:60px}[data-size=phone] .fields{gap:10px;display:grid}[data-size=phone] .panel{gap:12px;flex-direction:column;align-items:stretch;width:100%}[data-size=phone] .go{width:100%}
+[data-size=phone][data-layout=d] .frame{grid-template:48px 34px minmax(0,1fr)/minmax(0,1fr)}[data-size=phone][data-layout=b] .panel{padding:10px}
+@media(max-width:820px){.why{grid-template-columns:1fr;gap:12px}}
+</style>
+<body data-layout="a" data-size="desktop">
+<div class="top"><b>創作室版面草稿</b><div class="pick" id="layout"></div><div class="pick" id="size"><button data-v="desktop">桌面</button><button data-v="phone">手機</button></div><button id="theme" style="padding:7px 10px">深色／淺色</button></div>
+<section class="why" id="why"></section>
+<div class="frame" data-tool="edit" data-step="2"><nav class="tools" id="tools"></nav><div class="steps" id="steps"></div>
+<div class="canvas"><div class="photo"><svg viewBox="0 0 100 160" fill="currentColor"><circle cx="50" cy="22" r="13"/><path d="M34 40h32c9 0 13 7 14 15l5 42-10 2-7-35v96H53v-52h-6v52H32V64l-7 35-10-2 5-42c1-8 5-15 14-15z"/></svg><div class="crop"></div><div class="swap"><button aria-label="上傳" title="上傳"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 14v5h14v-5"/></svg></button><button aria-label="從媒體庫選取" title="從媒體庫選取"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 4h13v13H7zM4 8v12h12M8 15l4-4 3 3 2-2 3 3"/></svg></button></div></div></div>
+<div class="panel" id="panel"></div></div>
+<script>
+const I={man:"M12 3v2m-3 0h6l2 5-2 6H9l-2-6zm3 11v5m-3 0h6",photo:"M5 4h14v16H5zM9 17c0-4 6-4 6 0M12 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4",make:"M10 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6M4 20c0-7 12-7 12 0M19 5v6m-3-3h6",swap:"M12 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4M8 17c0-4 8-4 8 0M4 9V4h5M20 15v5h-5",face:"M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5M9 10v1m6-1v1m-6 3c2 2 4 2 6 0",pack:"M8 6l-4 3 2 3 2-1v8h8v-8l2 1 2-3-4-3c-1 2-7 2-8 0",edit:"M4 20l11-11 3 3L7 22zM17 3v4m-2-2h4",crop:"M7 3v14h14M3 7h14v14",wide:"M8 8h8v8H8zM3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5",up:"M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7",erase:"M9 19l-5-5L14 4l6 6-9 9zM9 9l6 6",film:"M3 6h12v12H3zM15 10l6-3v10l-6-3"};
+const G=[["試穿",[["man","人台試穿"],["photo","照片試穿"]]],["模特兒",[["make","建立模特兒"],["swap","替換模特兒"],["face","換臉"]]],["照片",[["pack","商品精修"],["edit","修圖"],["crop","裁切"],["wide","AI 擴圖"],["up","升畫質"],["erase","去背"]]],["影片",[["film","製作影片"]]]];
+const prompt=p=>`<div class="f">描述<div class="box big">${p}</div></div>`,seg=(n,v)=>`<div class="f">${n}<div class="seg">${v.map((x,i)=>`<button aria-pressed="${!i}">${x}</button>`).join("")}</div></div>`,Q=seg("畫質",["1K","2K"]),R=seg("比例",["1:1","4:5","3:4","9:16"]);
+const T={man:["把穿搭穿到人台上。",seg("角度",["正面","背面"])+seg("體型",["標準","我的"]),"試穿",6],photo:["衣服穿到你的照片上。",seg("背景",["原本","攝影棚"])+Q,"試穿",8],make:["用文字建立模特兒。",prompt("短髮、白襯衫、站姿")+R,"建立",4],swap:["換掉照片裡的人。",prompt("換成長髮女性，姿勢不變")+Q,"替換",4],face:["換成參考照的臉。",`<div class="f">臉部參考照<div class="box">選一張清楚的正面照</div></div>`,"換臉",12],pack:["整理成乾淨的商品照。","","精修",12],edit:["用一句話說想改什麼。",prompt("把背景換成淺灰色")+Q,"修圖",4],crop:["在照片上直接拖曳範圍。",R,"裁切",0],wide:["補出畫面外的內容。",R+Q,"擴圖",4],up:["放大並補回細節。","","升畫質",12],erase:["只留下主體。","","去背",2],film:["讓照片動起來。",seg("長度",["5 秒","10 秒"])+seg("畫質",["480p","720p"]),"製作影片",20]};
+const L={a:["A　左圖右控（建議）","照片固定在左、設定固定在右，執行鈕永遠在右下角同一個位置。","和人台試穿現在的版面一致，切換功能時眼睛不用重新找。","寬度不足時要改成上下排。"],b:["B　底部操作列","照片放到最大，設定收成底下一條。","最像相機與修圖 App，畫面最乾淨。","設定多的功能（替換模特兒、照片試穿）會塞不下。"],c:["C　具名工具列＋三欄","工具直接列出名稱並分組，不用懸停猜圖示。","十二個功能一眼看懂，適合新會員。","照片變小；和你偏好的「圖示優先」不同。"],d:["D　分步驟","選照片 → 設定 → 成果，一次只做一件事。","最不容易出錯，手機上最順。","熟練後每次都多點一兩下，改設定時看不到照片。"]};
+const $=s=>document.querySelector(s),fr=$(".frame"),b=document.body;
+$("#layout").innerHTML=Object.keys(L).map(k=>`<button data-v="${k}">${k.toUpperCase()}</button>`).join("");
+$("#tools").innerHTML=G.map(([n,t])=>`<div class="group" data-name="${n}">${t.map(([k,x])=>`<button class="tool" data-k="${k}" aria-label="${x}" title="${x}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${I[k]}"/></svg><span>${x}</span></button>`).join("")}</div>`).join("");
+$("#steps").innerHTML=["照片","設定","成果"].map((x,i)=>`<button data-s="${i+1}">${i+1}　${x}</button>`).join("");
+const name=k=>G.flatMap(g=>g[1]).find(t=>t[0]===k)[1];
+function draw(){const k=fr.dataset.tool,[d,f,go,c]=T[k],[h,p,y,n]=L[b.dataset.layout];
+$("#panel").innerHTML=`<h3>${name(k)}</h3><p class="d">${d}</p><div class="fields">${f}</div><button class="go">${go}<i>${c?c+" 點":"免費"}</i></button><p class="keep">原圖會保留，成果另存到媒體庫</p>`;
+$("#why").innerHTML=`<div><h2>${h}</h2><p>${p}</p></div><p><small>好處</small>${y}</p><p><small>代價</small>${n}</p>`;
+document.querySelectorAll(".tool").forEach(e=>{e.setAttribute("aria-pressed",e.dataset.k===k);if(e.dataset.k===k)e.parentNode.parentNode.scrollTo({left:e.offsetLeft-60})});
+document.querySelectorAll("#layout button").forEach(e=>e.setAttribute("aria-pressed",e.dataset.v===b.dataset.layout));
+document.querySelectorAll("#size button").forEach(e=>e.setAttribute("aria-pressed",e.dataset.v===b.dataset.size));
+document.querySelectorAll("#steps button").forEach(e=>e.setAttribute("aria-pressed",e.dataset.s===fr.dataset.step))}
+document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;if(t.dataset.k)fr.dataset.tool=t.dataset.k;else if(t.dataset.s)fr.dataset.step=t.dataset.s;else if(t.parentNode.id==="layout")b.dataset.layout=t.dataset.v;else if(t.parentNode.id==="size")b.dataset.size=t.dataset.v;else if(t.id==="theme"){const r=document.documentElement;r.dataset.theme=r.dataset.theme==="dark"?"light":"dark"}else if(t.parentNode.className==="seg"){[...t.parentNode.children].forEach(x=>x.setAttribute("aria-pressed",x===t));return}else return;draw()});
+draw();
+</script></body></html>

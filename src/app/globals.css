@@ -9,6 +9,8 @@
   --color-focus: #0b0b0b;
   --color-danger: #b3261e;
   --color-success: #2f6b3b;
+  /* The * in a required field's box: --color-danger, spelled out because a picture cannot read it. */
+  --required-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23b3261e' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M5 1.2v7.6M1.7 3.1l6.6 3.8M8.3 3.1L1.7 6.9'/%3E%3C/svg%3E");
   /* Buttons (owner, 2026-11-23, style "A+B"): a top highlight and a faint shadow, pressing in by a
      pixel. Dark mode gets its own values here later. "D" (a moving gradient) is kept for the few
      calls to action that should stand out. */
@@ -30,6 +32,9 @@
   --color-on-danger: #fff;
   /* A white backing for garment photos and pictures made on white (they stay light in dark mode). */
   --color-photo: #fff;
+  /* An empty picture frame and the mark in it: plain grey, not the page's cream. */
+  --color-blank: #e6e6e6;
+  --color-blank-mark: #a3a3a3;
   /* Shadows under cards and floating panels. */
   --shadow-soft: 0 1px 2px rgb(0 0 0 / 6%);
   --shadow-float: 0 14px 36px rgb(11 11 11 / 16%);
@@ -49,11 +54,14 @@
   --color-focus: #f1eee8;
   --color-danger: #f2877d;
   --color-success: #7fc28a;
+  --required-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23f2877d' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M5 1.2v7.6M1.7 3.1l6.6 3.8M8.3 3.1L1.7 6.9'/%3E%3C/svg%3E");
   --raise-dark: inset 0 1px 0 rgb(255 255 255 / 30%), 0 1px 2px rgb(0 0 0 / 40%);
   --raise-light: inset 0 1px 0 rgb(255 255 255 / 6%), inset 0 0 0 1px rgb(255 255 255 / 8%), 0 1px 2px rgb(0 0 0 / 40%);
   --press: inset 0 1px 3px rgb(0 0 0 / 45%);
   --color-on-danger: #1a0d0b;
   --color-photo: #ece9e3;
+  --color-blank: #242424;
+  --color-blank-mark: #6b6b6b;
   --shadow-soft: 0 1px 0 rgb(255 255 255 / 4%) inset, 0 1px 2px rgb(0 0 0 / 30%);
   --shadow-float: 0 18px 44px rgb(0 0 0 / 55%), 0 0 0 1px rgb(255 255 255 / 6%);
   color-scheme: dark;
@@ -70,11 +78,14 @@
     --color-focus: #f1eee8;
     --color-danger: #f2877d;
     --color-success: #7fc28a;
+    --required-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23f2877d' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M5 1.2v7.6M1.7 3.1l6.6 3.8M8.3 3.1L1.7 6.9'/%3E%3C/svg%3E");
     --raise-dark: inset 0 1px 0 rgb(255 255 255 / 30%), 0 1px 2px rgb(0 0 0 / 40%);
     --raise-light: inset 0 1px 0 rgb(255 255 255 / 6%), inset 0 0 0 1px rgb(255 255 255 / 8%), 0 1px 2px rgb(0 0 0 / 40%);
     --press: inset 0 1px 3px rgb(0 0 0 / 45%);
     --color-on-danger: #1a0d0b;
     --color-photo: #ece9e3;
+    --color-blank: #242424;
+    --color-blank-mark: #6b6b6b;
     --shadow-soft: 0 1px 0 rgb(255 255 255 / 4%) inset, 0 1px 2px rgb(0 0 0 / 30%);
     --shadow-float: 0 18px 44px rgb(0 0 0 / 55%), 0 0 0 1px rgb(255 255 255 / 6%);
     color-scheme: dark;
@@ -132,20 +143,28 @@ button {
   color: var(--color-inverse);
 }
 
+/* After a click nothing is ringed, not even by the browser's own outline. Focus looks written anywhere
+   else are held back in the same case by tools/postcss/pointer-state.cjs. */
+:root[data-reveal-input="pointer"] :focus-visible { outline: none; }
+
 /* Borderless button focus: a faint ink wash laid over the button's own background (so filled buttons keep
    their colour), plus a bottom marker when a picture covers the wash. Never opacity: focus returns to a trigger
    after a menu or dialog closes and can linger after a click, and a dimmed button reads as disabled
-   (owner, 2026-11-25, option A). */
+   (owner, 2026-11-25, option A). Only while moving by keyboard: after a click the browser may still match
+   :focus-visible, and the wash then showed as an odd grey box (owner, 2026-12-10). */
 button:focus-visible {
   /* Project rule: feature styles must not reintroduce an enclosing focus ring. */
   outline: 0 !important;
+}
+
+:where(:root:not([data-reveal-input="pointer"])) button:focus-visible {
   background-image: linear-gradient(
     color-mix(in srgb, var(--color-ink) 7%, transparent),
     color-mix(in srgb, var(--color-ink) 7%, transparent)
   );
 }
 
-button:focus-visible:has(img, picture, canvas) {
+:where(:root:not([data-reveal-input="pointer"])) button:focus-visible:has(img, picture, canvas) {
   box-shadow: 0 3px 0 color-mix(in srgb, var(--color-ink) 45%, transparent);
 }
 
@@ -162,6 +181,32 @@ select:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
+
+/* Required fields (owner, 2026-12-10): a red * inside the box, at its end. Sent empty, the box glows red
+   and shakes (components/required-field). These win over each form's own box, so every form gets them
+   by marking a field `required`. --required-end moves the * clear of something already at that end. */
+input:required:not([type="checkbox"], [type="radio"], [type="file"]),
+textarea:required {
+  padding-right: calc(var(--required-end, 12px) + 18px) !important;
+  background-image: var(--required-star) !important;
+  background-repeat: no-repeat !important;
+  background-position: right var(--required-end, 12px) center !important;
+  background-size: 9px 9px !important;
+}
+textarea:required { background-position: right 12px top 14px !important; }
+label:has(> input[type="checkbox"]:required)::after { content: "*" / ""; color: var(--color-danger); }
+
+/* data-flag: something other than a field that has to be filled, such as a picture frame. */
+:is(input, textarea, label, [data-flag])[data-missing],
+button[data-required="empty"][data-missing] {
+  border-color: var(--color-danger) !important;
+  outline: none !important;
+  box-shadow:
+    0 0 0 1px var(--color-danger),
+    0 0 0 5px color-mix(in srgb, var(--color-danger) 18%, transparent),
+    0 0 22px color-mix(in srgb, var(--color-danger) 34%, transparent) !important;
+}
+label[data-missing] { border-radius: 8px; }
 
 :target { scroll-margin-top: calc(var(--header-height) + 16px); }
 

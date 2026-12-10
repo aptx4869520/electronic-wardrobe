@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { MorphSelect } from "@/components/morph-select/morph-select";
+import { requireFilled } from "@/components/required-field/required-field";
 import { FeedbackIcon, feedbackHost, useActionFeedback } from "@/components/action-feedback/action-feedback";
 import { CheckIcon, CloseIcon, HeartIcon, OpenIcon, PlusIcon, TrashIcon } from "@/components/icons/action-icons";
 import type { BodySpec } from "@/features/try-on/body/body-model";
@@ -94,12 +95,17 @@ function WishRow({ wish, onGone, pieces, body }: {
   const current = { ...wish, imageUrl };
   const router = useRouter();
   const bought = useActionFeedback();
+  const row = useRef<HTMLLIElement>(null);
   const [category, setCategory] = useState<GarmentCategory | "">(wish.category ?? "");
   const [askCategory, setAskCategory] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
 
   async function buy() {
-    if (!wish.category && !category) { setAskCategory(true); return; }
+    if (!wish.category && !category) {
+      if (askCategory) requireFilled(row.current);
+      setAskCategory(true);
+      return;
+    }
     let garmentId: string | undefined;
     const ok = await bought.run(async () => {
       const result = await boughtWish({ id: wish.id, day: localDay(), category: category || null });
@@ -112,7 +118,7 @@ function WishRow({ wish, onGone, pieces, body }: {
   }
 
   return (
-    <li className={styles.wish}>
+    <li ref={row} className={styles.wish}>
       <WishPicture wish={wish} imageUrl={imageUrl} onImage={setImageUrl} onFailure={(message) => onGone(message)} />
       <div className={styles.wishTop}>
         <span className={styles.wishBadge} aria-hidden="true"><HeartIcon /></span>
@@ -138,7 +144,7 @@ function WishRow({ wish, onGone, pieces, body }: {
         {askCategory ? (
           <div className={styles.wishAsk}>
             <span>{t.whatKind}</span>
-            <MorphSelect className={styles.wishSelect} ariaLabel={t.whatKind} value={category} placeholder={t.choose}
+            <MorphSelect className={styles.wishSelect} ariaLabel={t.whatKind} required value={category} placeholder={t.choose}
               options={GARMENT_CATEGORIES.map((value) => ({ value, label: g.category(value) }))} onChange={(value) => setCategory(value as GarmentCategory)} />
           </div>
         ) : null}
@@ -146,7 +152,7 @@ function WishRow({ wish, onGone, pieces, body }: {
       <div className={styles.wishFoot}>
         {/* The price and "Bought it" on one line; trying it on and the shop under them. */}
         <span className={styles.wishPrice}>{wish.price != null ? formatPrice(wish.price) : "—"}</span>
-        <button type="button" className={`${styles.wishBought} ${feedbackHost}`} onClick={() => void buy()} disabled={bought.busy || (askCategory && !category)}
+        <button type="button" className={`${styles.wishBought} ${feedbackHost}`} onClick={() => void buy()} disabled={bought.busy}
           title={t.boughtTitle}>
           <FeedbackIcon state={bought.state} round={bought.round}><CheckIcon /></FeedbackIcon>
           <span>{t.bought}</span>
@@ -199,7 +205,6 @@ export function WishesPanel({ wishes: initial, pieces = [], body = null }: {
   const added = useActionFeedback();
 
   function add() {
-    if (!draft.name.trim()) return;
     setMessage("");
     startTransition(async () => {
       await added.run(async () => {
@@ -261,8 +266,7 @@ export function WishesPanel({ wishes: initial, pieces = [], body = null }: {
             <input {...field("note")} placeholder={t.note} maxLength={280} aria-label={t.note} className={styles.wishWide} />
           </div>
           <div className={styles.wishFormFoot}>
-            <span className={styles.wishFormHint}>{t.onlyName}</span>
-            <button type="submit" className={`${styles.wishAdd} ${feedbackHost}`} disabled={!draft.name.trim() || pending}>
+            <button type="submit" className={`${styles.wishAdd} ${feedbackHost}`} disabled={pending}>
               <FeedbackIcon state={added.state} round={added.round}><PlusIcon /></FeedbackIcon>
               <span>{t.keep}</span>
             </button>

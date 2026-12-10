@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { requireFilled } from "@/components/required-field/required-field";
 import { FREE_POINTS, OFFERS, PACKS, PASS_TIERS, PASSES, PLANS, planProduct, POINT_COST, priceFor, TIER_LIMITS, vipPackPoints, type MemberTier, type Product } from "@/features/credits/pricing";
 import { cancelPlan, startCheckout } from "@/features/payments/actions/payments";
 import { formatLocal, formatNtd } from "@/features/payments/local-prices";
@@ -152,14 +153,14 @@ function ReviewSheet({ product, member, price, charged, busy, onClose, onPay, fi
         </dl>
         <p className={styles.sheetNote}>{r.once}</p>
         <label className={styles.consent}>
-          <input type="checkbox" checked={agreed} disabled={busy} onChange={(event) => setAgreed(event.target.checked)} autoFocus />
+          <input type="checkbox" required checked={agreed} disabled={busy} onChange={(event) => setAgreed(event.target.checked)} autoFocus />
           <span>
             {r.agreeBefore}<Link href="/terms" target="_blank">{r.terms}</Link>{r.agreeAfter}
           </span>
         </label>
         <div className={styles.sheetActions}>
           <button type="button" className={styles.quiet} disabled={busy} onClick={() => dialog.current?.close()}>{r.back}</button>
-          <button type="button" className={styles.buy} disabled={busy || !agreed} aria-busy={busy} onClick={() => onPay(agreed)}>
+          <button type="button" className={styles.buy} disabled={busy} aria-busy={busy} onClick={() => { if (requireFilled(dialog.current)) onPay(agreed); }}>
             {busy ? r.goingToEcpay : r.pay(formatNtd(cost))}
           </button>
         </div>

@@ -56,6 +56,8 @@
 
 .meter:hover .detail,
 .meter:focus-visible .detail { opacity: 1; transform: translate(-50%, 0); }
+/* No hover on a touch screen: a tap shows the step. */
+@media (hover: none) { .meter:focus .detail { opacity: 1; transform: translate(-50%, 0); } }
 
 .meter[data-compact="true"] { width: 200px; }
 .meter[data-compact="true"] .row { justify-content: center; }

@@ -64,7 +64,7 @@ export function NewPasswordForm() {
         onChange={(event) => setPassword(event.target.value)}
         disabled={state === "saving"}
       />
-      <button type="submit" className={styles.primary} disabled={state === "saving" || !password}>
+      <button type="submit" className={styles.primary} disabled={state === "saving"}>
         {state === "saving" ? t.saving : t.save}
       </button>
       {state === "weak" ? (

@@ -22,3 +22,18 @@ export function detailedDressAdvice(period:ForecastPeriod, locale:"zh-TW"|"en") 
  period.rainChance!==null&&period.rainChance>=50?(zh?"帶摺傘，鞋款選防潑水材質。":"Bring an umbrella and water-resistant footwear."):null].filter(Boolean);
  return [clothes,...extras].join(" ");
 }
+
+export interface DaypartGroup { readonly parts: readonly { readonly key: Daypart; readonly at: number }[]; readonly hasForecast: boolean; readonly advice: string | null; readonly minC: number | null; readonly maxC: number | null }
+// Neighbouring parts of the day with the same advice share one row (owner, 2026-12-10), its range
+// covering them all.
+export function groupDayparts(rows: ReturnType<typeof upcomingDayparts>, locale: "zh-TW" | "en"): readonly DaypartGroup[] {
+ const groups: DaypartGroup[] = [];
+ for (const { key, at, period } of rows) {
+  const next: DaypartGroup = { parts: [{ key, at }], hasForecast: period !== null, advice: period && detailedDressAdvice(period, locale), minC: period?.minC ?? null, maxC: period?.maxC ?? null };
+  const last = groups.at(-1);
+  if (!last || last.hasForecast !== next.hasForecast || last.advice !== next.advice) { groups.push(next); continue; }
+  const lows = [last.minC, next.minC].filter((value) => value !== null), highs = [last.maxC, next.maxC].filter((value) => value !== null);
+  groups[groups.length - 1] = { ...last, parts: [...last.parts, ...next.parts], minC: lows.length ? Math.min(...lows) : null, maxC: highs.length ? Math.max(...highs) : null };
+ }
+ return groups;
+}

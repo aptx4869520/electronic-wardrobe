@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { requireFilled } from "@/components/required-field/required-field";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import type { CharacterStyle } from "@/features/profile/character-style";
 import { advanceCharacter, removeCharacter, startCharacter, type CharacterResult } from "@/features/profile/actions/character";
@@ -146,11 +147,11 @@ export function CharacterCard({ characterUrl, cost, saved }: CharacterCardProps)
               ))}
             </fieldset>
             <label>
-              <input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
+              <input type="checkbox" required checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
               <span>{t.consent}</span>
             </label>
             <div className={styles.actions}>
-              <button type="button" className={styles.primary} disabled={!agreed} onClick={() => input.current?.click()}>
+              <button type="button" className={styles.primary} onClick={(event) => { if (requireFilled(event.currentTarget.parentElement?.parentElement)) input.current?.click(); }}>
                 {t.choosePhoto}
               </button>
               <button type="button" className={styles.secondary} onClick={() => { setPhase("idle"); setAgreed(false); }}>

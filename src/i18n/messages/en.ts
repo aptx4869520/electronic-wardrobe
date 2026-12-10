@@ -95,7 +95,6 @@ export const en = {
     picture: "Picture",
     pictureAdd: "Add a picture (optional)",
     pictureChange: (name: string) => `Picture: ${name}, change`,
-    onlyName: "Only the name is needed.",
     keep: "Keep this wish",
     empty: "Nothing yet. Add the things you are thinking of buying.",
     bought: "Bought it",

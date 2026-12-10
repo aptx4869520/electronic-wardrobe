@@ -86,6 +86,7 @@ export function SaveLookDialog({ open, onDismiss, onSave, sendTo }: SaveLookDial
             autoComplete="off"
             value={name}
             maxLength={OUTFIT_NAME_MAX_LENGTH}
+            required
             onChange={(event) => {
               setName(event.target.value);
               setError("");
@@ -116,7 +117,7 @@ export function SaveLookDialog({ open, onDismiss, onSave, sendTo }: SaveLookDial
         <button
           className={styles.submit}
           type="submit"
-          disabled={isSaving || name.trim().length === 0}
+          disabled={isSaving}
         >
           {isSaving ? (sendTo ? t.sending : t.saving) : (sendTo ? t.send : t.save)}
         </button>

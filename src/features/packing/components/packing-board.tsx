@@ -81,7 +81,6 @@ export function PackingBoard({ lists: initial, pieces }: { readonly lists: reado
     (current: readonly PackingList[]) => current.map((list) => (list.id === listId ? { ...list, items: update(list.items) } : list));
 
   function create() {
-    if (!draft.name.trim()) return;
     setMessage("");
     startTransition(async () => {
       const result = await createPackingList(draft);
@@ -140,12 +139,12 @@ export function PackingBoard({ lists: initial, pieces }: { readonly lists: reado
         ) : null}
         <form className={styles.newList} onSubmit={(event) => { event.preventDefault(); create(); }}>
           <p className={styles.label}>{t.newList}</p>
-          <input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder={t.namePlaceholder} maxLength={80} aria-label={t.nameAria} />
+          <input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder={t.namePlaceholder} maxLength={80} aria-label={t.nameAria} required />
           <div className={styles.dates}>
             <div><span>{t.fromLabel}</span><DatePicker label={t.fromLabel} value={draft.startsOn} max={draft.endsOn || undefined} onChange={(startsOn) => setDraft({ ...draft, startsOn })} /></div>
             <div><span>{t.toLabel}</span><DatePicker label={t.toLabel} value={draft.endsOn} min={draft.startsOn || undefined} onChange={(endsOn) => setDraft({ ...draft, endsOn })} /></div>
           </div>
-          <button type="submit" className={styles.primary} disabled={!draft.name.trim() || pending}>{t.makeList}</button>
+          <button type="submit" className={styles.primary} disabled={pending}>{t.makeList}</button>
         </form>
       </aside>
 

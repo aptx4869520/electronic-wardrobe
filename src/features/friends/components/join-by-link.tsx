@@ -44,8 +44,9 @@ export function JoinByLink() {
           autoComplete="off"
           autoCapitalize="characters"
           spellCheck={false}
+          required
         />
-        <button type="submit" className={reveal.reveal} disabled={!text.trim() || opening} aria-label={t.addFriend} aria-busy={opening}>
+        <button type="submit" className={reveal.reveal} disabled={opening} aria-label={t.addFriend} aria-busy={opening}>
           <span className={reveal.label}>{opening ? t.finding : t.addFriend}</span>
           {opening ? <Spinner /> : <AddFriendIcon />}
         </button>

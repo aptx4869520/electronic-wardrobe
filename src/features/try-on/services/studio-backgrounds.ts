@@ -16,13 +16,18 @@ const WINDOW_LIGHT = `<defs><linearGradient id="dim" x1="0" y1="0" x2="1" y2="0"
 <g filter="url(#soft)" fill="#fffaf0" opacity="0.75"><polygon points="430,120 610,160 560,560 380,520"/><polygon points="640,170 760,196 720,600 600,572"/>
 <polygon points="300,760 560,790 640,900 380,880" opacity="0.6"/></g>`;
 
+// How the light falls off from the middle to the corners: [distance, darkness]. Every stop is the edge's
+// own colour; fading from transparent white instead passed through grey, a pale ring on the dark studios
+// (owner, 2026-12-10). The steps ease in, so no oval shows where the falloff begins.
+const FALLOFF = [[0.2, 0], [0.45, 0.06], [0.65, 0.18], [0.85, 0.38], [1, 0.55]] as const;
+
 function svgOf(studio: Studio): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="768" height="1024" viewBox="0 0 768 1024">
 <defs>
 <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
 <stop offset="0" stop-color="${studio.top}"/><stop offset="0.55" stop-color="${studio.mid}"/>
 <stop offset="0.74" stop-color="${studio.cove}"/><stop offset="0.86" stop-color="${studio.floor}"/><stop offset="1" stop-color="${studio.floor}"/></linearGradient>
-<radialGradient id="light" cx="0.5" cy="0.42" r="0.75"><stop offset="0.45" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="${studio.edge}" stop-opacity="0.55"/></radialGradient>
+<radialGradient id="light" cx="0.5" cy="0.42" r="0.75">${FALLOFF.map(([at, opacity]) => `<stop offset="${at}" stop-color="${studio.edge}" stop-opacity="${opacity}"/>`).join("")}</radialGradient>
 <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope="${studio.grain}"/></feComponentTransfer></filter>
 </defs>
 <rect width="768" height="1024" fill="url(#wall)"/>

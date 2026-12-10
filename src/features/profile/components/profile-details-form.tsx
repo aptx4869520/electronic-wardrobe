@@ -84,7 +84,7 @@ export function ProfileDetailsForm({ displayName, username, bio, avatarUrl }: Pr
       </label>
 
       <div className={styles.formActions}>
-        <button type="submit" className={styles.primary} disabled={pending || !changed || !values.displayName.trim()}>
+        <button type="submit" className={styles.primary} disabled={pending || !changed}>
           {pending ? t.saving : t.save}
         </button>
         {/* Leaving without saving sits beside Save, rather than an arrow on its own line below. */}

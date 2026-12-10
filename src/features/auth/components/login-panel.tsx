@@ -13,6 +13,7 @@ import { REFERRAL_POINTS } from "@/features/credits/pricing";
 import { formatInviteCode, normalizeInviteCode } from "@/features/friends/invite-code";
 import { checkReferralCode } from "@/features/referrals/actions/check-referral-code";
 import { keepReferralCode } from "@/features/referrals/referral-cookie";
+import { flagFields } from "@/components/required-field/required-field";
 import { useMessages } from "@/i18n/client";
 import type { Messages } from "@/i18n/messages";
 import { createSupabaseBrowserAuthClient } from "@/lib/supabase-auth/browser";
@@ -252,6 +253,8 @@ export function LoginPanel({ returnPath, initialNotice, reason, referralCode }: 
     if (!supabase) return;
     const address = email.trim();
     if (!address) {
+      const field = document.getElementById("sign-in-email");
+      if (field) flagFields([field]);
       setTone("guide");
       setMessage(t.enterEmailFirst);
       return;
@@ -387,7 +390,7 @@ export function LoginPanel({ returnPath, initialNotice, reason, referralCode }: 
                 onChange={(event) => setEmail(event.target.value)}
                 disabled={disabled}
               />
-              <button type="submit" disabled={disabled || !email.trim()}>
+              <button type="submit" disabled={disabled}>
                 {busy === "email" ? "…" : t.sendLink}
               </button>
             </div>
@@ -472,7 +475,7 @@ export function LoginPanel({ returnPath, initialNotice, reason, referralCode }: 
           </p>
         ) : (
           <>
-            <button type="submit" form="password-form" className={styles.primary} disabled={disabled || !email.trim() || !password}>
+            <button type="submit" form="password-form" className={styles.primary} disabled={disabled}>
               {busy === "password" ? "…" : mode === "create" ? t.submitCreate : t.submitSignIn}
             </button>
             <p className={styles.switch}>

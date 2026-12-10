@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { RevealInputModality } from "@/components/reveal-label/reveal-input-modality";
+import { RequiredFieldFeedback } from "@/components/required-field/required-field-feedback";
 import { SiteHeader } from "@/components/app-shell/site-header";
 import { NavigationProgress } from "@/components/page-loading/navigation-progress";
 import { AuthSessionProvider } from "@/features/auth/components/auth-session-provider";
@@ -17,6 +18,7 @@ export function AppShell({ children, skipLabel }: AppShellProps) {
     <AuthSessionProvider>
       <div className={styles.shell}>
         <RevealInputModality/>
+        <RequiredFieldFeedback />
         <NavigationProgress />
         <a className={styles.skipLink} href="#main-content">{skipLabel}</a>
         <SiteHeader />

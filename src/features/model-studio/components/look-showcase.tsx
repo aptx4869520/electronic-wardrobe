@@ -12,7 +12,7 @@ import Image from "next/image";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { GarmentImage } from "@/features/garments/components/garment-image";
 import type { Garment } from "@/features/garments/types";
 import { demoTryOnUrl } from "@/features/model-studio/model-garments";
@@ -36,6 +36,9 @@ import { localDay } from "@/features/calendar/calendar-day";
 import { useMessages } from "@/i18n/client";
 
 const PersonalPhotoStudio = dynamic(() => import("@/features/model-studio/components/personal-photo-studio").then(module => module.PersonalPhotoStudio), { ssr: false });
+
+// Try-on, models, photos, video: a wider gap before the first tool of each group.
+const GROUP_STARTS: ReadonlySet<StudioAction> = new Set(["model-create", "packshot", "video"]);
 
 interface LookShowcaseProps {
   readonly mode: "demo" | "member" | "friend";
@@ -105,6 +108,15 @@ export function LookShowcase({ mode, garments, archived = [], looks, pictures = 
     if (href) window.history.replaceState(null, "", href);
   }, [basePath, lookId, target]);
 
+  // On a narrow screen the tools scroll sideways: the one in use is brought into view.
+  const rail = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = rail.current, tool = box?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!box || !tool) return;
+    const frame = box.getBoundingClientRect(), at = tool.getBoundingClientRect();
+    if (at.left < frame.left || at.right > frame.right) box.scrollBy({ left: at.left - frame.left - (frame.width - at.width) / 2, behavior: "smooth" });
+  }, [target, action]);
+
   function selectTarget(value: StudioTarget, tool?: StudioAction) {
     const href = studioModeHref(window.location.href, basePath, value);
     if (!href) return;
@@ -123,13 +135,13 @@ export function LookShowcase({ mode, garments, archived = [], looks, pictures = 
   return (
     <div className={styles.page} data-mode-switch={mode === "member" || undefined} data-target={target}>
       <h1 className={styles.srOnly}>{t.title}</h1>
-      {mode === "member" ? <div className={styles.modeRail}><div className={styles.modeSwitch} style={{ "--studio-icon-count": TOOL_KINDS.length + 3 } as CSSProperties} role="group" aria-label={toolWords.studioTools}>
+      {mode === "member" ? <div className={styles.modeRail}><div ref={rail} className={styles.modeSwitch} style={{ "--studio-icon-count": TOOL_KINDS.length + 3 } as CSSProperties} role="group" aria-label={toolWords.studioTools}>
         {(["mannequin", "photo"] as const).map(value => <button type="button" key={value} className={reveal.reveal} aria-label={value === "mannequin" ? t.mannequinTry : t.photoTry} aria-pressed={target === value} onClick={() => selectTarget(value)}>
           {target === value ? <motion.span className={styles.modeActive} layoutId="try-on-target" transition={{ type: "spring", stiffness: 420, damping: 36 }} /> : null}
           <span className={styles.modeIcon}><StudioModeIcon mode={value}/></span>
           <span className={`${styles.modeLabel} ${reveal.label} ${reveal.labelAfter}`}>{value === "mannequin" ? t.mannequinTry : t.photoTry}</span>
         </button>)}
-        {([...TOOL_KINDS, "video"] as const).map(value => <button type="button" key={value} className={reveal.reveal} aria-label={toolWords[value]} aria-pressed={target === "generate" && action === value} onClick={() => selectTarget("generate", value)}>
+        {([...TOOL_KINDS, "video"] as const).map(value => <button type="button" key={value} className={reveal.reveal} aria-label={toolWords[value]} data-group-start={GROUP_STARTS.has(value) || undefined} aria-pressed={target === "generate" && action === value} onClick={() => selectTarget("generate", value)}>
           {target === "generate" && action === value ? <motion.span className={styles.modeActive} layoutId="try-on-target" transition={{ type: "spring", stiffness: 420, damping: 36 }} /> : null}
           <span className={styles.modeIcon}><ToolIcon kind={value}/></span><span className={`${styles.modeLabel} ${reveal.label} ${reveal.labelAfter}`}>{toolWords[value]}</span>
         </button>)}

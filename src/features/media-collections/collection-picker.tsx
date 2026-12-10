@@ -22,6 +22,6 @@ export function CollectionPicker({mediaId,onChange}:{readonly mediaId:string;rea
   <header className={styles.dialogHead}><h2>{t.add}</h2><button type="button" className={styles.icon} aria-label={t.done} disabled={busy} onClick={close}><CloseIcon/></button></header>
   {error?<p role="alert" className={styles.error}>{error}</p>:null}
   {lists===null?!error?<p role="status">…</p>:null:lists.length?<ul className={styles.pickList}>{lists.map(l=><li key={l.id}><label><input type="checkbox" checked={l.mediaIds.includes(mediaId)} disabled={busy} onChange={e=>void toggle(l.id,e.target.checked)}/><FolderIcon/><span>{l.name}</span></label></li>)}</ul>:<p className={styles.hint}>{t.empty}</p>}
-  <form className={styles.createRow} onSubmit={e=>{e.preventDefault();void create();}}><input aria-label={t.name} placeholder={t.name} value={name} maxLength={60} required disabled={busy} onChange={e=>setName(e.target.value)}/><button className={`${styles.icon} ${reveal.reveal}`} type="submit" disabled={busy||!name.trim()} aria-label={t.new}><PlusIcon/><span className={reveal.label}>{t.new}</span></button></form>
+  <form className={styles.createRow} onSubmit={e=>{e.preventDefault();void create();}}><input aria-label={t.name} placeholder={t.name} value={name} maxLength={60} required disabled={busy} onChange={e=>setName(e.target.value)}/><button className={`${styles.icon} ${reveal.reveal}`} type="submit" disabled={busy} aria-label={t.new}><PlusIcon/><span className={reveal.label}>{t.new}</span></button></form>
  </dialog>, document.body) : null}</>;
 }

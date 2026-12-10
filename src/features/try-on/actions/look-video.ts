@@ -33,13 +33,14 @@ async function asMember() {
   return service ? { service, allowed, charged: !unlimited } : null;
 }
 
+// Without a photo (null): the lengths and their points only, to show before one is chosen.
 export async function lookVideoState(photoId: unknown): Promise<LookVideoState> {
-  if (typeof photoId !== "string" || !TRY_ON_ID.test(photoId)) return { status: "unavailable" };
+  if (photoId !== null && (typeof photoId !== "string" || !TRY_ON_ID.test(photoId))) return { status: "unavailable" };
   try {
     const member = await asMember();
     if (!member) return { status: "unavailable" };
     const choices = (Object.keys(VIDEO_SIZES) as VideoSize[]).map((size) => ({ size, points: VIDEO_SIZES[size].points, allowed: member.allowed.includes(size) }));
-    return { status: "ready", choices, videos: await member.service.forPhoto(photoId), charged: member.charged };
+    return { status: "ready", choices, videos: photoId === null ? [] : await member.service.forPhoto(photoId), charged: member.charged };
   } catch (error) {
     console.warn("Look videos could not be read:", (error as Error)?.name, (error as Error)?.message);
     return { status: "unavailable" };

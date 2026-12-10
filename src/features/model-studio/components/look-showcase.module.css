@@ -347,16 +347,19 @@
 
 .page[data-mode-switch] { display: grid; grid-template-rows: auto minmax(0,1fr); gap: 12px; }
 .modeRail { display:grid; grid-template-columns:minmax(0,1.75fr) minmax(260px,.68fr); gap:clamp(28px,4vw,68px); width:100%; max-width:var(--layout-max); margin-inline:auto; min-width:0; }
-.modeSwitch { --studio-icon-span:calc(var(--studio-icon-count) * 48px - 6px); display:flex; justify-content:flex-start; gap:6px; min-width:0; width:100%; max-width:100%; overflow-x:auto; padding-block:8px; padding-inline-start:max(0px, calc((100% - var(--studio-icon-span)) / 2)); scrollbar-width:thin; }
-.toolWorkspace { display:grid; min-height:0; overflow-y:auto; }
+.modeSwitch { --group-gap:18px; --studio-icon-span:calc(var(--studio-icon-count) * 48px - 6px + 3 * var(--group-gap)); display:flex; justify-content:flex-start; gap:6px; min-width:0; width:100%; max-width:100%; overflow-x:auto; padding-block:8px; padding-inline-start:max(0px, calc((100% - var(--studio-icon-span)) / 2)); scrollbar-width:thin; }
+/* 12px of room on every side, so the red glow of a missed field is not cut off at the edge. */
+.toolWorkspace { display:grid; min-height:0; margin:-12px; padding:12px; overflow-y:auto; scrollbar-width:thin; }
 .toolWorkspace[hidden] { display:none; }
-@media(max-width:720px) { .modeRail { grid-template-columns:minmax(0,1fr); } }
+/* Where the left column is too narrow for every tool, the row takes the whole width. */
+@media(max-width:1200px) { .modeRail { grid-template-columns:minmax(0,1fr); } .modeSwitch { padding-inline-start:0; } }
 .modeSwitch button { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 42px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--color-muted); font: inherit; font-size: .75rem; white-space: nowrap; cursor: pointer; }
+.modeSwitch button[data-group-start] { margin-inline-start:var(--group-gap); }
 .modeSwitch button[aria-pressed=true] { color: var(--color-inverse); }
 .modeActive { position: absolute; inset: 0; background: var(--color-ink); border-radius: 999px; }
 .modeLabel { position: relative; }
-.photoWorkspace { min-height: 0; height: 100%; overflow-y: auto; }
-@media(max-width:720px) { .page[data-mode-switch] { display: block; } .modeSwitch { margin-bottom: 18px; } .photoWorkspace { height: auto; overflow: visible; } }
+.photoWorkspace { min-height: 0; margin: -12px; padding: 12px; overflow-y: auto; scrollbar-width: thin; }
+@media(max-width:720px) { .page[data-mode-switch] { display: block; } .modeSwitch { margin-bottom: 18px; } .toolWorkspace, .photoWorkspace { margin: 0; padding: 0; overflow: visible; } }
 
 /* What friends see of the look (ADR 0078), under its caption. */
 .friendShare {

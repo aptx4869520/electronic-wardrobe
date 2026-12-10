@@ -239,7 +239,7 @@ export const en = {
     // The member's own referral code (ADR 0110).
     referral: {
       label: "Referral code",
-      hint: (joined: number) => `A new member who signs up with it gets extra points. ${joined === 0 ? "No one has used it yet." : `${plural(joined, "person has", "people have")} signed up with it.`}`,
+      hint: (joined: number) => `A new member who signs up with it gets extra points.${joined === 0 ? "" : ` ${plural(joined, "person has", "people have")} signed up with it.`}`,
       copy: "Copy sign-up link",
       copied: "Copied",
       copyFailed: "Could not copy",
@@ -858,7 +858,7 @@ export const zhTW: typeof en = {
     savedNotice: "已儲存個人資料",
     referral: {
       label: "推薦碼",
-      hint: (joined: number) => `新會員用它註冊可以得到額外點數。${joined === 0 ? "還沒有人用過。" : `已有 ${joined} 人用它加入。`}`,
+      hint: (joined: number) => `新會員用它註冊可以得到額外點數。${joined === 0 ? "" : `已有 ${joined} 人用它加入。`}`,
       copy: "複製註冊連結",
       copied: "已複製",
       copyFailed: "無法複製",
@@ -941,7 +941,7 @@ export const zhTW: typeof en = {
         pages: {
           closet: "：你擁有的每一件單品。可以用照片新增（背景會免費幫你去除），也可以先寫下來、之後再補照片。旁邊的 Wishlist 收著你想買的東西（按下已購入，就會變成一件單品，購買日為今天），以及你儲存的好友單品。",
           compose: "：用 2D 或 360° 旋轉把單品搭在一起，再存成穿搭。",
-          model: "：把存好的穿搭穿在模特兒身上，正面與背面都看得到。",
+          model: "：把存好的穿搭穿在人台身上，正面與背面都看得到。",
           calendar: "：記錄每天穿了什麼，也能安排想穿的。",
           packing: "（從 Calendar 進入）：用你自己的單品列出旅行清單，打包時逐項勾選。",
           friends: "：你的好友、邀請，以及彼此傳送的穿搭。",
@@ -950,7 +950,7 @@ export const zhTW: typeof en = {
         sampleQ: "標示 Sample 的單品是什麼？",
         sampleA: "新帳號會附上幾件示範單品和一套穿搭，讓你有東西可以試玩。它們和其他單品一樣屬於你，可以編輯、使用，也可以一件一件刪掉。",
         tryOnQ: "試穿是怎麼運作的？",
-        tryOnA: "在 Model 頁選一套存好的穿搭，開始試穿。模特兒會一件一件穿上單品，大約需要一分鐘；圖片會被保留，所以下次打開這套穿搭就會直接看到。背面是由完成的正面圖產生的。包包和配件會依類型穿戴（後背包背在背上、圍巾圍在脖子上），所以新增時請選好類型；沒有類型的配件，以及耳環、戒指和手錶，不會穿上。如果圖片不理想，再試穿一次就會重新產生。模特兒是依每件單品的正面照片穿上的，所以把單品攤平、撫平、正面朝上拍攝，最接近它真實的樣子。",
+        tryOnA: "在 Model 頁選一套存好的穿搭，開始試穿。人台會一件一件穿上單品，大約需要一分鐘；圖片會被保留，所以下次打開這套穿搭就會直接看到。背面是由完成的正面圖產生的。包包和配件會依類型穿戴（後背包背在背上、圍巾圍在脖子上），所以新增時請選好類型；沒有類型的配件，以及耳環、戒指和手錶，不會穿上。如果圖片不理想，再試穿一次就會重新產生。人台是依每件單品的正面照片穿上的，所以把單品攤平、撫平、正面朝上拍攝，最接近它真實的樣子。",
         touchUpQ: "修圖是做什麼的？",
         touchUpA: "適用於掛在衣架上或被夾子夾住拍攝的單品：AI 會把衣架和夾子修掉，並補上被擋住的布料。你可以比較兩個版本，選擇要保留哪一個。",
       },
@@ -968,7 +968,7 @@ export const zhTW: typeof en = {
       points: {
         costQ: "每個項目各要花多少？",
         costs: {
-          piece: "每件穿到模特兒身上的單品（衣物、鞋子、包包）",
+          piece: "每件穿到人台身上的單品（衣物、鞋子、包包）",
           cutout: "把完成的穿搭去背",
           turn: "背面視角",
           photoStep: "每件穿到你自己照片上的單品",

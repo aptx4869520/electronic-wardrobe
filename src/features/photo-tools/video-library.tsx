@@ -6,7 +6,8 @@ import { DownloadIcon, TrashIcon } from "@/components/icons/action-icons";
 import { deleteSavedVideo } from "@/features/try-on/actions/look-video";
 import type { SavedVideo } from "@/features/try-on/services/look-video-service";
 import { photoToolWords } from "./words";
-import { LibraryNav } from "@/features/media-collections/library-nav";
+import { MediaMeta } from "@/features/try-on/components/media-meta";
+import { LibraryHeader } from "@/features/media-collections/library-nav";
 import { CollectionPicker } from "@/features/media-collections/collection-picker";
 import { savedMediaUrl } from "@/features/media-collections/actions";
 import styles from "@/features/try-on/components/saved-photos.module.css";
@@ -20,15 +21,14 @@ export function VideoLibrary({ videos: initial, embedded = false }: { readonly v
       const url = URL.createObjectURL(await response.blob()); const link = document.createElement("a"); link.href = url; link.download = "ordrobe-video.mp4"; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch { setMessage(t.unavailable); }
   }
-  return <div className={embedded ? styles.embedded : styles.page}>{!embedded ? <header className={styles.head}><h1>{t.videos}</h1><LibraryNav media="videos" /></header> : null}
+  return <div className={embedded ? styles.embedded : styles.page}>{!embedded ? <LibraryHeader media="videos" /> : null}
     {message ? <p className={styles.error} role="alert">{message}</p> : null}
     {videos.length ? <ul className={styles.grid}>{videos.map(video => <li key={video.id} className={styles.card}>
       <video className={styles.videoThumb} src={video.videoUrl} controls playsInline preload="metadata" />
-      <div className={styles.meta}><time dateTime={video.createdAt}>{new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en").format(new Date(video.createdAt))}</time>
-        {confirm === video.id ? <span className={styles.confirm}><button type="button" disabled={busy === video.id} onClick={() => void remove(video.id)}>{words.delete}</button><button type="button" onClick={() => setConfirm(null)}>{words.keep}</button></span> : <span className={styles.actions}>
-          <CollectionPicker mediaId={video.id} /><button type="button" aria-label={words.download} data-tip={words.download} onClick={() => void download(video.id)}><DownloadIcon /></button><button type="button" aria-label={words.delete} data-tip={words.delete} onClick={() => setConfirm(video.id)}><TrashIcon /></button>
-        </span>}
-      </div><span className={styles.meta}>{video.size.replace("-", " · ")}</span>
+      <MediaMeta createdAt={video.createdAt} note={video.size.replace("-", " · ")} question={t.confirmVideo} confirming={confirm === video.id}
+        busy={busy === video.id} onDelete={() => void remove(video.id)} onKeep={() => setConfirm(null)}>
+        <CollectionPicker mediaId={video.id} /><button type="button" aria-label={words.download} data-tip={words.download} onClick={() => void download(video.id)}><DownloadIcon /></button><button type="button" aria-label={words.delete} data-tip={words.delete} onClick={() => setConfirm(video.id)}><TrashIcon /></button>
+      </MediaMeta>
     </li>)}</ul> : <div className={styles.empty}><p>{t.emptyVideos}</p><Link className={styles.start} href="/model?tool=generate">{t.tools}</Link></div>}
   </div>;
 }

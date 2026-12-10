@@ -82,3 +82,8 @@ stays priced in points.
 - 2026-11-27: [Reusable Library assets (ADR 0109)](docs/adr/0109-reusable-library-assets.md): Photos/Videos/Models/Scenes/References, existing private row/key namespaces, shared fresh-URL picker, seven built-in scenes and saved source references. Local JSON-manifest MIME fix; cloud unchanged. Paid smoke evidence in docs/qa/fashn-2026-11-27/.
 
 - 2026-12-10: [VIP and referral codes (ADR 0110)](docs/adr/0110-vip-and-referral-codes.md): administrator-given VIP until a date, packs at cost plus 10%, monthly cap, Pro features; sign-up referral codes with newcomer points. Referrer share not started. Migration must reach a database before the code does.
+
+- 2026-12-10: [Looks that do not stay after a click (ADR 0111)](docs/adr/0111-looks-that-do-not-stay-after-a-click.md): a build-time PostCSS plugin holds back focus looks after a click and hover looks on touch screens, for every stylesheet; write the plain selectors.
+
+- 2026-12-10: Owner chose Studio layout A (picture left, controls right, button in one place) from four drafts in [studio-layouts.html](docs/proposals/studio-layouts.html), with an empty grey frame and a picture icon instead of a figure. Values in docs/UI_TUNING.md. Supersedes the centred single column of ADR 0108.
+- 2026-12-10: Clothing advice puts neighbouring parts of the day with the same advice on one row, its range covering them all. The source stays the 12-hour CWA forecast (ADR 0107).

@@ -298,3 +298,25 @@ Reusable Library (ADR 0109): five ICON tabs, internal horizontal overflow on nar
 ## Members and VIP (2026-12-10, ADR 0110)
 
 `src/features/admin/components/members-list.module.css`: `--member-pad` is the row padding shared by the closed row and the open editor; `.actions` min-width 86px keeps Message and the VIP button in one column down the list; `.stepper` margin-left -11px puts the minus sign on the fields' line. Only `.head[data-opens]` opens a row; the hint shows over its button alone. The ring around the face is the share of the VIP period left (red at 7 days or fewer). `.days` (132px wide) holds Joined (door arrow) and Last in (clock turning back) behind icons named on hover, then pieces｜points (∞ for the unlimited account); the middle of the row is left free on purpose for later facts, such as the faces of those who used a member’s code. Below 760px of list width (a container query) it goes under the name. The chosen period is one sliding tint (`.periods::before`, 9% ink, 280ms, radius 10px) with no underline; `--period-pad` is the buttons’ side padding. Editor choices (7 / 30 / 90 / 180 / 365 days, fee step 5, cap step NT$500) are constants in `vip-form.tsx`; prices and bonus points are `VIP` and `REFERRAL_POINTS` in `src/features/credits/pricing.ts`.
+
+## Required fields, captions, pickers and focus (2026-12-10)
+
+- Required fields: mark the field `required`. `src/app/globals.css` "Required fields" draws the red * inside the box (`--required-star` per theme; `--required-end` moves it clear of a control at that end) and the red glow on `[data-missing]`. The shake is `SHAKE` in `src/components/required-field/required-field.ts`: 7px for the box, 3px for the form, 420ms. Submit buttons stay enabled.
+- Library: `LibraryHeader` in `media-collections/library-nav.tsx` is the one header of every tab, so switching moves nothing. At 520px and below only the current tab shows its name.
+- Caption under a picture: `try-on/components/media-meta.tsx`. Day at left, icons at right; the delete question takes their place on one line.
+- Picture picker: `.pickImage` in `library-assets.module.css`, 10px between picture and name. The window is placed at the end of the page, out of reach of the form that opens it.
+- Ratio and quality: `Segments` in `photo-tools/segments.tsx`, one row of 38px choices (`.segments` in `studio-bench.module.css`).
+- Studio backgrounds: `FALLOFF` in `try-on/services/studio-backgrounds.ts`. Every stop uses the edge's own colour; white at the centre made a grey halo on dark backgrounds.
+- Focus and hover: write plain `:focus-visible` and `:hover`; ADR 0111 adds when they apply.
+
+## Studio layout A (2026-12-10)
+
+Picture at left, controls at right, the button always at the bottom of the right column. Files: `src/features/photo-tools/studio-bench.module.css` (layout), `studio-side.tsx` (right column and button), `upload-studio.tsx` (left), `personal-photo-studio.*` (photo try-on, same columns).
+
+- Columns 1.75fr / minmax(260px, .68fr), as the mannequin try-on. The frame is 3:4 until a photo is chosen, then the photo's own shape.
+- An empty frame is plain grey with one picture icon: `--color-blank` and `--color-blank-mark` in `globals.css`, both themes. No figure, no beige.
+- Pressed too early, the button turns the empty frame red and shakes it: put `data-flag` on anything that is not a field and pass it to `flagFields`.
+- Crop: the kept part is dragged on the photo (arrow keys too); the sums are in `crop-box.ts` and match the server's cut.
+- Tool row: `--group-gap` 18px before 建立模特兒, 商品精修 and 製作影片. At 1200px and below it takes the whole width; on phones the tool in use scrolls into view.
+- Phones: frame `min(38svh, 340px)`; the button sticks above the tab bar, 62px shorter than the line to leave the message button free.
+- One line on each tool and the button's verb: `about` and `run` in `photo-tools/words.ts`.

@@ -1,0 +1,113 @@
+/* Studio layout A (owner, 2026-12-10): the picture at left, the controls at right, on the same columns
+   as the mannequin try-on. The button keeps its place whichever tool is open. Values: docs/UI_TUNING.md. */
+@property --side-fade-top { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --side-fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
+
+.bench {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(260px, 0.68fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: clamp(28px, 4vw, 68px);
+  width: 100%;
+  max-width: var(--layout-max);
+  height: 100%;
+  min-height: 460px;
+  margin-inline: auto;
+  padding-bottom: clamp(18px, 2.5vw, 32px);
+}
+
+/* The frame takes the picture's own shape (--w by --h), as large as fits. */
+.stage { position: relative; container-type: size; display: grid; place-items: center; min-width: 0; min-height: 0; }
+.frame {
+  --w: 3;
+  --h: 4;
+  position: relative;
+  width: min(100cqw, 100cqh * var(--w) / var(--h));
+  aspect-ratio: var(--w) / var(--h);
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--color-blank);
+}
+.frame:focus { outline: none; }
+.frame > img, .frame > video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.blank { position: absolute; inset: 0; display: grid; place-items: center; width: 100%; padding: 0; border: 0; background: none; color: var(--color-blank-mark); }
+button.blank { cursor: pointer; }
+button.blank:disabled { cursor: default; }
+button.blank:hover:not(:disabled), button.blank:focus-visible { background: color-mix(in srgb, var(--color-ink) 4%, transparent); outline: none; }
+.blankIcon { width: 52px; height: 52px; }
+.frame[aria-busy="true"] .blankIcon { animation: waiting 1.4s ease-in-out infinite alternate; }
+@keyframes waiting { to { opacity: 0.35; } }
+
+.stageNote { position: absolute; inset-inline: 0; bottom: 14px; margin: 0; color: var(--color-danger); font-size: .78rem; text-align: center; }
+
+/* Replace the picture from its own corner. */
+.corner { position: absolute; z-index: 2; top: 10px; right: 10px; display: flex; gap: 6px; }
+.corner button { min-width: 38px; min-height: 38px; padding: 0 11px; border: 0; border-radius: 10px; background: var(--color-surface); color: var(--color-ink); font: inherit; font-size: .78rem; display: inline-flex; align-items: center; justify-content: center; box-shadow: var(--shadow-soft); cursor: pointer; }
+.corner button:hover, .corner button:focus-visible { background: var(--color-canvas); outline: none; }
+.corner button:disabled { color: var(--color-muted); cursor: default; }
+
+/* Touch screens show every label; on the picture they would cover it. The buttons keep their names for screen readers. */
+@media not ((hover: hover) and (pointer: fine)) { .corner button > span { display: none; } }
+
+.crop { position: absolute; border: 2px solid #fff; border-radius: 4px; box-shadow: 0 0 0 4000px rgb(0 0 0 / 46%); touch-action: none; }
+.crop[data-axis] { cursor: grab; }
+.crop[data-axis]:active { cursor: grabbing; }
+.crop:focus { outline: none; }
+.crop:focus-visible { border-color: var(--color-accent); }
+
+.side { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 22px; min-width: 0; min-height: 0; color: var(--color-ink); }
+.sideHead h2 { margin: 0; font-size: var(--type-heading); font-weight: 560; }
+.sideHead p { margin: 6px 0 0; color: var(--color-muted); font-size: .8rem; line-height: 1.6; }
+/* Room around the fields, so the red glow of a missed one is not cut off. */
+.sideFields {
+  display: grid; align-content: start; gap: 20px; min-height: 0; margin: -12px; padding: 12px;
+  overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--color-line) transparent;
+  mask-image: linear-gradient(transparent, #000 var(--side-fade-top), #000 calc(100% - var(--side-fade-end)), transparent);
+  animation: side-fade linear; animation-timeline: scroll(self);
+}
+@keyframes side-fade {
+  from { --side-fade-top: 0px; --side-fade-end: 32px; }
+  12% { --side-fade-top: 32px; }
+  88% { --side-fade-end: 32px; }
+  to { --side-fade-top: 32px; --side-fade-end: 0px; }
+}
+.sideFields p, .sideFoot p { margin: 0; color: var(--color-muted); font-size: .74rem; line-height: 1.6; }
+.sideFoot { display: grid; gap: 12px; }
+.sideFoot p { text-align: center; }
+.sideFoot a { color: inherit; text-underline-offset: 3px; }
+.run { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 18px; border: 0; border-radius: 12px; background: var(--color-ink); color: var(--color-inverse); font: inherit; font-size: .88rem; font-weight: 560; cursor: pointer; transition: background-color 160ms ease; }
+.run small { font-size: .74rem; font-weight: 400; opacity: .72; }
+.run:hover:not(:disabled), .run:focus-visible { background: color-mix(in srgb, var(--color-ink) 86%, var(--color-canvas)); outline: none; }
+.run:disabled { background: color-mix(in srgb, var(--color-ink) 14%, var(--color-canvas)); color: var(--color-muted); cursor: default; }
+
+.segments { min-width: 0; margin: 0; padding: 0; border: 0; font-size: .78rem; }
+.segments legend { padding: 0; margin-bottom: 8px; }
+.segments > div { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+.segments label { position: relative; display: grid; place-items: center; min-height: 38px; border-radius: 9px; background: color-mix(in srgb, var(--color-ink) 4%, transparent); color: var(--color-muted); cursor: pointer; transition: background-color 160ms ease, color 160ms ease; }
+.segments input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: inherit; }
+.segments label:hover { color: var(--color-ink); }
+.segments label:has(input:checked) { background: color-mix(in srgb, var(--color-ink) 15%, transparent); color: var(--color-ink); }
+.segments label:has(input:focus-visible) { background: color-mix(in srgb, var(--color-ink) 22%, transparent); }
+
+/* Video lengths, each with its points. */
+.lengths { display: grid; gap: 6px; }
+.lengths button { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--color-ink) 4%, transparent); color: var(--color-ink); font: inherit; font-size: .8rem; cursor: pointer; transition: background-color 160ms ease; }
+.lengths small { color: var(--color-muted); font-size: .74rem; }
+.lengths button[aria-checked="true"], .lengths button:hover:not(:disabled), .lengths button:focus-visible { background: color-mix(in srgb, var(--color-ink) 15%, transparent); outline: none; }
+.lengths button:disabled { color: var(--color-muted); cursor: default; }
+.made { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.made button { min-height: 32px; padding: 0; border: 0; background: none; color: var(--color-ink); font: inherit; font-size: .78rem; text-decoration: underline; text-decoration-color: var(--color-line); text-underline-offset: 4px; cursor: pointer; }
+.made button:hover, .made button:focus-visible { text-decoration-color: currentColor; outline: none; }
+
+@media (max-width: 720px) {
+  .bench { display: flex; flex-direction: column; gap: 18px; height: auto; min-height: 0; padding-bottom: 0; }
+  .stage { flex: none; height: min(38svh, 340px); }
+  .side { display: flex; flex-direction: column; gap: 18px; }
+  .sideFields { overflow: visible; mask-image: none; animation: none; }
+  /* The button stays in reach above the tab bar while the settings scroll under it. */
+  .sideFoot { position: sticky; z-index: 3; bottom: var(--tab-bar-height); gap: 8px; padding-block: 10px 19px; background: var(--color-canvas); }
+  .sideFoot p { order: -1; text-align: start; }
+  .sideFoot .kept { display: none; }
+  /* On one line with the round message button at the right. */
+  .run { width: calc(100% - 62px); }
+}

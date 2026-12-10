@@ -28,6 +28,8 @@ interface MorphSelectProps {
   // "dark" on dark panels (a piece's record).
   readonly tone?: "light" | "dark";
   readonly singleLine?: boolean;
+  // Its form cannot be sent until something is chosen (components/required-field).
+  readonly required?: boolean;
 }
 
 interface Placement {
@@ -54,7 +56,7 @@ const POP = { type: "spring", stiffness: 520, damping: 19, mass: 0.7 } as const;
 // from the box's edge with a slight overshoot, the options follow one after another, and the chosen
 // one carries a check. It keeps a native select's manners: arrows, Home/End, Enter/Space, Escape, Tab
 // and typing a letter, and listbox semantics.
-export function MorphSelect({ value, options, onChange, placeholder = "Choose", disabled, ariaLabel, ariaDescribedBy, className, tone = "light", singleLine = true }: MorphSelectProps) {
+export function MorphSelect({ value, options, onChange, placeholder = "Choose", disabled, ariaLabel, ariaDescribedBy, className, tone = "light", singleLine = true, required = false }: MorphSelectProps) {
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -180,6 +182,7 @@ export function MorphSelect({ value, options, onChange, placeholder = "Choose", 
         type="button"
         className={`${styles.trigger} ${className ?? ""}`}
         data-placeholder={selected ? undefined : true}
+        data-required={required ? (value ? "filled" : "empty") : undefined}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
@@ -198,6 +201,7 @@ export function MorphSelect({ value, options, onChange, placeholder = "Choose", 
           {selected?.swatch ? <Swatch color={selected.swatch} /> : null}
           <span className={styles.valueText}>{selected?.label ?? placeholder}</span>
         </span>
+        {required ? <span className={styles.star} aria-hidden="true" /> : null}
         <Chevron />
       </button>
       {!inBrowser || !host ? null : createPortal(

@@ -52,8 +52,8 @@ export function KeptBodies({ draft, onLoad }: { readonly draft: BodySpec; readon
           event.preventDefault();
           start(async () => { if (take(await keepBody({ name, body: draft }))) { setNaming(false); setName(""); } });
         }}>
-          <input value={name} maxLength={40} placeholder={t.namePlaceholder} aria-label={t.name} autoFocus onChange={(event) => setName(event.target.value)} />
-          <button type="submit" className={styles.save} disabled={pending || !name.trim()}>{t.confirm}</button>
+          <input value={name} maxLength={40} placeholder={t.namePlaceholder} aria-label={t.name} required autoFocus onChange={(event) => setName(event.target.value)} />
+          <button type="submit" className={styles.save} disabled={pending}>{t.confirm}</button>
           <button type="button" className={styles.text} onClick={() => { setNaming(false); setMessage(null); }}>{t.cancel}</button>
         </form>
       ) : (

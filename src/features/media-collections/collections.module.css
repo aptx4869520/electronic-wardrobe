@@ -1,5 +1,5 @@
 .page{width:100%;max-width:calc(var(--layout-max) + 2 * var(--page-gutter));min-width:0;margin:0 auto;padding:clamp(18px,2.5vw,32px) var(--page-gutter) 64px;color:var(--color-ink)}
-.head{display:grid;gap:18px;margin-bottom:32px}.head h1{margin:0;font-size:1.5rem;font-weight:500}
+.head{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-bottom:32px}.head h1{margin:0;font-size:1.5rem;font-weight:500}
 .navigation{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
 .mediaTabs,.viewTabs{display:flex;align-items:center;gap:6px;max-width:100%;flex-wrap:wrap}
 .mediaTabs a,.viewTabs a{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:0 16px;border-radius:999px;text-decoration:none;color:var(--color-muted);font-size:.8rem;white-space:nowrap;transition:background 180ms ease,color 180ms ease}
@@ -26,3 +26,6 @@
 
 .navigation .mediaTabs { min-width:0; overflow-x:auto; max-width:100%; }
 .navigation .mediaTabs a { flex:none; }
+
+/* On a phone only the current tab keeps its name, so all five fit without scrolling. */
+@media(max-width:520px){.navigation a:not([aria-current=page]) span{display:none}}

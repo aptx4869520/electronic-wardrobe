@@ -8,7 +8,8 @@ import { useRouter,useSearchParams } from "next/navigation";
 import { listLibraryAssets } from "@/features/library-assets/actions";
 import { useEffect, useRef, useState } from "react";
 import { MorphSelect } from "@/components/morph-select/morph-select";
-import { BodyIcon, HangerIcon, CloseIcon, CheckIcon, PhotoUploadIcon, PhotoGalleryIcon, DownloadIcon, PencilIcon, ResetIcon } from "@/components/icons/action-icons";
+import { StudioModeIcon } from "@/features/model-studio/components/studio-mode-icon";
+import { HangerIcon, CloseIcon, CheckIcon, PhotoUploadIcon, DownloadIcon, PencilIcon, ResetIcon } from "@/components/icons/action-icons";
 import { estimate, ProgressMeter, useTicker } from "@/components/progress/progress-meter";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { GarmentImage } from "@/features/garments/components/garment-image";
@@ -18,7 +19,10 @@ import { preparePhoto } from "@/features/media/client/prepare-photo";
 import { advancePhotoTryOn, listSavedPhotos, photoTryOnAllowance, startPhotoTryOn } from "@/features/try-on/actions/photo-try-on";
 import { PHOTO_INPUT_MAX_BYTES, PHOTO_MAX_PRODUCTS, type PhotoTryOnResult, type SavedPhoto } from "@/features/try-on/photo-try-on-types";
 import { MOTION } from "@/lib/config/motion";
-import { useMessages } from "@/i18n/client";
+import { useLocale, useMessages } from "@/i18n/client";
+import { clearFlag, flagFields } from "@/components/required-field/required-field";
+import { BlankPictureIcon, RunButton, StudioSide } from "@/features/photo-tools/studio-side";
+import { photoToolWords } from "@/features/photo-tools/words";
 import { garmentHasPhoto } from "@/features/wardrobe/member-wardrobe";
 import styles from "@/features/model-studio/components/personal-photo-studio.module.css";
 
@@ -40,6 +44,7 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
   readonly savedPhotoId?: string | null;
 }) {
   const t = useMessages().compose.photoStudio;
+  const words = photoToolWords(useLocale());
   const STATUS = t.status;
   const initialProduct=useSearchParams().get("product");
   const [person, setPerson] = useState<LocalPhoto | SavedPerson | null>(null);
@@ -189,6 +194,17 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
     } catch { if (current === run.current) { setStarting(false); setResult({ status: "unavailable" }); } }
   }
 
+  // The empty frames turn red and shake, as required fields do.
+  const inputs = useRef<HTMLDivElement>(null);
+  const missing = [...(hasProducts ? [] : ["product"]), ...(person ? [] : ["person"])].join();
+  useEffect(() => {
+    for (const box of inputs.current?.querySelectorAll<HTMLElement>("[data-slot]") ?? []) if (!missing.includes(box.dataset.slot ?? "")) clearFlag(box);
+  }, [missing]);
+  function pressTry() {
+    const empty = [...(inputs.current?.querySelectorAll<HTMLElement>("[data-slot]") ?? [])].filter((box) => missing.includes(box.dataset.slot ?? ""));
+    if (empty.length) flagFields(empty); else void generate();
+  }
+
   async function download() {
     if (!ready) return;
     try {
@@ -213,6 +229,7 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
 
   return (
     <div className={styles.studio}>
+      <div ref={inputs} className={styles.work}>
       <AnimatePresence mode="wait" initial={false}>
         {ready ? (
           <motion.div key="result" className={styles.result} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: MOTION.duration.state }}>
@@ -226,28 +243,34 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
           </motion.div>
         ) : (
           <motion.div key="inputs" className={styles.inputs} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: MOTION.duration.state }}>
-            <ImportZone label={t.product} disabled={busy || !!preparing} preparing={preparing === "product"}
+            <ImportZone slot="product" label={t.product} disabled={busy || !!preparing} preparing={preparing === "product"}
               selection={looks.length ? <div className={styles.lookChoice}><MorphSelect value={source === "look" ? look?.id ?? "" : ""} placeholder={source === "wardrobe" ? t.wardrobePieces(pieces.length) : t.savedLooks}
                 singleLine ariaLabel={t.savedLookAria} options={looks.map(x => ({ value: x.id, label: x.name }))} disabled={busy || !!preparing} onChange={id => { onSelectLook(id); setSource("look"); }} /></div> : null}
               onFile={file => void acceptPhoto("product", file)}
-              extra={<><button type="button" className={reveal.reveal} disabled={busy || !!preparing} onClick={() => { setPicked(selectedIds); setSearch(""); setGallery(true); }}><span className={reveal.label}>{t.wardrobe}</span><PhotoGalleryIcon /></button><LibraryPicker kinds={["garment"]} disabled={busy||!!preparing} onSelect={asset=>void chooseStoredAsset("product",asset)}/></>}
+              extra={<><button type="button" className={reveal.reveal} disabled={busy || !!preparing} onClick={() => { setPicked(selectedIds); setSearch(""); setGallery(true); }}><span className={reveal.label}>{t.wardrobe}</span><HangerIcon /></button><LibraryPicker kinds={["garment"]} disabled={busy||!!preparing} onSelect={asset=>void chooseStoredAsset("product",asset)}/></>}
               onClear={source === "upload" && product ? () => { versions.current.product++; setProduct(null); } : undefined}>
               {source === "upload" && product ? <LocalImage src={product.url} alt={t.productPreviewAlt} /> : pieces.length ? (
                 <div className={styles.fan}>{pieces.slice(0, 3).map(g => <div key={g.id}><GarmentImage src={g.imageUrl} alt={g.name} fill sizes="180px" /></div>)}</div>
-              ) : <div className={styles.placeholder}><HangerIcon /><p>{t.productPlaceholderA}<br />{t.productPlaceholderB}</p></div>}
+              ) : <div className={styles.placeholder}><BlankPictureIcon /><p>{t.productPlaceholderA}<br />{t.productPlaceholderB}</p></div>}
               {pieces.length > 0 && source !== "upload" ? <p className={styles.piecesNote}>{t.piecesNote(pieces.length)}</p> : null}
             </ImportZone>
             <div className={styles.connection} aria-hidden="true"><span /> <HangerIcon /> <span /></div>
-            <ImportZone label={isSaved(person) ? t.savedPhoto : t.yourFace} disabled={busy || !!preparing} preparing={preparing === "person"}
+            <ImportZone slot="person" label={isSaved(person) ? t.savedPhoto : t.yourFace} disabled={busy || !!preparing} preparing={preparing === "person"}
               onFile={file => void acceptPhoto("person", file)}
-              extra={<><button type="button" className={reveal.reveal} disabled={busy || !!preparing} onClick={() => { setSavedList(null); setSavedOpen(true); void listSavedPhotos().then(list => setSavedList((list ?? []).filter(p=>!["library-scene","library-face","library-garment"].includes(p.category??"")))).catch(() => setSavedList([])); }}><span className={reveal.label}>{t.savedPhotos}</span><PhotoGalleryIcon /></button><LibraryPicker kinds={["model","face"]} disabled={busy||!!preparing} onSelect={asset=>void chooseStoredAsset("person",asset)}/></>}
+              extra={<><button type="button" className={reveal.reveal} disabled={busy || !!preparing} onClick={() => { setSavedList(null); setSavedOpen(true); void listSavedPhotos().then(list => setSavedList((list ?? []).filter(p=>!["library-scene","library-face","library-garment"].includes(p.category??"")))).catch(() => setSavedList([])); }}><span className={reveal.label}>{t.savedPhotos}</span><StudioModeIcon mode="photo" /></button><LibraryPicker kinds={["model","face"]} disabled={busy||!!preparing} onSelect={asset=>void chooseStoredAsset("person",asset)}/></>}
               onClear={person ? () => { versions.current.person++; setPerson(null); } : undefined}>
-              {person ? <LocalImage src={person.url} alt={isSaved(person) ? t.savedPreviewAlt : t.faceAlt} /> : <div className={styles.placeholder}><BodyIcon /><p>{t.personPlaceholderA}<br />{t.personPlaceholderB}</p></div>}
+              {person ? <LocalImage src={person.url} alt={isSaved(person) ? t.savedPreviewAlt : t.faceAlt} /> : <div className={styles.placeholder}><BlankPictureIcon /><p>{t.personPlaceholderA}<br />{t.personPlaceholderB}</p></div>}
             </ImportZone>
           </motion.div>
         )}
       </AnimatePresence>
-      <div className={styles.footer}>
+      </div>
+      <StudioSide title={t.side} about={words.photoTry} foot={<>
+        {message || error ? <p role="alert" className={styles.error}>{message || error}</p> : null}
+        {allowance && ["unavailable", "site-closed"].includes(allowance.status) && !busy ? <button type="button" className={`${styles.retry} ${reveal.reveal}`} onClick={() => void photoTryOnAllowance().then(setAllowance)}><span className={reveal.label}>{t.checkAgain}</span><ResetIcon /></button> : null}
+        {ready ? null : <RunButton label={t.tryItOn} price={cost ? words.points(cost) : undefined} disabled={busy || !eligible || !!preparing} onClick={pressTry} />}
+        {ready || busy ? <p>{t.privateNote}</p> : <p>{quotaText}</p>}
+      </>}>
         {busy ? <ProgressMeter value={photoPercent(result?.status === "processing" ? result.steps : Math.max(1, selectedIds.length), stepStart.step, now - stepStart.since, isSaved(person))} detail={result?.status === "processing" ? t.tryingOn(Math.min(result.step + 1, result.steps), result.steps) : t.preparingTryOn} /> : !ready ? (
           <>
             {hdPieceCost !== null && !(person && isSaved(person)) ? (
@@ -280,14 +303,10 @@ export function PersonalPhotoStudio({ active, garments, looks, look, onSelectLoo
                 <span>{t.hd}</span><small>{person && isSaved(person) ? t.hdHint(hdPieceCost, hdPieceCost) : t.hdHint(allowance?.status === "not-started" ? allowance.hdPortraitCost ?? hdPieceCost : hdPieceCost, hdPieceCost)}</small>
               </label>
             ) : null}
-            <button type="button" className={`${styles.generate} ${reveal.reveal}`} disabled={!person || !hasProducts || !eligible || !!preparing} onClick={() => void generate()}><span className={reveal.label}>{t.tryItOn}</span><HangerIcon /></button>
-            <p>{quotaText}</p>
+            <p>{isSaved(person) ? t.shapeSaved : t.shapeNew}</p>
           </>
-        ) : <p>{t.privateNote}</p>}
-        {!ready && !busy ? <p className={styles.shapeNote}>{isSaved(person) ? t.shapeSaved : t.shapeNew}</p> : null}
-        {message || error ? <p role="alert" className={styles.error}>{message || error}</p> : null}
-        {allowance && ["unavailable", "site-closed"].includes(allowance.status) && !busy ? <button type="button" className={`${styles.retry} ${reveal.reveal}`} onClick={() => void photoTryOnAllowance().then(setAllowance)}><span className={reveal.label}>{t.checkAgain}</span><ResetIcon /></button> : null}
-      </div>
+        ) : null}
+      </StudioSide>
       <dialog ref={savedDialog} className={styles.gallery} onCancel={() => setSavedOpen(false)} aria-labelledby="photo-saved-title">
         <div className={styles.galleryHead}><h2 id="photo-saved-title">{t.savedPhotos}</h2><button type="button" aria-label={t.closeSaved} onClick={() => setSavedOpen(false)}><CloseIcon /></button></div>
         <div className={styles.galleryGrid}>{(savedList ?? []).map(p => (
@@ -320,8 +339,8 @@ function LocalImage({ src, alt }: { readonly src: string; readonly alt: string }
   return <img className={styles.localImage} src={src} alt={alt} />;
 }
 
-function ImportZone({ label, children, disabled, preparing, onFile, onClear, extra, selection }: {
-  readonly label: string; readonly children: React.ReactNode; readonly disabled: boolean; readonly preparing: boolean;
+function ImportZone({ slot, label, children, disabled, preparing, onFile, onClear, extra, selection }: {
+  readonly slot: Slot; readonly label: string; readonly children: React.ReactNode; readonly disabled: boolean; readonly preparing: boolean;
   readonly onFile: (file: File) => void; readonly onClear?: () => void; readonly extra?: React.ReactNode; readonly selection?: React.ReactNode;
 }) {
   const t = useMessages().compose.photoStudio;
@@ -331,7 +350,7 @@ function ImportZone({ label, children, disabled, preparing, onFile, onClear, ext
     onDrop={e => { e.preventDefault(); setOver(false); const file = e.dataTransfer.files[0]; if (file && !disabled) onFile(file); }}
     onPaste={e => { const file = e.clipboardData.files[0]; if (file && !disabled) { e.preventDefault(); onFile(file); } }}>
     <div className={styles.zoneHead}><h2>{label}</h2>{onClear ? <button type="button" aria-label={t.removeZone(label)} disabled={disabled} onClick={onClear}><CloseIcon /></button> : null}</div>
-    <div className={styles.preview}>{children}</div>
+    <div className={styles.preview} data-slot={slot} data-flag tabIndex={-1}>{children}</div>
     <div className={styles.selection}>{selection}</div>
     <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" aria-label={t.uploadZone(label)} className={styles.fileInput} disabled={disabled} onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) onFile(file); }} />
     <div className={styles.importActions}>

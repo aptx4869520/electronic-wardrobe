@@ -9,6 +9,9 @@
 .settingsHead, .submitRow { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .settingsHead strong { font-size: .9rem; font-weight: 500; }
 .field { display: grid; gap: 8px; min-width: 0; font-size: .78rem; }
+/* The red edge of a missed reference photo sits a little outside its contents. */
+.field[data-flag] { margin: -8px; padding: 8px; border-radius: 12px; }
+.field[data-flag]:focus { outline: none; }
 .field textarea { width: 100%; min-height: 84px; resize: vertical; padding: 12px; border: 1px solid var(--color-line); border-radius: 12px; color: var(--color-ink); background: var(--color-surface); font: inherit; }
 .field input[type="range"] { width: 100%; accent-color: var(--color-ink); }
 .note { margin: 12px 0 0; font-size: .75rem; line-height: 1.6; color: var(--color-muted); }
@@ -17,21 +20,7 @@
 .price { font-size: .74rem; color: var(--color-muted); }
 .cropPreview { width: min(200px, 100%); overflow: hidden; border-radius: 12px; justify-self: center; }
 .cropPreview img { display: block; width: 100%; height: 100%; max-height: none !important; object-fit: cover; border-radius: 0; }
-.studio { width: min(940px, 100%); max-width: 940px; margin: 20px auto 0; padding: 24px 16px 60px; display: grid; gap: 32px; justify-items: center; align-self: start; align-content: start; }
-.studio > p { color: var(--color-muted); font-size: .85rem; margin: 0; text-align: center; }
-.uploadArea { display: grid; justify-items: center; gap: 18px; width: min(420px, 100%); min-height: 260px; align-content: center; padding: 32px; border: 1px dashed var(--color-line); border-radius: 24px; }
-.uploadArea > img { max-width: 100%; max-height: 420px; border-radius: 16px; }
 @media(max-width:520px) { .panel { padding: 14px; }.toolbar { gap: 4px; }.tool { font-size: .72rem; padding: 0 10px; }.submitRow { flex-wrap: wrap; }.submitRow .primary { margin-left: auto; } }
 
-/* Keep the introduction at the top; center only the empty uploader in the remaining space. */
-.studio[data-empty] { align-self: stretch; gap: 0; padding-bottom: 0; grid-template-rows: auto minmax(min-content, 1fr); }
-.uploadStage { display: grid; width: 100%; justify-items: center; }
-.studio[data-empty] .uploadStage { place-items: center; padding-block: 32px; min-height: 0; }
-
-/* The empty upload target is portrait; size it within the remaining stage in both axes. */
-.studio[data-empty] .uploadStage { container-type: size; }
-.studio[data-empty] .uploadArea { --empty-card-width: min(360px, 100cqw, calc(100cqh * .75)); width: var(--empty-card-width); min-height: 0; aspect-ratio: 3 / 4; text-align: center; align-self: start; margin-block-start: calc((100cqh - var(--empty-card-width) / .75) / 3); }
-
 .referenceRow { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
-.referenceRow img { width:64px; height:80px; object-fit:cover; border-radius:8px; }
-.studio[data-create] { align-self:start; }
+.referenceRow > img { width:64px; height:80px; object-fit:cover; border-radius:8px; }

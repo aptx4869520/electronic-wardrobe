@@ -684,7 +684,7 @@ export const zhTW: typeof en = {
   },
   plans: {
     title: "點數",
-    intro: (lookPoints: number) => `管理衣櫃完全免費。生成圖片才需要點數：模特兒穿上一件上衣加一條褲子要 ${lookPoints} 點；已經做好的穿搭可以免費開啟。`,
+    intro: (lookPoints: number) => `管理衣櫃完全免費。生成圖片才需要點數：人台穿上一件上衣加一條褲子要 ${lookPoints} 點；已經做好的穿搭可以免費開啟。`,
     yourPoints: "你的點數",
     unlimited: "無限",
     usedRest: (allowance: number) => ` 已使用，本月共 ${allowance} 點`,

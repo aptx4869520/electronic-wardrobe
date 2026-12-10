@@ -53,11 +53,13 @@
 }
 
 .filterRail:hover,
+.filterRail[data-open],
 .filterRail:focus-within {
   transform: translateX(0);
 }
 
 .filterRail:hover::after,
+.filterRail[data-open]::after,
 .filterRail:focus-within::after {
   opacity: 0;
 }
@@ -78,6 +80,7 @@
 }
 
 .filterRail:hover .filterScroller,
+.filterRail[data-open] .filterScroller,
 .filterRail:focus-within .filterScroller {
   opacity: 1;
 }

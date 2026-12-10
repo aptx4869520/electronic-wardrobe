@@ -328,6 +328,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
           <span>{t.category}</span>
           <MorphSelect
             className={styles.select}
+            required
             value={category}
             options={GARMENT_CATEGORIES.map((value) => ({ value, label: g.category(value) }))}
             onChange={(value) => {

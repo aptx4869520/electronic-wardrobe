@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRef,useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale } from "@/i18n/client";
-import { LibraryNav } from "@/features/media-collections/library-nav";
+import { LibraryHeader } from "@/features/media-collections/library-nav";
 import { PhotoUploadIcon,CloseIcon,OpenIcon } from "@/components/icons/action-icons";
 import { preparePhoto } from "@/features/media/client/prepare-photo";
 import { SavedPhotos } from "@/features/try-on/components/saved-photos";
@@ -20,7 +20,7 @@ export function AssetLibrary({section,assets:initial,models=[],openId=null,pro=n
  async function remove(id:string){setBusy(true);if(await removeLibraryAsset(id))setAssets(old=>old.filter(a=>a.id!==id));else setMessage(t.unavailable);setBusy(false);}
  // On References the face / garment switch picks both what an upload becomes and which ones show (owner, 2026-11-30).
  const shown=assets.filter(a=>(section!=="models"||!models.some(m=>m.id===a.id))&&(section!=="references"||a.kind===kind));
- return <div className={styles.page}><h1>{t.title}</h1><LibraryNav section={section}/><div className={styles.bar}><p>{section==="models"?t.modelHint:section==="scenes"?t.sceneHint:t.referenceHint}</p>
+ return <div className={styles.page}><LibraryHeader section={section}/><div className={styles.bar}><p>{section==="models"?t.modelHint:section==="scenes"?t.sceneHint:t.referenceHint}</p>
  {section==="references"?(["face","garment"] as const).map(value=><button type="button" key={value} className={styles.button} aria-pressed={kind===value} onClick={()=>setKind(value)}>{t[value]}</button>):null}
  <button type="button" className={`${styles.button} ${reveal.reveal}`} aria-label={t.upload} disabled={busy||!pro} onClick={()=>input.current?.click()}><PhotoUploadIcon/><span className={`${reveal.label} ${reveal.labelAfter}`}>{t.upload}</span></button><input ref={input} type="file" hidden accept="image/jpeg,image/png,image/webp" onChange={event=>{const file=event.target.files?.[0];event.target.value="";if(file)void upload(file);}}/></div>
  {message?<p role="status">{message}</p>:null}

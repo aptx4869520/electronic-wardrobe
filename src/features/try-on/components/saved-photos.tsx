@@ -7,6 +7,7 @@ import { deleteSavedPhoto, listSavedPhotos } from "@/features/try-on/actions/pho
 import { deleteMannequinLook, listMannequinLooks } from "@/features/try-on/actions/try-on";
 import type { SavedPhoto } from "@/features/try-on/photo-try-on-types";
 import { useLocale, useMessages } from "@/i18n/client";
+import { MediaMeta } from "@/features/try-on/components/media-meta";
 import { LookVideoPanel } from "@/features/try-on/components/look-video-panel";
 import { ScenePanel } from "@/features/try-on/components/scene-panel";
 import { advancePendingPhotoTools } from "@/features/photo-tools/actions";
@@ -17,7 +18,7 @@ import { assetWords } from "@/features/library-assets/words";
 import { photoToolWords } from "@/features/photo-tools/words";
 import type { PhotoCategory } from "@/features/photo-tools/options";
 import { CollectionPicker } from "@/features/media-collections/collection-picker";
-import { LibraryNav } from "@/features/media-collections/library-nav";
+import { LibraryHeader } from "@/features/media-collections/library-nav";
 import { savedMediaUrl } from "@/features/media-collections/actions";
 import styles from "@/features/try-on/components/saved-photos.module.css";
 
@@ -134,25 +135,26 @@ export function SavedPhotos({ photos: initial, names, kind = "photo", openId = n
     } catch { setMessage(text.downloadFailed); }
   }
 
+  const categoryBar = (
+    <div className={styles.categoryBar} style={asModels?{display:"none"}:undefined}>
+      <div className={styles.categoryOptions} data-open={categoriesOpen} inert={!categoriesOpen} aria-hidden={!categoriesOpen}>
+        <div className={styles.categoryTrack}>
+          {(["all", "try-on", "look", "upload", "edit", "crop", "reframe", "upscale", "model-create", "model-swap", "face-swap", "packshot", "background-remove", "scene"] as const).map(value => {
+            const label = value === "look" ? tools.model : tools[value];
+            return <button key={value} type="button" className={`${styles.categoryOption} ${reveal.reveal}`} aria-label={label} aria-pressed={category === value} onClick={() => setCategory(value)}>
+              {value === "all" ? <AllMediaIcon/> : value === "try-on" ? <HangerIcon/> : value === "look" ? <BodyIcon/> : value === "upload" ? <PhotoUploadIcon/> : value === "scene" ? <SceneIcon/> : <ToolIcon kind={value}/>}
+              <span className={`${reveal.label} ${reveal.labelAfter}`}>{label}</span>
+            </button>;
+          })}
+        </div>
+      </div>
+      <button type="button" className={`${styles.categoryOption} ${reveal.reveal}`} aria-label={tools.categories} aria-expanded={categoriesOpen} data-filtered={category !== "all" || undefined} onClick={() => setCategoriesOpen(value => !value)}><CategoryIcon/><span className={`${reveal.label} ${reveal.labelAfter}`}>{tools.categories}</span></button>
+    </div>
+  );
+
   return (
     <div className={embedded ? styles.embedded : styles.page}>
-      <header className={styles.head}>
-        {!embedded ? <><h1>{t.title}</h1><LibraryNav media="photos" /></> : null}
-        <div className={styles.categoryBar} style={asModels?{display:"none"}:undefined}>
-          <div className={styles.categoryOptions} data-open={categoriesOpen} inert={!categoriesOpen} aria-hidden={!categoriesOpen}>
-            <div className={styles.categoryTrack}>
-              {(["all", "try-on", "look", "upload", "edit", "crop", "reframe", "upscale", "model-create", "model-swap", "face-swap", "packshot", "background-remove", "scene"] as const).map(value => {
-                const label = value === "look" ? tools.model : tools[value];
-                return <button key={value} type="button" className={`${styles.categoryOption} ${reveal.reveal}`} aria-label={label} aria-pressed={category === value} onClick={() => setCategory(value)}>
-                  {value === "all" ? <AllMediaIcon/> : value === "try-on" ? <HangerIcon/> : value === "look" ? <BodyIcon/> : value === "upload" ? <PhotoUploadIcon/> : value === "scene" ? <SceneIcon/> : <ToolIcon kind={value}/>}
-                  <span className={`${reveal.label} ${reveal.labelAfter}`}>{label}</span>
-                </button>;
-              })}
-            </div>
-          </div>
-          <button type="button" className={`${styles.categoryOption} ${reveal.reveal}`} aria-label={tools.categories} aria-expanded={categoriesOpen} data-filtered={category !== "all" || undefined} onClick={() => setCategoriesOpen(value => !value)}><CategoryIcon/><span className={`${reveal.label} ${reveal.labelAfter}`}>{tools.categories}</span></button>
-        </div>
-      </header>
+      {embedded ? categoryBar : <LibraryHeader media="photos">{categoryBar}</LibraryHeader>}
       {pendingTools > 0 ? <p role="status" className={styles.meta}>{tools.making}</p> : null}
       {message ? <p role="alert" className={styles.error}>{message}</p> : null}
       {photos.filter(photo => category === "all" || (category === "look" ? !!photo.side : !photo.side && (photo.category ?? "try-on") === category)).length ? (
@@ -166,24 +168,14 @@ export function SavedPhotos({ photos: initial, names, kind = "photo", openId = n
                 {photo.side === "back" ? <span className={styles.side}>{t.back}</span> : null}
                 {pieces(photo).length ? <WornLabel names={pieces(photo)} /> : null}
               </button>
-              <div className={styles.meta}>
-                <time dateTime={photo.createdAt}>{DATE.format(new Date(photo.createdAt))}</time>
-                {confirming === photo.id ? (
-                  <span className={styles.confirm}>
-                    <span>{text.confirm}</span>
-                    <button type="button" className={styles.danger} disabled={busy === photo.id} onClick={() => void remove(photo.id)}>{t.delete}</button>
-                    <button type="button" disabled={busy === photo.id} onClick={() => setConfirming(null)}>{t.keep}</button>
-                  </span>
-                ) : (
-                  <span className={styles.actions}>
-                    {asModels?<Link href={`/model?photo=${encodeURIComponent(photo.id)}`} aria-label={`${assetsWords.use} · ${assetsWords.model}`} data-tip={assetsWords.use}><BodyIcon/></Link>:null}
-                    <CollectionPicker mediaId={photo.id} />
-                    {/* Labels float above the icons, so the row never shifts under the pointer. */}
-                    <button type="button" aria-label={t.download} data-tip={t.download} onClick={() => void download(photo.id)}><DownloadIcon /></button>
-                    <button type="button" aria-label={t.delete} data-tip={t.delete} onClick={() => setConfirming(photo.id)}><TrashIcon /></button>
-                  </span>
-                )}
-              </div>
+              <MediaMeta createdAt={photo.createdAt} question={(photo.side ? t.look : t.photo).confirm} confirming={confirming === photo.id}
+                busy={busy === photo.id} onDelete={() => void remove(photo.id)} onKeep={() => setConfirming(null)}>
+                {asModels?<Link href={`/model?photo=${encodeURIComponent(photo.id)}`} aria-label={`${assetsWords.use} · ${assetsWords.model}`} data-tip={assetsWords.use}><BodyIcon/></Link>:null}
+                <CollectionPicker mediaId={photo.id} />
+                {/* Labels float above the icons, so the row never shifts under the pointer. */}
+                <button type="button" aria-label={t.download} data-tip={t.download} onClick={() => void download(photo.id)}><DownloadIcon /></button>
+                <button type="button" aria-label={t.delete} data-tip={t.delete} onClick={() => setConfirming(photo.id)}><TrashIcon /></button>
+              </MediaMeta>
             </li>
           ))}
         </ul>
