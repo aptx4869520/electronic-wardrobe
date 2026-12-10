@@ -70,7 +70,8 @@ export function ReadyWeather({forecast,english}:{readonly forecast:Forecast;read
   const place = locale === "en" ? english : forecast.place;
   const range = now.minC !== null && now.maxC !== null ? `${now.minC}–${now.maxC}°C` : null;
   // The data's licence asks for its source; it is named in the hover text rather than on the pill.
-  const title = [now.sky, now.feel, t.source].filter(Boolean).join(" · ");
+  // The place comes first there, since a long name may be cut short on the pill.
+  const title = [place, now.sky, now.feel, t.source].filter(Boolean).join(" · ");
   // Pressing the pill folds it to the sky alone and back (owner, 2026-11-23); remembered per browser.
   return (
     <div className={styles.weatherStack}>

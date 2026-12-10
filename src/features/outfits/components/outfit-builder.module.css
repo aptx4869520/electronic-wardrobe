@@ -70,6 +70,7 @@
   position: relative;
   min-height: 0;
   overflow: hidden;
+  container: look-stage / inline-size;
 }
 
 /* 2D / 3D switch for the look stage; same label style as other quiet controls. */
@@ -84,7 +85,9 @@
   flex-wrap: wrap;
   align-items: flex-start;
   gap: 6px;
-  max-width: calc(100% - 140px);
+  /* How wide the weather row may be; the pill caps the place's name by it. Leaves the view switch its corner. */
+  --weather-room: calc(100cqi - 140px);
+  max-width: var(--weather-room);
 }
 
 .viewSwitch {
@@ -94,6 +97,14 @@
   z-index: 60;
   display: flex;
   gap: 6px;
+}
+
+/* Too narrow for both on one line: the weather takes the first row whole, the view switch the second. */
+@container look-stage (max-width: 480px) {
+  .weather { --weather-room: 100cqi; }
+  /* "What to wear" keeps to the second row while the pill is open, so its hover label never rewraps it. */
+  .weather > :has(> [data-ready]:not([data-folded])) { flex-basis: 100%; }
+  .weather:has([data-ready]) ~ .viewSwitch { top: 50px; }
 }
 
 .viewToggle {

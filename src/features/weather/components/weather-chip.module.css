@@ -52,4 +52,9 @@ button.chip:hover, a.chip:hover { background: var(--color-surface); }
 .chip[data-ready] .sky { margin:0; flex:none; }
 .chip[data-pressing] { transform:translateY(1px); background-color:color-mix(in srgb,var(--color-ink) 8%,var(--color-surface)); }
 .details { display:inline-block; overflow:hidden; min-width:0; }
-.detailsInner { display:inline-flex; align-items:center; gap:10px; white-space:nowrap; padding-right:7px; }
+/* Sized by the room on the stage, never by `.details`, whose width is animating: folding then clips the
+   words as they are instead of squeezing them. --weather-fixed is all else on the row: pill padding 14,
+   sky 26, margin 10, gap 6, hanger 40. Only the place's name gives way. */
+.detailsInner { --weather-fixed:96px; display:inline-flex; box-sizing:border-box; align-items:center; gap:10px; width:max-content; max-width:calc(min(520px,var(--weather-room,100vw - 32px)) - var(--weather-fixed)); white-space:nowrap; padding-right:7px; }
+.detailsInner .place { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.detailsInner .part { flex:none; }

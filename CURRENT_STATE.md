@@ -1,10 +1,11 @@
 # Current State
-Updated: 2026-12-10 · `feature/supabase-auth`（2026-11-30 創作室／媒體庫與驗收修正一併提交推送）；Production 分支仍為 `feature/midterm-integration`（舊版、Firebase 登入）。
+Updated: 2026-12-11 · `feature/supabase-auth`（2026-11-30 創作室／媒體庫與驗收修正一併提交推送）；Production 分支仍為 `feature/midterm-integration`（舊版、Firebase 登入）。
 
 ## 目標
 Ordrobe 個人衣櫃、穿搭、創作室、媒體庫與社交。舊狀態見 [封存](docs/archive/CURRENT_STATE-before-photo-tools-2026-11-27.md)；決策見 DECISIONS.md／ADR。
 
 ## 目前狀態
+- 2026-12-11 天氣膠囊窄畫面修正（未推送）：原本 `.weather` 固定扣掉 140px 給 2D／360° 切換鈕，375px 時溫度與降雨被切掉。現在舞台 480px 以下天氣獨佔第一列、切換鈕移到第二列；地點太長才用省略號。數值見 docs/UI_TUNING.md「Weather row on narrow stages」。
 - 2026-12-10 介面修正：全站必填欄位紅色 *＋漏填發紅抖動；點擊後不再殘留選取外觀（ADR 0111，建置時自動處理，`postcss.config.mjs`＋`tools/postcss/`）；媒體庫各分頁共用頁首不再跳位；照片說明列與刪除確認排成一行；選圖器與畫質選單排版；深色背景去光暈；「模特兒試穿」改「人台試穿」；推薦碼無人使用時不顯示「還沒有人用過」。
 - 2026-12-10 創作室改為版面 A（左圖右控、執行鈕固定位置、工具分組、裁切直接在照片上拖曳；空白區中性灰＋圖片圖示），數值見 docs/UI_TUNING.md「Studio layout A」。穿衣建議相同的時段合併成一列。
 - 2026-12-10 VIP 與推薦碼（ADR 0110，雲端 migration 已套）：管理者在個人頁「會員」發放有期限的 VIP（點數包成本價＋10%、每月上限 NT$3,000、含 Pro 功能）；註冊可填推薦碼或用 `/login?ref=CODE`（+10 點，首次原價付款再 +20 點）；會員頁看得到誰用誰的推薦碼。分潤未做。同日調整：期限加 180 天與 365 天，選取改成單一滑動淡底，會員列的加入／上次登入改用圖示並縮成右側窄欄，無限點數顯示 ∞，中間刻意留白給之後的推薦人頭像等資訊。

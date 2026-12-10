@@ -325,3 +325,8 @@ Picture at left, controls at right, the button always at the bottom of the right
 
 - Hours of each part `DAYPART_HOURS` and the umbrella's 40% `RAIN_FROM_3H`: `src/features/weather/hourly-forecast.ts`. Temperatures at which the clothes change (12, 17, 22, 30°C): `detailedDressAdvice` in `daypart-advice.ts`.
 - Panel: `weather-chip.module.css`; the numbers line is `.adviceNumbers` (.72rem, muted), 4px between the lines of a row, 14px between rows.
+
+## Weather row on narrow stages (2026-12-11)
+
+- `outfit-builder.module.css`: `.lookStage` is the container `look-stage`. `--weather-room` is the width the weather row may take: the stage less 140px for the view switch, or the whole stage at 480px and below, where the switch drops to the second row (`top: 50px`) and "What to wear" stays there while the pill is open.
+- `weather-chip.module.css`: `--weather-fixed` (96px) is all else on the row: pill padding 14, sky 26, margin 10, gap 6, hanger 40. Change it with any of them. `.detailsInner` is capped by these two and not by `.details`, whose width Motion animates, so folding clips the words without squeezing them. Only the place's name is cut short (ellipsis); the full name leads the hover text.
