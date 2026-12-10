@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { FREE_POINTS, OFFERS, PACKS, PASS_TIERS, PASSES, PLANS, planProduct, POINT_COST, priceFor, TIER_LIMITS, type MemberTier, type Product } from "@/features/credits/pricing";
+import { FREE_POINTS, OFFERS, PACKS, PASS_TIERS, PASSES, PLANS, planProduct, POINT_COST, priceFor, TIER_LIMITS, vipPackPoints, type MemberTier, type Product } from "@/features/credits/pricing";
 import { cancelPlan, startCheckout } from "@/features/payments/actions/payments";
 import { formatLocal, formatNtd } from "@/features/payments/local-prices";
 import type { PlanEntryView, PlansPageData } from "@/features/payments/plans-data";
@@ -48,6 +48,7 @@ function entryLabel(entry: PlanEntryView, t: Messages["account"]["plans"]): stri
     case "subscription_grant": return t.entry.subscription_grant;
     case "purchase": return t.entry.purchase;
     case "adjustment": return t.entry.adjustment;
+    case "referral_bonus": return t.entry.referral_bonus;
     case "refund": return t.entry.givenBack(what);
     case "spend": return what;
     default: return entry.label;
@@ -100,6 +101,11 @@ function usedShare(allowance: number, planPoints: number): number {
   return used <= 0 ? 0 : Math.min(100, Math.ceil(used * 100));
 }
 
+// The points a pack gives this member: a VIP's are worked out from its price (ADR 0110). The order is
+// worked out again on the server.
+const packPointsFor = (pack: { readonly priceNtd: number; readonly points: number }, member: PlansPageData["member"]) =>
+  member?.vip ? vipPackPoints(pack.priceNtd, member.vip.feePercent) : pack.points;
+
 // What the member is about to pay for, before the browser leaves for ECPay.
 function ReviewSheet({ product, member, price, charged, busy, onClose, onPay, firstPass }: {
   readonly product: Product;
@@ -123,7 +129,7 @@ function ReviewSheet({ product, member, price, charged, busy, onClose, onPay, fi
   const extends_ = offer.kind === "plan" && member?.plan && !member.plan.renews ? member.plan.until : null;
   const r = t.review;
   const rows: [string, string][] = offer.kind === "pack"
-    ? [[r.youGet, t.packName(offer.points)], [r.expiry, r.never]]
+    ? [[r.youGet, t.packName(packPointsFor(offer, member))], [r.expiry, r.never]]
     : [
       [r.youGet, r.pointsEachMonth(PASSES[offer.tier].points, offer.period === "year")],
       [r.eachMonthLabel, r.filledUpAgain],
@@ -136,7 +142,7 @@ function ReviewSheet({ product, member, price, charged, busy, onClose, onPay, fi
       onClick={(event) => { if (event.target === event.currentTarget && !busy) dialog.current?.close(); }}>
       <div className={styles.sheetBody}>
         <p className={styles.label}>{r.label}</p>
-        <h2 id="review-title">{offer.kind === "pack" ? t.packName(offer.points) : t.planName(PASSES[offer.tier].name, offer.period)}</h2>
+        <h2 id="review-title">{offer.kind === "pack" ? t.packName(packPointsFor(offer, member)) : t.planName(PASSES[offer.tier].name, offer.period)}</h2>
         <dl className={styles.summary}>
           {rows.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}
           <div className={styles.summaryTotal}>
@@ -211,9 +217,9 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
   }
 
   // A visitor signs in first; then the same button buys.
-  function action(product: Product, label: string) {
+  function action(product: Product, label: string, overCap = false) {
     if (!signedIn) return <Link className={styles.buy} href={`/login?next=${encodeURIComponent("/plans")}`}>{t.signInToBuy}</Link>;
-    const disabled = payments === "off" || busy !== null || (PLANS.some((offer) => offer.product === product) && renewing);
+    const disabled = overCap || payments === "off" || busy !== null || (PLANS.some((offer) => offer.product === product) && renewing);
     return (
       <button type="button" className={styles.buy} disabled={disabled} onClick={() => { setMessage(""); setReview(product); }}>
         {label}
@@ -234,8 +240,8 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
         <section className={styles.balance} aria-labelledby="balance-title">
           <div className={styles.balanceHeader}>
             <h2 id="balance-title" className={styles.label}>{t.yourPoints}</h2>
-            {plan || member.free ? (
-              <p className={styles.currentPlan}>{member.free ? "VIP" : plan ? PASSES[plan.tier].name : null}</p>
+            {plan || member.free || member.vip ? (
+              <p className={styles.currentPlan}>{member.free || member.vip ? "VIP" : plan ? PASSES[plan.tier].name : null}</p>
             ) : null}
           </div>
           <div>
@@ -268,9 +274,10 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
             )}
           </div>
           <div className={styles.planState}>
+            {member.vip ? <p>{t.vipUntil(member.vip.until)}</p> : null}
             {plan ? (
               <>
-                <p>{t.planUntil(plan.renews, plan.until)}</p>
+                <p>{member.vip ? `${PASSES[plan.tier].name} · ` : ""}{t.planUntil(plan.renews, plan.until)}</p>
                 {ending ? (
                   <p className={styles.reminder}>
                     {plan.daysLeft <= 1 ? t.endsTomorrow : t.endsInDays(plan.daysLeft)} {t.buyAnotherMonth}
@@ -361,18 +368,22 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
 
       <section aria-labelledby="packs-title">
         <h2 id="packs-title" className={styles.sectionTitle}>{t.packs}</h2>
-        <p className={styles.sectionNote}>{t.packsNote}</p>
+        <p className={styles.sectionNote}>{member?.vip ? t.vipPacks(formatNtd(member.vip.leftNtd)) : t.packsNote}</p>
         <ul className={styles.cards}>
-          {PACKS.map((pack) => (
-            <li key={pack.product} className={styles.card}>
-              <h3>{t.packName(pack.points)}</h3>
-              <p className={styles.price}>{price(pack.priceNtd)}</p>
-              <p className={styles.detail}>
-                {currency ? t.chargedThen(formatNtd(pack.priceNtd)) : ""}{t.aPoint(price(Math.round((pack.priceNtd / pack.points) * 10) / 10))}
-              </p>
-              {action(pack.product, t.buy)}
-            </li>
-          ))}
+          {PACKS.map((pack) => {
+            const points = packPointsFor(pack, member);
+            return (
+              <li key={pack.product} className={styles.card}>
+                <h3>{t.packName(points)}</h3>
+                {points !== pack.points ? <p className={styles.was}><s>{t.packName(pack.points)}</s><span className={styles.saving}>VIP</span></p> : null}
+                <p className={styles.price}>{price(pack.priceNtd)}</p>
+                <p className={styles.detail}>
+                  {currency ? t.chargedThen(formatNtd(pack.priceNtd)) : ""}{t.aPoint(price(Math.round((pack.priceNtd / points) * 10) / 10))}
+                </p>
+                {action(pack.product, t.buy, member?.vip ? pack.priceNtd > member.vip.leftNtd : false)}
+              </li>
+            );
+          })}
         </ul>
       </section>
 

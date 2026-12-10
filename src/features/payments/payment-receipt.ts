@@ -18,7 +18,7 @@ const escape = (value: string) =>
 
 export function paymentReceipt(paid: NewlyPaid, options: { readonly siteUrl: string | null; readonly test: boolean }): Receipt {
   const offer = OFFERS[paid.product];
-  const item = offer.kind === "pack" ? `${offer.points} points` : offer.name;
+  const item = offer.kind === "pack" ? `${paid.points ?? offer.points} points` : offer.name;
   const rows: [string, string][] = [
     ["Item", item],
     ["Amount", `${formatNtd(paid.amountNtd)} (tax included)`],

@@ -80,3 +80,5 @@ stays priced in points.
 - 2026-11-27: [Studio FASHN tools (ADR 0108)](docs/adr/0108-studio-fashn-tools.md): mannequin-centered single-line ICON navigation; create/swap model, face swap, Packshot and alpha PNG removal via existing private media/ledger. Direct fixed prices, bounded Agent reserve/actual settlement; originals immutable.
 
 - 2026-11-27: [Reusable Library assets (ADR 0109)](docs/adr/0109-reusable-library-assets.md): Photos/Videos/Models/Scenes/References, existing private row/key namespaces, shared fresh-URL picker, seven built-in scenes and saved source references. Local JSON-manifest MIME fix; cloud unchanged. Paid smoke evidence in docs/qa/fashn-2026-11-27/.
+
+- 2026-12-10: [VIP and referral codes (ADR 0110)](docs/adr/0110-vip-and-referral-codes.md): administrator-given VIP until a date, packs at cost plus 10%, monthly cap, Pro features; sign-up referral codes with newcomer points. Referrer share not started. Migration must reach a database before the code does.

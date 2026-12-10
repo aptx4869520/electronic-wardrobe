@@ -305,3 +305,20 @@ a.primary { text-decoration: none; }
 .turnstile { display: grid; }
 .turnstile:empty { display: none; }
 .turnstile iframe { width: 100% !important; }
+
+/* A referral code while making an account (ADR 0110): one quiet line until it is asked for. */
+.referral { display: grid; justify-items: center; margin-bottom: 4px; }
+.referralGrow {
+  display: grid;
+  grid-template-rows: 0fr;
+  width: 100%;
+  visibility: hidden;
+  transition: grid-template-rows 280ms cubic-bezier(0.2, 0.8, 0.2, 1), visibility 280ms;
+}
+.referral[data-open] .referralGrow { grid-template-rows: 1fr; visibility: visible; }
+.referralGrow > div { display: grid; gap: 6px; min-height: 0; overflow: hidden; }
+/* Room for the field's soft ring, which the clipped box would cut. */
+.referral[data-open] .referralGrow > div { margin: -4px; padding: 4px; }
+.referralHint { color: var(--color-muted); font-size: 0.74rem; line-height: 1.5; }
+.referralHint[data-state="known"] { color: var(--color-success); }
+.referralHint[data-state="not-found"] { color: var(--color-danger); }

@@ -1,19 +1,41 @@
-/* Profile → Members (ADR 0097): rows in the settings cards' quiet style. */
-.list { display: grid; gap: 12px; }
+/* Profile → Members (ADR 0097, 0110): VIP rows as quiet cards, everyone else as plain ruled rows. */
+.list {
+  --member-pad: 18px;
+  display: grid;
+  gap: 24px;
+}
 
 .summary { margin: 0; color: var(--color-muted); font-size: 0.8rem; }
+/* Out of the layout while there is nothing to say; still there for screen readers to hear. */
+.summary:empty { position: absolute; }
+
+.group { margin: 0 0 12px; font-size: 1rem; font-weight: 560; }
+.group small { margin-left: 8px; color: var(--color-muted); font-size: 0.78rem; font-weight: 400; }
 
 .rows { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.plain { gap: 0; }
 
 .row {
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--color-surface) 85%, transparent);
+  transition: background-color 200ms ease;
+}
+
+.plain .row { border-radius: 0; background: none; }
+.plain .row + .row { border-top: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent); }
+
+.head {
+  position: relative;
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 14px;
-  padding: 14px 18px;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--color-surface) 85%, transparent);
+  padding: 14px var(--member-pad);
 }
+
+.plain .head { padding-inline: 0; }
+
+.face { position: relative; display: block; width: 40px; height: 40px; }
 
 .avatar {
   display: grid;
@@ -27,38 +49,164 @@
   object-fit: cover;
 }
 
+/* Days left, drawn just outside the picture. */
+.ring { position: absolute; inset: -5px; width: 50px; height: 50px; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke: color-mix(in srgb, var(--color-ink) 12%, transparent); stroke-width: 2; }
+.ring circle + circle { stroke: var(--color-success); stroke-linecap: round; }
+.ring[data-soon] circle + circle { stroke: var(--color-danger); }
+
 .who { min-width: 0; }
-.name { margin: 0; font-size: 0.9rem; font-weight: 560; }
-.email { margin: 2px 0 0; color: var(--color-muted); font-size: 0.8rem; }
+.name { margin: 0; font-size: 0.9rem; font-weight: 560; overflow-wrap: anywhere; }
+.email { margin: 2px 0 0; color: var(--color-muted); font-size: 0.8rem; overflow-wrap: anywhere; }
 
-.facts {
-  display: grid;
-  justify-items: end;
-  gap: 4px;
-  color: var(--color-muted);
-  font-size: 0.74rem;
-  text-align: right;
-}
+.referral { display: flex; align-items: flex-start; gap: 5px; margin: 4px 0 0; color: var(--color-muted); font-size: 0.76rem; }
+.referral svg { flex: none; width: 14px; height: 14px; margin-top: 2px; }
 
+.facts { display: grid; justify-items: end; gap: 4px; color: var(--color-muted); font-size: 0.74rem; text-align: right; }
 .facts p { margin: 0; }
+.left { font-variant-numeric: tabular-nums; }
+.left strong { margin-right: 8px; color: var(--color-ink); font-size: 0.84rem; font-weight: 560; }
+.left[data-soon] strong { color: var(--color-danger); }
 
-/* Phones: the facts go under the name. */
-@media (max-width: 760px) {
-  .row { grid-template-columns: 40px minmax(0, 1fr); }
-  .facts { grid-column: 2; justify-items: start; text-align: left; }
-}
+/* Room for both buttons even when a row has one, so they line up down the list. */
+.actions { display: flex; align-items: center; gap: 6px; min-width: 86px; }
 
 /* Writing to a member (ADR 0095 addendum: administrators may write to anyone). */
+.icon,
 .message {
+  position: relative;
   display: grid;
+  flex: none;
   place-items: center;
   width: 40px;
   height: 40px;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
-  background: var(--color-ink);
-  color: var(--color-inverse);
-  transition: transform 160ms ease;
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 
-.message:hover,
-.message:focus-visible { outline: none; transform: scale(1.06); }
+.icon:disabled { opacity: 0.4; cursor: default; }
+
+.icon:focus-visible,
+.message:focus-visible { outline: none; background-color: color-mix(in srgb, var(--color-ink) 14%, transparent); }
+
+@media (hover: hover) {
+  .icon:not(:disabled):hover,
+  .message:hover { background-color: color-mix(in srgb, var(--color-ink) 8%, transparent); }
+}
+
+.toggle[data-on],
+.toggle[data-on]:not(:disabled):hover,
+.toggle[data-on]:focus-visible { background: var(--color-accent); color: var(--color-on-accent); }
+
+.go,
+.go:not(:disabled):hover,
+.go:focus-visible { background: var(--color-ink); color: var(--color-inverse); }
+
+.danger { color: var(--color-danger); }
+.danger[data-sure],
+.danger[data-sure]:not(:disabled):hover { background: var(--color-danger); color: var(--color-on-danger); }
+
+.head[data-opens] { cursor: pointer; }
+
+/* An icon's name, floating above it on hover or keyboard focus. */
+.tip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 5;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--color-ink);
+  color: var(--color-inverse);
+  font-size: 0.74rem;
+  line-height: 1.5;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  translate: 0 4px;
+  transition: opacity 160ms ease, translate 160ms ease;
+}
+
+@media (hover: hover) {
+  .icon:hover > .tip { opacity: 1; translate: none; }
+}
+
+:global(html:not([data-reveal-input="pointer"])) .icon:focus-visible > .tip { opacity: 1; translate: none; }
+
+/* Opening in place: the row's track grows from nothing to its content's height. */
+.grow {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows 320ms cubic-bezier(0.2, 0.8, 0.2, 1), visibility 320ms;
+}
+
+.row[data-open] .grow { grid-template-rows: 1fr; visibility: visible; }
+.grow > div { min-height: 0; overflow: hidden; }
+/* Once open, names floating over the first controls are not cut off. */
+.row[data-open] .grow > div { overflow: visible; transition: overflow 0s 320ms allow-discrete; }
+
+.panel,
+.form { display: grid; gap: 16px; }
+.panel { padding: 6px var(--member-pad) 20px; }
+.plain .panel { padding-inline: 0; }
+
+.field { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 12px; font-size: 0.86rem; }
+.field > span,
+.field > label { color: var(--color-muted); font-size: 0.8rem; }
+
+.periods { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.periods button {
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--color-muted);
+  cursor: pointer;
+  font: inherit;
+  transition: color 180ms ease, border-color 180ms ease;
+}
+.periods button[aria-pressed="true"] { border-color: var(--color-ink); color: var(--color-ink); font-weight: 560; }
+.periods button:focus-visible { outline: none; background: color-mix(in srgb, var(--color-ink) 10%, transparent); }
+
+/* Pulled out by the space around the first icon, so the minus sign starts on the fields' own line. */
+.stepper { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: -11px; }
+.stepper .icon { width: 34px; height: 34px; }
+.stepper svg { width: 16px; height: 16px; }
+.stepper .tip { right: auto; left: 0; }
+.stepper output { min-width: 76px; font-variant-numeric: tabular-nums; font-weight: 560; text-align: center; }
+.stepper small { margin-left: 8px; color: var(--color-muted); font-size: 0.76rem; }
+
+.note {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  border-radius: 0;
+  background: none;
+  color: var(--color-ink);
+  font: inherit;
+}
+.note:focus-visible { border-color: var(--color-ink); outline: none; box-shadow: none; }
+.note::placeholder { color: var(--color-muted); opacity: 0.8; }
+
+.end { display: flex; align-items: center; gap: 6px; }
+.end p { flex: 1; margin: 0; color: var(--color-muted); font-size: 0.82rem; }
+.end p[data-failed] { color: var(--color-danger); }
+
+.brought { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; color: var(--color-muted); font-size: 0.8rem; list-style: none; }
+.brought strong { color: var(--color-ink); font-weight: 560; }
+
+/* Phones: the facts go under the name. */
+@media (max-width: 760px) {
+  .head { grid-template-columns: 40px minmax(0, 1fr) auto; }
+  .facts { grid-row: 2; grid-column: 2 / -1; justify-items: start; text-align: left; }
+  .actions { grid-row: 1; grid-column: 3; }
+  .field { grid-template-columns: 76px minmax(0, 1fr); }
+}

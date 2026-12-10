@@ -11,7 +11,7 @@ import { paymentServiceFor } from "@/features/payments/server/payment-service-fo
 export type CheckoutActionResult =
   // The signed form the browser posts to ECPay.
   | { readonly status: "form"; readonly action: string; readonly fields: Readonly<Record<string, string>> }
-  | { readonly status: "has-plan" | "sign-in-required" | "unavailable" | "invalid" | "consent-required" };
+  | { readonly status: "has-plan" | "vip-cap" | "sign-in-required" | "unavailable" | "invalid" | "consent-required" };
 
 // `agreed`: the member ticked that points and plans start at once, so the 7-day cancellation right of
 // distance sales does not apply (terms, 2026-11-21). No order is made without it, so every order row
@@ -26,7 +26,7 @@ export async function startCheckout(product: unknown, agreed: unknown): Promise<
   if (!payments) return { status: "unavailable" };
   try {
     const result = await payments.startCheckout(session.context.workspaceId, product);
-    return result.kind === "form" ? { status: "form", action: result.form.action, fields: result.form.fields } : { status: "has-plan" };
+    return result.kind === "form" ? { status: "form", action: result.form.action, fields: result.form.fields } : { status: result.kind };
   } catch (error) {
     console.warn("Checkout could not start:", (error as Error)?.name, (error as Error)?.message);
     return { status: "unavailable" };

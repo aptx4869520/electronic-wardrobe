@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { paymentReceipt } from "@/features/payments/payment-receipt";
 
-const PAID = { workspaceId: "w", merchantTradeNo: "EWABC123", amountNtd: 900, paidAt: new Date("2026-11-19T04:00:00Z"), planUntil: null };
+const PAID = { workspaceId: "w", merchantTradeNo: "EWABC123", amountNtd: 900, points: null, paidAt: new Date("2026-11-19T04:00:00Z"), planUntil: null };
 
 describe("payment receipt", () => {
   it("names a pack, its price, the day in Taiwan and the order, with a link to the points", () => {
@@ -11,6 +11,10 @@ describe("payment receipt", () => {
       expect(receipt.text).toContain(part);
       expect(receipt.html).toContain(part);
     }
+  });
+
+  it("names the points the order was made with, such as a VIP's (ADR 0110)", () => {
+    expect(paymentReceipt({ ...PAID, product: "pack150", points: 305 }, { siteUrl: null, test: false }).subject).toBe("Payment received: 305 points");
   });
 
   it("gives a plan's end, says it does not renew, and marks a test payment", () => {

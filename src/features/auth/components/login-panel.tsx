@@ -9,6 +9,10 @@ import { mailboxFor } from "@/features/auth/mailbox-link";
 import { GitHubMark, GoogleMark, MailMark } from "@/features/auth/components/provider-marks";
 import { mountTurnstile, turnstileSiteKey, type TurnstileWidget } from "@/features/auth/turnstile-client";
 import styles from "@/features/auth/components/login-panel.module.css";
+import { REFERRAL_POINTS } from "@/features/credits/pricing";
+import { formatInviteCode, normalizeInviteCode } from "@/features/friends/invite-code";
+import { checkReferralCode } from "@/features/referrals/actions/check-referral-code";
+import { keepReferralCode } from "@/features/referrals/referral-cookie";
 import { useMessages } from "@/i18n/client";
 import type { Messages } from "@/i18n/messages";
 import { createSupabaseBrowserAuthClient } from "@/lib/supabase-auth/browser";
@@ -18,6 +22,8 @@ interface LoginPanelProps {
   readonly initialNotice?: string;
   // The ?reason= of the login page; the words come from the dictionary in the visitor's language.
   readonly reason?: string;
+  // From a member's sign-up link (?ref=, ADR 0110): opens on making an account with the code filled in.
+  readonly referralCode?: string;
 }
 
 // Sign-in methods (ADR 0032, moved to Supabase Auth in ADR 0094). Google and GitHub leave the page and
@@ -55,7 +61,7 @@ function failureMessage(error: AuthFailure, t: Messages["account"]["login"]): st
   return (error.code && Object.hasOwn(errors, error.code) && errors[error.code]) || t.failed;
 }
 
-export function LoginPanel({ returnPath, initialNotice, reason }: LoginPanelProps) {
+export function LoginPanel({ returnPath, initialNotice, reason, referralCode }: LoginPanelProps) {
   const t = useMessages().account.login;
   const reasons: Readonly<Record<string, string>> = t.reasons;
   const router = useRouter();
@@ -70,7 +76,11 @@ export function LoginPanel({ returnPath, initialNotice, reason }: LoginPanelProp
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   // Signing in with a password, making an account with one, or asking for an email link instead.
-  const [mode, setMode] = useState<"sign-in" | "create" | "link">("sign-in");
+  const [mode, setMode] = useState<"sign-in" | "create" | "link">(referralCode ? "create" : "sign-in");
+  // Someone else's referral code, while making an account (ADR 0110).
+  const [referralOpen, setReferralOpen] = useState(Boolean(referralCode));
+  const [referral, setReferral] = useState(referralCode ? formatInviteCode(referralCode) : "");
+  const [referralState, setReferralState] = useState<"idle" | "known" | "not-found">("idle");
   // After a sign-up or an email-link request: always the same words (option B, ADR 0094).
   const [sentTo, setSentTo] = useState<{ readonly address: string; readonly kind: "confirm" | "link" } | null>(null);
   // A password sign-in refused because the address is not confirmed: offer the link again.
@@ -107,10 +117,34 @@ export function LoginPanel({ returnPath, initialNotice, reason }: LoginPanelProp
     setBusy(null);
   }
 
+  // Whether the code is anyone's. A check that cannot be made does not stand in the way.
+  async function checkReferral(): Promise<boolean> {
+    if (!referral.trim()) return true;
+    const found = await checkReferralCode(referral).catch(() => "unavailable" as const);
+    setReferralState(found === "unavailable" ? "idle" : found);
+    return found !== "not-found";
+  }
+
+  // Before a sign-up leaves the page: the code goes with it, or an earlier one is cleared. Signing in
+  // carries none. Not ok when the code is nobody's, so the bonus is not lost without a word.
+  async function carryReferral(): Promise<{ readonly ok: boolean; readonly code: string | null }> {
+    if (mode !== "sign-in" && !await checkReferral()) {
+      setReferralOpen(true);
+      setTone("guide");
+      setMessage(t.referralFix);
+      setBusy(null);
+      return { ok: false, code: null };
+    }
+    const code = mode !== "sign-in" ? normalizeInviteCode(referral) : null;
+    keepReferralCode(code);
+    return { ok: true, code };
+  }
+
   async function signInWith(method: Method) {
     if (!supabase) return;
     setBusy(method);
     setMessage("");
+    if (!(await carryReferral()).ok) return;
     const { error } = await supabase.auth.signInWithOAuth({ provider: method, options: { redirectTo: callback(returnPath) } });
     // On success the browser is already leaving for Google or GitHub.
     if (error) fail(error);
@@ -122,10 +156,17 @@ export function LoginPanel({ returnPath, initialNotice, reason }: LoginPanelProp
     const address = email.trim();
     setBusy("email");
     setMessage("");
+    const carried = await carryReferral();
+    if (!carried.ok) return;
     // shouldCreateUser: a member and a new address get the same answer (ADR 0094).
     const { error } = await supabase.auth.signInWithOtp({
       email: address,
-      options: { shouldCreateUser: true, emailRedirectTo: callback(returnPath), captchaToken: await captchaToken() },
+      options: {
+        shouldCreateUser: true,
+        emailRedirectTo: callback(returnPath),
+        captchaToken: await captchaToken(),
+        ...(carried.code ? { data: { referral_code: carried.code } } : {}),
+      },
     });
     if (error) {
       fail(error);
@@ -148,10 +189,17 @@ export function LoginPanel({ returnPath, initialNotice, reason }: LoginPanelProp
     setMessage("");
     setUnconfirmed(null);
     if (mode === "create") {
+      const carried = await carryReferral();
+      if (!carried.ok) return;
       const { data, error } = await supabase.auth.signUp({
         email: address,
         password,
-        options: { emailRedirectTo: callback(returnPath), captchaToken: await captchaToken() },
+        options: {
+          emailRedirectTo: callback(returnPath),
+          captchaToken: await captchaToken(),
+          // Kept with the account as well: the link may be opened in another browser.
+          ...(carried.code ? { data: { referral_code: carried.code } } : {}),
+        },
       });
       if (error) {
         fail(error);
@@ -249,6 +297,44 @@ export function LoginPanel({ returnPath, initialNotice, reason }: LoginPanelProp
         {/* Once a link is on its way, the page shows only that, so the next step is plain. */}
         {sentTo ? null : (
           <>
+            {/* An email link can make an account too, so a code already given stays in sight there. */}
+            {mode === "create" || (mode === "link" && referralOpen) ? (
+              <div className={styles.referral} data-open={referralOpen || undefined}>
+                {referralOpen ? null : (
+                  <button type="button" className={styles.textButton} disabled={disabled} onClick={() => setReferralOpen(true)}>{t.haveReferral}</button>
+                )}
+                <div className={styles.referralGrow}>
+                  <div>
+                    <label htmlFor="referral-code" className={styles.fieldLabel}>{t.referral}</label>
+                    <input
+                      id="referral-code"
+                      className={styles.textField}
+                      value={referral}
+                      autoComplete="off"
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                      maxLength={12}
+                      placeholder="K7QM-2XPA"
+                      disabled={disabled}
+                      aria-describedby="referral-hint"
+                      aria-invalid={referralState === "not-found" || undefined}
+                      onChange={(event) => {
+                        setReferral(event.target.value);
+                        setReferralState("idle");
+                        setMessage("");
+                      }}
+                      onBlur={() => void checkReferral()}
+                    />
+                    <small id="referral-hint" className={styles.referralHint} data-state={referralState} role="status">
+                      {referralState === "known"
+                        ? t.referralKnown(REFERRAL_POINTS.signup)
+                        : referralState === "not-found" ? t.referralNotFound : t.referralHint(REFERRAL_POINTS.signup, REFERRAL_POINTS.firstPurchase)}
+                    </small>
+                  </div>
+                </div>
+              </div>
+            ) : null}
+
             <div className={styles.methods}>
               {METHODS.map((method) => (
                 <button key={method.id} className={styles.providerButton} type="button" onClick={() => void signInWith(method.id)} disabled={disabled}>

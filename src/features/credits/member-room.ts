@@ -1,5 +1,6 @@
 import { isFull, limitOf, passOf, type MemberTier, type RoomKind } from "@/features/credits/pricing";
 import { readLiveSubscription } from "@/features/credits/credit-ledger";
+import { readLiveVip } from "@/features/credits/vip-grants";
 import type { SqlTransaction, TransactionRunner } from "@/lib/server/database/transaction";
 
 // Whether a member may add one more piece, packing list or wish (ADR 0102). Their tier is their live
@@ -17,6 +18,8 @@ const COUNT_SQL: Readonly<Record<RoomKind, string>> = {
 };
 
 export async function memberTier(transaction: SqlTransaction, workspaceId: string, now: Date = new Date()): Promise<MemberTier> {
+  // VIP opens everything Pro has (ADR 0110), whatever pass the member holds.
+  if (await readLiveVip(transaction, workspaceId, now)) return "pro";
   const live = await readLiveSubscription(transaction, workspaceId, now);
   return live ? passOf(live.plan) : "free";
 }

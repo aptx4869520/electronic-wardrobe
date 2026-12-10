@@ -3,6 +3,7 @@ import { hasPaidForPass } from "@/features/credits/credit-ledger";
 import { headers } from "next/headers";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import { createPostgresPointsReader, type PointEntry } from "@/features/credits/credit-ledger";
+import { readLiveVip, vipSpentThisMonth } from "@/features/credits/vip-grants";
 import { PASSES, passOf, type PassTier, type PlanProduct } from "@/features/credits/pricing";
 import { localCurrencyFor, localCurrencyOf, type LocalCurrency } from "@/features/payments/local-prices";
 import { createPostgresMemberPreferences } from "@/features/preferences/server/member-preferences";
@@ -44,6 +45,8 @@ export interface MemberPlansView {
   readonly recent: readonly PlanEntryView[];
   // A member the owner lets try on freely: nothing is charged.
   readonly free: boolean;
+  // VIP until a date (ADR 0110): packs give more points, up to `leftNtd` more this month.
+  readonly vip: { readonly feePercent: number; readonly until: string; readonly leftNtd: number } | null;
   // Never paid for a pass: the Standard month is at the first-month price (ADR 0102).
   readonly firstPass: boolean;
 }
@@ -74,6 +77,7 @@ function labelOf(entry: PointEntry): string {
     case "adjustment": return "Adjusted";
     case "refund": return `${spendLabel(entry.reference)} given back`;
     case "spend": return spendLabel(entry.reference);
+    case "referral_bonus": return "Referral code bonus";
   }
 }
 
@@ -109,6 +113,12 @@ export async function loadPlansPage(): Promise<PlansPageData> {
   try {
     const summary = await createPostgresPointsReader(runPostgresTransaction, session.context.workspaceId).summary(12);
     const subscription = summary.subscription;
+    const free = !limitsFor(session.viewer).charge;
+    const now = new Date();
+    const vip = free ? null : await runPostgresTransaction(async (transaction) => {
+      const grant = await readLiveVip(transaction, session.context.workspaceId, now);
+      return grant && { grant, spent: await vipSpentThisMonth(transaction, session.context.workspaceId, now) };
+    });
     return {
       signedIn: true,
       payments,
@@ -131,7 +141,8 @@ export async function loadPlansPage(): Promise<PlansPageData> {
         recent: await withKinds(summary.recent.map((entry) => ({
           key: `${entry.reason}:${entry.reference}`, label: labelOf(entry), delta: entry.delta, date: day(entry.createdAt, locale),
         })), session.context.workspaceId),
-        free: !limitsFor(session.viewer).charge,
+        free,
+        vip: vip && { feePercent: vip.grant.feePercent, until: day(vip.grant.endsAt, locale), leftNtd: Math.max(0, vip.grant.monthlyCapNtd - vip.spent) },
         firstPass: !(await runPostgresTransaction((transaction) => hasPaidForPass(transaction, session.context.workspaceId))),
       },
     };

@@ -30,13 +30,13 @@ async function PaymentResult({ searchParams }: { readonly searchParams: Promise<
   const offer = payment ? OFFERS[payment.product] : null;
 
   // What was bought, in the member's language (the offer's own name is English).
-  const offerName = offer ? (offer.kind === "pack" ? plans.packName(offer.points) : plans.planName(PASSES[offer.tier].name, offer.period)) : "";
+  const offerName = offer ? (offer.kind === "pack" ? plans.packName(payment?.points ?? offer.points) : plans.planName(PASSES[offer.tier].name, offer.period)) : "";
 
   let title = t.notFoundTitle;
   let detail = t.notFoundDetail;
   if (payment?.status === "paid" && offer) {
     title = t.completeTitle;
-    detail = offer.kind === "pack" ? t.packAdded(offer.points, balance) : t.planStarted(offerName, balance);
+    detail = offer.kind === "pack" ? t.packAdded(payment.points ?? offer.points, balance) : t.planStarted(offerName, balance);
   } else if (payment?.status === "failed") {
     title = t.failedTitle;
     detail = t.failedDetail;

@@ -3,6 +3,9 @@ import { Pool } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { bootstrapPersonalWorkspace, type AuthorizedPersonalWorkspaceContext } from "@/features/auth/services/bootstrap-personal-workspace";
 import { createPostgresPointsAccount, createPostgresPointsReader } from "@/features/credits/credit-ledger";
+import { memberTier } from "@/features/credits/member-room";
+import { grantVip, readLiveVip, revokeVip } from "@/features/credits/vip-grants";
+import { canStillBeReferred, readMyReferrals, recordReferral, referralCodeExists } from "@/features/referrals/referrals";
 import { createPaymentService } from "@/features/payments/services/payment-service";
 import { createPostgresTryOnRepository } from "@/features/try-on/repositories/postgres-try-on-repository";
 import { createTransactionRunner, type SqlTransaction } from "@/lib/server/database/transaction";
@@ -198,6 +201,120 @@ describeFlow("points and payments (local database)", () => {
     clock = new Date("2028-02-18T04:00:00Z");
     expect((await points.summary()).subscription).toBeNull();
     clock = new Date("2026-11-17T04:00:00Z");
+  });
+
+  it("gives a VIP cost-price points, keeps the order's points past the VIP's end, and stops at the cap (ADR 0110)", async () => {
+    const [member, admin] = [await newMember(), await newMember()];
+    const points = createPostgresPointsReader(run, member.workspaceId, now);
+    const terms = { days: 30, feePercent: 10, monthlyCapNtd: 2000, note: "" };
+    const give = (over: object = {}) => run((transaction) => grantVip(transaction, member.appUserId, { ...terms, ...over }, admin.appUserId, clock));
+    const tier = () => run((transaction) => memberTier(transaction, member.workspaceId, clock));
+    expect(await tier()).toBe("free");
+    // No end to keep yet, and no such member.
+    expect(await give({ days: null })).toBe(false);
+    expect(await run((transaction) => grantVip(transaction, "nobody", terms, admin.appUserId, clock))).toBe(false);
+    expect(await give()).toBe(true);
+    expect(await tier()).toBe("pro");
+    // Pro's features, not Pro's monthly points.
+    expect((await points.balance()).total).toBe(30);
+
+    const order = await checkout(member.workspaceId, "pack150");
+    expect(order.form.fields.TotalAmount).toBe("900");
+    expect(order.form.fields.ItemName).toContain("305 points");
+    // The VIP ends before ECPay answers: the order still gives what it was made with, once.
+    clock = new Date("2026-12-17T04:00:01Z");
+    expect(await tier()).toBe("free");
+    clock = new Date("2026-11-17T04:00:00Z");
+    expect(await run((transaction) => revokeVip(transaction, member.appUserId, admin.appUserId, clock))).toBe(true);
+    expect(await tier()).toBe("free");
+    const paid = await payments.recordPayment(paidNotice(order.merchantTradeNo, 900));
+    expect(paid?.newlyPaid?.points).toBe(305);
+    await payments.recordPayment(paidNotice(order.merchantTradeNo, 900));
+    expect(await points.balance()).toEqual({ plan: 30, paid: 305, total: 335 });
+    expect(await payments.payment(member.workspaceId, order.merchantTradeNo)).toMatchObject({ status: "paid", points: 305 });
+    // Without VIP: the list's points again.
+    const usual = await checkout(member.workspaceId, "pack150");
+    expect(usual.form.fields.ItemName).toContain("150 points");
+
+    // Given again: what was paid this month still counts toward the cap, and passes are outside it.
+    await give();
+    expect(await payments.startCheckout(member.workspaceId, "pack400")).toEqual({ kind: "vip-cap" });
+    const pass = await checkout(member.workspaceId, "yearly");
+    expect(pass.form.fields.TotalAmount).toBe("1990");
+    // A new fee that keeps the end.
+    expect(await give({ days: null, feePercent: 20 })).toBe(true);
+    const live = await run((transaction) => readLiveVip(transaction, member.workspaceId, clock));
+    expect(live).toMatchObject({ feePercent: 20, endsAt: new Date("2026-12-17T04:00:00Z") });
+    // Every grant is kept, one of them open.
+    const rows = await clientPool.query("select revoked_at from public.vip_grants where workspace_id = $1", [member.workspaceId]);
+    expect([rows.rowCount, rows.rows.filter((row) => row.revoked_at === null).length]).toEqual([3, 1]);
+    // A new month in Taiwan starts the cap again.
+    clock = new Date("2026-11-30T16:00:00Z");
+    expect((await payments.startCheckout(member.workspaceId, "pack400")).kind).toBe("vip-cap");
+    expect((await payments.startCheckout(member.workspaceId, "pack150")).kind).toBe("form");
+  });
+
+  it("ties a new account to one referral code, and gives its points in two parts, each once (ADR 0110)", async () => {
+    const [referrer, member, other] = [await newMember(), await newMember(), await newMember()];
+    const { code } = await readMyReferrals(run, referrer.appUserId);
+    const own = await readMyReferrals(run, member.appUserId);
+    expect((await readMyReferrals(run, referrer.appUserId)).code).toBe(code);
+    const record = (value: string) => run((transaction) => recordReferral(transaction, member, value));
+    const still = () => run((transaction) => canStillBeReferred(transaction, member.appUserId));
+    expect(await run((transaction) => referralCodeExists(transaction, code))).toBe(true);
+    expect(await run((transaction) => referralCodeExists(transaction, "22222222"))).toBe(false);
+    expect(await still()).toBe(true);
+    // Nobody's code, and the member's own.
+    expect(await record("22222222")).toBe(false);
+    expect(await record(own.code)).toBe(false);
+    expect(await record(code)).toBe(true);
+    expect(await still()).toBe(false);
+    // Once, whoever's code comes next.
+    expect(await record((await readMyReferrals(run, other.appUserId)).code)).toBe(false);
+    expect((await readMyReferrals(run, referrer.appUserId)).joined).toBe(1);
+    const points = createPostgresPointsReader(run, member.workspaceId, now);
+    expect(await points.balance()).toEqual({ plan: 30, paid: 10, total: 40 });
+    expect((await createPostgresPointsReader(run, referrer.workspaceId, now).balance()).total).toBe(30);
+    // The first-month offer leaves nothing to give from; the first payment at the usual price does.
+    const first = await checkout(member.workspaceId, "monthly");
+    await payments.recordPayment(paidNotice(first.merchantTradeNo, 99));
+    expect((await points.balance()).paid).toBe(10);
+    for (const expected of [80, 130]) {
+      const order = await checkout(member.workspaceId, "pack50");
+      await payments.recordPayment(paidNotice(order.merchantTradeNo, 350));
+      expect((await points.balance()).paid).toBe(expected);
+    }
+    // An account an hour old or more can no longer be referred.
+    await clientPool.query("update public.app_users set created_at = now() - interval '2 hours' where id = $1", [other.appUserId]);
+    expect(await run((transaction) => canStillBeReferred(transaction, other.appUserId))).toBe(false);
+  });
+
+  it("refuses rows that break the VIP and referral rules in the database itself (ADR 0110)", async () => {
+    const [member, other] = [await newMember(), await newMember()];
+    const grant = (fee: number, cap: number, ends: string) => clientPool.query(
+      `insert into public.vip_grants (id, workspace_id, fee_percent, monthly_cap_ntd, starts_at, ends_at)
+       values ($1, $2, $3, $4, '2026-12-01', $5)`,
+      [randomUUID(), member.workspaceId, fee, cap, ends],
+    );
+    await expect(grant(101, 3000, "2026-12-31")).rejects.toMatchObject({ code: "23514" });
+    await expect(grant(10, 0, "2026-12-31")).rejects.toMatchObject({ code: "23514" });
+    await expect(grant(10, 3000, "2026-12-01")).rejects.toMatchObject({ code: "23514" });
+    await grant(10, 3000, "2026-12-31");
+    // A second open grant.
+    await expect(grant(10, 3000, "2026-12-31")).rejects.toMatchObject({ code: "23505" });
+    const refer = (referee: string, referrer: string) => clientPool.query(
+      "insert into public.referrals (referee_app_user_id, referrer_app_user_id, code) values ($1, $2, 'K7QM2XPA')", [referee, referrer],
+    );
+    await expect(refer(member.appUserId, member.appUserId)).rejects.toMatchObject({ code: "23514" });
+    await refer(member.appUserId, other.appUserId);
+    await expect(refer(member.appUserId, other.appUserId)).rejects.toMatchObject({ code: "23505" });
+    // Out of reach of the browser's roles.
+    for (const role of ["anon", "authenticated"]) {
+      for (const table of ["vip_grants", "referral_codes", "referrals"]) {
+        const allowed = await clientPool.query("select has_table_privilege($1, $2, 'select, insert, update, delete') as any", [role, `public.${table}`]);
+        expect(allowed.rows[0].any, `${role} ${table}`).toBe(false);
+      }
+    }
   });
 
   it("sells the first Standard month at NT$99 once, then at NT$199 (ADR 0102)", async () => {

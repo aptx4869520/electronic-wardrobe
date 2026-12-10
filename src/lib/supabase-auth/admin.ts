@@ -20,6 +20,14 @@ export async function providerProfileOf(userId: string) {
   return profileFromIdentities(data.user.identities);
 }
 
+// The referral code given with an email sign-up (ADR 0110), as typed by the member: check it before use.
+export async function referralCodeOf(userId: string): Promise<unknown> {
+  const client = adminClient();
+  if (!client) return null;
+  const { data, error } = await client.auth.admin.getUserById(userId);
+  return error ? null : data.user?.user_metadata?.referral_code ?? null;
+}
+
 // The member's address, only once Supabase has confirmed they own it (receipts, ADR 0085).
 export async function confirmedEmailOf(userId: string): Promise<string | null> {
   const client = adminClient();

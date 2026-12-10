@@ -161,3 +161,22 @@ export const priceFor = (product: Product, firstPass: boolean): number =>
 
 // The AI weather pick's free picks a day (ADR 0103): Plus one, Pro three; points after.
 export const AI_PICKS_FREE_A_DAY: Readonly<Record<MemberTier, number>> = { free: 0, standard: 0, plus: 1, pro: 3 };
+
+// VIP (ADR 0110): an administrator gives it until a date. Packs come at the cost of a point plus a fee
+// instead of the list's points, and Pro's features are open; passes keep their prices and points.
+export const VIP = { feePercent: 10, monthlyCapNtd: 3000, maxFeePercent: 50, maxCapNtd: 20_000, maxDays: 365, maxNote: 80 } as const;
+
+// What one point can cost at most: one FASHN credit, US$0.075 at 33 (checked 2026-12-10). No step may
+// cost more credits than its points, or VIP packs would sell below cost (pricing.test.ts).
+const POINT_COST_NTD = 2.475;
+
+// The points a VIP gets for a pack's price: what is left after 5% business tax and ECPay's fee (2.75%, at
+// least NT$5, and NT$1 an order; ADR 0080), at cost plus the fee. Rounded down, so never below cost.
+export function vipPackPoints(priceNtd: number, feePercent: number): number {
+  const net = priceNtd / 1.05 - Math.max(5, priceNtd * 0.0275) - 1;
+  return Math.max(0, Math.floor(net / POINT_COST_NTD / (1 + feePercent / 100)));
+}
+
+// For a new member who came in with a referral code (ADR 0110): at once, and with their first payment at
+// the usual price (not the first-month offer or a VIP pack, which leave nothing to give from).
+export const REFERRAL_POINTS = { signup: 10, firstPurchase: 20 } as const;

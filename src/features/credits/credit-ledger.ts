@@ -20,7 +20,7 @@ export interface LiveSubscription {
 }
 
 type Pool = "plan" | "paid";
-type Reason = "signup_grant" | "monthly_grant" | "subscription_grant" | "purchase" | "spend" | "refund" | "adjustment";
+type Reason = "signup_grant" | "monthly_grant" | "subscription_grant" | "purchase" | "spend" | "refund" | "adjustment" | "referral_bonus";
 
 async function insertEntry(
   transaction: SqlTransaction,
@@ -192,6 +192,12 @@ export async function settleReservedPoints(transaction: SqlTransaction, workspac
 // Bought points, once per payment.
 export async function addPurchasedPoints(transaction: SqlTransaction, workspaceId: string, points: number, paymentId: string): Promise<boolean> {
   return insertEntry(transaction, workspaceId, { pool: "paid", delta: points, reason: "purchase", reference: paymentId });
+}
+
+// For coming in with a referral code (ADR 0110), each part once. Kept with bought points: plan points are
+// only filled up to an allowance, which would swallow them.
+export async function addReferralBonus(transaction: SqlTransaction, workspaceId: string, points: number, part: "signup" | "first-purchase"): Promise<boolean> {
+  return insertEntry(transaction, workspaceId, { pool: "paid", delta: points, reason: "referral_bonus", reference: part });
 }
 
 export interface PointEntry {

@@ -1,6 +1,8 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { addPurchasedPoints, hasPaidForPass, lockWorkspace, readLiveSubscription } from "@/features/credits/credit-ledger";
-import { FIRST_MONTH, OFFERS, priceFor, type PlanProduct, type Product } from "@/features/credits/pricing";
+import { FIRST_MONTH, OFFERS, priceFor, vipPackPoints, type PlanProduct, type Product } from "@/features/credits/pricing";
+import { readLiveVip, vipSpentThisMonth } from "@/features/credits/vip-grants";
+import { giveFirstPurchaseBonus } from "@/features/referrals/referrals";
 import type { TransactionRunner } from "@/lib/server/database/transaction";
 import {
   cancelRecurring,
@@ -26,7 +28,9 @@ const RENEWAL_GRACE_MS = 3 * 24 * 60 * 60 * 1000;
 export type CheckoutResult =
   | { readonly kind: "form"; readonly form: CheckoutForm; readonly merchantTradeNo: string }
   // A member whose 定期定額 plan still renews (ADR 0082) buys another only after cancelling it.
-  | { readonly kind: "has-plan" };
+  | { readonly kind: "has-plan" }
+  // The pack would pass the month's cap on VIP packs (ADR 0110).
+  | { readonly kind: "vip-cap" };
 
 export type PaymentStatus = "pending" | "paid" | "failed";
 
@@ -37,6 +41,8 @@ export interface NewlyPaid {
   readonly merchantTradeNo: string;
   readonly product: Product;
   readonly amountNtd: number;
+  // A pack's points as the order was made (a VIP's are more than the list's); null for a plan.
+  readonly points: number | null;
   readonly paidAt: Date;
   // A plan's points now come until then.
   readonly planUntil: Date | null;
@@ -46,6 +52,7 @@ export interface MemberPayment {
   readonly merchantTradeNo: string;
   readonly product: Product;
   readonly amountNtd: number;
+  readonly points: number | null;
   readonly status: PaymentStatus;
   readonly paidAt: Date | null;
 }
@@ -79,8 +86,16 @@ interface PaymentRow {
   readonly merchant_trade_no: string;
   readonly product: Product;
   readonly amount_ntd: number;
+  readonly points: number | null;
+  readonly vip_grant_id: string | null;
   readonly status: PaymentStatus;
   readonly paid_at: Date | null;
+}
+
+// What a pack order gives: the points it was made with, or the list's for orders before ADR 0110.
+function packPoints(payment: Pick<PaymentRow, "product" | "points">): number | null {
+  const offer = OFFERS[payment.product];
+  return offer.kind === "pack" ? payment.points ?? offer.points : null;
 }
 
 export function createPaymentService(dependencies: PaymentServiceDependencies) {
@@ -95,29 +110,33 @@ export function createPaymentService(dependencies: PaymentServiceDependencies) {
       const offer = OFFERS[product];
       const at = now();
       const merchantTradeNo = newMerchantTradeNo(at);
-      const amountNtd = await run(async (transaction) => {
+      const order = await run(async (transaction) => {
         await lockWorkspace(transaction, workspaceId);
         if (offer.kind === "plan") {
           const live = await readLiveSubscription(transaction, workspaceId, at);
-          if (live?.status === "active") return null;
+          if (live?.status === "active") return { kind: "has-plan" as const };
         }
+        const vip = offer.kind === "pack" ? await readLiveVip(transaction, workspaceId, at) : null;
+        if (vip && await vipSpentThisMonth(transaction, workspaceId, at) + offer.priceNtd > vip.monthlyCapNtd) return { kind: "vip-cap" as const };
+        const points = offer.kind !== "pack" ? null : vip ? vipPackPoints(offer.priceNtd, vip.feePercent) : offer.points;
         // The first-month offer (ADR 0102): the order keeps the price it was made at, so ECPay's
         // amount check and the receipt follow it.
         const firstPass = product === FIRST_MONTH.product && !(await hasPaidForPass(transaction, workspaceId));
         const amount = priceFor(product, firstPass);
         await transaction.query(
-          `insert into public.payments (id, workspace_id, provider, merchant_trade_no, product, amount_ntd)
-           values ($1, $2, 'ecpay', $3, $4, $5)`,
-          [`payment_${randomUUID()}`, workspaceId, merchantTradeNo, product, amount],
+          `insert into public.payments (id, workspace_id, provider, merchant_trade_no, product, amount_ntd, points, vip_grant_id)
+           values ($1, $2, 'ecpay', $3, $4, $5, $6, $7)`,
+          [`payment_${randomUUID()}`, workspaceId, merchantTradeNo, product, amount, points, vip?.id ?? null],
         );
-        return amount;
+        return { kind: "made" as const, amountNtd: amount, points };
       });
-      if (amountNtd === null) return { kind: "has-plan" };
+      if (order.kind !== "made") return order;
+      const { amountNtd, points } = order;
       const form = checkoutForm({
         merchantTradeNo,
         at,
         amountNtd,
-        itemName: `Ordrobe ${offer.name}${amountNtd !== offer.priceNtd ? " · first month" : ""}`,
+        itemName: `Ordrobe ${points === null ? offer.name : `${points} points`}${amountNtd !== offer.priceNtd ? " · first month" : ""}`,
         tradeDesc: "Ordrobe points",
         returnUrl: url("/api/payments/ecpay/notify"),
         orderResultUrl: url("/api/payments/ecpay/result"),
@@ -137,7 +156,7 @@ export function createPaymentService(dependencies: PaymentServiceDependencies) {
       const simulated = params.SimulatePaid === "1";
       return run(async (transaction) => {
         const found = await transaction.query<PaymentRow>(
-          `select id, workspace_id, merchant_trade_no, product, amount_ntd, status, paid_at
+          `select id, workspace_id, merchant_trade_no, product, amount_ntd, points, vip_grant_id, status, paid_at
              from public.payments where merchant_trade_no = $1 for update`,
           [merchantTradeNo],
         );
@@ -166,7 +185,7 @@ export function createPaymentService(dependencies: PaymentServiceDependencies) {
         const offer = OFFERS[payment.product];
         let planUntil: Date | null = null;
         if (offer.kind === "pack") {
-          await addPurchasedPoints(transaction, payment.workspace_id, offer.points, payment.id);
+          await addPurchasedPoints(transaction, payment.workspace_id, packPoints(payment) ?? offer.points, payment.id);
         } else {
           // Prepaid: a plan with time left runs on for the period bought after its end (one row, so
           // its points keep their count of months left); otherwise a new plan starts now.
@@ -191,12 +210,16 @@ export function createPaymentService(dependencies: PaymentServiceDependencies) {
             );
           }
         }
+        // Only a payment at the usual price: the first-month offer and VIP packs leave nothing to give from.
+        if (payment.vip_grant_id === null && payment.amount_ntd === offer.priceNtd) {
+          await giveFirstPurchaseBonus(transaction, payment.workspace_id);
+        }
         return {
           ack: ECPAY_ACK,
           merchantTradeNo,
           newlyPaid: {
             workspaceId: payment.workspace_id, merchantTradeNo, product: payment.product,
-            amountNtd: payment.amount_ntd, paidAt, planUntil,
+            amountNtd: payment.amount_ntd, points: packPoints(payment), paidAt, planUntil,
           },
         };
       });
@@ -235,13 +258,13 @@ export function createPaymentService(dependencies: PaymentServiceDependencies) {
     async payment(workspaceId: string, merchantTradeNo: string): Promise<MemberPayment | null> {
       return run(async (transaction) => {
         const found = await transaction.query<PaymentRow>(
-          `select id, workspace_id, merchant_trade_no, product, amount_ntd, status, paid_at
+          `select id, workspace_id, merchant_trade_no, product, amount_ntd, points, vip_grant_id, status, paid_at
              from public.payments where workspace_id = $1 and merchant_trade_no = $2`,
           [workspaceId, merchantTradeNo],
         );
         const row = found.rows[0];
         return row
-          ? { merchantTradeNo: row.merchant_trade_no, product: row.product, amountNtd: row.amount_ntd, status: row.status, paidAt: row.paid_at }
+          ? { merchantTradeNo: row.merchant_trade_no, product: row.product, amountNtd: row.amount_ntd, points: packPoints(row), status: row.status, paidAt: row.paid_at }
           : null;
       });
     },

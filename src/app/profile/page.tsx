@@ -10,6 +10,9 @@ import { memberCharacterFor } from "@/features/profile/server/member-character-f
 import { POINT_COST } from "@/features/credits/pricing";
 import { createPostgresPointsReader } from "@/features/credits/credit-ledger";
 import { memberTier } from "@/features/credits/member-room";
+import { readLiveVip } from "@/features/credits/vip-grants";
+import { MyReferralCode } from "@/features/referrals/components/my-referral-code";
+import { readMyReferrals } from "@/features/referrals/referrals";
 import { PASSES } from "@/features/credits/pricing";
 import { limitsFor } from "@/features/try-on/services/try-on-service";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
@@ -137,7 +140,14 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
   const tier = session.kind === "authenticated" && points !== null && points !== "unlimited"
     ? await runPostgresTransaction((transaction) => memberTier(transaction, session.context.workspaceId)).catch(() => null)
     : null;
-  const planName = points === "unlimited" ? "VIP" : tier && tier !== "free" ? PASSES[tier].name : null;
+  // VIP given until a date reads the same as the owner's own (ADR 0110).
+  const vip = session.kind === "authenticated" && points !== "unlimited"
+    ? await runPostgresTransaction((transaction) => readLiveVip(transaction, session.context.workspaceId, new Date())).catch(() => null)
+    : null;
+  const planName = points === "unlimited" || vip ? "VIP" : tier && tier !== "free" ? PASSES[tier].name : null;
+  const referrals = session.kind === "authenticated" && section === "settings"
+    ? await readMyReferrals(runPostgresTransaction, session.context.appUserId).catch(() => null)
+    : null;
   const linkedMethods = viewer.linkedMethods ?? [];
   // The page's words in the visitor's language (owner, 2026-11-23); the rest of Settings follows later.
   const t = await getMessages();
@@ -270,6 +280,12 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
               <ChangePasswordButton email={viewer.email} />
             </div>
           ) : null}
+          {referrals ? (
+            <div className={styles.settingsRow}>
+              <HintLabel className={styles.settingsLabel} label={p.referral.label} hint={p.referral.hint(referrals.joined)} />
+              <MyReferralCode code={referrals.code} />
+            </div>
+          ) : null}
           <div className={styles.settingsRow}>
             <span>{p.settings.signOut}</span>
             <LogoutButton />
@@ -289,7 +305,7 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
   } else if (section === "members") {
     const result = await listMembers(viewer);
     content = result.kind === "ok"
-      ? <MembersList members={result.members} messageLabel={t.people.messages.message} />
+      ? <MembersList members={result.members} readAt={result.readAt} />
       : <p className={styles.muted}>{p.membersUnavailable}</p>;
   } else if (editing) {
     content = (

@@ -31,6 +31,7 @@ const privacyEn: LegalDocument = {
         "**What you add.** Photos of your clothes and their details (kind, size, colour, price, notes), outfits, calendar entries, wishlist items, and the photos you upload for try-ons or your pixel character.",
         "**What we make for you.** Try-on pictures, mannequin looks and your pixel character.",
         "**Friends.** Who you are friends with, requests, blocks and the looks you suggest to each other.",
+        "**Referral codes.** Your own code and, if you signed up with another member's, whose it was. That member sees only how many people used their code, not who.",
         "**Points and payments.** Your points history, plans, and the order number, amount and result of each payment. Card details go straight to ECPay; we never see or store them.",
         "**Security records.** When a new account is made we keep a one-way scrambled form of the network address (not the address itself), used only to count sign-ups over the last day and then cleared, to limit mass sign-ups.",
       ]],
@@ -46,7 +47,7 @@ const privacyEn: LegalDocument = {
           "To keep the site safe from abuse.",
         ],
         "We do not sell your data, show ads, or use your photos to train AI models. There is no analytics or tracking script on the site.",
-        "To run the service, the site's administrator can see a list of accounts: name and picture, email address, when the account was made and last signed in, how it signs in, how many pieces it holds and its points. The administrator does not see your photos or pieces through this list.",
+        "To run the service, the site's administrator can see a list of accounts: name and picture, email address, when the account was made and last signed in, how it signs in, how many pieces it holds, its points and VIP, and whose referral code it signed up with. The administrator does not see your photos or pieces through this list.",
       ],
     },
     {
@@ -68,7 +69,7 @@ const privacyEn: LegalDocument = {
     {
       heading: "Cookies and browser storage",
       blocks: [
-        "We use cookies only to keep you signed in. The site also remembers small things in your browser, such as which notices you have already seen. Cloudflare Turnstile may set its own cookie for the person check.",
+        "We use cookies to keep you signed in and, for up to an hour while you sign up, to remember a referral code you typed. The site also remembers small things in your browser, such as which notices you have already seen. Cloudflare Turnstile may set its own cookie for the person check.",
       ],
     },
     {
@@ -113,6 +114,7 @@ const privacyZh: LegalDocument = {
         "**你新增的內容。**衣物照片與資訊（種類、尺寸、顏色、價格、備註）、穿搭、行事曆、願望清單，以及你為了試穿或像素角色上傳的照片。",
         "**為你產生的內容。**試穿圖、人台穿搭圖與像素角色。",
         "**好友。**好友名單、邀請、封鎖紀錄，以及彼此推薦的穿搭。",
+        "**推薦碼。**你自己的推薦碼，以及你註冊時用了誰的推薦碼。對方只看得到有幾個人用過，看不到是誰。",
         "**點數與付款。**點數紀錄、方案，以及每筆付款的訂單編號、金額與結果。信用卡資料直接輸入在綠界（ECPay）頁面，我們不會看到也不會保存。",
         "**安全紀錄。**新帳號建立時，我們保存網路位址經單向處理後的值（不是位址本身），只用來計算過去一天內的註冊次數，之後清除，以防止大量註冊。",
       ]],
@@ -128,7 +130,7 @@ const privacyZh: LegalDocument = {
           "維護網站安全，防止濫用。",
         ],
         "我們不販售你的資料、不放廣告，也不拿你的照片訓練 AI 模型。網站上沒有分析或追蹤程式。資料只在提供本網站服務期間、於上述目的範圍內利用。",
-        "為了維護服務，網站管理員可以查看帳號清單：名稱與頭像、電子郵件、建立與最後登入時間、登入方式、衣物件數與點數。管理員無法透過這份清單看到你的照片或衣物內容。",
+        "為了維護服務，網站管理員可以查看帳號清單：名稱與頭像、電子郵件、建立與最後登入時間、登入方式、衣物件數、點數與 VIP，以及註冊時用了誰的推薦碼。管理員無法透過這份清單看到你的照片或衣物內容。",
       ],
     },
     {
@@ -150,7 +152,7 @@ const privacyZh: LegalDocument = {
     {
       heading: "Cookie 與瀏覽器儲存",
       blocks: [
-        "我們只用 Cookie 維持你的登入狀態。網站也會在你的瀏覽器記住一些小事，例如哪些通知你已經看過。Cloudflare Turnstile 可能為真人驗證設定它自己的 Cookie。",
+        "我們用 Cookie 維持你的登入狀態，以及在註冊過程中記住你輸入的推薦碼（最多一小時）。網站也會在你的瀏覽器記住一些小事，例如哪些通知你已經看過。Cloudflare Turnstile 可能為真人驗證設定它自己的 Cookie。",
       ],
     },
     {
@@ -218,6 +220,7 @@ const termsEn: LegalDocument = {
         "Prices are charged in New Taiwan dollars through ECPay. Prices in other currencies are estimates.",
         "A plan is a single payment for the period you choose. It does not renew by itself.",
         "Bought points never expire. Points have no cash value and cannot be moved to another account.",
+        "Signing up with another member's referral code gives extra points. Codes are for real new members; points gained by making accounts to collect them may be taken back.",
         "If a feature fails, the points it used are given back automatically.",
         "Points and plans are digital services that start as soon as you pay, so before paying you tick to agree that the 7-day cancellation right for distance sales does not apply, as Taiwan's consumer rules allow. If a payment went wrong, {contact} and we will sort it out.",
       ]],
@@ -277,6 +280,7 @@ const termsZh: LegalDocument = {
         "以新台幣透過綠界（ECPay）收費，其他貨幣的價格僅供參考。",
         "方案是依你選擇的期間一次付清，不會自動續約。",
         "購買的點數不會過期。點數沒有現金價值，也不能轉移到其他帳號。",
+        "使用其他會員的推薦碼註冊，可以獲得額外點數。推薦碼提供給真正的新會員；若為了領取點數而大量建立帳號，我們可能收回這些點數。",
         "功能執行失敗時，使用的點數會自動退回。",
         "點數與方案屬於付款後立即提供的線上服務。依《通訊交易解除權合理例外情事適用準則》，你在付款前勾選同意後，即不適用 7 日解除權（鑑賞期）。付款若有問題，{contact}，我們會協助處理。",
       ]],
@@ -334,6 +338,12 @@ export const en = {
     titleCreate: "Create your wardrobe.",
     titleSignIn: "Sign in to your wardrobe.",
     modeGroup: "Sign in or create an account",
+    haveReferral: "Have a referral code?",
+    referral: "Referral code (optional)",
+    referralHint: (now: number, later: number) => `${now} extra points when you join, and ${later} more with your first full-price purchase.`,
+    referralKnown: (points: number) => `Code found: ${points} extra points when you join.`,
+    referralNotFound: "No member has this code.",
+    referralFix: "Check the referral code, or clear it to go on without one.",
     tabSignIn: "Sign in",
     tabCreate: "Create account",
     continueWithGoogle: "Continue with Google",
@@ -453,6 +463,8 @@ export const en = {
     signInToBuy: "Sign in to buy",
     buy: "Buy",
     packs: "Point packs",
+    vipUntil: (until: string) => `VIP until ${until}`,
+    vipPacks: (left: string) => `As a VIP you get more points from a pack, for up to ${left} more this month. Bought points never expire, even after VIP ends.`,
     packsNote: "Bought points never expire and are used after your pass's points. A pass costs less a point.",
     chargedNtd: (amount: string) => `Charged ${amount}`,
     chargedThen: (amount: string) => `Charged ${amount} · `,
@@ -468,6 +480,7 @@ export const en = {
     entry: {
       photoTool: "Photo tool",
       signup_grant: "Welcome points",
+      referral_bonus: "Referral code bonus",
       monthly_grant: "Free points this month",
       subscription_grant: "Pass points this month",
       purchase: "Points bought",
@@ -507,6 +520,7 @@ export const en = {
     },
     checkout: {
       "has-plan": "Your plan still renews by itself. Cancel it first to change plans.",
+      "vip-cap": "This is over your VIP limit for the month. Choose a smaller pack, or wait until next month.",
       "sign-in-required": "Sign in to buy points.",
       unavailable: "Payments are unavailable right now. Please try again shortly.",
       invalid: "This item is not available.",
@@ -589,6 +603,12 @@ export const zhTW: typeof en = {
     titleCreate: "建立你的衣櫃。",
     titleSignIn: "登入你的衣櫃。",
     modeGroup: "登入或建立帳號",
+    haveReferral: "有推薦碼嗎？",
+    referral: "推薦碼（選填）",
+    referralHint: (now: number, later: number) => `加入時多送 ${now} 點，第一次原價購買再送 ${later} 點。`,
+    referralKnown: (points: number) => `推薦碼有效，加入時多送 ${points} 點。`,
+    referralNotFound: "找不到這個推薦碼。",
+    referralFix: "請檢查推薦碼，或清空後繼續。",
     tabSignIn: "登入",
     tabCreate: "建立帳號",
     continueWithGoogle: "使用 Google 繼續",
@@ -707,6 +727,8 @@ export const zhTW: typeof en = {
     signInToBuy: "登入後購買",
     buy: "購買",
     packs: "點數包",
+    vipUntil: (until: string) => `VIP 使用至 ${until}`,
+    vipPacks: (left: string) => `VIP 儲值可得到更多點數，本月還可以儲值 ${left}。購買的點數永不過期，VIP 結束後也會保留。`,
     packsNote: "購買的點數永不過期，會在方案點數用完後才使用。方案的每點單價較低。",
     chargedNtd: (amount: string) => `實際扣款 ${amount}`,
     chargedThen: (amount: string) => `實際扣款 ${amount} · `,
@@ -720,6 +742,7 @@ export const zhTW: typeof en = {
     planName: (tier: string, period: "month" | "year") => `${tier} 方案 · ${period === "year" ? "一年" : "一個月"}`,
     entry: {
       signup_grant: "註冊贈點",
+      referral_bonus: "推薦碼贈點",
       monthly_grant: "本月免費點數",
       subscription_grant: "本月方案點數",
       purchase: "購買點數",
@@ -760,6 +783,7 @@ export const zhTW: typeof en = {
     },
     checkout: {
       "has-plan": "你的方案仍會自動續訂。請先取消續訂，才能更換方案。",
+      "vip-cap": "這會超過你本月的 VIP 儲值上限。請選擇較小的點數包，或下個月再買。",
       "sign-in-required": "請先登入再購買點數。",
       unavailable: "目前無法付款。請稍後再試。",
       invalid: "這個項目目前無法購買。",

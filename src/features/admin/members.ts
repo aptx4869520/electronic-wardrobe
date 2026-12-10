@@ -19,6 +19,20 @@ export interface SiteAccount {
   readonly avatarUrl: string | null;
   readonly pieces: number;
   readonly points: number;
+  readonly vip: MemberVip | null;
+  // Whose referral code they signed up with (ADR 0110). The account may be gone; the code stays.
+  readonly referredBy: { readonly appUserId: string | null; readonly name: string | null; readonly code: string } | null;
+}
+
+// VIP now (ADR 0110), days counted on the server so both renders agree.
+export interface MemberVip {
+  readonly endsAt: string;
+  readonly daysLeft: number;
+  readonly totalDays: number;
+  readonly feePercent: number;
+  readonly monthlyCapNtd: number;
+  readonly spentNtd: number;
+  readonly note: string;
 }
 
 export interface MemberRow {
@@ -34,6 +48,10 @@ export interface MemberRow {
   readonly pieces: number | null;
   readonly points: number | null;
   readonly unlimited: boolean;
+  readonly vip: MemberVip | null;
+  readonly referredBy: { readonly name: string | null; readonly code: string } | null;
+  // Who signed up with this member's code, newest first.
+  readonly referred: readonly { readonly id: string; readonly name: string; readonly joinedAt: string }[];
 }
 
 // Newest first, so a fresh sign-up is at the top.
@@ -43,6 +61,13 @@ export function joinMembers(
   isUnlimited: (email: string | null) => boolean,
 ): MemberRow[] {
   const byAuthId = new Map(sites.map((site) => [site.authId, site]));
+  const broughtBy = new Map<string, { id: string; name: string; joinedAt: string }[]>();
+  for (const account of accounts) {
+    const site = byAuthId.get(account.id);
+    const referrer = site?.referredBy?.appUserId;
+    if (!site || !referrer) continue;
+    broughtBy.set(referrer, [...(broughtBy.get(referrer) ?? []), { id: account.id, name: site.displayName, joinedAt: account.createdAt }]);
+  }
   return accounts
     .map((account) => {
       const site = byAuthId.get(account.id);
@@ -58,7 +83,20 @@ export function joinMembers(
         pieces: site ? site.pieces : null,
         points: site ? site.points : null,
         unlimited: isUnlimited(account.email),
+        vip: site?.vip ?? null,
+        referredBy: site?.referredBy ? { name: site.referredBy.name, code: site.referredBy.code } : null,
+        referred: [...(site ? broughtBy.get(site.appUserId) ?? [] : [])].sort((a, b) => b.joinedAt.localeCompare(a.joinedAt)),
       };
     })
     .sort((a, b) => b.joinedAt.localeCompare(a.joinedAt));
+}
+
+// The members page in two groups (owner, 2026-12-10): VIP first, the soonest to end on top, then everyone
+// else, newest first. An unlimited account needs no VIP.
+export function groupMembers(members: readonly MemberRow[]): { readonly vip: readonly MemberRow[]; readonly others: readonly MemberRow[] } {
+  const isVip = (member: MemberRow) => member.vip !== null && !member.unlimited;
+  return {
+    vip: members.filter(isVip).sort((a, b) => (a.vip?.endsAt ?? "").localeCompare(b.vip?.endsAt ?? "")),
+    others: members.filter((member) => !isVip(member)),
+  };
 }
