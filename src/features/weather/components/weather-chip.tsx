@@ -101,14 +101,14 @@ export function ReadyWeather({forecast,english}:{readonly forecast:Forecast;read
 const FOLDED_KEY = "ordrobe.weather.folded";
 const foldListeners = new Set<() => void>();
 function readFolded(): boolean {
-  try { return window.localStorage.getItem(FOLDED_KEY) === "1"; } catch { return false; }
+  try { return window.localStorage.getItem(FOLDED_KEY) !== "0"; } catch { return true; }
 }
-// Whether the pill shows the sky alone; kept in this browser only.
+// Whether the pill shows the sky alone: yes until the member opens it (owner, 2026-12-11); kept in this browser only.
 function useFolded(): [boolean, (next: boolean) => void] {
   const folded = useSyncExternalStore(
     (listener) => { foldListeners.add(listener); return () => foldListeners.delete(listener); },
     readFolded,
-    () => false,
+    () => true,
   );
   const set = (next: boolean) => {
     try { window.localStorage.setItem(FOLDED_KEY, next ? "1" : "0"); } catch { /* private window: this visit only */ }

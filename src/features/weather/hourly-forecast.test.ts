@@ -53,10 +53,10 @@ describe("the parts of the day from the CWA's hourly county forecast", () => {
   it("dresses for how it feels, and says umbrella from 40% of a three-hour block", () => {
     const rows = groupDayparts(upcomingDayparts(forecast, at("2026-12-11T05:00:00")), "zh-TW");
     expect(rows.map((row) => row.parts.map((part) => part.key))).toEqual([["morning"], ["midday"], ["evening"]]);
-    expect(rows[0].advice).toContain("針織衫或外套");
-    expect(rows[1].advice).toContain("薄外套");
-    expect(rows[1].advice).not.toContain("摺傘");
-    expect(rows[2].advice).toContain("摺傘");
+    expect(rows[0].advice?.wear).toContain("針織衫或外套");
+    expect(rows[1].advice?.wear).toContain("薄外套");
+    expect(rows[1].advice?.umbrella).toBe(false);
+    expect(rows[2].advice?.wear).toContain("帶傘");
     expect(rows[0]).toMatchObject({ hourly: true, feelsMinC: 16, feelsMaxC: 19, rainChance: 30 });
   });
 

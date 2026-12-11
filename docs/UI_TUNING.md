@@ -328,7 +328,8 @@ Picture at left, controls at right, the button always at the bottom of the right
 ## Clothing advice by the hour (2026-12-10)
 
 - Hours of each part `DAYPART_HOURS` and the umbrella's 40% `RAIN_FROM_3H`: `src/features/weather/hourly-forecast.ts`. Temperatures at which the clothes change (12, 17, 22, 30°C): `detailedDressAdvice` in `daypart-advice.ts`.
-- Panel: `weather-chip.module.css`; the numbers line is `.adviceNumbers` (.72rem, muted), 4px between the lines of a row, 14px between rows.
+- Panel (owner chose C of `docs/proposals/weather-advice-layouts.html`, 2026-12-11): `.advicePanel` in `weather-chip.module.css`, rows 22px apart along a fading line at 12px, the advice in an `h3` of .95rem. Its words: `detailedDressAdvice` (`wear` is the bold line, `tip` the rest). Rain worth an umbrella uses `--color-rain`. No heading and no source note in the panel; the source stays in the pill's hover text.
+- The weather pill is folded until the member opens it (2026-12-11); `ordrobe.weather.folded` in localStorage keeps the choice.
 
 ## Weather row on narrow stages (2026-12-11)
 

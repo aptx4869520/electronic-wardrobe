@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>穿衣建議：版面樣張</title>
+<style>
+:root{--canvas:#f1efe9;--ink:#0b0b0b;--muted:#68645c;--line:#d9d5cc;--surface:#faf8f3;--panel:#f6f4ee;--tint:#ebe7dd;--cool:#6fa6d6;--warm:#e6a04a;--rain:#2b7fc9;--shade:0 18px 50px rgb(40 34 22/14%);color-scheme:light}
+:root[data-theme=dark]{--canvas:#141412;--ink:#f1eee8;--muted:#a09b92;--line:#34322e;--surface:#24221f;--panel:#1d1c19;--tint:#2b2925;--cool:#7cb9ea;--warm:#f0b866;--rain:#7cb9ea;--shade:0 18px 50px rgb(0 0 0/50%),inset 0 0 0 1px rgb(255 255 255/6%);color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--ink);font:14px/1.6 "Geist",-apple-system,"PingFang TC",sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}button:focus{outline:none}
+.bar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:14px 24px;background:var(--canvas);font-size:.86rem;color:var(--muted)}
+.bar button{color:var(--muted);transition:color .16s}.bar button:hover,.bar button[aria-pressed=true]{color:var(--ink)}.bar button[aria-pressed=true]{text-decoration:underline;text-underline-offset:6px}.bar #th{margin-left:auto}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,360px));justify-content:center;gap:40px 36px;padding:12px 20px 90px;align-items:start}
+.note{margin:0 0 14px;color:var(--muted);font-size:.8rem;min-height:3.9em}.note b{display:block;color:var(--ink);font-size:1rem;font-weight:560}
+.p{padding:20px;border-radius:18px;background:var(--panel);box-shadow:var(--shade)}
+.num{font-variant-numeric:tabular-nums}.mut{color:var(--muted)}.tip{margin:0;color:var(--muted);font-size:.78rem;line-height:1.6}
+.g{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round;display:block}.t{width:24px;height:24px;display:block;flex:none}
+.rain{color:var(--rain)}
+/* A */
+.a li{display:grid;gap:12px}.p ol{list-style:none;margin:0;padding:0}.a li+li{margin-top:20px;padding-top:20px;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.a header{display:flex;align-items:center;gap:8px;font-size:.84rem;font-weight:560}.a header .num{margin-left:auto;font-size:1.05rem;font-weight:560;letter-spacing:-.01em}
+.wear{display:flex;gap:18px}.wear span{display:grid;justify-items:center;gap:6px;font-size:.74rem;color:var(--muted);text-align:center}.wear span.rain .g{color:inherit}.wear span.rain{color:var(--rain)}.wear span:not(.rain) .g{color:var(--ink)}.wear .g{width:32px;height:32px}
+/* B */
+.b .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 -8px}.b button{display:grid;justify-items:center;gap:5px;padding:12px 4px;border-radius:12px;color:var(--muted);transition:background .2s,color .2s}.b button:hover{color:var(--ink)}.b button[aria-selected=true]{background:var(--tint);color:var(--ink)}
+.b .t{width:34px;height:34px}.b .hi{font-size:1.3rem;font-weight:560;line-height:1.2;letter-spacing:-.02em}.b small{font-size:.72rem}.b .wear{justify-content:space-around;margin:18px 0 12px}.sw{animation:in .26s ease}@keyframes in{from{opacity:0;transform:translateY(4px)}}
+/* C */
+.c li{position:relative;padding:0 0 20px 40px}.c li:last-child{padding-bottom:0}.c li::before{content:"";position:absolute;left:12px;top:28px;bottom:2px;width:1px;background:linear-gradient(var(--line),transparent)}.c li .t{position:absolute;left:0;top:-1px}
+.c header{font-size:.8rem;color:var(--muted)}.c h4{margin:2px 0 3px;font-size:.95rem;font-weight:560;line-height:1.45}
+/* D */
+.d li{display:grid;grid-template-columns:24px 1fr 97px;gap:4px 12px;align-items:center}.d li+li{margin-top:18px}.d .track{position:relative;height:8px;border-radius:8px;background:var(--tint)}.d .track i{position:absolute;top:0;bottom:0;border-radius:8px;background:linear-gradient(90deg,var(--cool),var(--warm));background-size:var(--w) 100%;background-position:var(--x) 0;transition:left .5s cubic-bezier(.2,.8,.2,1),right .5s cubic-bezier(.2,.8,.2,1)}
+.d .lab{display:flex;justify-content:space-between;font-size:.78rem}.d .mini{display:flex;gap:3px;justify-content:flex-end}.d .mini .g{width:22px;height:22px}.d .tip{grid-column:2/-1}
+/* E */
+.e .big{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}.e h4{margin:0;font-size:1.28rem;font-weight:560;line-height:1.35;letter-spacing:-.01em}.e .wear{margin:18px 0 16px}.e .seg{display:flex;gap:18px;margin-top:16px;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent);font-size:.8rem}.e .seg button{color:var(--muted)}.e .seg button:hover,.e .seg button[aria-selected=true]{color:var(--ink)}.e .seg button[aria-selected=true]{font-weight:560}.e .big .t{width:46px;height:46px;margin:-4px 0}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<radialGradient id="sg" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff6c4"/><stop offset=".45" stop-color="#ffc93c"/><stop offset="1" stop-color="#f08a12"/></radialGradient>
+<radialGradient id="gl"><stop offset=".5" stop-color="#ffc93c" stop-opacity=".45"/><stop offset="1" stop-color="#ffc93c" stop-opacity="0"/></radialGradient>
+<linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d5dcf5"/><stop offset="1" stop-color="#6f7fb5"/></linearGradient>
+<linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd06a"/><stop offset="1" stop-color="#ee8350"/></linearGradient></defs></svg>
+<nav class="bar"><span>天氣情境</span><button data-s="0">微涼</button><button data-s="1">濕冷有雨</button><button data-s="2">炎熱</button><button id="th">切換深色</button></nav>
+<main>
+<section><p class="note"><b>A　衣物圖示</b>每個時段直接畫出要穿的衣物，溫度放右上。一眼看懂，資訊最完整。</p><div class="p a"><ol id="A"></ol></div></section>
+<section><p class="note"><b>B　三欄時段</b>晚、早、中並排，滑過或點選哪一欄，下面就換成那個時段的穿搭。</p><div class="p b" id="B"></div></section>
+<section><p class="note"><b>C　時間軸</b>順著時間往下讀，重點寫成一句粗體標題，其他都淡化。</p><div class="p c"><ol id="C"></ol></div></section>
+<section><p class="note"><b>D　溫度帶</b>用同一條刻度畫出各時段冷暖，右邊配衣物小圖。最能看出溫差。</p><div class="p d"><ol id="D"></ol></div></section>
+<section><p class="note"><b>E　一句結論</b>先給最近時段的答案，其他時段放在底部切換。字最大、內容最少。</p><div class="p e" id="E"></div></section>
+</main>
+<script>
+const G = {
+  tee: ["短袖", "M11 6l-6 3-2 6 4 1.5V27h18V16.500l4-1.500-2-6-6-3c-1 2.400-2.800 3.500-5 3.500S12 8.400 11 6z"],
+  long: ["長袖", "M11 5L6.500 7.500 3 23l4 1 2.500-9V27h13V15L25 24l4-1L25.500 7.500 21 5c-1 2.200-2.800 3.200-5 3.200S12 7.200 11 5z"],
+  knit: ["針織上衣", "M11 5L6.500 7.500 3 23l4 1 2.500-9V27h13V15L25 24l4-1L25.500 7.500 21 5c-1 2.200-2.800 3.200-5 3.200S12 7.200 11 5zM9.500 24h13M13 13l3 2.500 3-2.500M13 17.500l3 2.500 3-2.500"],
+  jacket: ["薄外套", "M12 5L6.500 7.500 3 23l4 1 2.500-9V27H16V12zM20 5l5.500 2.500L29 23l-4 1-2.500-9V27H16M20 5l-4 7M12.500 19.500v3M19.500 19.500v3"],
+  coat: ["厚外套", "M12 3L6.500 5.500 3 21l4 1 2-7.500V30h7V11zM20 3l5.500 2.500L29 21l-4 1-2-7.500V30h-7M20 3l-4 8M13.500 15v.01M13.500 19v.01M13.500 23v.01M19.500 20v3"],
+  trousers: ["長褲", "M10 4h12l2 24h-5.500L16 13l-2.500 15H8zM9.600 8h12.800"],
+  shorts: ["短褲", "M9 8h14l3 14h-8l-2-7-2 7H6zM8.300 11.500h15.400"],
+  sun: ["防曬薄外層", "M12 5L6.500 7.500 3 23l4 1 2.500-9V27H16V12zM20 5l5.500 2.500L29 23l-4 1-2.500-9V27H16M20 5l-4 7"],
+  umbrella: ["摺傘", "M16 4v2M4 17C4 10.500 9.400 6 16 6s12 4.500 12 11c-2-1.800-4-1.800-6 0-2-1.800-4-1.800-6 0-2-1.800-4-1.800-6 0-2-1.800-4-1.800-6 0zM16 17v8.500a2.500 2.500 0 0 0 5 0"],
+};
+const S = [
+  [["evening", "今晚", 19, 21, 20, 22, 10, ["long", "jacket", "trousers"], "長袖加薄外套", "暖時可脫外層。"], ["morning", "明早", 19, 26, 20, 28, 10, ["long", "jacket", "trousers"], "長袖加薄外套", "暖時可脫外層。"], ["midday", "明天中午", 25, 28, 27, 29, 10, ["tee", "trousers"], "短袖配薄長褲", "冷氣房可備薄罩衫。"]],
+  [["evening", "今晚", 11, 13, 8, 10, 70, ["knit", "coat", "trousers", "umbrella"], "厚外套加摺傘", "裡面加保暖內搭，鞋款選防潑水材質。"], ["morning", "明早", 10, 13, 7, 10, 60, ["knit", "coat", "trousers", "umbrella"], "厚外套加摺傘", "裡面加保暖內搭，鞋款選防潑水材質。"], ["midday", "明天中午", 14, 16, 12, 15, 30, ["long", "jacket", "trousers"], "長袖加外套", "外套換成針織衫也可以。"]],
+  [["evening", "今晚", 27, 29, 29, 32, 20, ["tee", "shorts"], "透氣短袖就好", "選排汗材質，搭輕薄長褲也可以。"], ["morning", "明早", 27, 32, 30, 36, 10, ["tee", "shorts", "sun"], "短袖加防曬", "戶外加一件薄的防曬外層。"], ["midday", "明天中午", 32, 34, 36, 39, 50, ["tee", "shorts", "sun", "umbrella"], "短袖、防曬、帶傘", "午後可能下雨，鞋款選防潑水材質。"]],
+];
+const TIME = {
+  evening: '<path d="M20.500 15.500A8.500 8.500 0 1 1 11 3.800a7 7 0 0 0 9.500 11.700z" fill="url(#mg)"/><circle cx="18.500" cy="5.500" r="1" fill="#aab6de"/>',
+  morning: '<path d="M5.500 17a6.500 6.500 0 0 1 13 0z" fill="url(#hg)"/><path d="M2.500 17h19M6 20.500h12M12 4v3M4.500 8l2 2M19.500 8l-2 2" stroke="#e58b4c" stroke-width="1.500" stroke-linecap="round" fill="none"/>',
+  midday: '<circle cx="12" cy="12" r="11" fill="url(#gl)"/><circle cx="12" cy="12" r="6" fill="url(#sg)"/>',
+};
+const $ = (i) => document.getElementById(i);
+const time = (k) => `<svg class="t" viewBox="0 0 24 24" aria-hidden="true">${TIME[k]}</svg>`;
+const g = (k) => `<svg class="g" viewBox="0 0 32 32" aria-hidden="true"><path d="${G[k][1]}"/></svg>`;
+const wear = (r) => `<div class="wear">${r[7].map((k) => `<span class="${k === "umbrella" ? "rain" : ""}">${g(k)}${G[k][0]}</span>`).join("")}</div>`;
+const deg = (a, b) => (a === b ? `${a}°` : `${a}–${b}°`);
+const facts = (r) => `<span class="num mut">體感　${deg(r[4], r[5])}｜<span class="${r[6] >= 40 ? "rain" : ""}">雨　${r[6]}%</span></span>`;
+// Neighbours with the same clothes become one row, as the site does today.
+const group = (rows) => rows.reduce((out, r) => {
+  const l = out.at(-1);
+  if (!l || l[7].join() !== r[7].join()) return [...out, [...r]];
+  l[1] += "・" + r[1]; l[2] = Math.min(l[2], r[2]); l[3] = Math.max(l[3], r[3]); l[4] = Math.min(l[4], r[4]); l[5] = Math.max(l[5], r[5]); l[6] = Math.max(l[6], r[6]);
+  return out;
+}, []);
+let s = 0, pb = 0, pe = 0;
+function drawB() {
+  const R = S[s], r = R[pb];
+  $("B").innerHTML = `<div class="cols" role="tablist">${R.map((x, i) => `<button role="tab" data-b="${i}" aria-selected="${i === pb}"><small>${x[1]}</small>${time(x[0])}<span class="hi num">${x[3]}°</span><small class="num">${x[2]}°</small></button>`).join("")}</div><div class="sw">${wear(r)}<p class="tip" style="text-align:center">${facts(r)}<br>${r[9]}</p></div>`;
+}
+function drawE() {
+  const R = S[s], r = R[pe];
+  $("E").innerHTML = `<div class="sw"><div class="big"><div><span class="mut" style="font-size:.8rem">${r[1]}　<span class="num">${deg(r[2], r[3])}</span></span><h4>${r[8]}</h4></div>${time(r[0])}</div>${wear(r)}<p class="tip">${r[9]}<br>${facts(r)}</p></div><div class="seg" role="tablist">${R.map((x, i) => `<button role="tab" data-e="${i}" aria-selected="${i === pe}">${x[1]}</button>`).join("")}</div>`;
+}
+function draw() {
+  const R = S[s], M = group(R);
+  document.querySelectorAll("[data-s]").forEach((b, i) => b.setAttribute("aria-pressed", i === s));
+  $("A").innerHTML = M.map((r) => `<li><header>${time(r[0])}${r[1]}<span class="num">${deg(r[2], r[3])}</span></header>${wear(r)}<p class="tip">${r[9]}<br>${facts(r)}</p></li>`).join("");
+  $("C").innerHTML = M.map((r) => `<li>${time(r[0])}<header>${r[1]}　<span class="num">${deg(r[2], r[3])}</span></header><h4>${r[8]}</h4><p class="tip">${r[9]}<br>${facts(r)}</p></li>`).join("");
+  const lo = Math.min(...R.map((r) => r[2])) - 1, hi = Math.max(...R.map((r) => r[3])) + 1, pc = (v) => (v - lo) / (hi - lo) * 100;
+  $("D").innerHTML = R.map((r) => `<li>${time(r[0])}<div><div class="lab"><span>${r[1]}</span><span class="num">${deg(r[2], r[3])}</span></div><div class="track"><i style="left:${pc(r[2])}%;right:${100 - pc(r[3])}%"></i></div></div><div class="mini">${r[7].map((k) => `<span class="${k === "umbrella" ? "rain" : ""}">${g(k)}</span>`).join("")}</div><p class="tip">${r[8]}，${r[9]}</p></li>`).join("");
+  drawB(); drawE();
+}
+draw();
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("[data-s]"), b = e.target.closest("[data-b]"), c = e.target.closest("[data-e]");
+  if (a) { s = +a.dataset.s; pb = pe = 0; draw(); }
+  if (b) { pb = +b.dataset.b; drawB(); }
+  if (c) { pe = +c.dataset.e; drawE(); }
+});
+document.addEventListener("pointerover", (e) => { const b = e.target.closest("[data-b]"); if (b && e.pointerType === "mouse" && +b.dataset.b !== pb) { pb = +b.dataset.b; drawB(); } });
+$("th").onclick = () => { const r = document.documentElement, d = r.dataset.theme === "dark"; r.dataset.theme = d ? "light" : "dark"; $("th").textContent = d ? "切換深色" : "切換淺色"; };
+</script></body></html>

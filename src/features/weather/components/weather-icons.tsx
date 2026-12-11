@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import type { SkyKind } from "@/features/weather/forecast";
+import type { Daypart } from "@/features/weather/hourly-forecast";
 
 // Weather pictures with some depth (owner, 2026-11-23): soft gradients lit from the top left, a glow
 // on the sun and a shadow under the clouds. Gradient ids are made per use, so several can share a page.
@@ -129,6 +130,27 @@ export function HangerIcon() {
     <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M6.6 4.6a1.5 1.5 0 1 1 2.2 1.3c-.5.3-.8.6-.8 1.2v.5" />
       <path d="M8 7.6l5.6 3.6a.8.8 0 0 1-.4 1.4H2.8a.8.8 0 0 1-.4-1.4z" />
+    </svg>
+  );
+}
+
+// The part of the day beside its clothing advice (owner, 2026-12-11): a sunrise, the sun, the moon.
+export function DaypartIcon({ part }: { readonly part: Daypart }) {
+  const id = useId().replace(/:/g, "");
+  if (part === "midday") return <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><Sun id={id} cx={12} cy={12} r={6} /></svg>;
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+      <defs>
+        <linearGradient id={`${id}-p`} x1="0" y1="0" x2={part === "evening" ? "1" : "0"} y2="1">
+          <stop offset="0" stopColor={part === "evening" ? "#d5dcf5" : "#ffd06a"} />
+          <stop offset="1" stopColor={part === "evening" ? "#6f7fb5" : "#ee8350"} />
+        </linearGradient>
+      </defs>
+      {part === "evening" ? (
+        <><path d="M20.5 15.5A8.5 8.5 0 1 1 11 3.8a7 7 0 0 0 9.5 11.7z" fill={`url(#${id}-p)`} /><circle cx="18.5" cy="5.5" r="1" fill="#aab6de" /></>
+      ) : (
+        <><path d="M5.5 17a6.5 6.5 0 0 1 13 0z" fill={`url(#${id}-p)`} /><path d="M2.5 17h19M6 20.5h12M12 4v3M4.5 8l2 2M19.5 8l-2 2" fill="none" stroke="#e58b4c" strokeWidth="1.5" strokeLinecap="round" /></>
+      )}
     </svg>
   );
 }
