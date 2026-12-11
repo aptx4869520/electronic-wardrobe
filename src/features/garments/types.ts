@@ -21,6 +21,9 @@ export interface Garment {
   // The size on its tag (ADR 0091), e.g. "M" or "EU 38".
   readonly size?: string;
   readonly season?: GarmentSeason;
+  // The collection it was shown in (ADR 0113), "2026-SS", and the maker's style number.
+  readonly collection?: string;
+  readonly styleNumber?: string;
   readonly notes?: string;
   // What it cost, in New Taiwan dollars, and up to three style tags (ADR 0048).
   readonly purchasePrice?: number;

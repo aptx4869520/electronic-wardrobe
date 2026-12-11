@@ -9,6 +9,7 @@ import { createGarment, prepareGarmentPhotoProcessing } from "@/features/garment
 import { GARMENT_CATEGORIES, GARMENT_SEASONS, MAX_PURCHASE_PRICE, keepsSize, ownBrands, subcategoriesOf } from "@/features/garments/constants";
 import type { GarmentCategory } from "@/features/garments/types";
 import { StyleSelect } from "@/features/garments/components/style-select";
+import { collectionCode, MAX_STYLE_NUMBER_LENGTH, parseCollection } from "@/features/garments/collection";
 import { BrandSelect, ColorSelect, MaterialSelect, SizeSelect } from "@/features/garments/components/brand-color-select";
 import { PriceInput } from "@/components/price-input/price-input";
 import { uploadGarmentPhoto, type UploadStage } from "@/features/media/client/upload-garment-photo";
@@ -122,6 +123,10 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [], firstPiece = 
   const [price, setPrice] = useState("");
   // When it was bought (ADR 0099), optional; spending by month counts from it.
   const [purchasedOn, setPurchasedOn] = useState("");
+  // For designer pieces (ADR 0113): the collection, read in any usual spelling, and the style number.
+  const [collection, setCollection] = useState("");
+  const [styleNumber, setStyleNumber] = useState("");
+  const readAs = parseCollection(collection);
   const [pickedStyle, setPickedStyle] = useState<string | null>(null);
   const [photos, setPhotos] = useState<Record<Role, ChosenPhoto | null>>({ front: null, back: null });
   const [advice, setAdvice] = useState<Record<Role, string | null>>({ front: null, back: null });
@@ -232,7 +237,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [], firstPiece = 
       if (!id) {
         setStatus(t.savingDetails);
         const created = await createGarment({
-          name, category, subcategory, brand, color, material, size, season, purchasePrice: price.trim(), purchasedOn, styles: pickedStyle ? [pickedStyle] : [],
+          name, category, subcategory, brand, color, material, size, season, purchasePrice: price.trim(), purchasedOn, collection, styleNumber, styles: pickedStyle ? [pickedStyle] : [],
           measurements,
         });
         if (!created.ok) throw new Error(created.message);
@@ -422,6 +427,18 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [], firstPiece = 
           <span><InfoTip title={t.boughtOn}>{t.boughtHint}</InfoTip></span>
           <DatePicker label={t.boughtOn} value={purchasedOn} max={todayIso()} onChange={setPurchasedOn} disabled={detailsLocked} />
         </div>
+        <label className={styles.field}>
+          <span><InfoTip title={t.collection}>{t.collectionHint}</InfoTip></span>
+          <span className={styles.readField}>
+            <input value={collection} onChange={(event) => setCollection(event.target.value)} maxLength={40} placeholder="SS26" autoComplete="off" spellCheck={false} disabled={detailsLocked}
+              onBlur={() => { if (readAs) setCollection(collectionCode(readAs)); }} />
+            {collection.trim() ? <output>{readAs ? g.collection(readAs) : t.collectionExample}</output> : null}
+          </span>
+        </label>
+        <label className={styles.field}>
+          <span><InfoTip title={t.styleNumber}>{t.styleNumberHint}</InfoTip></span>
+          <input value={styleNumber} onChange={(event) => setStyleNumber(event.target.value)} maxLength={MAX_STYLE_NUMBER_LENGTH} autoComplete="off" spellCheck={false} disabled={detailsLocked} />
+        </label>
       </div>
 
       {/* The two optional extras together, under the details. */}
@@ -431,7 +448,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [], firstPiece = 
         ) : null}
         {/* Closed by default: most pieces need no note. */}
         <details className={styles.shapeNote}>
-          <summary><ChevronIcon /><span className={styles.foldName}><InfoTip title={t.addShapeNote}>{t.shapeNoteFor}</InfoTip></span></summary>
+          <summary><InfoTip title={t.addShapeNote} shown={<span className={styles.foldName}>{t.addShapeNote}<ChevronIcon /></span>}>{t.shapeNoteFor}</InfoTip></summary>
           <label className={styles.field}>
             <span><InfoTip title={t.shapeNote}>{t.shapeNoteHint}</InfoTip></span>
             <textarea
@@ -502,7 +519,7 @@ function SizesFields({ kind, shirt, cut, values, onChange, disabled }: {
   );
   return (
     <details className={`${styles.shapeNote} ${styles.sizes}`}>
-      <summary><ChevronIcon /><span className={styles.foldName}><InfoTip title={t.addSizes}>{t.addSizesHint}</InfoTip></span></summary>
+      <summary><InfoTip title={t.addSizes} shown={<span className={styles.foldName}>{t.addSizes}<ChevronIcon /></span>}>{t.addSizesHint}</InfoTip></summary>
       <div className={styles.sizesWithDiagram}>
         <MeasureDiagram kind={kind} shirt={shirt} cut={cut} active={active ?? hovered} values={values} fieldId={fieldId} />
         <div className={styles.fields}>

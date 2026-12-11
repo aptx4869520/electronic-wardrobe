@@ -34,6 +34,9 @@ export interface CurrentMemberGarment {
   // The size on its tag (ADR 0091).
   readonly size: string | null;
   readonly season: GarmentSeason | null;
+  // The collection it was shown in (ADR 0113), "2026-SS", and the maker's style number.
+  readonly collection: string | null;
+  readonly styleNumber: string | null;
   readonly notes: string | null;
   // ADR 0048: whole New Taiwan dollars, and up to three style tags.
   readonly purchasePrice: number | null;
@@ -64,6 +67,8 @@ export interface CreateCurrentMemberGarmentInput {
   readonly material?: string | null;
   readonly size?: string | null;
   readonly season?: GarmentSeason | null;
+  readonly collection?: string | null;
+  readonly styleNumber?: string | null;
   readonly notes?: string | null;
   readonly purchasePrice?: number | null;
   readonly purchasedOn?: string | null;

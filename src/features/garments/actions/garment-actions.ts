@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import { GARMENT_CATEGORIES, GARMENT_SEASONS, isSubcategoryOf, keepsSize, MAX_GARMENT_STYLES, MAX_PURCHASE_PRICE, MAX_SIZE_LENGTH, normalizeSize, normalizeStyle } from "@/features/garments/constants";
+import { keptCollection, MAX_STYLE_NUMBER_LENGTH, parseCollection } from "@/features/garments/collection";
 import { parseMeasurements, sizeKindOf } from "@/features/garments/measurements";
 import { createPostgresCurrentMemberGarmentRepository } from "@/features/garments/repositories/postgres-current-member-garment-repository";
 import type { GarmentCategory, GarmentSeason, GarmentStyle } from "@/features/garments/types";
@@ -73,6 +74,12 @@ export async function createGarment(input: unknown): Promise<ActionResult<{ read
   const subcategory = typeof draft.subcategory === "string" && draft.subcategory !== "" ? draft.subcategory : null;
   const purchasePrice = optionalPrice(draft.purchasePrice);
   const purchasedOn = purchaseDate(draft.purchasedOn);
+  // The collection and style number (ADR 0113): either may be left empty.
+  const writtenCollection = optionalText(draft.collection);
+  const collection = writtenCollection ? parseCollection(writtenCollection) : null;
+  if (writtenCollection === undefined || (writtenCollection && !collection)) return { ok: false, message: t.collectionForm };
+  const styleNumber = optionalText(draft.styleNumber);
+  if (styleNumber === undefined || (styleNumber?.length ?? 0) > MAX_STYLE_NUMBER_LENGTH) return { ok: false, message: t.keepTo(MAX_STYLE_NUMBER_LENGTH) };
   const styles = styleList(draft.styles);
   // Flat sizes (ADR 0052): the kinds the try-on lays on by code, and dresses.
   const sizeKind = GARMENT_CATEGORIES.includes(draft.category as GarmentCategory)
@@ -116,6 +123,8 @@ export async function createGarment(input: unknown): Promise<ActionResult<{ read
       material,
       size,
       season: season as GarmentSeason | null,
+      collection: collection && keptCollection(collection),
+      styleNumber,
       measurements: sizes.measurements,
     });
     return { ok: true, garmentId: garment.id };
@@ -329,8 +338,8 @@ export async function setGarmentPurchaseDate(input: unknown): Promise<ActionResu
 
 // The fields of a piece's record that are written in its own words (owner, 2026-10-27: each changed in
 // place). Notes may run longer than the rest.
-const DETAIL_FIELDS = { name: 120, brand: 120, color: 120, material: 120, notes: 500 } as const;
-export type GarmentDetailField = keyof typeof DETAIL_FIELDS | "season" | "category" | "size";
+const DETAIL_FIELDS = { name: 120, brand: 120, color: 120, material: 120, notes: 500, styleNumber: MAX_STYLE_NUMBER_LENGTH } as const;
+export type GarmentDetailField = keyof typeof DETAIL_FIELDS | "season" | "category" | "size" | "collection";
 
 // Changes one field of a piece's record. The name cannot be emptied; the others clear with "".
 // A new category clears the kind (ADR 0047), since kinds belong to one category each, and the sizes
@@ -353,6 +362,10 @@ export async function setGarmentDetail(input: unknown): Promise<ActionResult> {
   } else if (field === "season") {
     if (text !== "" && !GARMENT_SEASONS.includes(text as GarmentSeason)) return { ok: false, message: t.chooseSeason };
     change = { season: text || null };
+  } else if (field === "collection") {
+    const collection = text ? parseCollection(text) : null;
+    if (text && !collection) return { ok: false, message: t.collectionForm };
+    change = { collection: collection && keptCollection(collection) };
   } else if (field === "category") {
     if (!GARMENT_CATEGORIES.includes(text as GarmentCategory)) return { ok: false, message: t.chooseCategory };
     change = { category: text, subcategory: null, measurements: null };

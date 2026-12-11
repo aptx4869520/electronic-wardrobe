@@ -83,7 +83,6 @@ export const en = {
   },
   wishes: {
     title: "Things I want",
-    add: "Add a wish",
     close: "Close the form",
     name: "What is it?",
     category: "Category",
@@ -126,6 +125,9 @@ export const en = {
     tankTop: "Tank top",
     coat: "Coat",
     seasons: { spring: "Spring", summer: "Summer", autumn: "Autumn", winter: "Winter", "all-season": "All seasons" },
+    // The collections of designer labels (ADR 0113).
+    collectionKinds: { RE: "Resort", SS: "Spring/Summer", PF: "Pre-Fall", AW: "Autumn/Winter" },
+    collection: (year: number, kind: string) => `${kind} ${year}`,
     styles: { minimal: "Minimal", "avant-garde": "Avant-garde", formal: "Formal", casual: "Casual", street: "Street", vintage: "Vintage", sporty: "Sporty", romantic: "Romantic", Monochrome: "Monochrome" } as Record<string, string>,
   },
   common: {

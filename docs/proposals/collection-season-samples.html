@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>系列季節：26SS、21AW 樣張</title>
+<style>
+:root{--canvas:#f1efe9;--ink:#0b0b0b;--muted:#66625b;--line:#cbc5bb;--surface:#f8f6f1;--inv:#f7f4ee;--ss:#8a6d1d;--pf:#8a4b2a;--aw:#3d5573;--re:#2c6e68;--cloth:#fdfcf8;--lift:0 1px 2px rgb(0 0 0/6%),0 14px 34px rgb(0 0 0/8%);color-scheme:light}
+:root[data-theme=dark]{--canvas:#141412;--ink:#f1eee8;--muted:#a09b92;--line:#34322e;--surface:#1d1c19;--inv:#121210;--ss:#e0c268;--pf:#dc9a76;--aw:#9db8da;--re:#7cc4bc;--cloth:#24221e;--lift:0 0 0 1px rgb(255 255 255/5%),0 14px 34px rgb(0 0 0/40%);color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--ink);font:15px/1.5 "Geist",-apple-system,"PingFang TC",sans-serif;transition:background .2s}
+button,input{font:inherit;color:inherit}button{padding:0;border:0;background:none;cursor:pointer}h2,p{margin:0}:focus{outline:none}
+:root[data-input=keyboard] :is(button,input):focus-visible{background-color:color-mix(in srgb,var(--ink) 11%,transparent)}
+svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.bar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:6px 22px;padding:13px 32px;background:var(--canvas);font-size:.84rem;color:var(--muted)}.bar a,.bar button{color:inherit;text-decoration:none;transition:color .16s}.bar a:hover,.bar button:hover,.bar [aria-pressed=true]{color:var(--ink)}.bar span{flex:1}
+main{max-width:900px;margin:0 auto;padding:12px 32px 120px}
+section{padding:44px 0 52px;scroll-margin-top:36px}section+section{background:linear-gradient(90deg,var(--line) 55%,transparent) top/100% 1px no-repeat}
+.name{display:flex;gap:12px;align-items:baseline;margin-bottom:28px;font-size:.8rem;color:var(--muted)}.name b{color:var(--ink);font-size:.95rem;font-weight:560;white-space:nowrap}
+.lab{display:block;margin-bottom:8px;font-size:.8rem;font-weight:560}
+.code{font-family:"Geist Mono",ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+[data-s=SS]{--c:var(--ss)}[data-s=PF]{--c:var(--pf)}[data-s=AW]{--c:var(--aw)}[data-s=RE]{--c:var(--re)}
+/* A */
+.type{position:relative;max-width:420px}.type input{width:100%;min-height:50px;padding:0 16px;border:1px solid color-mix(in srgb,var(--ink) 18%,transparent);border-radius:10px;background:var(--surface);font-size:1.05rem;transition:border-color .16s}.type input:focus{border-color:var(--ink)}
+.read{position:absolute;right:16px;top:0;height:50px;display:flex;align-items:center;gap:8px;font-size:.82rem;color:var(--c,var(--muted));pointer-events:none;transition:color .2s}
+.sug{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:12px;font-size:.84rem;color:var(--muted)}.sug button{padding:4px 0;transition:color .16s}.sug button:hover{color:var(--ink)}
+/* B */
+.two{display:flex;flex-wrap:wrap;gap:20px 44px;align-items:center}.step{display:flex;align-items:center;gap:6px}.step button{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;color:var(--muted);transition:color .16s,background .16s}.step button:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}.step b{min-width:3.2em;text-align:center;font-size:1.7rem;font-weight:500}
+.pick{display:flex;gap:6px}.pick button{display:grid;justify-items:center;gap:5px;width:78px;padding:12px 0 10px;border-radius:12px;color:var(--muted);font-size:.78rem;transition:color .2s,background .2s}.pick button:hover{color:var(--c)}.pick button[aria-pressed=true]{color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent)}.pick svg{width:22px;height:22px;transition:translate .25s cubic-bezier(.2,.8,.2,1)}.pick button:hover svg{translate:0 -2px}
+/* C */
+.rail{display:flex;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;padding:8px 0 4px;mask-image:linear-gradient(90deg,transparent,#000 60px calc(100% - 60px),transparent)}.rail::-webkit-scrollbar{display:none}
+.yr{flex:none;width:220px;scroll-snap-align:center}.yr p{padding-left:8px;font-size:1.35rem;font-weight:500;color:var(--muted);opacity:.55;transition:opacity .2s,color .2s}.yr.on p{opacity:1;color:var(--ink)}.ticks{display:grid;grid-template-columns:repeat(4,1fr);margin-top:12px;border-top:1px solid var(--line)}
+.ticks button{position:relative;padding:16px 0 10px;text-align:left;padding-left:8px;font-size:.78rem;color:var(--muted);transition:color .16s}.ticks button::before{content:"";position:absolute;left:8px;top:-1px;width:1px;height:8px;background:var(--line);transition:.25s cubic-bezier(.2,.8,.2,1)}.ticks button:nth-child(odd)::before{height:12px}.ticks button:hover{color:var(--c)}.ticks button[aria-pressed=true]{color:var(--c);font-weight:600}.ticks button[aria-pressed=true]::before{left:4px;top:-5px;width:9px;height:9px;border-radius:50%;background:var(--c)}
+/* D */
+.tagrow{display:flex;flex-wrap:wrap;gap:36px 56px;align-items:center}.label{position:relative;width:250px;padding:30px 20px 24px;text-align:center;background:var(--cloth);border-radius:3px;box-shadow:var(--lift);background-image:repeating-linear-gradient(0deg,color-mix(in srgb,var(--ink) 3%,transparent) 0 1px,transparent 1px 3px)}.label::before,.label::after{content:"";position:absolute;top:9px;width:12px;height:1.5px;background:color-mix(in srgb,var(--ink) 45%,transparent)}.label::before{left:12px}.label::after{right:12px}
+.label .br{font-size:1.02rem;letter-spacing:.16em;font-weight:500}.label .big{display:flex;justify-content:center;gap:4px;margin:14px 0 8px;font-size:2rem}.label .big button{padding:0 6px;border-radius:6px;color:var(--c,inherit);transition:background .16s}.label .big button:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}.label input{width:100%;border:0;background:none;text-align:center;font-size:.76rem;color:var(--muted)}
+.roll{animation:r .28s cubic-bezier(.2,.8,.2,1)}@keyframes r{from{opacity:0;translate:0 .35em}}.tagrow p{max-width:300px;font-size:.82rem;color:var(--muted)}
+/* after */
+.yrs{display:grid;gap:34px}.sea{display:grid;grid-template-columns:118px minmax(0,1fr);gap:24px;align-items:start}.sea h3{margin:0;font-size:1.35rem;font-weight:500;color:var(--c)}.sea small{color:var(--muted);font-size:.76rem}.its{display:flex;gap:18px;flex-wrap:wrap}.it{width:118px;font-size:.78rem}.it div{display:grid;place-items:center;aspect-ratio:4/5;margin-bottom:8px;border-radius:10px;background:color-mix(in srgb,var(--c) 9%,var(--surface));color:var(--c)}.it div svg{width:44px;height:44px;stroke-width:.9}.it span{display:block;color:var(--muted)}.it.new{animation:n .5s cubic-bezier(.2,.8,.2,1)}@keyframes n{from{opacity:0;translate:0 14px}}
+@media(max-width:600px){main,.bar{padding-inline:18px}.name{flex-direction:column;gap:2px}.pick button{width:70px}.sea{grid-template-columns:minmax(0,1fr);gap:12px}}
+</style></head><body>
+<nav class="bar"><a href="#a">A</a><a href="#b">B</a><a href="#c">C</a><a href="#d">D</a><a href="#use">填完之後</a><span></span><button id="fmt" aria-pressed="false">改成 SS26 寫法</button><button id="th" aria-pressed="false">深色</button></nav>
+<main>
+<section id="a"><p class="name"><b>A　直接打</b><span>打 26ss、fw21、2005 AW、cruise 24 都認得，右邊立刻顯示讀到的結果。</span></p><label><span class="lab">系列季節</span><span class="type" style="display:block"><input class="code" id="txt" placeholder="26SS" autocomplete="off" spellcheck="false"><span class="read" id="read"></span></span></label><div class="sug code" id="sug"></div></section>
+<section id="b"><p class="name"><b>B　年份加四季圖示</b><span>左右調年份，再點一個圖示。不用記代號。</span></p><span class="lab">系列季節</span><div class="two"><div class="step code"><button data-y="-1" aria-label="前一年"><svg viewBox="0 0 16 16"><path d="M10 3.5L5.500 8l4.500 4.500"/></svg></button><b id="yb"></b><button data-y="1" aria-label="後一年"><svg viewBox="0 0 16 16"><path d="M6 3.500L10.500 8 6 12.500"/></svg></button></div><div class="pick" id="pick"></div></div></section>
+<section id="c"><p class="name"><b>C　時間軸</b><span>左右滑過每一年，點刻度選季。找古著、舊系列時很直覺。</span></p><span class="lab">系列季節</span><div class="rail code" id="rail"></div></section>
+<section id="d"><p class="name"><b>D　衣服裡的布標</b><span>直接在布標上改。點年份或季節會往下一個換，最下面填款號。</span></p><div class="tagrow"><div class="label"><div class="br">YOHJI YAMAMOTO</div><div class="big code"><button id="dy" aria-label="年份"></button><button id="ds" aria-label="季節"></button></div><input class="code" id="sku" value="FG-J04-100" aria-label="款號"></div><p>布標也可以當成單品頁上的展示：打開單品時看到的就是這一塊，一眼認出是哪一季。</p></div></section>
+<section id="use"><p class="name"><b>填完之後</b><span>衣櫃多一種「依系列」排法。上面選的季節會即時出現在這裡。</span></p><div class="yrs" id="yrs"></div></section>
+</main>
+<script>
+const R=document.documentElement,$=i=>document.getElementById(i),g=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const S={RE:["早春度假","Resort",g('<path d="M2 18c2 0 2-1.500 4-1.500S8 18 10 18s2-1.500 4-1.500S16 18 18 18s2-1.500 4-1.500"/><circle cx="12" cy="10" r="4"/>')],SS:["春夏","Spring Summer",g('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>')],PF:["早秋","Pre-Fall",g('<path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14zM5 19l8-8"/>')],AW:["秋冬","Autumn Winter",g('<path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M9.500 4.500L12 7l2.500-2.500M9.500 19.500L12 17l2.500 2.500"/>')]};
+const ORDER=["RE","SS","PF","AW"],NOW=26;let y=26,s="SS",flip=false,typed=null;
+const yy=n=>String(n).padStart(2,"0"),code=(a,b)=>flip?b+yy(a):yy(a)+b,full=a=>a>60?1900+a:2000+a,step=(a,d)=>{const n=Math.min(2000+NOW+1,Math.max(1981,full(a)+d));return n%100};
+function parse(t){t=t.trim().toUpperCase().replace(/['’/\-.]/g," ");const k=/PRE ?FALL|\bPF|PF\b|PF\d/.test(t)?"PF":/RESORT|CRUISE|RE|CR/.test(t)?"RE":/SPRING|SUMMER|S ?S/.test(t)?"SS":/AUTUMN|FALL|WINTER|A ?W|F ?W/.test(t)?"AW":"";const n=t.match(/(?:19|20)\d{2}|\d{2}/);return k&&n?[Number(n[0])%100,k]:null}
+const SH='<path d="M8.500 4L3 7l2 4 2-1v10h10V10l2 1 2-4-5.500-3c-.600 1.600-1.900 2.400-3.500 2.400S9.100 5.600 8.500 4z"/>',PA='<path d="M7 3h10l1.500 18h-4.500L12 9l-2 12H5.500z"/>',SK='<path d="M8 4h8l4 16H4zM8 6h8"/>';
+const OWN=[[21,"AW","羊毛斗篷大衣","Yohji Yamamoto",SH],[21,"AW","寬褶長褲","Yohji Yamamoto",PA],[18,"SS","棉質開襟衫","Comme des Garçons",SH],[5,"AW","皺褶長裙","Issey Miyake",SK]];
+$("pick").innerHTML=ORDER.map(k=>`<button data-s="${k}" aria-label="${S[k][1]}">${S[k][2]}<span>${S[k][0]}</span></button>`).join("");
+$("sug").innerHTML=[[26,"SS"],[25,"AW"],[25,"SS"],[24,"AW"]].map(([a,b])=>`<button data-c="${a}|${b}"></button>`).join("");
+let h="";for(let n=1996;n<=2000+NOW;n++)h+=`<div class="yr" data-n="${n%100}"><p>${n}</p><div class="ticks">${ORDER.map(k=>`<button data-s="${k}" data-c="${n%100}|${k}">${k}</button>`).join("")}</div></div>`;$("rail").innerHTML=h;
+const set=(el,v)=>{if(el.textContent!==v){el.textContent=v;el.classList.remove("roll");void el.offsetWidth;el.classList.add("roll")}};
+function paint(slide=true){
+  if(typed===null)$("txt").value=code(y,s);
+  const bad=typed!==null&&typed.trim()&&!parse(typed),rd=$("read");rd.dataset.s=bad||typed===""?"":s;rd.textContent=bad?"再多打一點":typed===""?"":`${full(y)} ${S[s][0]}`;
+  document.querySelectorAll("#sug button").forEach(b=>{const[a,k]=b.dataset.c.split("|");b.textContent=code(+a,k)});
+  $("yb").textContent=full(y);document.querySelectorAll("#pick button").forEach(b=>b.ariaPressed=String(b.dataset.s===s));
+  document.querySelectorAll(".yr").forEach(e=>{const on=+e.dataset.n===y;e.classList.toggle("on",on);if(on&&slide){const r=$("rail");r.scrollTo({left:e.offsetLeft-r.offsetLeft-(r.clientWidth-e.offsetWidth)/2,behavior:"smooth"})}});
+  document.querySelectorAll(".ticks button").forEach(b=>b.ariaPressed=String(b.dataset.c===y+"|"+s));
+  $("ds").dataset.s=s;set($("dy"),yy(y));set($("ds"),s);$("dy").style.order=flip?2:1;$("ds").style.order=flip?1:2;
+  const all=[[y,s,"這件新單品","Yohji Yamamoto",SH,1],...OWN],groups=new Map;all.sort((a,b)=>full(b[0])-full(a[0])||ORDER.indexOf(b[1])-ORDER.indexOf(a[1])).forEach(i=>{const k=i[0]+"|"+i[1];groups.set(k,[...(groups.get(k)||[]),i])});
+  $("yrs").innerHTML=[...groups].map(([k,v])=>{const[a,b]=k.split("|");return`<div class="sea" data-s="${b}"><div><h3 class="code">${code(+a,b)}</h3><small>${full(+a)} ${S[b][0]}</small></div><div class="its">${v.map(i=>`<div class="it ${i[5]?"new":""}"><div>${g(i[4])}</div>${i[2]}<span>${i[3]}</span></div>`).join("")}</div></div>`}).join("");
+}
+const go=(a,b,k=true)=>{y=a;s=b;typed=null;paint(k)};
+$("txt").oninput=e=>{typed=e.target.value;const p=parse(typed);if(p)[y,s]=p;paint()};$("txt").onblur=()=>{if(typed!==null&&(parse(typed)||!typed)){typed=null;paint(false)}};
+document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
+  if(t.dataset.c){const[a,b]=t.dataset.c.split("|");go(+a,b,t.closest("#sug"))}
+  else if(t.dataset.y)go(step(y,+t.dataset.y),s);else if(t.closest("#pick"))go(y,t.dataset.s);
+  else if(t.id==="dy")go(full(y)<=1996?NOW:step(y,-1),s);else if(t.id==="ds")go(y,ORDER[(ORDER.indexOf(s)+1)%4]);
+  else if(t.id==="th"){const d=R.dataset.theme!=="dark";R.dataset.theme=d?"dark":"light";t.ariaPressed=String(d)}
+  else if(t.id==="fmt"){flip=!flip;t.textContent=flip?"改成 26SS 寫法":"改成 SS26 寫法";paint(false)}});
+addEventListener("pointerdown",()=>R.dataset.input="pointer",true);addEventListener("keydown",e=>{if(e.key==="Tab")R.dataset.input="keyboard"},true);paint();
+</script></body></html>

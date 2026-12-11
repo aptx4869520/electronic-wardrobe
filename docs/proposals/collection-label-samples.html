@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>系列季節：放進現有畫面</title>
+<style>
+:root{--canvas:#f1efe9;--ink:#0b0b0b;--muted:#66625b;--line:#cbc5bb;--surface:#f8f6f1;--blank:#e6e6e6;--inv:#f7f4ee;--panel:#1c1a17;--cloth:#f6f2e8;--thread:#1a1917;color-scheme:light}
+:root[data-theme=dark]{--canvas:#141412;--ink:#f1eee8;--muted:#a09b92;--line:#34322e;--surface:#1d1c19;--blank:#242424;--inv:#121210;--panel:#23211d;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--ink);font:15px/1.5 "Geist",-apple-system,"PingFang TC",sans-serif;transition:background .2s}
+button,input{font:inherit;color:inherit}button{padding:0;border:0;background:none;cursor:pointer;text-align:left}h2,p,dl,dd{margin:0}:focus{outline:none}
+:root[data-input=keyboard] button:focus-visible{background-color:color-mix(in srgb,currentColor 12%,transparent)}
+svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}.mono{font-family:"Geist Mono",ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+.bar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:6px 22px;padding:13px 32px;background:var(--canvas);font-size:.84rem;color:var(--muted)}.bar :is(a,button){color:inherit;text-decoration:none;transition:color .16s}.bar :is(a,button):hover,[aria-pressed=true]{color:var(--ink)}.bar span{flex:1}
+main{max-width:1180px;margin:0 auto;padding:10px 32px 120px}section{padding:40px 0 64px;scroll-margin-top:36px}section+section{background:linear-gradient(90deg,var(--line) 55%,transparent) top/100% 1px no-repeat}
+.name{display:flex;gap:12px;align-items:baseline;margin-bottom:34px;font-size:.8rem;color:var(--muted)}.name b{color:var(--ink);font-size:.95rem;font-weight:560;white-space:nowrap}
+/* A: the new-piece form as it is */
+.form{max-width:684px;margin:0 auto}.form h2{display:flex;gap:8px;align-items:center;margin-bottom:20px;font-size:1.05rem;font-weight:560}.form h2 svg{width:13px;height:13px;color:var(--muted)}
+.fs{display:grid;grid-template-columns:1fr 1fr;gap:18px 20px}.f{display:grid;gap:7px;align-content:start;font-size:.8rem;font-weight:560}.bx{position:relative;display:flex;align-items:center;justify-content:space-between;min-height:46px;padding:0 14px;border:1px solid color-mix(in srgb,var(--ink) 18%,transparent);border-radius:10px;background:var(--surface);font-size:.88rem;font-weight:400;transition:border-color .16s}.bx svg{width:12px;height:12px;color:var(--muted)}.bx:focus-within{border-color:var(--ink)}
+.bx input{width:100%;min-width:0;height:44px;border:0;background:none;padding:0;font-size:.88rem}.bx input::placeholder{color:var(--muted);opacity:.6}.bx output{flex:none;margin-left:12px;color:var(--muted);font-size:.8rem;animation:in .25s ease}.date{display:grid;place-items:center;width:38px;height:38px;margin-top:4px;border-radius:50%;background:var(--surface);box-shadow:0 1px 4px rgb(0 0 0/14%)}
+@keyframes in{from{opacity:0;translate:4px 0}}
+/* C: the closet's own filter rail */
+.closet{display:grid;grid-template-columns:150px minmax(0,1fr);gap:26px;align-items:start}.rail{position:sticky;top:60px;display:flex;flex-direction:column;gap:2px}
+.fb{position:relative;display:grid;grid-template-columns:18px minmax(0,1fr) auto;column-gap:10px;align-items:center;width:100%;min-height:38px;padding-left:12px;color:var(--muted);font-size:.82rem;line-height:1;transition:color .22s,translate .22s cubic-bezier(.22,1,.36,1)}.fb small{font-size:.72rem}.fb[aria-pressed=true]::after{content:"";position:absolute;left:0;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:var(--ink)}@media(hover:hover){.fb:hover{color:var(--ink);translate:2px 0}}
+.time{position:relative;margin-top:20px}.time::before{content:"";position:absolute;left:20.5px;top:14px;bottom:14px;width:1px;background:linear-gradient(transparent,color-mix(in srgb,var(--ink) 26%,transparent) 14px calc(100% - 14px),transparent)}.time .fb{min-height:34px}.time i{justify-self:center;width:7px;height:7px;border-radius:50%;background:var(--canvas);box-shadow:inset 0 0 0 1.2px currentColor;position:relative;transition:scale .25s cubic-bezier(.2,.8,.2,1),background .2s}.time .fb[aria-pressed=true] i{scale:1.35;background:var(--ink)}.time .fb[aria-pressed=true]::after{display:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}.grid div{aspect-ratio:1;border-radius:16px;background:color-mix(in srgb,var(--ink) 4%,transparent);animation:up .4s cubic-bezier(.2,.8,.2,1) both}.grid img{width:100%;height:100%;padding:11%;object-fit:contain}@keyframes up{from{opacity:0;translate:0 10px}}
+/* D: the open piece */
+.pickd{display:flex;flex-wrap:wrap;gap:8px 26px;margin:-10px 0 30px;font-size:.86rem;color:var(--muted)}.pickd button{transition:color .16s}.pickd button:hover{color:var(--ink)}.pickd [aria-pressed=true]{font-weight:560;box-shadow:0 5px 0 -3.5px var(--ink)}
+.open{display:grid;grid-template-columns:minmax(0,1fr) 308px;gap:40px;align-items:center}.hero{display:grid;place-items:center}.hero img{width:min(440px,100%);filter:drop-shadow(0 24px 30px rgb(0 0 0/12%))}
+.pw{position:relative}.panel{position:relative;z-index:1;padding:29px 30px 30px;border-radius:28px;background:var(--panel);color:#f4f2ed}.panel .eb{margin-bottom:9px;font-size:.56rem;letter-spacing:.08em;color:rgb(244 242 237/45%)}.panel h2{font-size:1.375rem;font-weight:500;line-height:1.25;letter-spacing:-.01em;margin-bottom:30px}
+.panel dl>div{display:grid;grid-template-columns:82px minmax(0,1fr);gap:18px;align-items:center;min-height:40px}.panel dt{font-size:.62rem;letter-spacing:.04em;color:rgb(244 242 237/46%)}.panel dd{font-size:.78rem;color:rgb(244 242 237/88%)}
+.cl{color:var(--thread);background:repeating-linear-gradient(0deg,rgb(26 25 23/4.5%) 0 1px,transparent 1px 3px),var(--cloth);line-height:1}
+.side{position:absolute;z-index:0;right:calc(100% - 5px);top:118px;width:54px;padding:15px 10px 15px 11px;border-radius:2px 0 0 2px;box-shadow:-5px 8px 18px rgb(0 0 0/14%);font-weight:500;transition:translate .35s cubic-bezier(.2,.8,.2,1);animation:out .5s cubic-bezier(.2,.8,.2,1)}.side span{display:block;font-size:1.32rem;letter-spacing:-.04em}.side span+span{margin-top:4px}@keyframes out{from{translate:44px 0}}@media(hover:hover){.side:hover{translate:-4px 0}}
+.neck{position:relative;display:flex;justify-content:space-between;align-items:center;gap:14px;margin:0 -8px 26px;padding:13px 22px;border-radius:1.5px;animation:in .3s}.neck::before,.neck::after{content:"";position:absolute;top:8px;bottom:8px;border-left:1.3px dashed rgb(26 25 23/42%)}.neck::before{left:8px}.neck::after{right:8px}.neck b{font-size:.74rem;font-weight:500;letter-spacing:.14em}.neck span{font-size:1.05rem;font-weight:500;letter-spacing:-.02em}
+.wov{position:relative;display:grid;gap:11px;margin:0 0 20px;padding:24px 16px 21px;border-radius:1.500px;text-align:center;animation:in .3s}.wov::before{content:"";position:absolute;inset:6px;border:1px solid rgb(26 25 23/22%)}.wov b{font-size:.76rem;font-weight:500;letter-spacing:.2em}.wov span{font-size:2rem;font-weight:500;letter-spacing:-.04em}.wov small{font-size:.62rem;letter-spacing:.08em;opacity:.65}
+.mini{display:inline-block;padding:7px 11px;margin:-7px 0 -7px -2px;border-radius:1.5px;font-size:.8rem;font-weight:500;letter-spacing:-.01em}
+.none{color:rgb(244 242 237/45%)!important}
+@media(max-width:760px){main,.bar{padding-inline:18px}.name{flex-direction:column;gap:2px}.closet{grid-template-columns:104px minmax(0,1fr);gap:14px}.grid{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}.fb{column-gap:6px;padding-left:8px;font-size:.76rem}.time::before{left:16.5px}.rail{top:80px}.open{grid-template-columns:minmax(0,1fr);gap:26px}.hero img{width:200px}.pw{margin-left:44px}}
+</style></head><body>
+<nav class="bar"><a href="#form">新增單品</a><a href="#closet">衣櫃篩選</a><a href="#piece">單品頁</a><span></span><button id="th" aria-pressed="false">深色</button></nav>
+<main>
+<section id="form"><p class="name"><b>新增單品：直接打</b><span>放在「購買日期」右邊原本空著的那一格。打 26ss、fw21、2005 AW、cruise 24 都認得。</span></p>
+<div class="form"><h2>更多細節<svg viewBox="0 0 16 16"><path d="M3.500 10.500L8 6l4.500 4.500"/></svg></h2><div class="fs" id="fs"></div></div></section>
+<section id="closet"><p class="name"><b>衣櫃篩選：時間軸</b><span>接在左側篩選欄的分類下面，一樣是點了就篩選。沒有填過系列的人不會看到這一段。</span></p><div class="closet"><div class="rail"><div id="cats"></div><div class="time" id="time"></div></div><div class="grid" id="grid"></div></div></section>
+<section id="piece"><p class="name"><b>單品頁：布標</b><span>只展示，放在原本的資料側板上。四種排版，點名稱切換。</span></p><div class="pickd" id="pk"></div><div class="open"><div class="hero"><img src="/public/mock/garments/cutouts/slate-blazer.png" alt=""></div><div class="pw" id="pw"></div></div></section>
+</main>
+<script>
+const R=document.documentElement,$=i=>document.getElementById(i),s=d=>`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`,DN=s("M3.5 6L8 10.5 12.5 6");
+const W={RE:"早春度假",SS:"春夏",PF:"早秋",AW:"秋冬"},ORDER=["RE","SS","PF","AW"],yy=n=>String(n%100).padStart(2,"0"),code=c=>c?yy(c[0])+c[1]:"";
+let mine=[2021,"AW"],cat="全部",sea="",lay=0;
+const G=[["slate-blazer","外套",0],["black-wool-coat","外套",[2021,"AW"]],["white-poplin-shirt","上衣",[2026,"SS"]],["acid-rib-knit","上衣",[2024,"AW"]],["graphite-trousers","下身",[2024,"AW"]],["ink-denim","下身",null],["column-dress","洋裝",[2018,"SS"]],["square-toe-boots","鞋子",[2005,"AW"]],["mesh-trainers","鞋子",[2026,"SS"]],["structural-tote","包包",null]];
+const of=g=>g[2]===0?mine:g[2];
+function parse(t){t=t.trim().toUpperCase().replace(/['’/\-.]/g," ");const k=/PRE ?FALL|PF/.test(t)?"PF":/RESORT|CRUISE|RE|CR/.test(t)?"RE":/SPRING|SUMMER|S ?S/.test(t)?"SS":/AUTUMN|FALL|WINTER|A ?W|F ?W/.test(t)?"AW":"";const m=t.match(/(?:19|20)\d{2}|\d{2}/);if(!k||!m)return null;let n=+m[0];if(n<100)n+=n>60?1900:2000;return n>=1960&&n<=2027?[n,k]:null}
+const box=(n,v="—")=>`<div class="f"><span>${n}</span><span class="bx">${v}${DN}</span></div>`;
+$("fs").innerHTML=box("風格")+box("顏色","Slate")+box("材質","羊毛混紡")+box("季節","四季")+`<div class="f"><span>購買日期</span><span class="date">${s("M3 4h10v9.500H3zM3 7h10M5.500 2.500v3M10.500 2.500v3")}</span></div><label class="f"><span>系列</span><span class="bx"><input id="t" placeholder="26SS" autocomplete="off" spellcheck="false" maxlength="16"><output id="o"></output></span></label>`;
+const CI={全部:"M3 3h4v4H3zM9 3h4v4H9zM3 9h4v4H3zM9 9h4v4H9z",外套:"M6 2.500L3 4.500 2.500 13H6V8M10 2.500l3 2 .500 8.500H10V8M6 2.500L8 6l2-3.500M8 6v7.500",上衣:"M5.500 3L2 5l1.500 2.500L5 7v6.500h6V7l1.500.500L14 5l-3.500-2c-.500 1-1.400 1.500-2.500 1.500S6 4 5.500 3z",下身:"M5 2.500h6l1 11H9.200L8 6.500l-1.200 7H4z",洋裝:"M6 2.500h4L9.500 6l3 7.500h-9l3-7.500z",鞋子:"M2 6v5.500h12c0-2-1.500-2.500-3.500-3L7 6c-1.500 1-3.500 1-5 0z",包包:"M3 6.500h10l.500 7h-11zM5.500 6.500V5a2.500 2.500 0 0 1 5 0v1.500"};
+function rail(){
+  const inSea=g=>!sea||code(of(g))===sea,inCat=g=>cat==="全部"||g[1]===cat;
+  $("cats").innerHTML=Object.keys(CI).map(c=>`<button class="fb" data-cat="${c}" aria-pressed="${c===cat}">${s(CI[c])}<span>${c}</span><small class="mono">${G.filter(g=>(c==="全部"||g[1]===c)).length}</small></button>`).join("");
+  const m=new Map;G.forEach(g=>{const c=of(g);if(c)m.set(code(c),[c,(m.get(code(c))?.[1]||0)+1])});
+  let last=0;$("time").innerHTML=[...m.values()].sort((a,b)=>b[0][0]-a[0][0]||ORDER.indexOf(b[0][1])-ORDER.indexOf(a[0][1])).map(([c,n])=>{const gap=last?Math.min(22,Math.max(0,(last-c[0]-1)*3)):0;last=c[0];return`<button class="fb" style="margin-top:${gap}px" data-sea="${code(c)}" aria-pressed="${code(c)===sea}"><i></i><span class="mono">${code(c)}</span><small class="mono">${n}</small></button>`}).join("");
+  $("grid").innerHTML=G.filter(g=>inSea(g)&&inCat(g)).map((g,i)=>`<div style="animation-delay:${i*25}ms"><img src="/public/mock/garments/cutouts/${g[0]}.png" alt=""></div>`).join("")||`<p style="color:var(--muted);font-size:.86rem">這裡還沒有單品</p>`;
+}
+const LN=["側縫標","領標","織標","欄位小標"];
+function piece(){
+  const c=code(mine),[a,b]=[c.slice(0,2),c.slice(2)];
+  const rows=[["品牌","FORM NO. 8"],["系列",c?(lay===3?`<span class="mini cl mono">${c}</span>`:`<span class="mono">${c}</span>`):`<span class="none">新增系列</span>`],["款號",`<span class="mono">F8-J04-100</span>`],["尺寸","M"],["顏色","Slate"],["材質","羊毛混紡"],["季節","四季"],["購買日期","2021年11月3日"],["價格","NT$ 12,800"]].filter(r=>lay!==2||!c||!["品牌","系列","款號"].includes(r[0]));
+  $("pw").innerHTML=(lay===0&&c?`<div class="side cl mono"><span>${a}</span><span>${b}</span></div>`:"")+`<div class="panel">${lay===1&&c?`<div class="neck cl"><b>FORM NO. 8</b><span class="mono">${c}</span></div>`:""}<p class="eb">單品紀錄</p><h2>Slate Blazer</h2>${lay===2&&c?`<div class="wov cl"><b>FORM NO. 8</b><span>${c}</span><small class="mono">F8-J04-100</small></div>`:""}<dl>${rows.map(r=>`<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join("")}</dl></div>`;
+  $("pk").innerHTML=LN.map((n,i)=>`<button data-lay="${i}" aria-pressed="${i===lay}">${i+1}　${n}</button>`).join("");
+}
+const read=()=>{const t=$("t").value,o=$("o"),p=parse(t),v=!t.trim()?"":p?`${p[0]} ${W[p[1]]}`:"例如 21AW";if(o.textContent!==v){o.textContent=v;o.style.animation="none";void o.offsetWidth;o.style.animation=""}};
+$("t").value="21AW";$("t").oninput=e=>{const p=parse(e.target.value);if(p||!e.target.value.trim()){mine=p;if(sea&&!G.some(g=>code(of(g))===sea))sea="";rail();piece()}read()};
+$("t").onblur=()=>{if(parse($("t").value))$("t").value=code(mine);read()};$("t").onkeydown=e=>{if(e.key==="Enter")e.target.blur()};
+document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;if(t.dataset.cat){cat=t.dataset.cat;rail()}else if(t.dataset.sea){sea=sea===t.dataset.sea?"":t.dataset.sea;rail()}else if(t.dataset.lay){lay=+t.dataset.lay;piece()}else if(t.id==="th"){const d=R.dataset.theme!=="dark";R.dataset.theme=d?"dark":"light";t.ariaPressed=String(d)}});
+addEventListener("pointerdown",()=>R.dataset.input="pointer",true);addEventListener("keydown",e=>{if(e.key==="Tab")R.dataset.input="keyboard"},true);rail();piece();read();
+</script></body></html>

@@ -312,7 +312,7 @@ Reusable Library (ADR 0109): five ICON tabs, internal horizontal overflow on nar
 ## Required fields, captions, pickers and focus (2026-12-10)
 
 - Explanations (owner, 2026-12-11): `src/components/info-tip/` is the one way to explain a title, `<InfoTip title={…}>explanation</InfoTip>`. Pointing at the title brings out a small "?" (owner chose B of `docs/proposals/info-tip-samples.html`) and opens the card after `OPEN_DELAY_MS` (120). `--tip-icon` (12px) is its size; a touch screen always shows it, at `opacity` .42. Kept on the page instead: what something costs, what a format must be, what is about to happen, and the state of things.
-- Required fields: mark the field `required` and its visible name `data-required-mark`. `src/app/globals.css` "Required fields" draws a small faint red * after the name (6px, 70%, 4px away; `--required-star` per theme), never in the box (owner, 2026-12-11). Only required fields are marked: nothing says "(optional)" any more (owner chose B of `docs/proposals/required-mark-samples.html`), and the red glow on `[data-missing]`. A field with no name of its own has no *; in a form that mixes both (wishes) its placeholder ends in *. The shake is `SHAKE` in `src/components/required-field/required-field.ts`: 7px for the box, 3px for the form, 420ms. Submit buttons stay enabled.
+- Required fields: mark the field `required` and its visible name `data-required-mark`. `src/app/globals.css` "Required fields" draws a small faint red * after the name (6px, 70%, 4px away; `--required-star` per theme), never in the box (owner, 2026-12-11). Only required fields are marked: nothing says "(optional)" any more (owner chose B of `docs/proposals/required-mark-samples.html`), and the red glow on `[data-missing]`. A field with no name of its own has no *; the wish line has one visible field and no *. The shake is `SHAKE` in `src/components/required-field/required-field.ts`: 7px for the box, 3px for the form, 420ms. Submit buttons stay enabled.
 - Library: `LibraryHeader` in `media-collections/library-nav.tsx` is the one header of every tab, so switching moves nothing. At 520px and below only the current tab shows its name.
 - Caption under a picture: `try-on/components/media-meta.tsx`. Day at left, icons at right; the delete question takes their place on one line.
 - Picture picker: `.pickImage` in `library-assets.module.css`, 10px between picture and name. The window is placed at the end of the page, out of reach of the form that opens it.
@@ -350,3 +350,22 @@ Picture at left, controls at right, the button always at the bottom of the right
 ## Default theme (2026-12-11)
 
 Light until the member chooses. `html[data-theme]` is `light`, `dark` or `system` (follows the device); no attribute means light. Switch: `theme-toggle.tsx`; list: Settings → Appearance.
+
+## Wishes: the line and the cards (2026-12-11)
+`src/features/wishlist/components/wishlist.module.css`
+- Line: `--quick-width` on `.quick` (440px). Picture button 42px, round add button 36px.
+- Icons under it: `.quickExtra` 36px; how wide each opens is `--extra-width` (96px; price 72px, link 150px, note 170px), in 280ms.
+- Cards: `.wishList` columns of at least 220px, two on a phone (46%); gap 14px, card radius 18px, padding 10px.
+- Hover names: `.wishes [data-says]::after`.
+
+## Read-back beside what is typed (2026-12-11)
+`.readField` in `garment-create-form.module.css`: the collection as it was understood ("2026 春夏"), at the right end of the box.
+
+## The record's edge and neck label (2026-12-11)
+`src/features/garments/components/closet.module.css`
+- Thickness: `--panel-edge` on `.detailPanel` (5px); its steps of colour are the five solid lines of the `box-shadow`, the last one is the lit rim.
+- Label: `--label-drop` how far it hangs (46px), `--label-seam` how far under the crease the stitches run (6px); cloth and thread are `--cloth` and `--thread` on `.neckLabel`.
+- Stitches: the 9 x 5px tile in `.neckLabel::before` (thread `#9b927e`, its light, shade and two holes).
+- A maker's name over 14 letters is set smaller on two lines (`data-long`).
+- Room above the panel for the close button: the 68px in its `max-height`.
+- Timeline: `.timeline` (236px at most, then it scrolls), 5px for each missing year, five at most.

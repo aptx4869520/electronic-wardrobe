@@ -2,7 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import {
   circlePicks,
   countLooks,
@@ -11,10 +11,12 @@ import {
   serverOpenCounts,
   subscribeToOpens,
 } from "@/features/garments/circle-picks";
+import { collectionCode, countCollections } from "@/features/garments/collection";
 import type { Garment } from "@/features/garments/types";
 import type { Outfit } from "@/features/outfits/types";
 import {
   buildClosetUrl,
+  CLOSET_COLLECTION_PARAM,
   CLOSET_ITEM_PARAM,
 } from "@/features/garments/closet-url";
 import {
@@ -63,9 +65,14 @@ export function ClosetGrid({ garments, looks, canEdit, initialView = "circle" }:
   const [selectedGarmentId, setSelectedGarmentId] = useState(garments[0]?.id);
   const currentQuery = searchParams.toString();
   const activeFilter = parseGarmentFilter(searchParams.get("category"));
-  const visibleGarments = activeFilter === "all"
-    ? garments
-    : garments.filter((garment) => garment.category === activeFilter);
+  const collections = useMemo(() => countCollections(garments), [garments]);
+  const askedCollection = searchParams.get(CLOSET_COLLECTION_PARAM);
+  // One that no piece has (any more) filters nothing.
+  const activeCollection = collections.some(({ kept }) => kept === askedCollection) ? askedCollection : null;
+  const visibleGarments = garments.filter((garment) => (
+    (activeFilter === "all" || garment.category === activeFilter)
+    && (!activeCollection || garment.collection === activeCollection)
+  ));
   const garmentSelection = resolveGarmentSelection(
     garments,
     searchParams.getAll(CLOSET_ITEM_PARAM),
@@ -145,6 +152,15 @@ export function ClosetGrid({ garments, looks, canEdit, initialView = "circle" }:
     );
   }
 
+  function changeCollection(collection: string | null, clearCategory = false) {
+    setRailOpen(false);
+    window.history.pushState(
+      null,
+      "",
+      buildClosetUrl(currentQuery, { collection, ...(clearCategory ? { category: null } : {}) }, pathname),
+    );
+  }
+
   return (
     <section
       className={styles.collection}
@@ -197,6 +213,26 @@ export function ClosetGrid({ garments, looks, canEdit, initialView = "circle" }:
               );
             })}
           </LayoutGroup>
+          {collections.length > 0 ? (
+            <ul className={styles.timeline} aria-label={t.collectionFilterLabel}>
+              {collections.map(({ kept, year, kind, count, yearsApart }) => (
+                <li key={kept} style={{ "--years": Math.min(yearsApart, 5) } as CSSProperties}>
+                  {/* Pressed again, it lets every collection back in. */}
+                  <button
+                    className={styles.filterButton}
+                    type="button"
+                    aria-pressed={kept === activeCollection}
+                    aria-label={`${g.collection({ year, kind })} (${count})`}
+                    onClick={() => changeCollection(kept === activeCollection ? null : kept)}
+                  >
+                    <span className={styles.timelineDot} />
+                    <span>{collectionCode({ year, kind })}</span>
+                    <small>{count}</small>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
       </aside>
 
@@ -243,7 +279,7 @@ export function ClosetGrid({ garments, looks, canEdit, initialView = "circle" }:
             ) : (
               <div className={styles.empty}>
                 <p>{t.nothingInView}</p>
-                <button type="button" onClick={() => selectFilter("all")}>{t.showAll}</button>
+                <button type="button" onClick={() => changeCollection(null, true)}>{t.showAll}</button>
               </div>
             )
           )}

@@ -126,7 +126,8 @@ export function MorphSelect({ value, options, onChange, placeholder = "Choose", 
       if (!list.current?.parentElement?.contains(target) && !trigger.current?.contains(target)) hide(false);
     }
     function onScroll(event: Event) {
-      if (!list.current?.parentElement?.contains(event.target as Node)) hide(false);
+      // Only what the box itself moves with: a text field beside it also scrolls, as its own words do.
+      if ((event.target as Node).contains(trigger.current)) hide(false);
     }
     const onResize = () => hide(false);
     document.addEventListener("pointerdown", onPointer);

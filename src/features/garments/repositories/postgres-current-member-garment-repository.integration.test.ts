@@ -167,6 +167,15 @@ describeDatabase("PostgreSQL CurrentMemberGarmentRepository", () => {
     expect(await repoA.create({ name: "Tee", category: "tops" })).toMatchObject({ purchasedOn: null });
   });
 
+  it("keeps the collection and style number of a piece, changes and clears them (ADR 0113)", async () => {
+    const blazer = await repoA.create({ name: "Wool blazer", category: "outerwear", collection: "2021-AW", styleNumber: "F8-J04-100" });
+    expect(blazer).toMatchObject({ collection: "2021-AW", styleNumber: "F8-J04-100" });
+    expect(await repoA.updateMetadata(blazer.id, { collection: "2026-SS", styleNumber: "J04" })).toMatchObject({ collection: "2026-SS", styleNumber: "J04" });
+    expect(await repoA.updateMetadata(blazer.id, { collection: null, styleNumber: null })).toMatchObject({ collection: null, styleNumber: null });
+    await expect(repoA.create({ name: "Coat", category: "outerwear", collection: "SS26" })).rejects.toBeInstanceOf(RepositoryValidationError);
+    await expect(repoA.create({ name: "Coat", category: "outerwear", styleNumber: "x".repeat(61) })).rejects.toBeInstanceOf(RepositoryValidationError);
+  });
+
   it("keeps long and short sleeves on tops, blazers and jackets in outerwear (ADR 0088)", async () => {
     expect(await repoA.create({ name: "Tee", category: "tops", subcategory: "short-sleeve" })).toMatchObject({ subcategory: "short-sleeve" });
     expect(await repoA.create({ name: "Oxford", category: "tops", subcategory: "long-sleeve" })).toMatchObject({ subcategory: "long-sleeve" });

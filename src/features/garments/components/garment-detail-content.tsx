@@ -16,6 +16,7 @@ import { GARMENT_CATEGORIES, GARMENT_SEASONS, MAX_PURCHASE_PRICE, sizeLabel, kee
 import { StyleSelect } from "@/features/garments/components/style-select";
 import { GarmentSizesControl } from "@/features/garments/components/garment-sizes-control";
 import { sizeKindOf, drawingCutOf } from "@/features/garments/measurements";
+import { collectionCode, parseCollection, readCollection } from "@/features/garments/collection";
 import { BrandSelect, ColorSelect, MaterialSelect, SizeSelect } from "@/features/garments/components/brand-color-select";
 import { PriceInput } from "@/components/price-input/price-input";
 import { garmentBackImageUrl } from "@/features/garments/garment-images";
@@ -240,12 +241,14 @@ function KindControl({ garmentId, category, kinds, initial }: {
 // A field of the record written in the member's own words (owner, 2026-10-27): it reads as the value
 // (or a quiet "Add …"); pressing it opens a field in its place, saved on Enter or on leaving it and
 // dropped with Escape, like the price below. Notes get a box that can wrap; Shift+Enter adds a line.
-function DetailTextControl({ garmentId, field, initial, label, empty }: {
+function DetailTextControl({ garmentId, field, initial, label, empty, tidy }: {
   readonly garmentId: string;
   readonly field: Exclude<GarmentDetailField, "season" | "category">;
   readonly initial: string;
   readonly label: string;
   readonly empty: string;
+  // The words as they will be kept and shown, when those differ from what was typed.
+  readonly tidy?: (text: string) => string;
 }) {
   const router = useRouter();
   const t = useMessages().closet.detail;
@@ -272,7 +275,7 @@ function DetailTextControl({ garmentId, field, initial, label, empty }: {
     if (!open.current) return;
     open.current = false;
     setEditing(false);
-    const next = draft.trim();
+    const next = tidy ? tidy(draft.trim()) : draft.trim();
     if (!keep || next === saved) return;
     setMessage("");
     setSaved(next);
@@ -711,6 +714,8 @@ export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] 
   const text = (field: Exclude<GarmentDetailField, "season" | "category">, label: string, value: string | undefined | null, empty: string) => (canEdit
     ? <DetailTextControl key={`${garment.id}-${field}`} garmentId={garment.id} field={field} initial={value ?? ""} label={label} empty={empty} />
     : value ?? empty);
+  const collection = readCollection(garment.collection);
+  const code = collection ? collectionCode(collection) : "";
   const detailRows = [
     [t.fields.name, text("name", t.aria.name, garment.name, t.addName)],
     [t.fields.category, canEdit
@@ -721,9 +726,14 @@ export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] 
         ? <KindControl key={garment.id} garmentId={garment.id} category={garment.category} kinds={kinds} initial={garment.subcategory ?? ""} />
         : garment.subcategory ? g.kind(garment.category, garment.subcategory) : g.noKind(garment.category) ?? t.notRecorded] as const]
       : []),
-    [t.fields.brand, canEdit
+    // Whose maker and collection are on the neck label reads them there; their owner changes them here.
+    ...(canEdit || !code ? [[t.fields.brand, canEdit
       ? <ChoiceControl key={`${garment.id}-brand`} garmentId={garment.id} field="brand" initial={garment.brand ?? null} label={t.aria.brand} brands={ownBrands} />
-      : garment.brand ?? t.notRecorded],
+      : garment.brand ?? t.notRecorded] as const] : []),
+    ...(canEdit ? [[t.fields.collection,
+      <DetailTextControl key={`${garment.id}-collection`} garmentId={garment.id} field="collection" initial={code} label={t.fields.collection} empty={t.addCollection}
+          tidy={(written) => { const read = parseCollection(written); return read ? collectionCode(read) : written; }} />] as const] : []),
+    ...(canEdit || garment.styleNumber ? [[t.fields.styleNumber, text("styleNumber", t.fields.styleNumber, garment.styleNumber, t.addStyleNumber)] as const] : []),
     ...(keepsSize(garment.category)
       ? [[t.fields.size, canEdit
         ? <ChoiceControl key={`${garment.id}-size-${garment.category}`} garmentId={garment.id} field="size" category={garment.category} initial={garment.size ?? null} label={t.aria.size} />
@@ -852,7 +862,27 @@ export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] 
         animate={{ x: 0 }}
         exit={{ x: "104%" }}
         transition={{ duration: 0.48, delay: 0.08, ease: MOTION.easing.enter }}
+        data-labelled={code ? true : undefined}
       >
+        {/* The neck label of a designer piece (ADR 0113), sewn over the panel's top edge: outside what
+            scrolls, which passes under it. */}
+        <AnimatePresence initial={false}>
+          {code ? (
+            <motion.p
+              key="label"
+              className={styles.neckLabel}
+              aria-hidden={canEdit || undefined}
+              initial={{ scaleY: 0 }}
+              animate={{ scaleY: 1 }}
+              exit={{ scaleY: 0 }}
+              transition={{ duration: 0.36, ease: MOTION.easing.enter }}
+            >
+              {garment.brand ? <span className={styles.neckLabelBrand} data-long={garment.brand.length > 14 || undefined}>{garment.brand}</span> : null}
+              <span className={styles.neckLabelCode}>{code}</span>
+            </motion.p>
+          ) : null}
+        </AnimatePresence>
+        <div className={styles.detailPanelScroll}>
         <div className={styles.detailPanelHeader}>
           <div>
             <p>{garment.isSample ? t.sampleEyebrow : t.recordEyebrow}</p>
@@ -879,6 +909,7 @@ export function GarmentDetailContent({ garment, canEdit = false, ownBrands = [] 
         {canEdit ? null : garment.imageUrl.startsWith("/mock/") ? (
           <p className={styles.detailPanelNote}>{t.demoNote}</p>
         ) : null}
+        </div>
       </motion.aside>
     </>
   );

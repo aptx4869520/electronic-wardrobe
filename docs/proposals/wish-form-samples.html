@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>想要的東西：新增表單樣張</title>
+<style>
+:root{--canvas:#f1efe9;--ink:#0b0b0b;--muted:#66625b;--line:#cbc5bb;--surface:#f8f6f1;--inv:#f7f4ee;--star:#b3261e;--lift:0 1px 2px rgb(0 0 0/5%),0 14px 34px rgb(0 0 0/7%);color-scheme:light}
+:root[data-theme=dark]{--canvas:#141412;--ink:#f1eee8;--muted:#a09b92;--line:#34322e;--surface:#1d1c19;--inv:#121210;--star:#f2877d;--lift:0 0 0 1px rgb(255 255 255/5%),0 14px 34px rgb(0 0 0/40%);color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--ink);font:15px/1.5 "Geist",-apple-system,"PingFang TC",sans-serif;transition:background .2s}
+button,input{font:inherit;color:inherit}button{padding:0;border:0;background:none;cursor:pointer;text-align:left}h2,p{margin:0}input{min-width:0;width:100%;border:0;background:none;padding:0}
+input::placeholder{color:var(--muted);opacity:.75}:focus{outline:none}
+:root[data-input=keyboard] button:focus-visible{background-color:color-mix(in srgb,var(--ink) 12%,transparent)}
+svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.bar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;padding:13px 32px;background:var(--canvas);font-size:.84rem;color:var(--muted)}
+.bar button,.bar a{color:inherit;text-decoration:none;transition:color .16s}.bar button[aria-pressed=true],.bar button:hover,.bar a:hover{color:var(--ink)}.bar span{flex:1}
+main{max-width:1180px;margin:0 auto;padding:20px 32px 120px;transition:max-width .3s}main.phone{max-width:407px;padding-inline:16px}
+.sample{container-type:inline-size;padding:44px 0 60px;scroll-margin-top:40px}.sample+.sample{background:linear-gradient(90deg,var(--line) 55%,transparent) top/100% 1px no-repeat}
+.name{display:flex;gap:12px;align-items:baseline;font-size:.8rem;color:var(--muted);margin-bottom:26px}.name b{color:var(--ink);font-size:.95rem;font-weight:560;white-space:nowrap}
+h2{font-size:1.05rem;font-weight:560;margin-bottom:20px}
+.star::after{content:"*";margin-left:4px;color:var(--star);opacity:.7;font-size:.8em;vertical-align:.25em}
+.pic{position:relative;display:grid;place-items:center;overflow:hidden;width:100%;border-radius:14px;background:color-mix(in srgb,var(--ink) 4%,transparent);color:var(--muted);transition:background .2s,color .2s}
+.pic svg{width:24px;height:24px;stroke-width:1.1;transition:scale .25s cubic-bezier(.2,.8,.2,1)}.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:in .35s ease}
+@keyframes in{from{opacity:0;scale:1.04}}
+.go{display:inline-flex;gap:9px;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:14px;background:var(--ink);color:var(--inv);font-size:.84rem;font-weight:560;white-space:nowrap;transition:opacity .2s,transform .12s}.go:active{transform:translateY(1px)}.go[disabled]{opacity:.35;cursor:default}.go i{display:grid}
+.round{flex:none;width:40px;min-height:40px;padding:0;border-radius:50%}
+.sel{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}.sel svg{width:12px;height:12px;color:var(--muted)}.sel[data-empty] span{color:var(--muted)}
+.menu{position:fixed;inset:auto;margin:0;padding:6px;border:0;border-radius:12px;background:var(--surface);color:var(--ink);box-shadow:var(--lift);min-width:130px}.menu button{display:block;width:100%;padding:7px 12px;border-radius:8px;font-size:.86rem}
+@media(hover:hover){button.pic:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}button.pic:hover svg{scale:1.12}.menu button:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}}
+.f{display:grid;gap:7px;align-content:start}.f>span{font-size:.8rem;font-weight:560}
+.now form{display:grid;grid-template-columns:132px 1fr;gap:12px 14px;max-width:680px;padding:14px;border-radius:18px;background:color-mix(in srgb,var(--ink) 4%,transparent)}.now .pic{aspect-ratio:1;align-self:center;border:1px dashed color-mix(in srgb,var(--ink) 22%,transparent);background:color-mix(in srgb,var(--surface) 60%,transparent)}
+.now .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.now .g>*{height:40px;padding:0 12px;border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);border-radius:10px;background:var(--surface);font-size:.84rem}.now .g .w{grid-column:1/-1}.now .ft{grid-column:1/-1;justify-content:flex-end;margin:0}.now .go{border-radius:99px;min-height:38px;font-size:.8rem}
+.a form{display:grid;grid-template-columns:minmax(0,210px) minmax(0,520px);gap:44px;align-items:stretch}.a .pic{aspect-ratio:3/4}
+.a .r{display:flex;flex-direction:column}.a .big{padding:2px 0 12px;font-size:1.5rem;font-weight:500;letter-spacing:-.01em}
+.a .u{position:relative}.a .u::after{content:"";position:absolute;inset:auto 0 0;height:1px;background:color-mix(in srgb,var(--ink) 16%,transparent)}.a .u::before{content:"";position:absolute;z-index:1;inset:auto 0 0;height:1.5px;background:var(--ink);scale:0 1;transform-origin:left;transition:scale .35s cubic-bezier(.2,.8,.2,1)}.a .u:focus-within::before{scale:1 1}
+.a .u>span{color:var(--muted);font-size:.74rem}.a .g{display:grid;grid-template-columns:1fr 1fr;gap:20px 32px;margin:24px 0 30px}.a .g .u{display:grid;gap:3px;padding-bottom:9px}.a .g .w{grid-column:1/-1}.a .go{margin-top:auto;align-self:start}
+.bx{min-height:46px;padding:0 14px;border:1px solid color-mix(in srgb,var(--ink) 18%,transparent);border-radius:10px;background:var(--surface);font-size:.88rem;transition:border-color .16s}.bx:focus{border-color:var(--ink)}
+.b form{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:36px;max-width:920px}.b .pic{min-height:100%;border:1px dashed color-mix(in srgb,var(--ink) 24%,transparent);background:var(--surface)}
+.fs{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px}.fs .w{grid-column:1/-1}.ft{display:flex;margin-top:24px}
+.c form{max-width:720px}.c .line{display:flex;gap:16px;align-items:center;padding:10px;border-radius:18px;background:var(--surface);box-shadow:var(--lift)}.c .pic{flex:none;width:56px;height:56px;border-radius:11px}.c .pic svg{width:20px;height:20px}.c .line input{font-size:1.08rem;font-weight:500}.c .round{width:44px;min-height:44px}
+.c .ic{display:flex;flex-wrap:wrap;gap:6px 4px;margin:12px 0 0 8px}.c .i{position:relative;display:flex;align-items:center;height:36px;padding:0 10px;border-radius:10px;color:var(--muted);transition:color .16s,background .16s;cursor:pointer}.c .i svg{width:17px;height:17px}.c .i input{width:0;font-size:.84rem;color:var(--ink);transition:width .3s cubic-bezier(.2,.8,.2,1),margin .3s}.c .i .v{font-size:.84rem;white-space:nowrap}.c .i .v:not(:empty),.c .i.on input{margin-left:8px}.c .i.on input{width:var(--w,96px)}.c .i.on{color:var(--ink)}
+.c .i::after{content:attr(data-t);position:absolute;left:50%;top:calc(100% + 4px);z-index:3;translate:-50% -3px;padding:4px 9px;border-radius:8px;background:var(--ink);color:var(--inv);font-size:.74rem;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .16s,translate .16s}@media(hover:hover){.c .i:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 5%,transparent)}.c .i:not(.on):hover::after{opacity:1;translate:-50% 0}}
+.card{display:grid;grid-template-rows:auto 1fr auto;gap:12px;padding:10px;border-radius:18px;background:var(--surface);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 8%,transparent)}.card .pic{aspect-ratio:4/3;border-radius:11px}.card .t{padding:2px 6px;display:grid;gap:3px;align-content:start;min-width:0}.card .n{font-size:1rem;font-weight:560;overflow-wrap:anywhere}.card .s{color:var(--muted);font-size:.78rem;min-height:1.5em}.card .p{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 6px 4px;min-height:40px;font-weight:560;font-variant-numeric:tabular-nums}.ghost{color:var(--muted);opacity:.6;font-weight:500!important}
+.d form{display:grid;grid-template-columns:260px minmax(0,600px);gap:44px;align-items:start}.d .card{box-shadow:var(--lift)}.d .shop{font-size:.74rem;color:var(--muted);font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.e .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;max-width:1000px}.e form.card{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 34%,transparent)}.e form .t{gap:0}.e form .n{padding:4px 0 6px}.e .k{display:flex;align-items:center;gap:9px;min-height:34px;font-size:.84rem;color:var(--muted)}.e .k input,.e .k .sel{color:var(--ink)}.e .k>svg{width:15px;height:15px}.e form .p input{font-weight:560}
+@container(max-width:700px){.a form,.b form,.d form{grid-template-columns:minmax(0,1fr);gap:24px}.a .pic,.b .pic{min-height:0;aspect-ratio:16/10}.d .card{width:min(260px,100%)}.now form{grid-template-columns:96px 1fr}.now .g{grid-template-columns:1fr}.name{flex-direction:column;gap:2px}}
+</style></head><body>
+<nav class="bar"><a href="#now">現在</a><a href="#a">A</a><a href="#b">B</a><a href="#c">C</a><a href="#d">D</a><a href="#e">E</a><span></span><button id="fill" aria-pressed="false">填入範例</button><button id="ph" aria-pressed="false">手機寬度</button><button id="th" aria-pressed="false">深色</button></nav>
+<main id="m"></main><input type="file" id="file" accept="image/*" hidden><div class="menu" id="menu" popover></div>
+<script>
+const R=document.documentElement,$=i=>document.getElementById(i),s=d=>`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`;
+const I={plus:s("M8 3v10M3 8h10"),ok:s("M3 8.5l3.2 3L13 4.5"),dn:s("M3.5 6L8 10.5 12.5 6"),img:s("M2.5 3h11v10h-11zM2.5 11l3.2-3.2 2.6 2.6 1.7-1.7 3.5 3.3M10.5 6v.01"),category:s("M8 6V5a1.5 1.5 0 1 0-1.5-1.5M8 6l-6.2 4.7c-.6.5-.3 1.4.5 1.4h11.4c.8 0 1.1-.9.5-1.4z"),price:s("M8.5 2.500h5v5l-6 6-5-5zM11 5v.01"),brand:s("M8 2l1.800 3.800 4.200.500-3.100 2.900.800 4.100L8 11.300l-3.700 2 .800-4.100L2 6.300l4.200-.500z"),url:s("M6.500 9.500a2.500 2.500 0 0 0 3.500 0l2.500-2.500A2.500 2.500 0 0 0 9 3.500l-.700.700M9.500 6.500a2.500 2.500 0 0 0-3.500 0L3.500 9A2.500 2.500 0 0 0 7 12.500l.700-.700"),note:s("M3 4h10M3 8h10M3 12h6")};
+const E={name:"",category:"",price:"",brand:"",url:"",note:"",pic:""};let st={...E};
+const EX={name:"象牙白亞麻襯衫",category:"上衣",price:"1990",brand:"MUJI",url:"https://www.muji.com/tw",note:"等換季折扣",pic:"/public/photo-guides/shirt-straight.webp"};
+const L={name:"想買什麼？",category:"類別",price:"價格（NT$）",brand:"品牌",url:"商店連結",note:"備註"};
+const inp=(k,p="",c="")=>`<input data-k="${k}" class="${c}" placeholder="${p}" aria-label="${L[k]}" ${k==="price"?'inputmode="numeric"':""} autocomplete="off">`;
+const sel=(c="",p="—")=>`<button type="button" class="sel ${c}" data-cat data-p="${p}" aria-label="類別"><span></span>${I.dn}</button>`;
+const pic=`<button type="button" class="pic" data-pic aria-label="新增圖片">${I.img}</button>`,go=()=>`<button class="go" data-go><i></i>加入願望</button>`,rd=`<button class="go round" data-go aria-label="加入願望"><i></i></button>`;
+const F=(k,w="")=>`<label class="f ${w}"><span class="${k==="name"?"star":""}">${L[k]}</span>${k==="category"?sel("bx"):inp(k,k==="url"?"https://":"","bx")}</label>`;
+const U=(k,w="")=>`<label class="u ${w}"><span>${L[k]}</span>${k==="category"?sel():inp(k)}</label>`;
+const IC=(k,w)=>k==="category"?`<button type="button" class="i" data-cat data-p="" data-t="類別" aria-label="類別">${I.category}<span class="v"></span></button>`:`<label class="i" data-i="${k}" data-t="${L[k]}" style="--w:${w}px">${I[k]}${inp(k)}</label>`;
+const K=k=>`<label class="k">${I[k]}${k==="category"?sel("","類別"):inp(k,L[k])}</label>`;
+const wish=(n,b,p)=>`<div class="card"><div class="pic">${I.img}</div><div class="t"><span class="n">${n}</span><span class="s">${b}</span></div><div class="p">${p}</div></div>`;
+const fs=()=>`<div><div class="fs">${F("name","w")}${F("category")}${F("price")}${F("brand")}${F("url")}${F("note","w")}</div><div class="ft">${go()}</div></div>`;
+const S=[["now","現在的樣子","框裡又有框；欄位名稱一打字就看不到；圖片格跟右邊沒有對齊。",`<form><button type="button" class="pic" data-pic aria-label="新增圖片">${I.plus}</button><div class="g">${inp("name","想買什麼？ *","w")}${sel("","類別")}${inp("price","價格（NT$）")}${inp("brand","品牌")}${inp("url","商店連結 https://…")}${inp("note","備註","w")}</div><div class="ft">${go()}</div></form>`],
+["a","A　清單紙","沒有框，只有細線。名稱放大當主角，輸入時底線往右展開。",`<form>${pic}<div class="r"><label class="u"><span class="star">想買什麼？</span>${inp("name","","big")}</label><div class="g">${U("category")}${U("price")}${U("brand")}${U("url")}${U("note","w")}</div>${go()}</div></form>`],
+["b","B　跟新增單品一致","欄位名稱固定在上方，圖片跟欄位等高，樣式和「加入衣櫃」頁相同。",`<form>${pic}${fs()}</form>`],
+["c","C　一行快記","只要打名稱就能加入。其他資料收成圖示，點了才展開輸入。",`<form><div class="line">${pic}${inp("name","想買什麼？")}${rd}</div><div class="ic">${IC("category")}${IC("price",74)}${IC("brand",110)}${IC("url",170)}${IC("note",190)}</div></form>`],
+["d","D　邊填邊看","左邊就是加入後的願望卡片，填什麼就即時出現，圖片直接放進卡片。",`<form><div class="card">${pic}<div class="t"><span class="n" data-o="name"></span><span class="s" data-o="sub"></span></div><div class="p"><span data-o="price"></span><span class="shop" data-o="shop"></span></div></div>${fs()}</form>`],
+["e","E　直接寫在卡片上","表單就是清單裡的第一張卡片，跟已有的願望排在一起，不另外佔一區。",`<div class="grid"><form class="card">${pic}<div class="t">${inp("name","想買什麼？","n")}${K("category")}${K("brand")}${K("url")}${K("note")}</div><div class="p">${inp("price","NT$ 價格")}${rd}</div></form>${wish("深灰羊毛大衣","外套","NT$ 6,800")}${wish("黑色樂福鞋","鞋子","NT$ 3,200")}</div>`]];
+$("m").innerHTML=S.map(([i,n,w,h])=>`<section class="sample ${i}" id="${i}"><p class="name"><b>${n}</b><span>${w}</span></p><h2>想要的東西</h2>${h}</section>`).join("");
+const all=q=>document.querySelectorAll(q);
+function paint(from){
+  all("[data-k]").forEach(e=>{if(e!==from)e.value=st[e.dataset.k]});
+  all("[data-cat]").forEach(e=>{e.querySelector("span").textContent=st.category||e.dataset.p;e.toggleAttribute("data-empty",!st.category);e.classList.toggle("on",!!st.category)});
+  all("[data-pic]").forEach(e=>{const o=e.querySelector("img");if(!st.pic)o?.remove();else if(o)o.src=st.pic;else{const g=new Image;g.alt="";g.src=st.pic;e.append(g)}});
+  all("[data-i]").forEach(e=>e.classList.toggle("on",!!st[e.dataset.i]||e.contains(document.activeElement)));
+  all("[data-go]").forEach(e=>e.disabled=!st.name.trim());
+  const o=(k,v,g)=>all(`[data-o=${k}]`).forEach(e=>{e.textContent=v||g;e.classList.toggle("ghost",!v)});
+  let h="";try{h=new URL(st.url).hostname.replace(/^www\./,"")}catch{}
+  o("name",st.name,"想買什麼？");o("sub",[st.category,st.brand,st.note].filter(Boolean).join("｜"),"");o("price",st.price&&"NT$ "+Number(st.price.replace(/\D/g,"")).toLocaleString(),"NT$");o("shop",h,"");
+}
+const icon=v=>all("[data-go] i").forEach(e=>e.innerHTML=v);icon(I.plus);
+document.addEventListener("input",e=>{if(e.target.dataset.k){st[e.target.dataset.k]=e.target.value;paint(e.target)}});
+document.addEventListener("focusin",()=>paint(document.activeElement));document.addEventListener("focusout",()=>setTimeout(()=>paint(document.activeElement)));
+document.addEventListener("submit",e=>{e.preventDefault();if(!st.name.trim())return;st={...E};icon(I.ok);paint();$("fill").ariaPressed="false";setTimeout(()=>{icon(I.plus)},1300)});
+const M=$("menu");M.innerHTML=["","外套","上衣","下身","洋裝","鞋子","包包","配件"].map(x=>`<button type="button" data-v="${x}">${x||"不選"}</button>`).join("");
+document.addEventListener("click",e=>{
+  const c=e.target.closest("[data-cat]");
+  if(c){e.preventDefault();M.showPopover();const r=c.getBoundingClientRect();M.style.left=Math.min(r.left,innerWidth-M.offsetWidth-8)+"px";M.style.top=(r.bottom+6+M.offsetHeight>innerHeight?r.top-6-M.offsetHeight:r.bottom+6)+"px";return}
+  const v=e.target.closest("[data-v]");if(v){st.category=v.dataset.v;M.hidePopover();paint()}
+  if(e.target.closest("[data-pic]"))$("file").click();
+});
+addEventListener("scroll",()=>{if(M.matches(":popover-open"))M.hidePopover()});
+$("file").onchange=e=>{const f=e.target.files[0];if(f){st.pic=URL.createObjectURL(f);paint()}e.target.value=""};
+const tog=(i,f)=>$(i).onclick=e=>{const b=e.currentTarget,n=b.ariaPressed!=="true";b.ariaPressed=String(n);f(n)};
+tog("fill",n=>{st=n?{...EX}:{...E};paint()});tog("ph",n=>$("m").classList.toggle("phone",n));tog("th",n=>R.dataset.theme=n?"dark":"light");
+addEventListener("pointerdown",()=>R.dataset.input="pointer",true);addEventListener("keydown",e=>{if(e.key==="Tab")R.dataset.input="keyboard"},true);paint();
+</script></body></html>

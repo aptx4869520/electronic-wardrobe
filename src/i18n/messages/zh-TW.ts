@@ -84,7 +84,6 @@ export const zhTW: Messages = {
   },
   wishes: {
     title: "想要的東西",
-    add: "新增願望",
     close: "關閉表單",
     name: "想買什麼？",
     category: "類別",
@@ -126,6 +125,8 @@ export const zhTW: Messages = {
     tankTop: "背心",
     coat: "大衣",
     seasons: { spring: "春", summer: "夏", autumn: "秋", winter: "冬", "all-season": "四季" },
+    collectionKinds: { RE: "早春度假", SS: "春夏", PF: "早秋", AW: "秋冬" },
+    collection: (year, kind) => `${year} ${kind}`,
     styles: { minimal: "極簡", "avant-garde": "前衛", formal: "正式", casual: "休閒", street: "街頭", vintage: "復古", sporty: "運動", romantic: "浪漫", Monochrome: "黑白灰" },
   },
   common: {

@@ -243,6 +243,21 @@
   outline: none;
 }
 
+/* What was written, read back at the box's end: "2026 Spring/Summer". */
+.readField { position: relative; display: block; }
+.readField output {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--color-muted);
+  font-size: 0.74rem;
+  font-weight: 400;
+  pointer-events: none;
+  animation: read-in 220ms ease;
+}
+@keyframes read-in { from { opacity: 0; translate: 4px -50%; } }
+
 .actions {
   margin-top: 20px;
   display: flex;
@@ -336,20 +351,25 @@
   display: none;
 }
 
-.shapeNote summary > svg {
-  align-self: center;
-  rotate: -90deg;
-  transition: rotate 200ms ease;
+/* Like More details: the arrow right after the words, no line under them (owner, 2026-12-11). */
+.foldName {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
 }
 
-.shapeNote[open] summary > svg {
-  rotate: 0deg;
+.foldName svg {
+  flex: none;
+  color: var(--color-muted);
+  transition: rotate 240ms ease, color 160ms ease;
 }
 
-.foldName > span > span:first-child {
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--color-ink) 30%, transparent);
-  text-underline-offset: 3px;
+.shapeNote summary:hover .foldName svg {
+  color: var(--color-ink);
+}
+
+.shapeNote[open] .foldName svg {
+  rotate: 180deg;
 }
 
 .shapeNote .field {

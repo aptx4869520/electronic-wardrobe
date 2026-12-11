@@ -18,6 +18,8 @@ function garment(id: string, overrides: Partial<CurrentMemberGarment> = {}): Cur
     material: null,
     size: null,
     season: null,
+    collection: null,
+    styleNumber: null,
     notes: null,
     primaryMediaId: null,
     hiddenFromFriends: false,

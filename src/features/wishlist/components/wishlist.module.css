@@ -148,61 +148,132 @@
 
 /* The member's own wishes (ADR 0099), above friends' saved pieces. */
 .wishes { display: grid; gap: 14px; margin-bottom: 40px; }
-.wishesHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.wishesHead h2, .sectionHead { margin: 0; font-size: 1rem; font-weight: 560; }
-.sectionHead { margin-bottom: 14px; }
-.wishToggle, .wishShop {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 34px;
-  padding: 0 14px 0 12px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--color-ink);
-  box-shadow: var(--raise-light);
-  font: inherit;
-  font-size: 0.8rem;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background 160ms ease;
+.sectionHead { margin: 0 0 14px; font-size: 1rem; font-weight: 560; }
+.wishes .sectionHead { margin: 0; }
+
+/* What an icon is, floating under it while it is pointed at. */
+.wishes [data-says] { position: relative; }
+.wishes [data-says]::after {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  left: 50%;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: var(--color-ink);
+  color: var(--color-inverse);
+  content: attr(data-says);
+  font: 400 0.72rem/1.4 var(--font-geist-sans), sans-serif;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  translate: -50% -3px;
+  transition: opacity 160ms ease, translate 160ms ease;
 }
-.wishToggle:not(:disabled):active, .wishShop:not(:disabled):active { transform: translateY(1px); box-shadow: var(--press); }
-.wishToggle:hover, .wishShop:hover { background: color-mix(in srgb, var(--color-ink) 6%, transparent); }
-.wishShop { max-width: 150px; min-height: 32px; padding: 0 12px 0 10px; color: var(--color-muted); font-size: 0.74rem; }
-.wishShop span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wishClose {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 0;
-  border-radius: 999px;
-  /* A raised round base (owner, 2026-11-23, style A+B). */
+@media (hover: hover) {
+  .wishes [data-says]:hover::after { opacity: 1; translate: -50% 0; }
+}
+
+/* Writing a wish down: one line no longer than a name needs (--quick-width), icons under it. */
+.quick { --quick-width: 440px; width: min(var(--quick-width), 100%); }
+.quickLine {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px;
+  border-radius: 16px;
   background: var(--color-surface);
   box-shadow: var(--raise-light);
-  color: var(--color-ink);
-  cursor: pointer;
-  transition: background 160ms ease, rotate 200ms ease;
 }
-.wishClose:hover { background: color-mix(in srgb, var(--color-surface) 90%, var(--color-ink)); rotate: 90deg; }
-.wishClose:active { box-shadow: var(--press); }
-/* Compact (owner, 2026-11-23): a square for the picture on the left, the fields in two columns beside
-   it, the button under them; no wider than it needs to be. */
-.wishForm {
+.quickPicture {
   display: grid;
-  grid-template-columns: 132px minmax(0, 1fr);
-  gap: 12px 14px;
-  width: min(680px, 100%);
-  padding: 14px;
-  border-radius: 18px;
-  background: color-mix(in srgb, var(--color-ink) 4%, transparent);
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-ink) 5%, transparent);
+  color: var(--color-muted);
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease;
 }
-.wishFormFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.wishFormFoot { display: flex; grid-column: 1 / -1; justify-content: flex-end; }
-.wishForm input, .wishSelect {
+.quickPicture:hover { background: color-mix(in srgb, var(--color-ink) 9%, transparent); color: var(--color-ink); }
+.quickPicture[data-filled] { background: var(--color-photo); }
+.quickPicture img { width: 100%; height: 100%; border-radius: inherit; object-fit: contain; }
+.quick input { min-width: 0; border: 0; padding: 0; background: none; color: var(--color-ink); font: inherit; outline: none; }
+.quick input::placeholder { color: var(--color-muted); opacity: 0.8; }
+.quick .quickName { flex: 1; height: 42px; font-size: 0.94rem; }
+.quickAdd {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-right: 3px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-ink);
+  color: var(--color-inverse);
+  cursor: pointer;
+  transition: opacity 160ms ease;
+}
+.quickAdd:not(:disabled):active { transform: translateY(1px); }
+.quickAdd:disabled { cursor: default; opacity: 0.45; }
+
+.quickExtras { display: flex; flex-wrap: wrap; gap: 2px; margin: 6px 0 0 4px; }
+.quickExtra {
+  display: flex;
+  align-items: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: color 160ms ease, background 160ms ease;
+}
+.quickExtra > svg { width: 15px; height: 15px; }
+.quickExtra > span { margin-left: 7px; white-space: nowrap; }
+.quickExtra:hover { background: color-mix(in srgb, var(--color-ink) 5%, transparent); color: var(--color-ink); }
+.quickExtra[data-filled], .quickExtra:focus-within { color: var(--color-ink); }
+.quickExtra input { width: 0; transition: width 280ms cubic-bezier(0.22, 1, 0.36, 1), margin 280ms cubic-bezier(0.22, 1, 0.36, 1); }
+.quickExtra[data-filled] input, .quickExtra input:focus { width: var(--extra-width, 96px); margin-left: 7px; }
+.quickExtra[data-key="price"] { --extra-width: 72px; }
+.quickExtra[data-key="url"] { --extra-width: 150px; }
+.quickExtra[data-key="note"] { --extra-width: 170px; }
+/* Open, it needs no name floating over what is under it. */
+.wishes .quickExtra:focus-within::after,
+.wishes .quickExtra:has([aria-expanded="true"])::after { opacity: 0; }
+/* The list box lies unseen over the icon and its word, and opens from them. */
+.quickExtra .quickCategory { position: absolute; inset: 0; width: 100%; opacity: 0; }
+.quickExtra:has(.quickCategory:focus-visible) { background: color-mix(in srgb, var(--color-ink) 7%, transparent); }
+
+/* The wishes as cards: the picture, the name, what it is, and the price beside what can be done. */
+.wishList { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 220px), 1fr)); gap: 14px; margin: 8px 0 0; padding: 0; list-style: none; }
+.wish {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 12px;
   min-width: 0;
+  padding: 10px;
+  border-radius: 18px;
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 8%, transparent);
+  transition: box-shadow 160ms ease;
+}
+.wish:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 16%, transparent), 0 10px 28px rgb(0 0 0 / 6%); }
+.wishMain { display: grid; align-content: start; gap: 3px; min-width: 0; padding: 0 6px; }
+.wishName { font-size: 0.94rem; font-weight: 560; overflow-wrap: anywhere; }
+.wishNote { color: var(--color-muted); font-size: 0.76rem; line-height: 1.45; }
+.wishAsk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; color: var(--color-muted); font-size: 0.76rem; }
+/* The site's own list box (MorphSelect), boxed like a field. */
+.wishSelect {
+  min-width: min(160px, 100%);
   min-height: 40px;
   padding: 0 12px;
   border: 1px solid color-mix(in srgb, var(--color-ink) 14%, transparent);
@@ -212,80 +283,35 @@
   font: inherit;
   font-size: 0.84rem;
 }
-.wishWide { grid-column: 1 / -1; }
-.wishAdd, .wishBought {
-  display: inline-flex;
-  align-items: center;
-  justify-self: start;
-  gap: 8px;
-  min-height: 38px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--color-ink);
-  color: var(--color-inverse);
-  font: inherit;
-  font-size: 0.8rem;
-  cursor: pointer;
-  box-shadow: var(--raise-dark);
-}
-.wishAdd:not(:disabled):active, .wishBought:not(:disabled):active { transform: translateY(1px); box-shadow: var(--press); }
-.wishAdd:disabled, .wishBought:disabled { cursor: default; opacity: 0.45; }
-.wishList { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
-.wish {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: 12px;
-  min-height: 180px;
-  padding: 14px 14px 12px;
-  border-radius: 18px;
-  background: var(--color-surface);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 8%, transparent);
-  transition: box-shadow 160ms ease, translate 160ms ease;
-}
-.wish:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 16%, transparent), 0 10px 28px rgb(0 0 0 / 6%); translate: 0 -1px; }
-.wishTop { display: flex; align-items: center; gap: 8px; }
-.wishBadge {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--color-accent) 55%, transparent);
-  color: var(--color-ink);
-}
-.wishBadge :global(svg) { width: 13px; height: 13px; opacity: 1; }
-.wishChip { padding: 4px 9px; border-radius: 999px; background: color-mix(in srgb, var(--color-ink) 6%, transparent); color: var(--color-muted); font: 500 0.62rem/1 var(--font-geist-mono), monospace; letter-spacing: 0.06em; text-transform: uppercase; }
-.wishTrash { margin-left: auto; opacity: 0; transition: opacity 160ms ease; }
-.wish:hover .wishTrash, .wishTrash:focus-visible { opacity: 1; }
-.wishConfirm { display: flex; align-items: center; gap: 4px; margin-left: auto; }
-.wishMain { display: grid; align-content: start; gap: 4px; min-width: 0; }
-.wishName { font-size: 0.98rem; font-weight: 560; letter-spacing: -0.005em; overflow-wrap: anywhere; }
-.wishNote { color: var(--color-muted); font-size: 0.76rem; line-height: 1.45; }
-/* The site's own list box (MorphSelect), boxed like the fields beside it. */
-.wishSelect { width: 100%; min-height: 40px; padding: 0 12px; }
-.wishAsk .wishSelect { width: auto; min-width: 160px; }
-.wishSelect:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.wishAsk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; color: var(--color-muted); font-size: 0.76rem; }
-.wishFoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--color-ink) 7%, transparent); }
-.wishPrice { font-size: 0.92rem; font-weight: 560; font-variant-numeric: tabular-nums; }
-/* The price on its own line, the actions in a row under it, each on one line. */
-.wishActions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; }
-.wishActions > * { white-space: nowrap; }
-.wishBought { min-height: 34px; padding: 0 14px; background: transparent; color: var(--color-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 18%, transparent); }
+.wishFoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; min-height: 34px; padding-left: 6px; }
+.wishPrice { font-size: 0.9rem; font-weight: 560; font-variant-numeric: tabular-nums; }
+.wishPrice[data-none] { color: var(--color-muted); font-weight: 400; }
+.wishActions { display: flex; align-items: center; gap: 2px; margin-left: auto; }
 .wishIcon {
   display: grid;
   place-items: center;
   width: 34px;
   height: 34px;
+  padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: 50%;
   background: transparent;
   color: var(--color-muted);
   cursor: pointer;
+  transition: background 160ms ease, color 160ms ease, opacity 160ms ease;
 }
-.wishIcon:hover { background: color-mix(in srgb, var(--color-ink) 6%, transparent); color: var(--color-ink); }
-.wishRemove { min-height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--color-danger); color: var(--color-on-danger); font: inherit; font-size: 0.76rem; cursor: pointer; }
+.wishIcon svg { width: 15px; height: 15px; }
+.wishIcon:hover, .wishIcon:focus-visible { outline: none; background: color-mix(in srgb, var(--color-ink) 7%, transparent); color: var(--color-ink); }
+.wish .wishBought { background: var(--color-ink); color: var(--color-inverse); }
+.wish .wishBought:hover { background: color-mix(in srgb, var(--color-ink) 86%, var(--color-surface)); }
+.wishBought:disabled { cursor: default; opacity: 0.45; }
+/* Remove waits on the picture's corner until the card is pointed at. */
+.wishTrash, .wishConfirm { position: absolute; z-index: 2; top: 16px; right: 16px; }
+.wishTrash, .wishConfirm .wishIcon { width: 32px; height: 32px; background: color-mix(in srgb, var(--color-surface) 88%, transparent); color: var(--color-ink); }
+.wishTrash { opacity: 0; }
+.wish:hover .wishTrash, .wishTrash:focus-visible { opacity: 1; }
+.wishConfirm { display: flex; align-items: center; gap: 4px; }
+.wishRemove { min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--color-danger); color: var(--color-on-danger); font: inherit; font-size: 0.76rem; cursor: pointer; }
 
 /* With wishes above, no friends' pieces saved is one quiet line, not a page. */
 .emptyLine { margin: 0; color: var(--color-muted); font-size: 0.84rem; }
@@ -296,23 +322,19 @@
 
 @media (hover: none) { .wishTrash { opacity: 1; } }
 
-@media (max-width: 640px) {
-  .wishFormFields { grid-template-columns: 1fr; }
-}
-
 /* A wish's picture (owner, 2026-11-23): the shop's photo on the card's top, or a place to add one. */
 .wishPicture {
   position: relative;
   display: grid;
   place-items: center;
   aspect-ratio: 4 / 3;
-  margin: -6px -6px 4px;
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: 11px;
   background: var(--color-photo);
 }
 .wishPicture[data-empty] { background: color-mix(in srgb, var(--color-ink) 4%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 8%, transparent); }
-.wishPicture img { width: 100%; height: 100%; object-fit: contain; }
+/* Laid over the box: in its row the picture kept its own height and lost its foot. */
+.wishPicture img { position: absolute; inset: 0; width: 100%; height: 100%; padding: 6%; object-fit: contain; }
 .wishPictureAdd {
   display: inline-flex;
   align-items: center;
@@ -355,35 +377,24 @@
   animation: wish-turn 800ms linear infinite;
 }
 @keyframes wish-turn { to { transform: rotate(360deg); } }
-.wishFormPicture {
-  position: relative;
-  display: grid;
-  /* Centred against the fields beside it (owner, 2026-11-26). */
-  align-self: center;
-  place-content: center;
-  justify-items: center;
-  gap: 6px;
-  aspect-ratio: 1;
-  width: 100%;
-  overflow: hidden;
-  border: 1px dashed color-mix(in srgb, var(--color-ink) 22%, transparent);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--color-surface) 60%, transparent);
-  color: var(--color-muted);
-  font: inherit;
-  font-size: 0.76rem;
-  cursor: pointer;
-  transition: background 160ms ease, border-color 160ms ease;
-}
-.wishFormPicture:hover { border-color: color-mix(in srgb, var(--color-ink) 40%, transparent); background: var(--color-surface); color: var(--color-ink); }
-.wishFormPicture[data-filled] { border-style: solid; background: var(--color-photo); }
-.wishFormPicture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.wishFormPicture svg { flex: none; width: 18px; height: 18px; }
-@media (max-width: 560px) {
-  .wishForm { grid-template-columns: 96px minmax(0, 1fr); }
-  .wishFormFields { grid-template-columns: 1fr; }
-}
 @media (hover: none) { .wishPictureChange { opacity: 1; } }
+
+/* Closes the try-on: a raised round base (owner, 2026-11-23, style A+B). */
+.wishClose {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-surface);
+  box-shadow: var(--raise-light);
+  color: var(--color-ink);
+  cursor: pointer;
+  transition: background 160ms ease, rotate 200ms ease;
+}
+.wishClose:hover { background: color-mix(in srgb, var(--color-surface) 90%, var(--color-ink)); rotate: 90deg; }
+.wishClose:active { box-shadow: var(--press); }
 
 /* Try a wish on (owner, 2026-11-23): the model on the left, pieces to wear it with on the right. */
 .tryDialog {

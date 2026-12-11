@@ -1,3 +1,4 @@
+import type { Collection } from "@/features/garments/collection";
 import type { Messages } from "@/i18n/messages/en";
 
 // A garment's category, kind, season and style as the page's language names them (owner, 2026-11-23:
@@ -13,6 +14,8 @@ export function garmentWords(words: Messages["garment"]) {
     // Outerwear with no kind is a coat (owner, 2026-11-19); null elsewhere.
     noKind: (category: string) => (category === "outerwear" ? words.coat : null),
     season: (season: string) => (words.seasons as Record<string, string>)[season] ?? season,
+    // "2026 春夏", "Spring/Summer 2026" (ADR 0113).
+    collection: ({ year, kind }: Collection) => words.collection(year, words.collectionKinds[kind]),
     // A known style's name, or the member's own word as written.
     style: (style: string) => words.styles[style] ?? style,
   };

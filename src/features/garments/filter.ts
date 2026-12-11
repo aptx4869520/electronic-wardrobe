@@ -1,4 +1,5 @@
 import { GARMENT_CATEGORIES } from "@/features/garments/constants";
+import { collectionSearchText } from "@/features/garments/collection";
 import type { Garment, GarmentCategory } from "@/features/garments/types";
 
 export type GarmentFilter = GarmentCategory | "all";
@@ -48,6 +49,8 @@ export function matchesGarmentSearch(garment: Garment, query: string) {
     garment.brand,
     garment.color,
     garment.material,
+    collectionSearchText(garment.collection),
+    garment.styleNumber,
     garment.category,
     GARMENT_FILTER_LABELS[garment.category],
   ].filter(Boolean).join(" "));

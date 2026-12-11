@@ -217,3 +217,16 @@ export function CameraIcon() {
 export function ChevronIcon() {
   return <svg {...PROPS}><path d="M3.5 6L8 10.5L12.5 6" /></svg>;
 }
+
+// A wish's extras: a picture, a price tag, a few words.
+export function PictureIcon() {
+  return <svg {...PROPS} width={18} height={18} strokeWidth={1.2}><path d="M2.500 3h11v10h-11zM2.500 11l3.200-3.200 2.600 2.600 1.700-1.700 3.500 3.300M10.500 6v.010" /></svg>;
+}
+
+export function TagIcon() {
+  return <svg {...PROPS} width={15} height={15} strokeWidth={1.4}><path d="M8.500 2.500h5v5l-6 6-5-5zM11 5v.010" /></svg>;
+}
+
+export function NoteIcon() {
+  return <svg {...PROPS} width={15} height={15} strokeWidth={1.4}><path d="M3 4h10M3 8h10M3 12h6" /></svg>;
+}

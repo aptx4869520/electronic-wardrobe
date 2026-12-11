@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>領標：融入單品資料</title>
+<style>
+:root{--canvas:#f1efe9;--ink:#0b0b0b;--muted:#66625b;--panel:#1c1a17;--on:244 242 237;--cloth:#ece6d8;--thread:#23201b;--stitch:rgb(35 32 27/38%);color-scheme:light}
+:root[data-theme=dark]{--canvas:#141412;--ink:#f1eee8;--muted:#a09b92;--panel:#23211d;--cloth:#ddd6c6;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--ink);font:15px/1.5 "Geist",-apple-system,"PingFang TC",sans-serif;transition:background .2s}
+h1,h2,p,dl,dd{margin:0}button{padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer}:focus{outline:none}:root[data-input=keyboard] button:focus-visible{background:color-mix(in srgb,var(--ink) 12%,transparent)}
+header{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;max-width:1120px;margin:0 auto;padding:30px 32px 34px;color:var(--muted);font-size:.84rem}header h1{font-size:1.05rem;font-weight:560;color:var(--ink);flex:1}header button:hover,header button[aria-pressed=true]{color:var(--ink)}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:54px 40px;max-width:1120px;margin:0 auto;padding:0 32px 100px;align-items:start}
+.n{display:grid;gap:2px;max-width:310px;margin:0 0 22px;font-size:.8rem;color:var(--muted);min-height:5.2em;align-content:start}.n b{color:var(--ink);font-size:.95rem;font-weight:560}
+/* the piece's side panel as it is on the site */
+.p{--x:30px;position:relative;width:100%;max-width:330px;padding:30px var(--x);border-radius:28px;background:var(--panel);color:rgb(var(--on))}
+.eb{margin-bottom:9px;font-size:.56rem;letter-spacing:.08em;color:rgb(var(--on)/45%)}.p h2{font-size:1.375rem;font-weight:500;line-height:1.25;letter-spacing:-.01em}
+dl{margin-top:26px}dl>div{display:grid;grid-template-columns:82px minmax(0,1fr);gap:18px;align-items:center;min-height:39px}dt{font-size:.62rem;letter-spacing:.04em;color:rgb(var(--on)/46%)}dd{font-size:.78rem;color:rgb(var(--on)/88%)}
+/* cloth: a fine weave, its edges a little darker where it is folded under */
+.c{position:relative;color:var(--thread);background:linear-gradient(90deg,rgb(0 0 0/9%),transparent 7px calc(100% - 7px),rgb(0 0 0/9%)),repeating-linear-gradient(0deg,rgb(35 32 27/5%) 0 1px,transparent 1px 2.5px),repeating-linear-gradient(90deg,rgb(255 255 255/22%) 0 1px,transparent 1px 2.5px),var(--cloth);box-shadow:0 1px 0 rgb(255 255 255/8%),0 5px 12px rgb(0 0 0/28%);line-height:1}
+.br{font-size:.7rem;font-weight:500;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap}.co{font-size:1.02rem;font-weight:500;letter-spacing:.01em;font-variant-numeric:tabular-nums}.sk{font-size:.72rem;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.st::before,.st::after{content:"";position:absolute;top:7px;bottom:7px;width:0;border-left:1.2px dashed var(--stitch)}.st::before{left:6px}.st::after{right:6px}
+/* 1: the first row of the table is the label, on its two columns */
+.s1 .c{display:grid;grid-template-columns:82px minmax(0,1fr);gap:12px 18px;align-items:baseline;margin:26px -14px 0;padding:16px 14px 15px;border-radius:2px}.s1 .c .br{grid-column:1/-1}.s1 dl{margin-top:12px}.s1 .sk{opacity:.7}
+/* 2: folded over the panel's top edge */
+.s2{padding-top:74px}.s2 .c{position:absolute;top:-7px;left:var(--x);right:var(--x);display:flex;justify-content:space-between;align-items:baseline;height:50px;padding:24px 13px 0;border-radius:2px}.s2 .c::before{content:"";position:absolute;inset:0 0 auto;height:8px;border-radius:2px 2px 0 0;background:linear-gradient(rgb(255 255 255/45%),rgb(0 0 0/16%))}.s2 .c::after{content:"";position:absolute;left:8px;right:8px;top:13px;border-top:1.2px dashed var(--stitch)}
+/* 3: woven in the panel's own cloth, light thread on dark */
+.s3 .c{--stitch:rgb(var(--on)/34%);display:flex;justify-content:space-between;align-items:center;margin:24px -14px 0;padding:16px 14px;border-radius:2px;color:rgb(var(--on)/92%);background:repeating-linear-gradient(0deg,rgb(var(--on)/4.5%) 0 1px,transparent 1px 2.5px),repeating-linear-gradient(90deg,rgb(var(--on)/3%) 0 1px,transparent 1px 2.5px),color-mix(in srgb,var(--panel) 91%,rgb(var(--on)));box-shadow:0 1px 0 rgb(var(--on)/5%),0 5px 12px rgb(0 0 0/22%)}.s3 dl{margin-top:14px}
+/* 4: a narrow ribbon that runs the panel's whole width, sewn into both side seams */
+.s4{overflow:hidden}.s4 .c{display:flex;justify-content:space-between;align-items:center;margin:24px calc(-1*var(--x)) 0;padding:11px var(--x);box-shadow:0 4px 12px rgb(0 0 0/30%)}.s4 dl{margin-top:16px}.s4 .co{font-size:.92rem}
+/* 5: only four corner stitches; the words lie on the panel itself */
+.s5 .c{display:flex;justify-content:space-between;align-items:baseline;margin:26px -14px 0;padding:16px 14px;background:none;box-shadow:none;color:rgb(var(--on)/94%)}.s5 .c i{position:absolute;width:11px;height:1.3px;border-radius:1px;background:rgb(236 230 216/70%)}.s5 .c i:nth-of-type(1){left:-2px;top:4px;rotate:-45deg}.s5 .c i:nth-of-type(2){right:-2px;top:4px;rotate:45deg}.s5 .c i:nth-of-type(3){left:-2px;bottom:4px;rotate:45deg}.s5 .c i:nth-of-type(4){right:-2px;bottom:4px;rotate:-45deg}.s5 dl{margin-top:10px}
+/* 6: the label stands where "record" stood, above the name */
+.s6 .c{display:inline-flex;gap:14px;align-items:center;max-width:100%;margin:0 0 18px;padding:10px 17px;border-radius:2px}.s6 .co{font-size:.84rem}.s6 .br{font-size:.64rem}.s6 .c.st::before,.s6 .c.st::after{top:6px;bottom:6px}
+</style></head><body>
+<header><h1>領標：融入單品資料</h1><button id="e" aria-pressed="false">沒填系列時</button><button id="th" aria-pressed="false">深色</button></header>
+<main id="m"></main>
+<script>
+const R=document.documentElement,$=i=>document.getElementById(i);
+const row=(a,b)=>`<div><dt>${a}</dt><dd>${b}</dd></div>`,rest=row("尺寸","M")+row("顏色","Slate")+row("材質","羊毛混紡")+row("季節","四季")+row("購買日期","2021年11月3日");
+const B='<span class="br">Form No. 8</span>',C='<span class="co">AW21</span>',K='<span class="sk">F8-J04-100</span>',H='<p class="eb">單品紀錄</p><h2>Slate Blazer</h2>',T='<h2>Slate Blazer</h2>',SK=row("款號","F8-J04-100");
+const S=[
+["1　就是表格的第一列","布標沿用表格的兩欄：季節對齊左欄、款號對齊右欄。品牌、系列、款號三列收成一塊。",H+`<div class="c">${B}${C}${K}</div><dl>${rest}</dl>`],
+["2　縫在側板上緣","從上緣折下來，像真的領標，左右邊跟表格切齊。",`<div class="c">${B}${C}</div>`+H+`<dl>${SK}${rest}</dl>`],
+["3　同色織帶","和側板同色系，只靠織紋和縫線分出來，最安靜。",H+`<div class="c st">${B}${C}</div><dl>${SK}${rest}</dl>`],
+["4　貫穿的織帶","一條窄織帶從左邊縫到右邊，把名稱和表格分開。",H+`<div class="c">${B}${C}</div><dl>${SK}${rest}</dl>`],
+["5　四角縫線","沒有底色，只有四個角的縫線，字直接在側板上。",H+`<div class="c">${B}${C}<i></i><i></i><i></i><i></i></div><dl>${SK}${rest}</dl>`],
+["6　名稱上方的小領標","取代「單品紀錄」那行小字，最省空間。",`<div class="c st">${B}${C}</div>`+T+`<dl>${SK}${rest}</dl>`]];
+let none=false;
+const paint=()=>$("m").innerHTML=S.map(([n,w,h],i)=>`<section><p class="n"><b>${n}</b>${w}</p><div class="p ${none?"":"s"+(i+1)}">${none?H+`<dl>${row("品牌","Form No. 8")}${row("系列",'<span style="opacity:.5">新增系列</span>')}${row("款號",'<span style="opacity:.5">新增款號</span>')}${rest}</dl>`:h}</div></section>`).join("");
+$("e").onclick=e=>{none=!none;e.target.ariaPressed=String(none);paint()};$("th").onclick=e=>{const d=R.dataset.theme!=="dark";R.dataset.theme=d?"dark":"light";e.target.ariaPressed=String(d)};
+addEventListener("pointerdown",()=>R.dataset.input="pointer",true);addEventListener("keydown",e=>{if(e.key==="Tab")R.dataset.input="keyboard"},true);paint();
+</script></body></html>

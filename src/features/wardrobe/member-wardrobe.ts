@@ -74,6 +74,8 @@ export function toGarmentView(
     material: garment.material ?? undefined,
     size: garment.size ?? undefined,
     season: garment.season ?? undefined,
+    collection: garment.collection ?? undefined,
+    styleNumber: garment.styleNumber ?? undefined,
     notes: garment.notes ?? undefined,
     purchasePrice: garment.purchasePrice ?? undefined,
     purchasedOn: garment.purchasedOn ?? undefined,
