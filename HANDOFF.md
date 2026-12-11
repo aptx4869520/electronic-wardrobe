@@ -74,3 +74,5 @@ Final checkpoint: 483 passed/109 skipped; local PostgreSQL settlement 1 passed (
 2026-12-11 weather pill on narrow stages: place, temperature and rain now fit at 375px; the view switch drops to the second row at a stage width of 480px and below. CSS plus the hover text only; fold timing and the hanger panel unchanged. Checked with live CWA data on a temporary route (removed), signed out; not yet seen on a signed-in /outfits. See docs/UI_TUNING.md.
 
 2026-12-11 CI 修正：zod 升 4.6.7；`ci.yml` 的資料庫測試前新增隨機臨時 `sign_up_hash_secret`。雲端資料庫未動；GitHub CI 待推送後確認。詳見 CURRENT_STATE.md。
+
+2026-12-11 開發工具漏洞：`npm audit fix` 更新 cross-spawn 7.1.2、typescript-eslint 8.75.0 及其相依，只動 lock 檔的開發用套件；`npm audit` 0 個漏洞，`npm run check` 通過。
