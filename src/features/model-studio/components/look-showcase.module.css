@@ -379,6 +379,10 @@
   margin: 0;
 }
 
+/* The look's name, and what friends see of it in an icon. */
+.lookTitle { display: flex; align-items: center; gap: 10px; }
+.lookTitle svg { display: inline-block; vertical-align: middle; }
+
 .friendShareActions {
   display: flex;
   flex-wrap: wrap;

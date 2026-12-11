@@ -423,10 +423,10 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [], firstPiece = 
             disabled={detailsLocked}
           />
         </label>
-        <div className={styles.field}>
-          <span><InfoTip title={t.boughtOn}>{t.boughtHint}</InfoTip></span>
-          <DatePicker label={t.boughtOn} value={purchasedOn} max={todayIso()} onChange={setPurchasedOn} disabled={detailsLocked} />
-        </div>
+        <label className={styles.field}>
+          <span><InfoTip title={t.styleNumber}>{t.styleNumberHint}</InfoTip></span>
+          <input value={styleNumber} onChange={(event) => setStyleNumber(event.target.value)} maxLength={MAX_STYLE_NUMBER_LENGTH} autoComplete="off" spellCheck={false} disabled={detailsLocked} />
+        </label>
         <label className={styles.field}>
           <span><InfoTip title={t.collection}>{t.collectionHint}</InfoTip></span>
           <span className={styles.readField}>
@@ -435,10 +435,10 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [], firstPiece = 
             {collection.trim() ? <output>{readAs ? g.collection(readAs) : t.collectionExample}</output> : null}
           </span>
         </label>
-        <label className={styles.field}>
-          <span><InfoTip title={t.styleNumber}>{t.styleNumberHint}</InfoTip></span>
-          <input value={styleNumber} onChange={(event) => setStyleNumber(event.target.value)} maxLength={MAX_STYLE_NUMBER_LENGTH} autoComplete="off" spellCheck={false} disabled={detailsLocked} />
-        </label>
+        <div className={styles.field}>
+          <span><InfoTip title={t.boughtOn}>{t.boughtHint}</InfoTip></span>
+          <DatePicker label={t.boughtOn} value={purchasedOn} max={todayIso()} onChange={setPurchasedOn} disabled={detailsLocked} />
+        </div>
       </div>
 
       {/* The two optional extras together, under the details. */}

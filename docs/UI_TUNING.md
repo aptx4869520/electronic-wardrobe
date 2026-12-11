@@ -336,7 +336,7 @@ Picture at left, controls at right, the button always at the bottom of the right
 
 - Hours of each part `DAYPART_HOURS` and the umbrella's 40% `RAIN_FROM_3H`: `src/features/weather/hourly-forecast.ts`. Temperatures at which the clothes change (12, 17, 22, 30°C): `detailedDressAdvice` in `daypart-advice.ts`.
 - Panel (owner chose C of `docs/proposals/weather-advice-layouts.html`, 2026-12-11): `.advicePanel` in `weather-chip.module.css`, rows 22px apart along a fading line at 12px, the advice in an `h3` of .95rem. Its words: `detailedDressAdvice` (`wear` is the bold line, `tip` the rest). Rain worth an umbrella uses `--color-rain`. No heading and no source note in the panel; the source stays in the pill's hover text.
-- The weather pill is folded until the member opens it (2026-12-11); `ordrobe.weather.folded` in localStorage keeps the choice.
+- The weather pill starts folded on every visit; opening it lasts until the page is left, and nothing is remembered (2026-12-11).
 
 ## Weather row on narrow stages (2026-12-11)
 
@@ -369,3 +369,5 @@ Light until the member chooses. `html[data-theme]` is `light`, `dark` or `system
 - A maker's name over 14 letters is set smaller on two lines (`data-long`).
 - Room above the panel for the close button: the 68px in its `max-height`.
 - Timeline: `.timeline` (236px at most, then it scrolls), 5px for each missing year, five at most.
+
+Floating icon names (2026-12-12): `.named::after` in `src/components/reveal-label/reveal-label.module.css` sets the gap above the button (`bottom: calc(100% + 7px)`), padding and 160ms fade; the words come from `data-name`, kept the same as `aria-label`. The friends icon beside a look's name: `.lookTitle` gap in `look-showcase.module.css`.

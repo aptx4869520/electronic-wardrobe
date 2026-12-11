@@ -50,3 +50,28 @@
     max-width:0; margin-inline:0; opacity:0;
   }
 }
+
+/* An icon that keeps its size: its name (`data-name`, the same words as its aria-label) floats above it
+   while it is pointed at or reached with the keyboard (owner, 2026-12-12). */
+.named { position: relative; }
+.named::after {
+  position: absolute;
+  z-index: 5;
+  bottom: calc(100% + 7px);
+  left: 50%;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: var(--color-ink);
+  color: var(--color-inverse);
+  content: attr(data-name);
+  font: 400 0.72rem/1.4 var(--font-geist-sans), sans-serif;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  translate: -50% 3px;
+  transition: opacity 160ms ease, translate 160ms ease;
+}
+.named:focus-visible::after { opacity: 1; translate: -50% 0; }
+@media (hover: hover) {
+  .named:hover::after { opacity: 1; translate: -50% 0; }
+}

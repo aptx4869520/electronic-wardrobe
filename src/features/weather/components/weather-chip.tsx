@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { todayWeather, type WeatherResult } from "@/features/weather/actions/weather";
 import { AnimatePresence, motion } from "motion/react";
 import { MOTION } from "@/lib/config/motion";
@@ -55,7 +55,7 @@ export function WeatherChip() {
 
 // Kept separate so the exact summary/fold interaction can be checked with fixed forecast data.
 export function ReadyWeather({forecast,english}:{readonly forecast:Forecast;readonly english:string}) {
-  const [folded,setFolded]=useFolded();
+  const [folded,setFolded]=useState(true);
   const [pressing,setPressing]=useState(false);
   const pressTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
   const locale=useLocale(),t=useMessages().weather;
@@ -72,7 +72,8 @@ export function ReadyWeather({forecast,english}:{readonly forecast:Forecast;read
   // The data's licence asks for its source; it is named in the hover text rather than on the pill.
   // The place comes first there, since a long name may be cut short on the pill.
   const title = [place, now.sky, now.feel, t.source].filter(Boolean).join(" · ");
-  // Pressing the pill folds it to the sky alone and back (owner, 2026-11-23); remembered per browser.
+  // Pressing the pill opens it and folds it back to the sky alone (owner, 2026-11-23). It starts folded on
+  // every visit: a remembered choice kept it open for good (owner, 2026-12-11).
   return (
     <div className={styles.weatherStack}>
     <button type="button" className={styles.chip} data-ready data-folded={folded || undefined} title={title}
@@ -96,23 +97,4 @@ export function ReadyWeather({forecast,english}:{readonly forecast:Forecast;read
     <WeatherAdvice forecast={forecast}/>
     </div>
   );
-}
-
-const FOLDED_KEY = "ordrobe.weather.folded";
-const foldListeners = new Set<() => void>();
-function readFolded(): boolean {
-  try { return window.localStorage.getItem(FOLDED_KEY) !== "0"; } catch { return true; }
-}
-// Whether the pill shows the sky alone: yes until the member opens it (owner, 2026-12-11); kept in this browser only.
-function useFolded(): [boolean, (next: boolean) => void] {
-  const folded = useSyncExternalStore(
-    (listener) => { foldListeners.add(listener); return () => foldListeners.delete(listener); },
-    readFolded,
-    () => true,
-  );
-  const set = (next: boolean) => {
-    try { window.localStorage.setItem(FOLDED_KEY, next ? "1" : "0"); } catch { /* private window: this visit only */ }
-    foldListeners.forEach((listener) => listener());
-  };
-  return [folded, set];
 }

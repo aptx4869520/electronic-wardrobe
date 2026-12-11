@@ -28,8 +28,9 @@ import { TryOnView } from "@/features/try-on/components/try-on-view";
 import { useBodyModel } from "@/features/try-on/components/use-body-model";
 import { MOTION } from "@/lib/config/motion";
 import styles from "@/features/model-studio/components/look-showcase.module.css";
-import { CalendarIcon, LinkIcon, OpenIcon } from "@/components/icons/action-icons";
+import { CalendarIcon, FriendsIcon, LinkIcon, OpenIcon } from "@/components/icons/action-icons";
 import { FeedbackIcon, feedbackHost, useActionFeedback } from "@/components/action-feedback/action-feedback";
+import { InfoTip } from "@/components/info-tip/info-tip";
 import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { setCalendarDay } from "@/features/calendar/actions/calendar";
 import { localDay } from "@/features/calendar/calendar-day";
@@ -202,19 +203,26 @@ export function LookShowcase({ mode, garments, archived = [], looks, pictures = 
           {look ? (
             <div className={styles.caption}>
               <div>
-                <h2>{look.name}</h2>
+                <div className={styles.lookTitle}>
+                  <h2>{look.name}</h2>
+                  {/* What friends see of it, kept in an icon (owner, 2026-12-12). */}
+                  {mode === "member" ? (
+                    <InfoTip title={t.friendsSee} shown={<FriendsIcon />}>
+                      {pinnedOf(look) === null ? t.friendsDefault : pinnedOf(look) === shownPicture ? t.friendsThis : t.friendsEarlier}
+                    </InfoTip>
+                  ) : null}
+                </div>
                 <p>{worn.map((garment) => (garment.archive ? nameArchived(garment.name) : garment.name)).join(" · ")}</p>
               </div>
               <div className={styles.actions}>
-                {/* What you do with the look first; sharing it last. Icons, named on hover. */}
+                {/* What you do with the look first; sharing it last. Icons whose names float above them, so nothing moves (owner, 2026-12-12). */}
                 {mode !== "friend" ? (
-                  <Link className={reveal.reveal} href={`/outfits?look=${encodeURIComponent(look.id)}`}>
-                    <span className={reveal.label}>{t.openInCompose}</span><OpenIcon />
+                  <Link className={reveal.named} data-name={t.openInCompose} aria-label={t.openInCompose} href={`/outfits?look=${encodeURIComponent(look.id)}`}>
+                    <OpenIcon />
                   </Link>
                 ) : null}
                 {mode === "member" ? <WearToday key={look.id} lookId={look.id} /> : null}
-                <button type="button" className={`${reveal.reveal} ${feedbackHost}`} onClick={copyLink}>
-                  <span className={reveal.label}>{copied.state === "ok" ? t.copied : t.copyLink}</span>
+                <button type="button" className={`${reveal.named} ${feedbackHost}`} data-name={copied.state === "ok" ? t.copied : t.copyLink} aria-label={copied.state === "ok" ? t.copied : t.copyLink} onClick={copyLink}>
                   <FeedbackIcon state={copied.state} round={copied.round}><LinkIcon /></FeedbackIcon>
                 </button>
               </div>
@@ -360,12 +368,11 @@ function FriendShare({ lookId, pinned, shown, ownBody, body, onPinned }: {
     else setError(result.reason === "no-picture" ? t.pictureNotReady : t.didNotWork);
   }
 
-  const status = pinned === null
-    ? t.friendsDefault
-    : pinned === shown ? t.friendsThis : t.friendsEarlier;
+  // What friends see now is said beside the look's name; here only what can be done about it.
+  if (!error && !confirming && !canShare && pinned === null) return null;
   return (
     <div className={styles.friendShare} aria-live="polite">
-      <p>{error || status}</p>
+      {error ? <p>{error}</p> : null}
       {confirming ? (
         <div className={styles.friendShareActions}>
           <span>{t.friendsWillSee}</span>
@@ -485,11 +492,9 @@ function WearToday({ lookId }: { readonly lookId: string }) {
   const t = useMessages().compose.showcase;
   const feedback = useActionFeedback();
   const wear = () => feedback.run(async () => (await setCalendarDay({ day: localDay(), lookId })).ok);
+  const says = feedback.state === "ok" ? t.onToday : feedback.state === "error" ? t.notAdded : t.wearToday;
   return (
-    <button type="button" className={`${reveal.reveal} ${feedbackHost}`} onClick={wear} disabled={feedback.busy}>
-      <span className={reveal.label}>
-        {feedback.state === "ok" ? t.onToday : feedback.state === "error" ? t.notAdded : t.wearToday}
-      </span>
+    <button type="button" className={`${reveal.named} ${feedbackHost}`} data-name={says} aria-label={says} onClick={wear} disabled={feedback.busy}>
       <FeedbackIcon state={feedback.state} round={feedback.round}><CalendarIcon /></FeedbackIcon>
     </button>
   );

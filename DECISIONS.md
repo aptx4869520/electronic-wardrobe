@@ -101,3 +101,5 @@ stays priced in points.
 - 2026-12-11: A wish is written on one short line with the rest as icons that open in place, always visible instead of behind Add a wish; wishes are cards with the picture on top (owner chose C, shorter, and E's cards in [wish-form-samples.html](docs/proposals/wish-form-samples.html)).
 - 2026-12-11: The shared list box closes only when something that contains it scrolls; text scrolling inside a field beside it used to close it.
 - 2026-12-11: The piece's record panel is a board with a 5px edge whose content scrolls inside it, so the neck label can be sewn over the edge; it leaves room above for the close button (ADR 0113).
+- 2026-12-12: The weather pill starts folded on every visit; the choice is no longer remembered (owner). Supersedes remembering it.
+- 2026-12-12: The three actions under a look on Model keep their size and their names float above them (`.named` in `components/reveal-label`); what friends see of the look is said in an icon beside its name instead of a line of text (owner). Other icon buttons keep the label that opens beside them.
