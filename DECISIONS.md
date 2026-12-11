@@ -103,3 +103,4 @@ stays priced in points.
 - 2026-12-11: The piece's record panel is a board with a 5px edge whose content scrolls inside it, so the neck label can be sewn over the edge; it leaves room above for the close button (ADR 0113).
 - 2026-12-12: The weather pill starts folded on every visit; the choice is no longer remembered (owner). Supersedes remembering it.
 - 2026-12-12: The three actions under a look on Model keep their size and their names float above them (`.named` in `components/reveal-label`); what friends see of the look is said in an icon beside its name instead of a line of text (owner). Other icon buttons keep the label that opens beside them.
+- 2026-12-12: Wishes are order tickets on a rail whose stub tears off when bought, and their pictures are cut out with the photo kept ([ADR 0114](docs/adr/0114-wish-tickets-and-cutouts.md)). Supersedes the cards of 2026-12-11; the one-line form stays.

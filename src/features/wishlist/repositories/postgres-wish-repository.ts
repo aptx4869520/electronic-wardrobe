@@ -18,10 +18,13 @@ export interface Wish {
   readonly note: string | null;
   // /api/wish-image/<id>?v=…, or null without a picture (owner, 2026-11-23).
   readonly imageUrl: string | null;
+  // When it was written down, in UTC (ISO 8601).
+  readonly createdAt: string;
 }
 
-export type WishInput = Omit<Wish, "id" | "imageUrl">;
+export type WishInput = Omit<Wish, "id" | "imageUrl" | "createdAt">;
 
+const CREATED_AT = `to_char(created_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as "createdAt"`;
 const WISH_ID = /^wish_[0-9a-f-]{36}$/;
 export const MAX_WISHES = 200;
 
@@ -62,7 +65,7 @@ export function createPostgresWishRepository(
     async list(): Promise<readonly Wish[]> {
       return runTransaction(async (transaction) => {
         const result = await transaction.query<Wish>(
-          `select id, name, category, brand, price, url, note, image_url as "imageUrl" from public.wishes
+          `select id, name, category, brand, price, url, note, image_url as "imageUrl", ${CREATED_AT} from public.wishes
             where workspace_id = $1 order by created_at desc`,
           [workspaceId],
         );
@@ -74,7 +77,7 @@ export function createPostgresWishRepository(
       if (!WISH_ID.test(id)) return null;
       return runTransaction(async (transaction) => {
         const result = await transaction.query<Wish>(
-          `select id, name, category, brand, price, url, note, image_url as "imageUrl" from public.wishes where id = $1 and workspace_id = $2`,
+          `select id, name, category, brand, price, url, note, image_url as "imageUrl", ${CREATED_AT} from public.wishes where id = $1 and workspace_id = $2`,
           [id, workspaceId],
         );
         return result.rows[0] ?? null;
@@ -88,12 +91,12 @@ export function createPostgresWishRepository(
         await transaction.query("select id from public.workspaces where id = $1 for update", [workspaceId]);
         const count = await transaction.query<{ count: string }>("select count(*) from public.wishes where workspace_id = $1", [workspaceId]);
         if (Number(count.rows[0]?.count ?? 0) >= MAX_WISHES) throw new RepositoryValidationError("Too many wishes");
-        await transaction.query(
+        const added = await transaction.query<Pick<Wish, "createdAt">>(
           `insert into public.wishes (id, workspace_id, name, category, brand, price, url, note)
-           values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+           values ($1, $2, $3, $4, $5, $6, $7, $8) returning ${CREATED_AT}`,
           [id, workspaceId, wish.name, wish.category, wish.brand, wish.price, wish.url, wish.note],
         );
-        return { id, ...wish, imageUrl: null };
+        return { id, ...wish, imageUrl: null, createdAt: added.rows[0].createdAt };
       });
     },
 

@@ -109,6 +109,12 @@ export const zhTW: Messages = {
     choose: "選擇",
     addPicture: "新增圖片",
     adding: "上傳中…",
+    cutOut: "去背",
+    showPhoto: "用原圖",
+    cutFailed: "這張圖沒辦法去背，先保留原圖。",
+    tooLarge: "這張圖片太大了，請改用 JPEG 或 PNG。",
+    notKept: "沒有存下來，請再試一次。",
+    pictureNotKept: (reason) => `願望已存下，但圖片沒有：${reason}`,
     savedFromFriends: "從好友收藏",
   },
   garment: {

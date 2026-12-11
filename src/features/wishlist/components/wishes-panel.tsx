@@ -1,11 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition, type ComponentProps, type ReactNode } from "react";
 import { MorphSelect } from "@/components/morph-select/morph-select";
 import { requireFilled } from "@/components/required-field/required-field";
 import { FeedbackIcon, feedbackHost, useActionFeedback } from "@/components/action-feedback/action-feedback";
-import { BodyIcon, CheckIcon, CloseIcon, LinkIcon, NoteIcon, OpenIcon, PictureIcon, PlusIcon, TagIcon, TrashIcon, BookmarkIcon, HangerIcon } from "@/components/icons/action-icons";
+import { BodyIcon, CheckIcon, CloseIcon, LinkIcon, NoteIcon, OpenIcon, PictureIcon, PlusIcon, ScissorsIcon, TagIcon, TrashIcon, BookmarkIcon, HangerIcon } from "@/components/icons/action-icons";
 import type { BodySpec } from "@/features/try-on/body/body-model";
 import { canTryOnWish, WishTryOn, type WishPairPiece } from "@/features/wishlist/components/wish-try-on";
 import { localDay } from "@/features/calendar/calendar-day";
@@ -15,6 +15,7 @@ import type { GarmentCategory } from "@/features/garments/types";
 import { shrinkPhoto } from "@/features/profile/components/shrink-photo";
 import { addWish, boughtWish, removeWish, setWishImage } from "@/features/wishlist/actions/wishes";
 import type { Wish } from "@/features/wishlist/repositories/postgres-wish-repository";
+import { wishPictureKind, type WishPictureKind } from "@/features/wishlist/wish-picture";
 import { useMessages } from "@/i18n/client";
 import styles from "@/features/wishlist/components/wishlist.module.css";
 import { garmentWords } from "@/features/garments/garment-words";
@@ -33,9 +34,9 @@ function shopName(url: string): string {
 const PICTURE_TYPES = "image/jpeg,image/png,image/webp,image/heic,image/heif";
 
 // Sends a picture for a wish, shrunk in the browser first. The new address, or a sentence to show.
-async function sendWishImage(id: string, file: File): Promise<{ ok: true; imageUrl: string | null } | { ok: false; message: string }> {
+async function sendWishImage(id: string, file: File, tooLarge: string): Promise<{ ok: true; imageUrl: string | null } | { ok: false; message: string }> {
   const blob = await shrinkPhoto(file);
-  if (!blob) return { ok: false, message: "That picture is too large. Try a JPEG or PNG." };
+  if (!blob) return { ok: false, message: tooLarge };
   const form = new FormData();
   form.set("id", id);
   form.set("image", blob, "wish");
@@ -43,56 +44,102 @@ async function sendWishImage(id: string, file: File): Promise<{ ok: true; imageU
   return result.ok ? { ok: true, imageUrl: result.imageUrl ?? null } : { ok: false, message: result.message };
 }
 
+// Asks for the picture cut out, or as the photo it was (ADR 0114). `changed`: it was replaced meanwhile.
+async function showWishPicture(id: string, show: WishPictureKind): Promise<{ ok: true; imageUrl: string } | { ok: false; changed: boolean }> {
+  try {
+    const response = await fetch(`/api/wish-image/${encodeURIComponent(id)}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ show }),
+    });
+    if (!response.ok) return { ok: false, changed: response.status === 409 || response.status === 404 };
+    return { ok: true, imageUrl: ((await response.json()) as { imageUrl: string }).imageUrl };
+  } catch {
+    return { ok: false, changed: false };
+  }
+}
+
 // The wish's picture, or a place to add one: from the shop's page or a photo (owner, 2026-11-23).
-function WishPicture({ wish, imageUrl, onImage, onFailure }: {
+function WishPicture({ wish, cutting, onImage, onShow, onFailure }: {
   readonly wish: Wish;
-  readonly imageUrl: string | null;
+  readonly cutting: boolean;
   readonly onImage: (imageUrl: string | null) => void;
+  readonly onShow: (kind: WishPictureKind) => void;
   readonly onFailure: (message: string) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const t = useMessages().wishes;
   const [pending, startTransition] = useTransition();
+  const { imageUrl } = wish;
+  const cutout = imageUrl !== null && wishPictureKind(imageUrl) === "cutout";
+  const switchWords = cutout ? t.showPhoto : t.cutOut;
 
   function choose(file: File | undefined) {
     if (!file) return;
     startTransition(async () => {
-      const result = await sendWishImage(wish.id, file);
+      const result = await sendWishImage(wish.id, file, t.tooLarge);
       if (result.ok) onImage(result.imageUrl);
       else onFailure(result.message);
     });
   }
 
   return (
-    <div className={styles.wishPicture} data-empty={!imageUrl || undefined} aria-busy={pending}>
+    <div className={styles.wishPicture} data-empty={!imageUrl || undefined} data-cutting={cutting || undefined} aria-busy={pending || cutting}>
       {imageUrl ? (
         // A private, versioned address served by the app; next/image would only re-encode it.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={imageUrl} alt={wish.name} loading="lazy" />
+        <img key={imageUrl} src={imageUrl} alt={wish.name} loading="lazy" />
       ) : null}
-      <button type="button" className={imageUrl ? styles.wishPictureChange : styles.wishPictureAdd} disabled={pending}
-        onClick={() => input.current?.click()} aria-label={imageUrl ? t.pictureChange(wish.name) : `${t.addPicture}: ${wish.name}`}>
-        {pending ? <span className={styles.wishPictureBusy} aria-hidden="true" /> : <PlusIcon />}
-        {imageUrl ? null : <span>{pending ? t.adding : t.addPicture}</span>}
-      </button>
+      {imageUrl ? (
+        <span className={styles.wishPictureTools}>
+          <button type="button" className={styles.wishIcon} data-says={switchWords} aria-label={`${switchWords}：${wish.name}`} disabled={pending || cutting}
+            onClick={() => onShow(cutout ? "photo" : "cutout")}>
+            {cutting ? <span className={styles.wishPictureBusy} aria-hidden="true" /> : cutout ? <PictureIcon /> : <ScissorsIcon />}
+          </button>
+          <button type="button" className={styles.wishIcon} data-says={t.picture} aria-label={t.pictureChange(wish.name)} disabled={pending} onClick={() => input.current?.click()}>
+            {pending ? <span className={styles.wishPictureBusy} aria-hidden="true" /> : <PlusIcon />}
+          </button>
+        </span>
+      ) : (
+        <button type="button" className={styles.wishPictureAdd} disabled={pending} onClick={() => input.current?.click()} aria-label={`${t.addPicture}: ${wish.name}`}>
+          {pending ? <span className={styles.wishPictureBusy} aria-hidden="true" /> : <PlusIcon />}
+          <span>{pending ? t.adding : t.addPicture}</span>
+        </button>
+      )}
       <input ref={input} type="file" hidden accept={PICTURE_TYPES} onChange={(event) => { choose(event.target.files?.[0]); event.target.value = ""; }} />
     </div>
   );
 }
 
-// One wish: where to buy it, "Bought it" (it becomes a piece, bought today), and remove.
-function WishRow({ wish, onGone, pieces, body }: {
+// A ticket's number: four digits from the wish's own ID, so it stays when other wishes go.
+const ticketNumber = (id: string) => String(Number.parseInt(id.slice(5, 13), 16) % 10_000).padStart(4, "0");
+
+// The day it was written down, where the member is; the server does not know where, so it comes after.
+const never = () => () => undefined;
+function WrittenOn({ at }: { readonly at: string }) {
+  const here = useSyncExternalStore(never, () => true, () => false);
+  return <time dateTime={at}>{here ? localDay(new Date(at)).slice(5).replace("-", "/") : ""}</time>;
+}
+
+// How long the stub takes to come off before the new piece opens (`.ticketStub`, wish-tear).
+const TEAR_MS = 950;
+
+// One wish as a kitchen's order ticket on its rail (ADR 0114): where to buy it, "Bought it" (the stub
+// comes off and it becomes a piece, bought today), and remove.
+function WishTicket({ wish, onGone, onImage, onShow, pieces, body, fresh, cutting }: {
   readonly wish: Wish;
   readonly onGone: (message?: string) => void;
+  readonly onImage: (imageUrl: string | null) => void;
+  readonly onShow: (kind: WishPictureKind) => void;
   readonly pieces: readonly WishPairPiece[];
   readonly body: BodySpec | null;
+  // Just written down: it prints.
+  readonly fresh: boolean;
+  readonly cutting: boolean;
 }) {
-  const [imageUrl, setImageUrl] = useState(wish.imageUrl);
   const [trying, setTrying] = useState(false);
+  const [torn, setTorn] = useState(false);
   const formatPrice = usePrice();
   const t = useMessages().wishes;
   const g = garmentWords(useMessages().garment);
-  const current = { ...wish, imageUrl };
   const about = [wish.category ? g.category(wish.category) : null, wish.brand].filter(Boolean).join("｜");
   const router = useRouter();
   const bought = useActionFeedback();
@@ -102,6 +149,7 @@ function WishRow({ wish, onGone, pieces, body }: {
   const [confirmRemove, setConfirmRemove] = useState(false);
 
   async function buy() {
+    if (torn) return;
     if (!wish.category && !category) {
       if (askCategory) requireFilled(row.current);
       setAskCategory(true);
@@ -114,54 +162,63 @@ function WishRow({ wish, onGone, pieces, body }: {
       garmentId = result.garmentId;
       return true;
     });
-    // After the tick, the new piece opens in the closet, where its photo can be added.
-    if (ok && garmentId) window.setTimeout(() => router.push(`/closet?item=${encodeURIComponent(garmentId as string)}`), 700);
+    if (!ok || !garmentId) return;
+    // Once the stub is off, the new piece opens in the closet, where its photo can be added.
+    setTorn(true);
+    window.setTimeout(() => router.push(`/closet?item=${encodeURIComponent(garmentId as string)}`), TEAR_MS);
   }
 
   return (
     <li ref={row} className={styles.wish}>
-      <WishPicture wish={wish} imageUrl={imageUrl} onImage={setImageUrl} onFailure={(message) => onGone(message)} />
-      {confirmRemove ? (
-        <span className={styles.wishConfirm}>
-          <button type="button" className={styles.wishRemove} onClick={async () => {
-            const result = await removeWish({ id: wish.id });
-            onGone(result.ok ? undefined : result.message);
-          }}>{t.remove}</button>
-          <button type="button" className={styles.wishIcon} aria-label={t.keepIt} onClick={() => setConfirmRemove(false)}><CloseIcon /></button>
-        </span>
-      ) : (
-        <button type="button" className={`${styles.wishIcon} ${styles.wishTrash}`} aria-label={`${t.remove}：${wish.name}`} onClick={() => setConfirmRemove(true)}>
-          <TrashIcon />
-        </button>
-      )}
-      <div className={styles.wishMain}>
-        <span className={styles.wishName}>{wish.name}</span>
-        {about ? <span className={styles.owner}>{about}</span> : null}
-        {wish.note ? <span className={styles.wishNote}>{wish.note}</span> : null}
-        {askCategory ? (
-          <div className={styles.wishAsk}>
-            <span data-required-mark>{t.whatKind}</span>
-            <MorphSelect className={styles.wishSelect} ariaLabel={t.whatKind} required value={category} placeholder={t.choose}
-              options={GARMENT_CATEGORIES.map((value) => ({ value, label: g.category(value) }))} onChange={(value) => setCategory(value as GarmentCategory)} />
+      <div className={styles.ticket} data-fresh={fresh || undefined} data-torn={torn || undefined} data-asking={askCategory || undefined}>
+        <div className={styles.ticketMain}>
+          <span className={styles.ticketPaper} aria-hidden="true" />
+          <div className={styles.ticketHead}><span aria-hidden="true">No.{ticketNumber(wish.id)}</span><WrittenOn at={wish.createdAt} /></div>
+          <WishPicture wish={wish} cutting={cutting} onImage={onImage} onShow={onShow} onFailure={(message) => onGone(message)} />
+          {confirmRemove ? (
+            <span className={styles.wishConfirm}>
+              <button type="button" className={styles.wishRemove} onClick={async () => {
+                const result = await removeWish({ id: wish.id });
+                onGone(result.ok ? undefined : result.message);
+              }}>{t.remove}</button>
+              <button type="button" className={styles.wishIcon} aria-label={t.keepIt} onClick={() => setConfirmRemove(false)}><CloseIcon /></button>
+            </span>
+          ) : (
+            <button type="button" className={`${styles.wishIcon} ${styles.wishTrash}`} aria-label={`${t.remove}：${wish.name}`} onClick={() => setConfirmRemove(true)}>
+              <TrashIcon />
+            </button>
+          )}
+          <div className={styles.wishMain}>
+            <span className={styles.wishName}>{wish.name}</span>
+            {about ? <span className={styles.wishAbout}>{about}</span> : null}
+            {wish.note ? <span className={styles.wishNote}>{wish.note}</span> : null}
+            {askCategory ? (
+              <div className={styles.wishAsk}>
+                <span data-required-mark>{t.whatKind}</span>
+                <MorphSelect className={styles.wishSelect} ariaLabel={t.whatKind} required value={category} placeholder={t.choose}
+                  options={GARMENT_CATEGORIES.map((value) => ({ value, label: g.category(value) }))} onChange={(value) => setCategory(value as GarmentCategory)} />
+              </div>
+            ) : null}
           </div>
-        ) : null}
-      </div>
-      <div className={styles.wishFoot}>
-        {/* The price, and what can be done as icons that say their names when pointed at. */}
-        <span className={styles.wishPrice} data-none={wish.price == null || undefined}>{wish.price != null ? formatPrice(wish.price) : "—"}</span>
-        <div className={styles.wishActions}>
-          {canTryOnWish(current) ? (
-            <button type="button" className={styles.wishIcon} data-says={t.tryOn} aria-label={`${t.tryOn}：${wish.name}`} onClick={() => setTrying(true)}><BodyIcon /></button>
-          ) : null}
-          {wish.url ? (
-            <a className={styles.wishIcon} data-says={shopName(wish.url)} href={wish.url} target="_blank" rel="noopener noreferrer nofollow" aria-label={`${t.whereToBuy}：${wish.name}（${shopName(wish.url)}）`}><OpenIcon /></a>
-          ) : null}
-          <button type="button" className={`${styles.wishIcon} ${styles.wishBought} ${feedbackHost}`} data-says={t.bought} aria-label={`${t.boughtTitle}：${wish.name}`} onClick={() => void buy()} disabled={bought.busy}>
-            <FeedbackIcon state={bought.state} round={bought.round}><CheckIcon /></FeedbackIcon>
-          </button>
+        </div>
+        <div className={styles.ticketStub}>
+          <span className={styles.stubPaper} aria-hidden="true" />
+          {/* The price, and what can be done as icons that say their names when pointed at. */}
+          <span className={styles.wishPrice} data-none={wish.price == null || undefined}>{wish.price != null ? formatPrice(wish.price) : "—"}</span>
+          <div className={styles.wishActions}>
+            {canTryOnWish(wish) ? (
+              <button type="button" className={styles.wishIcon} data-says={t.tryOn} aria-label={`${t.tryOn}：${wish.name}`} onClick={() => setTrying(true)}><BodyIcon /></button>
+            ) : null}
+            {wish.url ? (
+              <a className={styles.wishIcon} data-says={shopName(wish.url)} href={wish.url} target="_blank" rel="noopener noreferrer nofollow" aria-label={`${t.whereToBuy}：${wish.name}（${shopName(wish.url)}）`}><OpenIcon /></a>
+            ) : null}
+            <button type="button" className={`${styles.wishIcon} ${styles.wishBought} ${feedbackHost}`} data-says={t.bought} aria-label={`${t.boughtTitle}：${wish.name}`} onClick={() => void buy()} disabled={bought.busy}>
+              <FeedbackIcon state={bought.state} round={bought.round}><CheckIcon /></FeedbackIcon>
+            </button>
+          </div>
         </div>
       </div>
-      {trying ? <WishTryOn wish={current} pieces={pieces} body={body} onClose={() => setTrying(false)} /> : null}
+      {trying ? <WishTryOn wish={wish} pieces={pieces} body={body} onClose={() => setTrying(false)} /> : null}
     </li>
   );
 }
@@ -191,21 +248,39 @@ export function WishesPanel({ wishes: initial, pieces = [], body = null }: {
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
   const added = useActionFeedback();
+  // Wishes whose picture is being cut out, and the ones just written down, which print.
+  const [cutting, setCutting] = useState<ReadonlySet<string>>(new Set());
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
+
+  const setImage = (id: string, imageUrl: string | null) =>
+    setWishes((current) => current.map((wish) => (wish.id === id ? { ...wish, imageUrl } : wish)));
+
+  // The photo shows at once; its cutout takes its place when it is ready.
+  async function show(id: string, kind: WishPictureKind) {
+    setMessage("");
+    setCutting((current) => new Set(current).add(id));
+    const result = await showWishPicture(id, kind);
+    setCutting((current) => new Set([...current].filter((entry) => entry !== id)));
+    if (result.ok) setImage(id, result.imageUrl);
+    else if (!result.changed) setMessage(t.cutFailed);
+  }
 
   function add() {
     setMessage("");
     startTransition(async () => {
       await added.run(async () => {
         const result = await addWish({ ...draft, category: draft.category || null, price: draft.price.trim() === "" ? null : Number(draft.price) });
-        if (!result.ok || !result.wish) { setMessage(result.ok ? "That could not be kept." : result.message); return false; }
+        if (!result.ok || !result.wish) { setMessage(result.ok ? t.notKept : result.message); return false; }
         let made: Wish = result.wish;
         // The picture follows the wish; the wish is kept even if its picture could not be.
         if (picture) {
-          const sent = await sendWishImage(made.id, picture);
+          const sent = await sendWishImage(made.id, picture, t.tooLarge);
           if (sent.ok) made = { ...made, imageUrl: sent.imageUrl };
-          else setMessage(`The wish is kept, but its picture was not: ${sent.message}`);
+          else setMessage(t.pictureNotKept(sent.message));
         }
+        setFresh((current) => new Set(current).add(made.id));
         setWishes((current) => [made, ...current]);
+        if (made.imageUrl) void show(made.id, "cutout");
         setDraft(EMPTY);
         choosePicture(null);
         return true;
@@ -264,7 +339,9 @@ export function WishesPanel({ wishes: initial, pieces = [], body = null }: {
       {wishes.length ? (
         <ul className={styles.wishList}>
           {wishes.map((wish) => (
-            <WishRow key={wish.id} wish={wish} pieces={pieces} body={body} onGone={(failure) => {
+            <WishTicket key={wish.id} wish={wish} pieces={pieces} body={body} fresh={fresh.has(wish.id)} cutting={cutting.has(wish.id)}
+              onImage={(imageUrl) => { setImage(wish.id, imageUrl); if (imageUrl) void show(wish.id, "cutout"); }}
+              onShow={(kind) => void show(wish.id, kind)} onGone={(failure) => {
               if (failure) { setMessage(failure); return; }
               setWishes((current) => current.filter((entry) => entry.id !== wish.id));
             }} />

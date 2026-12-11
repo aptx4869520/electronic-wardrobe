@@ -355,8 +355,11 @@ Light until the member chooses. `html[data-theme]` is `light`, `dark` or `system
 `src/features/wishlist/components/wishlist.module.css`
 - Line: `--quick-width` on `.quick` (440px). Picture button 42px, round add button 36px.
 - Icons under it: `.quickExtra` 36px; how wide each opens is `--extra-width` (96px; price 72px, link 150px, note 170px), in 280ms.
-- Cards: `.wishList` columns of at least 220px, two on a phone (46%); gap 14px, card radius 18px, padding 10px.
-- Hover names: `.wishes [data-says]::after`.
+- Tickets (2026-12-12, ADR 0114): `.wishList` columns of at least 220px, two on a phone (46%); `--ticket-gap` 26px across, 36px down. Picture height 168px (`.wishPicture`).
+- Ticket colours: `--color-ticket`, `--color-ticket-ink`, `--color-ticket-muted`, `--ticket-shade`, `--ticket-rail` in `src/app/globals.css`, per theme.
+- Motion: tilt 1.2deg on hover (`.wish:hover .ticket`), printing 900ms (`wish-print`), stub 250ms wait + 700ms (`wish-tear`; keep `TEAR_MS` in `wishes-panel.tsx` at their sum).
+- Edges: nicks 6px, teeth 10px wide (`.ticketPaper`, `.stubPaper`).
+- Hover names: `.wishes [data-says]::after`; on a ticket they float above.
 
 ## Read-back beside what is typed (2026-12-11)
 `.readField` in `garment-create-form.module.css`: the collection as it was understood ("2026 春夏"), at the right end of the box.

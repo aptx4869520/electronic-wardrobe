@@ -11,6 +11,9 @@ const WISH_ID = /^wish_[0-9a-f-]{36}$/;
 
 export const isWishId = (value: string) => WISH_ID.test(value);
 export const wishImageKey = (workspaceId: string, wishId: string) => `workspaces/${workspaceId}/wishes/${wishId}.webp`;
+// Kept beside it once it has been cut out (ADR 0114): the photo it came from, and the cutout.
+export const wishPhotoKey = (workspaceId: string, wishId: string) => `workspaces/${workspaceId}/wishes/${wishId}-photo.webp`;
+export const wishCutoutKey = (workspaceId: string, wishId: string) => `workspaces/${workspaceId}/wishes/${wishId}-cutout.webp`;
 export const wishImageAddress = (wishId: string, bytes: Uint8Array) =>
   `/api/wish-image/${wishId}?v=${createHash("sha256").update(bytes).digest("hex").slice(0, 12)}`;
 

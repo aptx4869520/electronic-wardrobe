@@ -252,39 +252,114 @@
 .quickExtra .quickCategory { position: absolute; inset: 0; width: 100%; opacity: 0; }
 .quickExtra:has(.quickCategory:focus-visible) { background: color-mix(in srgb, var(--color-ink) 7%, transparent); }
 
-/* The wishes as cards: the picture, the name, what it is, and the price beside what can be done. */
-.wishList { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 220px), 1fr)); gap: 14px; margin: 8px 0 0; padding: 0; list-style: none; }
-.wish {
-  position: relative;
+/* The wishes as order tickets under a kitchen's rail (ADR 0114, owner 2026-12-12). Each ticket draws
+   its own length of rail across half the gap on both sides, so every row has one. */
+.wishList {
+  --ticket-gap: 26px;
   display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: 12px;
-  min-width: 0;
-  padding: 10px;
-  border-radius: 18px;
-  background: var(--color-surface);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 8%, transparent);
-  transition: box-shadow 160ms ease;
+  grid-template-columns: repeat(auto-fill, minmax(min(46%, 220px), 1fr));
+  gap: 36px var(--ticket-gap);
+  align-items: start;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
 }
-.wish:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 16%, transparent), 0 10px 28px rgb(0 0 0 / 6%); }
-.wishMain { display: grid; align-content: start; gap: 3px; min-width: 0; padding: 0 6px; }
-.wishName { font-size: 0.94rem; font-weight: 560; overflow-wrap: anywhere; }
-.wishNote { color: var(--color-muted); font-size: 0.76rem; line-height: 1.45; }
+.wish { position: relative; min-width: 0; padding-top: 9px; }
+.wish::before {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: calc(var(--ticket-gap) / -2);
+  left: calc(var(--ticket-gap) / -2);
+  height: 17px;
+  background: var(--ticket-rail);
+  box-shadow: 0 3px 5px var(--ticket-shade);
+  content: "";
+}
+/* Paper stays paper in both themes: everything printed on it uses the ticket's own ink. */
+.ticket {
+  --color-ink: var(--color-ticket-ink);
+  --color-muted: var(--color-ticket-muted);
+  --color-surface: var(--color-ticket);
+  --color-inverse: var(--color-ticket);
+  --color-danger: #b3261e;
+  --color-on-danger: #fff;
+  --required-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23b3261e' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M5 1.2v7.6M1.7 3.1l6.6 3.8M8.3 3.1L1.7 6.9'/%3E%3C/svg%3E");
+  --perforation: 1.5px dashed color-mix(in srgb, var(--color-ticket-ink) 38%, transparent);
+  color: var(--color-ink);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  transform-origin: 50% 0;
+  transition: rotate 500ms cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+/* Not while its list box is open: a turned ticket would hold the box's floating list. */
+@media (hover: hover) { .wish:hover .ticket:not([data-asking], [data-torn]) { rotate: 1.2deg; } }
+.ticket[data-fresh] { animation: wish-print 900ms steps(14) backwards; }
+@keyframes wish-print {
+  from { clip-path: inset(0 -30px 100%); translate: 0 -14px; }
+  to { clip-path: inset(0 -30px -40px); translate: 0 0; }
+}
+
+.ticketMain { position: relative; display: grid; gap: 14px; padding: 24px 16px 14px; }
+.ticketStub {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 6px;
+  min-height: 34px;
+  padding: 10px 12px 20px 16px;
+  transform-origin: 0 100%;
+}
+.ticket[data-torn] .ticketStub { animation: wish-tear 700ms 250ms cubic-bezier(0.5, 0, 0.8, 0.5) both; }
+@keyframes wish-tear {
+  35% { opacity: 1; rotate: -3deg; translate: 0 6px; }
+  100% { opacity: 0; rotate: 9deg; translate: 30px 150px; }
+}
+
+/* The paper lies under the print as a layer of its own, so its cut edges never cut a word or a
+   floating name. Round nicks where the stub tears off, teeth at the foot. */
+.ticketPaper, .stubPaper { position: absolute; z-index: -1; inset: 0; filter: drop-shadow(0 1px 1px var(--ticket-shade)) drop-shadow(0 8px 10px var(--ticket-shade)); }
+.ticketMain, .ticketStub { isolation: isolate; }
+.ticketPaper::before, .stubPaper::before, .stubPaper::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(0 0 0 / 4%), transparent 8% 92%, rgb(0 0 0 / 4%)), var(--color-ticket);
+  content: "";
+}
+.ticketPaper::before {
+  mask: radial-gradient(circle 6px at 0 100%, #0000 97%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 6px at 100% 100%, #0000 97%, #000) right / 51% 100% no-repeat;
+}
+.stubPaper::before {
+  bottom: 5px;
+  border-top: var(--perforation);
+  mask: radial-gradient(circle 6px at 0 0, #0000 97%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 6px at 100% 0, #0000 97%, #000) right / 51% 100% no-repeat;
+}
+.stubPaper::after { top: auto; height: 6px; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 10px 100%; }
+
+.ticketHead { display: flex; justify-content: space-between; gap: 8px; min-height: 1.4em; color: var(--color-muted); font-size: 0.7rem; line-height: 1.4; }
+.wishMain { display: grid; align-content: start; gap: 3px; min-width: 0; }
+.wishName { font-size: 1.02rem; font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
+.wishAbout { color: var(--color-muted); font-size: 0.76rem; overflow-wrap: anywhere; }
+.wishNote { font-size: 0.78rem; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.wishNote::before { content: "＊" / ""; }
 .wishAsk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; color: var(--color-muted); font-size: 0.76rem; }
 /* The site's own list box (MorphSelect), boxed like a field. */
 .wishSelect {
   min-width: min(160px, 100%);
   min-height: 40px;
   padding: 0 12px;
-  border: 1px solid color-mix(in srgb, var(--color-ink) 14%, transparent);
-  border-radius: 10px;
-  background: var(--color-surface);
+  border: 1px solid color-mix(in srgb, var(--color-ink) 22%, transparent);
+  border-radius: 8px;
+  background: transparent;
   color: var(--color-ink);
   font: inherit;
   font-size: 0.84rem;
 }
-.wishFoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; min-height: 34px; padding-left: 6px; }
-.wishPrice { font-size: 0.9rem; font-weight: 560; font-variant-numeric: tabular-nums; }
+.wishPrice { font-size: 1rem; font-weight: 650; font-variant-numeric: tabular-nums; }
 .wishPrice[data-none] { color: var(--color-muted); font-weight: 400; }
 .wishActions { display: flex; align-items: center; gap: 2px; margin-left: auto; }
 .wishIcon {
@@ -301,73 +376,43 @@
   transition: background 160ms ease, color 160ms ease, opacity 160ms ease;
 }
 .wishIcon svg { width: 15px; height: 15px; }
-.wishIcon:hover, .wishIcon:focus-visible { outline: none; background: color-mix(in srgb, var(--color-ink) 7%, transparent); color: var(--color-ink); }
-.wish .wishBought { background: var(--color-ink); color: var(--color-inverse); }
-.wish .wishBought:hover { background: color-mix(in srgb, var(--color-ink) 86%, var(--color-surface)); }
-.wishBought:disabled { cursor: default; opacity: 0.45; }
-/* Remove waits on the picture's corner until the card is pointed at. */
-.wishTrash, .wishConfirm { position: absolute; z-index: 2; top: 16px; right: 16px; }
-.wishTrash, .wishConfirm .wishIcon { width: 32px; height: 32px; background: color-mix(in srgb, var(--color-surface) 88%, transparent); color: var(--color-ink); }
-.wishTrash { opacity: 0; }
-.wish:hover .wishTrash, .wishTrash:focus-visible { opacity: 1; }
-.wishConfirm { display: flex; align-items: center; gap: 4px; }
-.wishRemove { min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--color-danger); color: var(--color-on-danger); font: inherit; font-size: 0.76rem; cursor: pointer; }
+.wishIcon:disabled { cursor: default; }
+.wishIcon:hover, .wishIcon:focus-visible { outline: none; background: color-mix(in srgb, var(--color-ink) 9%, transparent); color: var(--color-ink); }
+.ticket .wishBought { background: var(--color-ink); color: var(--color-inverse); }
+.ticket .wishBought:hover { background: color-mix(in srgb, var(--color-ink) 86%, var(--color-surface)); }
+.wishBought:disabled { opacity: 0.45; }
+/* On a ticket the names float above their icons, clear of the paper's foot. */
+.ticket [data-says]::after { top: auto; bottom: calc(100% + 5px); }
 
-/* With wishes above, no friends' pieces saved is one quiet line, not a page. */
-.emptyLine { margin: 0; color: var(--color-muted); font-size: 0.84rem; }
-/* The darker, heavier word is the link's mark; a line joins it only under the pointer. */
-.emptyLine a { color: var(--color-ink); font-weight: 560; text-decoration-line: none; text-underline-offset: 3px; }
-@media (hover: hover) { .emptyLine a:hover { text-decoration-line: underline; } }
-.emptyLine a:focus-visible { text-decoration-line: underline; }
-
-@media (hover: none) { .wishTrash { opacity: 1; } }
-
-/* A wish's picture (owner, 2026-11-23): the shop's photo on the card's top, or a place to add one. */
-.wishPicture {
-  position: relative;
-  display: grid;
-  place-items: center;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border-radius: 11px;
-  background: var(--color-photo);
-}
-.wishPicture[data-empty] { background: color-mix(in srgb, var(--color-ink) 4%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 8%, transparent); }
+/* The picture between two printed lines; cut out, it lies on the paper itself. */
+.wishPicture { position: relative; display: grid; place-items: center; height: 168px; border-block: 1px dashed color-mix(in srgb, var(--color-ink) 38%, transparent); }
 /* Laid over the box: in its row the picture kept its own height and lost its foot. */
-.wishPicture img { position: absolute; inset: 0; width: 100%; height: 100%; padding: 6%; object-fit: contain; }
+.wishPicture img { position: absolute; inset: 0; width: 100%; height: 100%; padding: 10px; object-fit: contain; animation: wish-picture 320ms ease; transition: opacity 240ms ease; }
+.wishPicture[data-cutting] img { opacity: 0.55; }
+@keyframes wish-picture { from { opacity: 0; } }
 .wishPictureAdd {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 8px 14px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 8px;
   background: transparent;
   color: var(--color-muted);
-  font: inherit;
-  font-size: 0.8rem;
+  font: 400 0.8rem/1.4 var(--font-geist-sans), sans-serif;
   cursor: pointer;
 }
 .wishPictureAdd:hover { background: color-mix(in srgb, var(--color-ink) 6%, transparent); color: var(--color-ink); }
-.wishPictureAdd svg, .wishPictureChange svg { width: 16px; height: 16px; }
-.wishPictureChange {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 0;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
-  color: var(--color-ink);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 12%);
-  opacity: 0;
-  cursor: pointer;
-  transition: opacity 160ms ease;
-}
-.wish:hover .wishPictureChange, .wishPictureChange:focus-visible { opacity: 1; }
+.wishPictureAdd svg { width: 16px; height: 16px; }
+/* What can be done with the picture, and Remove, wait until the ticket is pointed at. */
+.wishPictureTools { position: absolute; z-index: 1; right: 0; bottom: 6px; display: flex; gap: 4px; }
+.wishTrash, .wishConfirm { position: absolute; z-index: 2; top: 64px; right: 16px; }
+.wishPictureTools .wishIcon, .wishTrash, .wishConfirm .wishIcon { width: 32px; height: 32px; background: color-mix(in srgb, var(--color-ticket) 88%, transparent); color: var(--color-ink); }
+.wishPictureTools, .wishTrash { opacity: 0; transition: opacity 160ms ease; }
+.wish:hover :is(.wishPictureTools, .wishTrash), .wishPictureTools:has(:focus-visible), .wishTrash:focus-visible, [data-cutting] .wishPictureTools { opacity: 1; }
+@media (hover: none) { .wishPictureTools, .wishTrash { opacity: 1; } }
+.wishConfirm { display: flex; align-items: center; gap: 4px; }
+.wishRemove { min-height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--color-danger); color: var(--color-on-danger); font: 400 0.76rem/1 var(--font-geist-sans), sans-serif; cursor: pointer; }
 .wishPictureBusy {
   width: 16px;
   height: 16px;
@@ -377,7 +422,13 @@
   animation: wish-turn 800ms linear infinite;
 }
 @keyframes wish-turn { to { transform: rotate(360deg); } }
-@media (hover: none) { .wishPictureChange { opacity: 1; } }
+
+/* With wishes above, no friends' pieces saved is one quiet line, not a page. */
+.emptyLine { margin: 0; color: var(--color-muted); font-size: 0.84rem; }
+/* The darker, heavier word is the link's mark; a line joins it only under the pointer. */
+.emptyLine a { color: var(--color-ink); font-weight: 560; text-decoration-line: none; text-underline-offset: 3px; }
+@media (hover: hover) { .emptyLine a:hover { text-decoration-line: underline; } }
+.emptyLine a:focus-visible { text-decoration-line: underline; }
 
 /* Closes the try-on: a raised round base (owner, 2026-11-23, style A+B). */
 .wishClose {

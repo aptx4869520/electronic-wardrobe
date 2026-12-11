@@ -108,6 +108,12 @@ export const en = {
     choose: "Choose",
     addPicture: "Add a picture",
     adding: "Adding…",
+    cutOut: "Remove the background",
+    showPhoto: "Use the photo",
+    cutFailed: "The background could not be removed, so the photo is kept.",
+    tooLarge: "That picture is too large. Try a JPEG or PNG.",
+    notKept: "That could not be kept.",
+    pictureNotKept: (reason: string) => `The wish is kept, but its picture was not: ${reason}`,
     savedFromFriends: "Saved from friends",
   },
   // Garment words shown on pages (owner, 2026-11-23: zh-TW is Chinese throughout). Stored keys stay English.

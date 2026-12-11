@@ -149,6 +149,11 @@ export function CopyIcon() {
   return <svg {...PROPS} width={14} height={14}><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5" /></svg>;
 }
 
+// Cuts a picture out of its background.
+export function ScissorsIcon() {
+  return <svg {...PROPS} width={14} height={14}><circle cx="4" cy="4.2" r="1.8" /><circle cx="4" cy="11.8" r="1.8" /><path d="M5.5 5.3L13.5 12M5.5 10.7L13.5 4" /></svg>;
+}
+
 // Friends: two people.
 export function FriendsIcon() {
   return <svg {...PROPS} width={16} height={16}><circle cx="6" cy="5.5" r="2.4" /><path d="M1.8 13.2a4.2 4.2 0 0 1 8.4 0M10.6 3.3a2.4 2.4 0 0 1 0 4.4M11.8 9.4a4.2 4.2 0 0 1 2.4 3.8" /></svg>;

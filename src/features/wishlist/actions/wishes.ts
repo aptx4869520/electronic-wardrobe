@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getPersonalWorkspaceSession } from "@/features/auth/personal-workspace-session";
 import { createPostgresCurrentMemberGarmentRepository } from "@/features/garments/repositories/postgres-current-member-garment-repository";
 import { createPostgresWishRepository, type Wish } from "@/features/wishlist/repositories/postgres-wish-repository";
-import { MAX_WISH_UPLOAD_BYTES, normalizeWishImage, wishImageAddress, wishImageKey } from "@/features/wishlist/server/wish-image";
+import { MAX_WISH_UPLOAD_BYTES, normalizeWishImage, wishCutoutKey, wishImageAddress, wishImageKey, wishPhotoKey } from "@/features/wishlist/server/wish-image";
 import { RepositoryValidationError } from "@/lib/errors/repository-error";
 import { createSupabaseMediaObjectStore, readSupabaseStorageConfig } from "@/lib/server/media/supabase-media-object-store";
 import { runPostgresTransaction } from "@/lib/server/database/postgres";
@@ -28,7 +28,7 @@ async function memberContext() {
 
 // The stored picture goes with its wish; a picture that cannot be removed now is only left behind.
 async function dropImage(workspaceId: string, wishId: string) {
-  await createSupabaseMediaObjectStore(readSupabaseStorageConfig()).remove([wishImageKey(workspaceId, wishId)]).catch(() => undefined);
+  await createSupabaseMediaObjectStore(readSupabaseStorageConfig()).remove([wishImageKey, wishPhotoKey, wishCutoutKey].map((key) => key(workspaceId, wishId))).catch(() => undefined);
 }
 
 export async function addWish(input: unknown): Promise<WishActionResult> {
@@ -116,11 +116,12 @@ export async function setWishImage(form: FormData): Promise<WishActionResult> {
   const wishes = createPostgresWishRepository(runPostgresTransaction, context);
   const store = createSupabaseMediaObjectStore(readSupabaseStorageConfig());
   const key = wishImageKey(context.workspaceId, id);
+  const versions = [wishPhotoKey(context.workspaceId, id), wishCutoutKey(context.workspaceId, id)];
   try {
     if (!(await wishes.get(id))) return { ok: false, message: t.notFound };
     if (!(file instanceof Blob) || file.size === 0) {
       await wishes.setImageUrl(id, null);
-      await store.remove([key]).catch(() => undefined);
+      await store.remove([key, ...versions]).catch(() => undefined);
       revalidatePath("/closet");
       return { ok: true, imageUrl: null };
     }
@@ -128,6 +129,8 @@ export async function setWishImage(form: FormData): Promise<WishActionResult> {
     const picture = await normalizeWishImage(new Uint8Array(await file.arrayBuffer()));
     if (!picture) return { ok: false, message: t.notPicture };
     const imageUrl = wishImageAddress(id, picture);
+    // The last picture's own photo and cutout must not be taken for this one's.
+    await store.remove(versions);
     await store.write(key, picture, "image/webp");
     await wishes.setImageUrl(id, imageUrl);
     revalidatePath("/closet");

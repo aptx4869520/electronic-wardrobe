@@ -40,6 +40,12 @@
   /* Shadows under cards and floating panels. */
   --shadow-soft: 0 1px 2px rgb(0 0 0 / 6%);
   --shadow-float: 0 14px 36px rgb(11 11 11 / 16%);
+  /* A wish's order ticket (ADR 0114): its paper and print, and the rail it hangs from. */
+  --color-ticket: #fffefa;
+  --color-ticket-ink: #1e1c1a;
+  --color-ticket-muted: #716c64;
+  --ticket-shade: rgb(40 34 24 / 17%);
+  --ticket-rail: linear-gradient(#dcd8d0, #f7f5f0 30%, #aaa59b 75%, #86817a);
   color-scheme: light;
 }
 
@@ -67,6 +73,11 @@
   --color-blank-mark: #6b6b6b;
   --shadow-soft: 0 1px 0 rgb(255 255 255 / 4%) inset, 0 1px 2px rgb(0 0 0 / 30%);
   --shadow-float: 0 18px 44px rgb(0 0 0 / 55%), 0 0 0 1px rgb(255 255 255 / 6%);
+  --color-ticket: #dcd7cb;
+  --color-ticket-ink: #1e1c1a;
+  --color-ticket-muted: #5f5a51;
+  --ticket-shade: rgb(0 0 0 / 60%);
+  --ticket-rail: linear-gradient(#55524c, #7d7971 30%, #3a3833 75%, #242320);
   color-scheme: dark;
 }
 
@@ -92,6 +103,11 @@
     --color-blank-mark: #6b6b6b;
     --shadow-soft: 0 1px 0 rgb(255 255 255 / 4%) inset, 0 1px 2px rgb(0 0 0 / 30%);
     --shadow-float: 0 18px 44px rgb(0 0 0 / 55%), 0 0 0 1px rgb(255 255 255 / 6%);
+    --color-ticket: #dcd7cb;
+    --color-ticket-ink: #1e1c1a;
+    --color-ticket-muted: #5f5a51;
+    --ticket-shade: rgb(0 0 0 / 60%);
+    --ticket-rail: linear-gradient(#55524c, #7d7971 30%, #3a3833 75%, #242320);
     color-scheme: dark;
   }
 }
