@@ -10,10 +10,14 @@ import { useMessages } from "@/i18n/client";
 
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
-function currentTheme(): Theme {
-  const chosen = document.documentElement.dataset.theme;
-  if (chosen === "light" || chosen === "dark") return chosen;
+// The colours a choice shows on this device now.
+function shownFor(choice: ThemeChoice): Theme {
+  if (choice !== "system") return choice;
   return window.matchMedia(DARK_QUERY).matches ? "dark" : "light";
+}
+
+function currentTheme(): Theme {
+  return shownFor(chosenTheme());
 }
 
 function subscribe(notify: () => void) {
@@ -24,12 +28,12 @@ function subscribe(notify: () => void) {
   return () => { observer.disconnect(); query.removeEventListener("change", notify); };
 }
 
-// The member's choice: a theme, or "system" to follow the device again.
+// The member's choice: a theme, or "system" to follow the device. Light until they choose.
 export type ThemeChoice = Theme | "system";
 
 export function chosenTheme(): ThemeChoice {
   const chosen = document.documentElement.dataset.theme;
-  return chosen === "light" || chosen === "dark" ? chosen : "system";
+  return chosen === "dark" || chosen === "system" ? chosen : "light";
 }
 
 // Resolves once the new colours are fully shown.
@@ -44,16 +48,12 @@ export function switchTheme(next: ThemeChoice, from: HTMLElement): Promise<void>
   root.style.setProperty("--theme-r", `${Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))}px`);
   const apply = () => {
     try {
-      if (next === "system") window.localStorage.removeItem(THEME_STORAGE_KEY);
-      else window.localStorage.setItem(THEME_STORAGE_KEY, next);
+      window.localStorage.setItem(THEME_STORAGE_KEY, next);
     } catch { /* the choice lasts for this page only */ }
-    if (next === "system") delete root.dataset.theme;
-    else root.dataset.theme = next;
+    root.dataset.theme = next;
   };
   // Nothing changes on screen (e.g. "system" while the device already shows the same theme): no reveal.
-  const before = currentTheme();
-  const after = next === "system" ? (window.matchMedia(DARK_QUERY).matches ? "dark" : "light") : next;
-  if (before === after || typeof document.startViewTransition !== "function") { apply(); return Promise.resolve(); }
+  if (currentTheme() === shownFor(next) || typeof document.startViewTransition !== "function") { apply(); return Promise.resolve(); }
   root.dataset.themeSwitching = "";
   const transition = document.startViewTransition(apply);
   return transition.finished.catch(() => undefined).finally(() => { delete root.dataset.themeSwitching; });

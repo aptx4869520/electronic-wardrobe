@@ -25,7 +25,7 @@ export const zhTW: Messages = {
     language: "語言",
     languageHint: "整個網站的語言，只套用在這個瀏覽器。",
     appearance: "外觀",
-    appearanceHint: "跟隨裝置的深淺色，或固定淺色、深色。只套用在這個瀏覽器。",
+    appearanceHint: "預設為淺色，也可以選深色或跟隨裝置。只套用在這個瀏覽器。",
     themeSystem: "跟隨系統",
     themeLight: "淺色",
     themeDark: "深色",

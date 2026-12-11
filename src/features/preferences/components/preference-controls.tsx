@@ -46,16 +46,16 @@ function subscribeTheme(notify: () => void) {
   return () => observer.disconnect();
 }
 
-// Settings → Appearance (owner, 2026-11-24): follow the device, or always light or dark. Kept in this
+// Settings → Appearance (owner, 2026-11-24): light (the default), dark, or following the device. Kept in this
 // browser; the change opens in a circle from this control, as the menu's switch does.
 export function AppearanceSetting() {
   const t = useMessages().settings;
   const host = useRef<HTMLSpanElement>(null);
-  const choice = useSyncExternalStore(subscribeTheme, chosenTheme, () => "system" as ThemeChoice);
+  const choice = useSyncExternalStore(subscribeTheme, chosenTheme, () => "light" as ThemeChoice);
   const options = [
-    { value: "system", label: t.themeSystem },
     { value: "light", label: t.themeLight },
     { value: "dark", label: t.themeDark },
+    { value: "system", label: t.themeSystem },
   ];
   return (
     <span className={styles.control} ref={host}>

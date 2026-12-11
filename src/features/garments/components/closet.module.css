@@ -775,18 +775,41 @@
   margin-top: 28px;
 }
 
-/* A member's persistent entry point for adding garments: a round "+" whose label opens on hover. */
+/* A member's persistent entry point for adding garments: always a round "+"; its name floats above it on
+   hover or keyboard focus (owner, 2026-12-11). Centred with `translate`, not `transform`: the pressed
+   state sets `transform`, which used to throw the button half its width to the right. */
 .addPiece {
-  min-width: 46px;
-  padding: 0 16px;
+  width: 46px;
+  padding: 0;
   position: fixed;
   bottom: calc(16px + var(--tab-bar-height));
   left: 50%;
   z-index: 5;
   border-radius: 999px;
   box-shadow: 0 8px 20px rgb(11 11 11 / 18%);
-  transform: translateX(-50%);
+  translate: -50% 0;
 }
+
+.addTip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--color-ink);
+  color: var(--color-inverse);
+  font-size: 0.74rem;
+  font-weight: 400;
+  line-height: 1.5;
+  white-space: nowrap;
+  opacity: 0;
+  translate: -50% 4px;
+  transition: opacity 160ms ease, translate 160ms ease;
+  pointer-events: none;
+}
+
+.addPiece:hover > .addTip,
+.addPiece:focus-visible > .addTip { opacity: 1; translate: -50% 0; }
 
 /* Filled buttons show focus by a lighter fill, not the global link underline. */
 .emptyWardrobe .addFirst:focus-visible,

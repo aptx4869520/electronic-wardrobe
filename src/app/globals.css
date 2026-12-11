@@ -41,9 +41,9 @@
   color-scheme: light;
 }
 
-/* Dark mode (owner, 2026-11-24: warm charcoal, following the system until the member chooses). The
-   member's choice is <html data-theme>, set before the first paint by the script in app/layout.tsx;
-   without one, the system's setting decides. The two blocks below hold the same values. */
+/* Dark mode (warm charcoal). The member's choice is <html data-theme>, set before the first paint by the
+   script in app/layout.tsx; without one the site is light (owner, 2026-12-11), and "system" follows the
+   device. The two blocks below hold the same values. */
 :root[data-theme="dark"] {
   --color-canvas: #141412;
   --color-ink: #f1eee8;
@@ -68,7 +68,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root[data-theme="system"] {
     --color-canvas: #141412;
     --color-ink: #f1eee8;
     --color-muted: #a09b92;

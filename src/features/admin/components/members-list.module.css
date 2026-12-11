@@ -71,6 +71,8 @@
 .days .day { position: relative; display: flex; align-items: center; gap: 7px; width: fit-content; color: var(--color-ink); font-size: 0.8rem; }
 .day svg { display: block; width: 14px; height: 14px; fill: none; stroke: var(--color-muted); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .day .tip { right: auto; left: 0; }
+/* The exact time, under the name. */
+.day .tip span { display: block; font-weight: 560; }
 /* Pieces start under the icons, points end where the dates end. */
 .days .holds { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 2px; }
 .endless { display: block; color: var(--color-ink); }

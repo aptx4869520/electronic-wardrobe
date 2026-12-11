@@ -24,7 +24,7 @@ export const en = {
     language: "Language",
     languageHint: "The language of the whole site, in this browser.",
     appearance: "Appearance",
-    appearanceHint: "Follow your device, or always light or dark. Kept in this browser.",
+    appearanceHint: "Light unless you choose dark or follow your device. Kept in this browser.",
     themeSystem: "Follow device",
     themeLight: "Light",
     themeDark: "Dark",

@@ -5,7 +5,6 @@ import type { Outfit } from "@/features/outfits/types";
 import { ClosetGrid, ClosetLoading } from "@/features/garments/components/closet-grid";
 import { getMessages } from "@/i18n/server";
 import styles from "@/features/garments/components/closet.module.css";
-import reveal from "@/components/reveal-label/reveal-label.module.css";
 
 interface ClosetPageProps {
   readonly garments: readonly Garment[];
@@ -55,11 +54,11 @@ export async function ClosetPage({ garments, mode, ownerName, looks = [] }: Clos
           {t.demoNotice}<Link href="/login?next=/closet">{t.demoSignIn}</Link>
         </p>
       ) : mode === "friend" ? null : (
-        <Link className={`${styles.addPiece} ${reveal.reveal}`} href="/closet/new">
-          <span className={reveal.label}>{t.addPiece}</span>
+        <Link className={styles.addPiece} href="/closet/new" aria-label={t.addPiece}>
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
             <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
           </svg>
+          <span className={styles.addTip} aria-hidden="true">{t.addPiece}</span>
         </Link>
       )}
     </div>

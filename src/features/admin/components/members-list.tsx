@@ -27,13 +27,13 @@ const SealIcon = () => (
 const JoinedIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h5v16h-5M4 12h11M11 8l4 4-4 4" /></svg>;
 const LastInIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9A8 8 0 1 1 4 12M4 4.5V9h4.5M12 8v4.5l3 1.8" /></svg>;
 
-// A day behind its icon, which says its name on hover.
-function Day({ label, children, icon }: { readonly label: string; readonly children: string; readonly icon: React.ReactNode }) {
+// A day behind its icon, which says its name on hover, and the exact time under it when there is one.
+function Day({ label, children, icon, exact }: { readonly label: string; readonly children: string; readonly icon: React.ReactNode; readonly exact?: string }) {
   return (
     <p className={styles.day}>
-      <span role="img" aria-label={label}>{icon}</span>
+      <span role="img" aria-label={exact ? `${label} ${exact}` : label}>{icon}</span>
       {children}
-      <span className={styles.tip} aria-hidden="true">{label}</span>
+      <span className={styles.tip} aria-hidden="true">{label}{exact ? <span>{exact}</span> : null}</span>
     </p>
   );
 }
@@ -60,6 +60,8 @@ export function MembersList({ members, readAt }: { readonly members: readonly Me
   const baseId = useId();
   const day = (iso: string) =>
     new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-GB", { timeZone: "Asia/Taipei", day: "2-digit", month: locale === "zh-TW" ? "2-digit" : "short", year: "numeric" }).format(new Date(iso));
+  const moment = (iso: string) =>
+    new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-GB", { timeZone: "Asia/Taipei", day: "2-digit", month: locale === "zh-TW" ? "2-digit" : "short", year: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).format(new Date(iso));
   const { vip, others } = groupMembers(members);
 
   const row = (member: MemberRow) => {
@@ -103,7 +105,7 @@ export function MembersList({ members, readAt }: { readonly members: readonly Me
             </div>
             <div className={styles.days}>
               <Day label={t.joined} icon={<JoinedIcon />}>{day(member.joinedAt)}</Day>
-              <Day label={t.lastIn} icon={<LastInIcon />}>{member.lastSignInAt ? day(member.lastSignInAt) : "—"}</Day>
+              <Day label={t.lastIn} icon={<LastInIcon />} exact={member.lastSignInAt ? moment(member.lastSignInAt) : undefined}>{member.lastSignInAt ? day(member.lastSignInAt) : "—"}</Day>
               <p className={styles.holds}>
                 <span>{member.pieces === null ? t.noCloset : t.pieces(member.pieces)}</span>
                 {member.unlimited
