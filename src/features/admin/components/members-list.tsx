@@ -107,7 +107,7 @@ export function MembersList({ members, readAt }: { readonly members: readonly Me
               <p className={styles.holds}>
                 <span>{member.pieces === null ? t.noCloset : t.pieces(member.pieces)}</span>
                 {member.unlimited
-                  ? <span role="img" aria-label={t.unlimited} className={styles.endless}><InfinityIcon width={20} /></span>
+                  ? <span role="img" aria-label={t.unlimited} className={styles.endless}><InfinityIcon width={15} /></span>
                   : member.points === null ? null : <span>{t.points(member.points)}</span>}
               </p>
             </div>
