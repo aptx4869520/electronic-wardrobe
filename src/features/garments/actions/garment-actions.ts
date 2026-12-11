@@ -80,7 +80,7 @@ export async function createGarment(input: unknown): Promise<ActionResult<{ read
     : null;
   const sizes = draft.measurements === undefined || draft.measurements === null
     ? { measurements: null }
-    : sizeKind ? parseMeasurements(sizeKind, draft.measurements) : { error: t.sizesKept };
+    : sizeKind ? parseMeasurements(sizeKind, draft.measurements, (await getMessages()).closet.sizes) : { error: t.sizesKept };
   if ("error" in sizes) return { ok: false, message: sizes.error };
   if (
     !name
@@ -266,7 +266,7 @@ export async function setGarmentMeasurements(input: unknown): Promise<ActionResu
     if (!garment) return { ok: false, message: t.notFound };
     const kind = sizeKindOf(garment.category, garment.subcategory);
     if (!kind) return { ok: false, message: t.sizesKept };
-    const parsed = parseMeasurements(kind, measurements);
+    const parsed = parseMeasurements(kind, measurements, (await getMessages()).closet.sizes);
     if ("error" in parsed) return { ok: false, message: parsed.error };
     await repository.updateMetadata(garmentId, { measurements: parsed.measurements });
   } catch (error) {

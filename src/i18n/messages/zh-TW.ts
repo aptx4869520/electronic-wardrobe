@@ -94,7 +94,7 @@ export const zhTW: Messages = {
     linkLabel: "在哪裡買",
     note: "備註",
     picture: "圖片",
-    pictureAdd: "新增圖片（選填）",
+    pictureAdd: "新增圖片",
     pictureChange: (name) => `圖片：${name}，更換`,
     keep: "加入願望",
     empty: "還沒有願望。把考慮要買的東西記下來吧。",

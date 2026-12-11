@@ -84,13 +84,22 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 20px;
+  margin-bottom: 12px;
 }
 
 .top h2 {
   margin: 0;
   font-size: var(--type-heading);
   font-weight: 560;
+}
+
+/* What the photos are for: only here, so the page itself stays bare. */
+.guide .lead {
+  margin: 0 0 24px;
+  color: var(--color-muted);
+  font-size: 0.84rem;
+  line-height: 1.65;
+  white-space: pre-line;
 }
 
 .close {

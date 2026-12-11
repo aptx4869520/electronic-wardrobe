@@ -377,7 +377,7 @@ export function LoginPanel({ returnPath, initialNotice, reason, referralCode }: 
           </div>
         ) : mode === "link" ? (
           <form className={styles.emailForm} onSubmit={sendLink}>
-            <label htmlFor="sign-in-email" className={styles.fieldLabel}>{t.email}</label>
+            <label htmlFor="sign-in-email" data-required-mark className={styles.fieldLabel}>{t.email}</label>
             <div className={styles.emailRow}>
               <span className={styles.emailMark}><MailMark /></span>
               <input
@@ -397,7 +397,7 @@ export function LoginPanel({ returnPath, initialNotice, reason, referralCode }: 
           </form>
         ) : (
           <form id="password-form" className={styles.passwordForm} onSubmit={withPassword}>
-            <label htmlFor="sign-in-email" className={styles.fieldLabel}>{t.email}</label>
+            <label htmlFor="sign-in-email" data-required-mark className={styles.fieldLabel}>{t.email}</label>
             <input
               id="sign-in-email"
               className={styles.textField}
@@ -410,7 +410,7 @@ export function LoginPanel({ returnPath, initialNotice, reason, referralCode }: 
               disabled={disabled}
             />
             <div className={styles.passwordHead}>
-              <label htmlFor="sign-in-password" className={styles.fieldLabel}>{t.password}</label>
+              <label htmlFor="sign-in-password" data-required-mark className={styles.fieldLabel}>{t.password}</label>
               {mode === "sign-in" ? (
                 <button type="button" className={styles.textButton} onClick={() => void resetPassword()} disabled={disabled}>
                   {busy === "reset" ? t.sending : t.forgotPassword}

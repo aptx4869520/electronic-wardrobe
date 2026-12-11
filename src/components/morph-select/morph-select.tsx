@@ -201,7 +201,6 @@ export function MorphSelect({ value, options, onChange, placeholder = "Choose", 
           {selected?.swatch ? <Swatch color={selected.swatch} /> : null}
           <span className={styles.valueText}>{selected?.label ?? placeholder}</span>
         </span>
-        {required ? <span className={styles.star} aria-hidden="true" /> : null}
         <Chevron />
       </button>
       {!inBrowser || !host ? null : createPortal(

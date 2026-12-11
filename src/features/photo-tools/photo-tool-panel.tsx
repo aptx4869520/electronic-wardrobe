@@ -120,11 +120,11 @@ export function PhotoToolPanel({ photoId, imageUrl, initialKind = null, onMade, 
     finally { locked.current = false; setSending(false); }
   }
   const describes = kind === "edit" || kind === "model-create" || kind === "model-swap";
-  const promptField = describes ? <label className={styles.field}>{kind === "model-create" ? t.modelPrompt : kind === "model-swap" ? t.swapPrompt : t.prompt}<textarea value={prompt} required minLength={3} maxLength={1000} rows={3} onChange={event => setPrompt(event.target.value)} /></label> : null;
+  const promptField = describes ? <label className={styles.field}><span data-required-mark>{kind === "model-create" ? t.modelPrompt : kind === "model-swap" ? t.swapPrompt : t.prompt}</span><textarea value={prompt} required minLength={3} maxLength={1000} rows={3} onChange={event => setPrompt(event.target.value)} /></label> : null;
   const ratioField = kind === "crop" || kind === "reframe" || kind === "model-create" ? <Segments label={t.ratio} value={ratio} options={RATIOS} onChange={setRatio} /> : null;
   const qualityField = describes || kind === "reframe" ? <Segments label={t.resolution} value={resolution} options={QUALITIES} onChange={setResolution} /> : null;
   const referenceFields = kind === "model-create" || kind === "model-swap" || kind === "face-swap" ? <div ref={referenceField} className={styles.field} data-flag tabIndex={-1}>
-    <span>{kind === "face-swap" ? t.reference : t.optionalReference}</span>
+    <span data-required-mark={kind === "face-swap" || undefined}>{t.reference}</span>
     <div className={styles.referenceRow}>
       {reference ? <>
         {/* eslint-disable-next-line @next/next/no-img-element */}

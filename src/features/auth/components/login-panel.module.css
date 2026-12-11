@@ -219,8 +219,8 @@
 }
 
 .passwordRow { position: relative; }
-/* The eye sits at the end, so the required * goes before it. */
-.passwordRow .textField { --required-end: 44px; padding-right: 44px; }
+/* Room for the eye at the end. */
+.passwordRow .textField { padding-right: 44px; }
 
 .reveal {
   position: absolute;

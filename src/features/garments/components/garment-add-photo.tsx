@@ -69,7 +69,7 @@ export function GarmentAddPhoto({ garmentId }: { readonly garmentId: string }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img src={files[role].url} alt="" />
       ) : <span aria-hidden="true">+</span>}
-      <small>{label}</small>
+      <small data-required-mark={role === "front" || undefined}>{label}</small>
       <input ref={inputs[role]} type="file" hidden accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
         onChange={(event) => choose(role, event.target.files?.[0] ?? null)} />
     </button>
@@ -81,7 +81,7 @@ export function GarmentAddPhoto({ garmentId }: { readonly garmentId: string }) {
       <p className={styles.addPhotoHint}>{t.hint}</p>
       <div className={styles.addPhotoPicks}>
         {pick("front", t.front)}
-        {pick("back", t.backOptional)}
+        {pick("back", t.back)}
       </div>
       <button type="button" className={styles.addPhotoSave} disabled={!files.front || busy} onClick={save}>
         {busy ? t.adding : t.add}

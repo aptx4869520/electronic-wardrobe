@@ -16,7 +16,7 @@ import { checkPhoto, photoAdvice } from "@/features/media/client/photo-check";
 import { SHAPE_NOTE_MAX_LENGTH } from "@/features/media/shape-note";
 import { MeasureDiagram } from "@/features/garments/components/measure-diagram";
 import { SizeTip } from "@/features/garments/components/size-tip";
-import { sizeKindOf, drawingCutOf, type DrawingCut, parseMeasurements, MEASUREMENT_FIELDS, SIZES_OF, type SizeKind, type MeasurementKey } from "@/features/garments/measurements";
+import { sizeKindOf, drawingCutOf, type DrawingCut, parseMeasurements, SIZES_OF, type SizeKind, type MeasurementKey } from "@/features/garments/measurements";
 import styles from "@/features/garments/components/garment-create-form.module.css";
 import { ChevronIcon } from "@/components/icons/action-icons";
 import { PhotoGuide } from "@/features/garments/components/photo-guide";
@@ -58,7 +58,6 @@ function PhotoField({
   readonly disabled: boolean;
   readonly onChange: (file: File | null) => void;
 }) {
-  const t = useMessages().closet.createForm;
   const preview = photo?.previewUrl ?? null;
 
   return (
@@ -70,9 +69,8 @@ function PhotoField({
       ) : (
         <span className={styles.photoPlaceholder} aria-hidden="true">+</span>
       )}
-      <span className={styles.photoLabel}>
+      <span className={styles.photoLabel} data-required-mark={required || undefined}>
         {label}
-        {required ? null : <small> {t.optional}</small>}
       </span>
       <input
         type="file"
@@ -88,8 +86,8 @@ function PhotoField({
 
 // `ownBrands`: brands the member has written in before (the page reads them from their pieces). The
 // form stays mounted between pieces, so a brand written in here joins the list for the next one.
-// `firstPiece`: nothing of their own in the closet yet; the form then says what it does and the photo
-// guide opens by itself.
+// `firstPiece`: nothing of their own in the closet yet; the photo guide then opens by itself and says
+// what the photos are for.
 export function GarmentCreateForm({ ownBrands: initialBrands = [], firstPiece = false }: {
   readonly ownBrands?: readonly string[];
   readonly firstPiece?: boolean;
@@ -97,13 +95,13 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [], firstPiece = 
   const router = useRouter();
   const t = useMessages().closet.createForm;
   const g = garmentWords(useMessages().garment);
+  const sizesText = useMessages().closet.sizes;
   const STAGE_LABELS: Record<UploadStage, string> = {
     preparing: t.stagePreparing,
     uploading: t.stageUploading,
     processing: t.stageProcessing,
   };
   const currencySymbol = useCurrencySymbol();
-  const [first, setFirst] = useState(firstPiece);
   // Style, colour, sizes and the like, folded: all optional (owner, 2026-12-11).
   const [moreOpen, setMoreOpen] = useState(false);
   const moreId = useId();
@@ -215,7 +213,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [], firstPiece = 
     let measurements = null;
     if (sizeKind && !garmentId) {
       const allowed = new Set<string>([...SIZES_OF[sizeKind].required, ...SIZES_OF[sizeKind].optional]);
-      const parsed = parseMeasurements(sizeKind, Object.fromEntries(Object.entries(sizes).filter(([key]) => allowed.has(key))));
+      const parsed = parseMeasurements(sizeKind, Object.fromEntries(Object.entries(sizes).filter(([key]) => allowed.has(key))), sizesText);
       if ("error" in parsed) {
         setError(parsed.error);
         // The sizes are in the folded part.
@@ -240,7 +238,6 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [], firstPiece = 
         if (!created.ok) throw new Error(created.message);
         id = created.garmentId;
         setGarmentId(id);
-        setFirst(false);
         if (brand) setBrands((current) => ownBrands([...current, brand]));
       }
 
@@ -285,13 +282,12 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [], firstPiece = 
     <form className={styles.form} onSubmit={submit}>
       <header className={styles.header}>
         <h1>{t.title}</h1>
-        {first ? <p>{t.intro}</p> : null}
       </header>
 
       <section className={styles.section} aria-labelledby={`${moreId}-photos`}>
       <div className={styles.sectionHead}>
         <h2 id={`${moreId}-photos`}>{t.photosTitle}</h2>
-        <PhotoGuide openFirst={first} />
+        <PhotoGuide openFirst={firstPiece} />
       </div>
       <div className={styles.photos}>
         <PhotoField
@@ -322,7 +318,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [], firstPiece = 
       <div className={styles.sectionHead}><h2 id={`${moreId}-basics`}>{t.basicsTitle}</h2></div>
       <div className={styles.fields}>
         <label className={`${styles.field} ${styles.wide}`}>
-          <span>{t.name}</span>
+          <span data-required-mark>{t.name}</span>
           <input
             value={name}
             onChange={(event) => setName(event.target.value)}
@@ -333,7 +329,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [], firstPiece = 
           />
         </label>
         <label className={`${styles.field} ${kinds.length > 0 ? "" : styles.wide}`}>
-          <span>{t.category}</span>
+          <span data-required-mark>{t.category}</span>
           <MorphSelect
             className={styles.select}
             required
@@ -351,7 +347,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [], firstPiece = 
         </label>
         {kinds.length > 0 ? (
           <label className={styles.field}>
-            <span>{t.kind} <small>{t.optional}</small><SizeTip label={t.kind} buttonLabel={t.about(t.kind)}>{t.kindHint}</SizeTip></span>
+            <span>{t.kind}<SizeTip label={t.kind} buttonLabel={t.about(t.kind)}>{t.kindHint}</SizeTip></span>
             <MorphSelect
               className={styles.select}
               value={subcategory}
@@ -363,18 +359,18 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [], firstPiece = 
         ) : null}
         {/* Brand across the form when Size and Price share the next row, so no field is left alone. */}
         <label className={`${styles.field} ${showsSize ? styles.wide : ""}`}>
-          <span>{t.brand} <small>{t.optional}</small></span>
+          <span>{t.brand}</span>
           <BrandSelect className={styles.select} more={brands} value={brand || null} onChange={(next) => setBrand(next ?? "")} disabled={detailsLocked} />
         </label>
         {showsSize ? (
           <label className={styles.field}>
-            <span>{t.size} <small>{t.optional}</small><SizeTip label={t.size} buttonLabel={t.about(t.size)}>{t.sizeHint(category === "footwear")}</SizeTip></span>
+            <span>{t.size}<SizeTip label={t.size} buttonLabel={t.about(t.size)}>{t.sizeHint(category === "footwear")}</SizeTip></span>
             <SizeSelect className={styles.select} category={category} value={size || null} onChange={(next) => setSize(next ?? "")} disabled={detailsLocked} />
           </label>
         ) : null}
         {/* Price beside Size, both from the tag (owner, 2026-11-19); a bag's beside Brand. */}
         <label className={styles.field}>
-          <span>{t.price} <small>{t.optional}</small><SizeTip label={t.price} buttonLabel={t.about(t.price)}>{t.priceHint(currencySymbol)}</SizeTip></span>
+          <span>{t.price}<SizeTip label={t.price} buttonLabel={t.about(t.price)}>{t.priceHint(currencySymbol)}</SizeTip></span>
           <PriceInput
             className={styles.priceField}
             value={price}
@@ -484,8 +480,8 @@ function SizesFields({ kind, shirt, cut, values, onChange, disabled }: {
   const field = (key: MeasurementKey) => (
     <label key={key} className={styles.field} onPointerEnter={() => setHovered(key)} onPointerLeave={() => setHovered(null)}>
       <span>
-        {MEASUREMENT_FIELDS[key].label}
-        <SizeTip label={MEASUREMENT_FIELDS[key].label}>{MEASUREMENT_FIELDS[key].description}</SizeTip>
+        {sizesText.names[key].label}
+        <SizeTip label={sizesText.names[key].label}>{sizesText.names[key].description}</SizeTip>
       </span>
       <input
         type="text"
@@ -495,7 +491,7 @@ function SizesFields({ kind, shirt, cut, values, onChange, disabled }: {
         onFocus={() => setActive(key)}
         onBlur={() => setActive((current) => (current === key ? null : current))}
         id={fieldId(key)}
-        aria-label={sizesText.inCm(MEASUREMENT_FIELDS[key].label)}
+        aria-label={sizesText.inCm(sizesText.names[key].label)}
         placeholder={unit}
         disabled={disabled}
         autoComplete="off"

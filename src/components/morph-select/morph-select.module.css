@@ -33,9 +33,6 @@
   white-space: nowrap;
 }
 
-/* The red * of a required field (globals.css), beside the arrow. */
-.star { flex: none; width: 9px; height: 9px; margin-left: auto; background: var(--required-star) center / contain no-repeat; }
-
 .chevron {
   flex: none;
   opacity: 0.7;

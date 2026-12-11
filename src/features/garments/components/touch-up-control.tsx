@@ -187,7 +187,7 @@ function ShapeNoteForm({ touchUp }: { readonly touchUp: TouchUp }) {
       }}
     >
       <label>
-        <span>{t.shapeNote} <small>{t.optional}</small></span>
+        <span>{t.shapeNote}</span>
         <textarea
           value={note}
           onChange={(event) => setNote(event.target.value)}

@@ -79,7 +79,7 @@ export function SaveLookDialog({ open, onDismiss, onSave, sendTo }: SaveLookDial
         </div>
 
         <label className={styles.field}>
-          <span>{t.lookName}</span>
+          <span data-required-mark>{t.lookName}</span>
           <input
             autoFocus
             name="lookName"

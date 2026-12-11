@@ -5,6 +5,7 @@ Updated: 2026-12-11 · `feature/supabase-auth`（2026-11-30 創作室／媒體�
 Ordrobe 個人衣櫃、穿搭、創作室、媒體庫與社交。舊狀態見 [封存](docs/archive/CURRENT_STATE-before-photo-tools-2026-11-27.md)；決策見 DECISIONS.md／ADR。
 
 ## 目前狀態
+- 2026-12-11 表單整理（已上線）：必填星號改在名稱右邊（`data-required-mark`，globals.css）；尺寸圖依款式置中（`frameOf`）；新單品頁的介紹移進拍攝說明側板。全站只標必填、不再寫「（選填）」；尺寸名稱、縮寫、量法與錯誤訊息改為雙語（`closet.sizes.names`）。
 - 2026-12-11 新單品頁改版：單欄分三區（照片／基本資料／更多細節，後者預設收合），拍攝說明改成右側側板；會員還沒有自己的單品時自動打開一次（`hasOwnPieces`＋localStorage `ordrobe.photo-guide.seen`）。數值見 docs/UI_TUNING.md。
 - 2026-12-11 天氣（已上線 `21fe17f`）：膠囊預設收合、穿衣建議改時間軸版；`detailedDressAdvice` 回傳 `wear`／`tip`／`umbrella`。
 - 2026-12-11 CI 兩項失敗已修（`e026d9b` 在 GitHub 四項全過）：zod 4.6.5→4.6.7（GHSA-mrhx-c7xc-m3w5）；「Database tests」是因為全新資料庫沒有 Vault 密鑰 `sign_up_hash_secret`，註冊限流依設計放行，`ci.yml` 現在於 migration 後由資料庫自己產生隨機臨時密鑰。以全新本機 Supabase 重現並驗證：113 passed／2 skipped。

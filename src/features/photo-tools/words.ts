@@ -1,7 +1,7 @@
 const en = {
   studioTools: "Studio tools",
   "model-create": "Create model", "model-swap": "Model swap", "face-swap": "Face swap", packshot: "Packshot", "background-remove": "Remove background", video: "Image to video",
-  reference: "Face reference", optionalReference: "Face reference (optional)", removeReference: "Remove reference", referenceHint: "Use a clear portrait; it is kept in your private Library.", modelPrompt: "Describe the model, clothing and pose", swapPrompt: "Describe the replacement model", agentHint: "1k output. Reserve up to 12 points, then settle from actual usage and return the remainder.", createHint: "Create a model from a description, with an optional face reference. White seamless studio background by default.", packshotHint: "Use a photo containing one product. Produces a clean catalog image on white; use Remove background afterwards if you need a transparent PNG.", backgroundHint: "Keeps the subject and saves a transparent PNG. Does not change the source photo.", faceHint: "Replace the face using your reference portrait while preserving the outfit, pose and background.",
+  reference: "Face reference", removeReference: "Remove reference", referenceHint: "Use a clear portrait; it is kept in your private Library.", modelPrompt: "Describe the model, clothing and pose", swapPrompt: "Describe the replacement model", agentHint: "1k output. Reserve up to 12 points, then settle from actual usage and return the remainder.", createHint: "Create a model from a description, with an optional face reference. White seamless studio background by default.", packshotHint: "Use a photo containing one product. Produces a clean catalog image on white; use Remove background afterwards if you need a transparent PNG.", backgroundHint: "Keeps the subject and saves a transparent PNG. Does not change the source photo.", faceHint: "Replace the face using your reference portrait while preserving the outfit, pose and background.",
   edit: "Edit", crop: "Crop", reframe: "AI reframe", upscale: "Upscale", tools: "Photo tools", photos: "Photos", videos: "Videos", categories: "Categories", all: "All",
   "try-on": "Try-ons", upload: "Uploaded", scene: "Changed scene", model: "Mannequin", photo: "Photo try-on",
   emptyCategory: "No results in this category yet.",
@@ -14,7 +14,7 @@ const en = {
 const zh: typeof en = {
   studioTools: "創作工具",
   "model-create": "建立模特兒", "model-swap": "替換模特兒", "face-swap": "換臉", packshot: "商品精修", "background-remove": "去背", video: "製作影片",
-  reference: "臉部參考照", optionalReference: "臉部參考照（選填）", removeReference: "移除參考照", referenceHint: "用清楚的人像照片；會留在你的私人媒體庫。", modelPrompt: "描述模特兒外觀、服裝與姿勢", swapPrompt: "描述要替換的模特兒外觀", agentHint: "輸出 1k；預留最多 12 點，成功後依實際用量結算並退回差額。", createHint: "用文字描述建立模特兒，可選填臉部參考照；預設使用白色無縫棚。", packshotHint: "使用只有一件商品的照片，整理為白底商品圖；需要透明 PNG 時可再使用去背。", backgroundHint: "保留主體並另存透明 PNG，不改動原圖。", faceHint: "依參考人像替換臉部，保留原照片的服裝、姿勢與背景。",
+  reference: "臉部參考照", removeReference: "移除參考照", referenceHint: "用清楚的人像照片；會留在你的私人媒體庫。", modelPrompt: "描述模特兒外觀、服裝與姿勢", swapPrompt: "描述要替換的模特兒外觀", agentHint: "輸出 1k；預留最多 12 點，成功後依實際用量結算並退回差額。", createHint: "用文字描述建立模特兒，可選填臉部參考照；預設使用白色無縫棚。", packshotHint: "使用只有一件商品的照片，整理為白底商品圖；需要透明 PNG 時可再使用去背。", backgroundHint: "保留主體並另存透明 PNG，不改動原圖。", faceHint: "依參考人像替換臉部，保留原照片的服裝、姿勢與背景。",
   edit: "修圖", crop: "裁切", reframe: "AI 擴圖", upscale: "升畫質", tools: "照片工具", photos: "照片", videos: "影片", categories: "分類", all: "全部",
   "try-on": "試穿", upload: "上傳", scene: "換場景", model: "人台", photo: "照片試穿",
   emptyCategory: "此分類還沒有成果。",

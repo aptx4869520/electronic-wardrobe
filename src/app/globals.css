@@ -186,19 +186,20 @@ select:focus-visible {
   outline-offset: 2px;
 }
 
-/* Required fields (owner, 2026-12-10): a red * inside the box, at its end. Sent empty, the box glows red
-   and shakes (components/required-field). These win over each form's own box, so every form gets them
-   by marking a field `required`. --required-end moves the * clear of something already at that end. */
-input:required:not([type="checkbox"], [type="radio"], [type="file"]),
-textarea:required {
-  padding-right: calc(var(--required-end, 12px) + 18px) !important;
-  background-image: var(--required-star) !important;
-  background-repeat: no-repeat !important;
-  background-position: right var(--required-end, 12px) center !important;
-  background-size: 9px 9px !important;
+/* Required fields: a small, faint red * right after the field's name, never in its box (owner, 2026-12-11).
+   The name carries `data-required-mark`; the field itself is marked `required`. Sent empty, the box glows
+   red and shakes (components/required-field). */
+[data-required-mark]::after,
+label:has(> input[type="checkbox"]:required)::after {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 4px;
+  background: var(--required-star) center / contain no-repeat;
+  content: "";
+  opacity: 0.7;
+  vertical-align: 0.4em;
 }
-textarea:required { background-position: right 12px top 14px !important; }
-label:has(> input[type="checkbox"]:required)::after { content: "*" / ""; color: var(--color-danger); }
 
 /* data-flag: something other than a field that has to be filled, such as a picture frame. */
 :is(input, textarea, label, [data-flag])[data-missing],

@@ -8,19 +8,29 @@ export const MEASUREMENT_KEYS = ["shoulder", "length", "sleeve", "chest", "waist
 export type MeasurementKey = (typeof MEASUREMENT_KEYS)[number];
 export type GarmentMeasurements = Partial<Record<MeasurementKey, number>>;
 
-// What each size is called and how to measure it (shown in a card beside its field), and the widest
-// range accepted (cm). Measured with the piece laid flat, as shops list them.
-export const MEASUREMENT_FIELDS: Record<MeasurementKey, { readonly label: string; readonly description: string; readonly min: number; readonly max: number }> = {
-  shoulder: { label: "Shoulder", description: "Straight across the back, from one shoulder seam to the other.", min: 20, max: 90 },
-  length: { label: "Length", description: "From the back of the neck, where the collar meets the body, down to the hem.", min: 20, max: 200 },
-  sleeve: { label: "Sleeve", description: "From the shoulder seam down the outside of the sleeve to the end of the cuff.", min: 5, max: 110 },
-  chest: { label: "Chest", description: "Across the front from armpit to armpit, laid flat: half the chest all round.", min: 20, max: 110 },
-  waist: { label: "Waist", description: "All the way round the waistband. Laid flat, it is twice the width.", min: 40, max: 200 },
-  total: { label: "Total length", description: "From the top of the waistband down to the hem.", min: 20, max: 160 },
-  rise: { label: "Rise", description: "From the crotch seam up to the top of the waistband, at the front.", min: 10, max: 70 },
-  inseam: { label: "Inseam", description: "From the crotch seam down the inside of the leg to the hem.", min: 5, max: 130 },
-  hem: { label: "Hem", description: "Straight across the hem laid flat: one leg opening, or a skirt's whole hem.", min: 5, max: 70 },
-  thigh: { label: "Thigh", description: "Across one leg just below the crotch, laid flat.", min: 10, max: 70 },
+// The widest range accepted (cm), measured with the piece laid flat, as shops list them. What each size
+// is called and how to measure it are words: `closet.sizes` in src/i18n/messages/parts/closet.ts.
+export const MEASUREMENT_RANGES: Record<MeasurementKey, { readonly min: number; readonly max: number }> = {
+  shoulder: { min: 20, max: 90 },
+  length: { min: 20, max: 200 },
+  sleeve: { min: 5, max: 110 },
+  chest: { min: 20, max: 110 },
+  waist: { min: 40, max: 200 },
+  total: { min: 20, max: 160 },
+  rise: { min: 10, max: 70 },
+  inseam: { min: 5, max: 130 },
+  hem: { min: 5, max: 70 },
+  thigh: { min: 10, max: 70 },
+};
+
+// The words these functions need, in the reader's language (`closet.sizes`).
+export type MeasurementWords = {
+  readonly names: Record<MeasurementKey, { readonly label: string; readonly short: string; readonly description: string }>;
+  readonly inCmAll: (sizes: string) => string;
+  readonly unreadable: string;
+  readonly wrongKind: string;
+  readonly outOfRange: (label: string, min: number, max: number) => string;
+  readonly oneDecimal: (label: string) => string;
 };
 
 // How a piece is laid on the mannequin, from its category and kind; null for one laid on by the
@@ -66,12 +76,6 @@ export const SIZES_OF: Record<SizeKind, { readonly required: readonly Measuremen
   shorts: { required: ["waist", "total"], optional: ["rise", "inseam", "hem", "thigh"] },
 };
 
-// Shared display abbreviations: L is garment length or trousers' total length, by kind.
-export const MEASUREMENT_ABBREVIATIONS: Record<MeasurementKey, string> = {
-  shoulder: "Sh", length: "L", sleeve: "Sl", chest: "C", waist: "W",
-  total: "L", rise: "R", inseam: "I", hem: "H", thigh: "T",
-};
-
 // Summary order follows the body from upper areas to the hem, with overall length last.
 // Keep required/optional editing and validation order independent of this display order.
 export const MEASUREMENT_DISPLAY_ORDER: Record<SizeKind, readonly MeasurementKey[]> = {
@@ -84,29 +88,30 @@ export const MEASUREMENT_DISPLAY_ORDER: Record<SizeKind, readonly MeasurementKey
   shorts: ["waist", "rise", "thigh", "inseam", "hem", "total"],
 };
 
-export function sizesSummary(kind: SizeKind, measurements: GarmentMeasurements | undefined, format: "compact" | "full" = "compact"): string {
+export function sizesSummary(kind: SizeKind, measurements: GarmentMeasurements | undefined, words: MeasurementWords, format: "compact" | "full" = "compact"): string {
   const given = MEASUREMENT_DISPLAY_ORDER[kind].filter((key) => measurements?.[key] != null);
-  if (format === "full") return given.map((key) => `${MEASUREMENT_FIELDS[key].label} ${measurements![key]}`).join(" · ") + (given.length ? " cm" : "");
-  return given.map((key) => `${MEASUREMENT_ABBREVIATIONS[key]} ${measurements![key]}`).join(" ");
+  if (format === "full") return given.length ? words.inCmAll(given.map((key) => `${words.names[key].label} ${measurements![key]}`).join(" · ")) : "";
+  return given.map((key) => `${words.names[key].short} ${measurements![key]}`).join(" ");
 }
 
 // The sizes a member typed, checked: only this kind's keys, each a number in range with at most one
 // decimal. Empty values are dropped; nothing left is null. Returns an error message for anything else.
-export function parseMeasurements(kind: SizeKind, input: unknown): { readonly measurements: GarmentMeasurements | null } | { readonly error: string } {
+export function parseMeasurements(kind: SizeKind, input: unknown, words: MeasurementWords): { readonly measurements: GarmentMeasurements | null } | { readonly error: string } {
   if (input === null || input === undefined) return { measurements: null };
-  if (typeof input !== "object" || Array.isArray(input)) return { error: "Sizes could not be read" };
+  if (typeof input !== "object" || Array.isArray(input)) return { error: words.unreadable };
   const allowed = new Set<string>([...SIZES_OF[kind].required, ...SIZES_OF[kind].optional]);
   const out: GarmentMeasurements = {};
   for (const [key, raw] of Object.entries(input)) {
     if (raw === null || raw === undefined || raw === "") continue;
-    if (!allowed.has(key)) return { error: "That size does not belong to this kind of piece" };
+    if (!allowed.has(key)) return { error: words.wrongKind };
     const value = typeof raw === "number" ? raw : typeof raw === "string" ? Number(raw.trim()) : Number.NaN;
-    const field = MEASUREMENT_FIELDS[key as MeasurementKey];
-    if (!Number.isFinite(value) || value < field.min || value > field.max) {
-      return { error: `${field.label} must be between ${field.min} and ${field.max} cm` };
+    const { min, max } = MEASUREMENT_RANGES[key as MeasurementKey];
+    const { label } = words.names[key as MeasurementKey];
+    if (!Number.isFinite(value) || value < min || value > max) {
+      return { error: words.outOfRange(label, min, max) };
     }
     // Times ten, 56.3 is 563.0000000000001: compare within a hair.
-    if (Math.abs(Math.round(value * 10) - value * 10) > 1e-6) return { error: `${field.label}: at most one decimal` };
+    if (Math.abs(Math.round(value * 10) - value * 10) > 1e-6) return { error: words.oneDecimal(label) };
     out[key as MeasurementKey] = value;
   }
   return { measurements: Object.keys(out).length ? out : null };

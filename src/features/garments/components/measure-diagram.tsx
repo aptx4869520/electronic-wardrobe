@@ -1,6 +1,6 @@
 "use client";
 
-import { MEASUREMENT_FIELDS, type MeasurementKey, type SizeKind, type DrawingCut } from "@/features/garments/measurements";
+import { type MeasurementKey, type SizeKind, type DrawingCut } from "@/features/garments/measurements";
 import { useMessages } from "@/i18n/client";
 import styles from "@/features/garments/components/measure-diagram.module.css";
 
@@ -416,6 +416,15 @@ const marksOf = (kind: SizeKind, shirt: boolean, cut: DrawingCut | null): readon
     : kind === "skirt" ? skirtMarks(skirtHem(cut))
       : topMarks(topHem(kind, shirt, cut), shirt && cut === "short-sleeve").filter((mark) => !(kind === "sleeveless" && mark.key === "sleeve"));
 
+// The drawing's top and height for a kind: every garment ends at its arrows and labels, so the frame fits
+// them and the drawing centres as it looks (owner, 2026-12-11). The scale stays one for every kind.
+const FRAME_ROOM = 3;
+function frameOf(marks: readonly Mark[]): { readonly top: number; readonly height: number } {
+  const ys = marks.flatMap(({ from, to, label }) => [from[1], to[1], label[1] - 11, label[1] + 11]);
+  const top = Math.min(...ys) - FRAME_ROOM;
+  return { top, height: Math.max(...ys) + FRAME_ROOM - top };
+}
+
 export function MeasureDiagram({ kind, shirt = false, cut = null, active, values, fieldId }: {
   readonly kind: SizeKind;
   // A top drawn as a shirt (the Tops category) rather than a coat (Outerwear).
@@ -429,6 +438,7 @@ export function MeasureDiagram({ kind, shirt = false, cut = null, active, values
 }) {
   const t = useMessages().closet.sizes;
   const marks = marksOf(kind, shirt, cut);
+  const frame = frameOf(marks);
   // A size folded away (the record's "More sizes") is unfolded first.
   const focus = (key: MeasurementKey) => {
     const field = document.getElementById(fieldId(key));
@@ -439,10 +449,9 @@ export function MeasureDiagram({ kind, shirt = false, cut = null, active, values
   return (
     <svg
       className={styles.diagram}
-      // One size for every kind, so switching kinds never moves or resizes the drawing.
-      viewBox="0 0 420 330"
+      viewBox={`0 ${frame.top} 420 ${frame.height}`}
       role="img"
-      aria-label={t.whereToMeasure(marks.map((mark) => MEASUREMENT_FIELDS[mark.key].label.toLowerCase()).join(", "))}
+      aria-label={t.whereToMeasure(marks.map((mark) => t.names[mark.key].label))}
       data-active={active ?? undefined}
     >
       {/* The garment, a plain line drawing. */}
@@ -452,9 +461,10 @@ export function MeasureDiagram({ kind, shirt = false, cut = null, active, values
       {marks.map((mark) => {
         const value = values[mark.key]?.trim();
         // Short names on the drawing ("Total" for the total length), so a label stays clear of the garment.
-        const name = mark.key === "total" ? t.total : MEASUREMENT_FIELDS[mark.key].label.replace(", flat", "");
+        const name = mark.key === "total" ? t.total : t.names[mark.key].label;
         const text = `${name}${value ? ` ${value} cm` : ""}`;
-        const width = text.length * 7 + 22;
+        // A Chinese character is about twice as wide as a letter.
+        const width = Array.from(text).reduce((sum, letter) => sum + (letter > "\u2e7f" ? 13 : 7), 22);
         const [cx, cy] = mark.label;
         // The dashed line leaves the label's side nearest its arrow.
         const leader = mark.leader

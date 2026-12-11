@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>必填標示：樣張</title>
+<style>
+:root{--canvas:#f1efe9;--ink:#0b0b0b;--muted:#68645c;--line:#d9d5cc;--surface:#faf8f3;--red:#b3261e;color-scheme:light}
+:root[data-theme=dark]{--canvas:#141412;--ink:#f1eee8;--muted:#a09b92;--line:#34322e;--surface:#1d1c19;--red:#f2877d;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--ink);font:15px/1.6 "Geist",-apple-system,"PingFang TC",sans-serif}
+button{font:inherit;color:var(--muted);background:none;border:0;padding:0;cursor:pointer}button:hover{color:var(--ink)}button:focus{outline:none}
+header{display:flex;justify-content:space-between;padding:18px 28px 0;font-size:.84rem}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:52px 56px;max-width:1180px;margin:0 auto;padding:24px 28px 70px}
+h2{margin:0;font-size:1.02rem;font-weight:560}h2 em{margin-left:8px;color:var(--muted);font-size:.78rem;font-style:normal;font-weight:400}.why{margin:4px 0 20px;min-height:3.2em;color:var(--muted);font-size:.8rem}
+.f{display:grid;gap:7px;margin-bottom:15px;font-size:.78rem;font-weight:560}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.b{min-height:42px;border:1px solid color-mix(in srgb,var(--ink) 20%,transparent);border-radius:10px;background:var(--surface)}
+small{margin-left:4px;color:var(--muted);font-weight:400;font-size:.72rem}.star::after{content:"*";margin-left:3px;color:var(--red);font-weight:400;font-size:.8em;opacity:.7;vertical-align:.15em}.dot::after{content:"";display:inline-block;width:4px;height:4px;margin-left:5px;border-radius:50%;background:var(--red);opacity:.65;vertical-align:.45em}
+</style></head><body>
+<header><span>同一張表單的五種標示</span><button id="t">切換深色</button></header><main id="m"></main>
+<script>
+// Each sample: how a required name and an optional name are marked.
+const S = [
+  ["A 星號＋選填", "", "必填有小星號，選填有括號字。兩種都標，資訊最完整，但字也最多。", (n) => `<span class="star">${n}</span>`, (n) => `<span>${n}<small>（選填）</small></span>`],
+  ["B 只標必填", "已選用", "只有必填帶小星號，沒標的就是選填。全站一條規則，畫面最乾淨。", (n) => `<span class="star">${n}</span>`, (n) => `<span>${n}</span>`],
+  ["C 只標選填", "", "必填不標，只有選填寫字。適合大多是必填的表單；這頁選填比較多，字反而多。", (n) => `<span>${n}</span>`, (n) => `<span>${n}<small>（選填）</small></span>`],
+  ["D 淡色文字", "", "必填寫「必填」兩個淡色字。不用猜星號的意思，也沒有紅色，但比星號佔位置。", (n) => `<span>${n}<small>必填</small></span>`, (n) => `<span>${n}</span>`],
+  ["E 小紅點", "", "比星號更安靜，但圓點常用來表示「有新通知」，較容易誤會。", (n) => `<span class="dot">${n}</span>`, (n) => `<span>${n}</span>`],
+];
+const f = (x) => `<div class="f">${x}<div class="b"></div></div>`;
+document.getElementById("m").innerHTML = S.map(([n, tag, why, r, o]) => `<section><h2>${n}${tag ? `<em>${tag}</em>` : ""}</h2><p class="why">${why}</p>${f(r("名稱"))}${f(r("類別"))}${f(o("品牌"))}<div class="two">${f(o("尺寸"))}${f(o("價格"))}</div></section>`).join("");
+document.getElementById("t").onclick = (e) => { const d = document.documentElement, k = d.dataset.theme === "dark"; d.dataset.theme = k ? "light" : "dark"; e.target.textContent = k ? "切換深色" : "切換淺色"; };
+</script></body></html>

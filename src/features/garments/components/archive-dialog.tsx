@@ -94,7 +94,7 @@ export function ArchiveDialog({ garment, onClose, afterArchive }: {
           </div>
           {reason === "sold" ? (
             <label className={styles.field}>
-              <span className={styles.label}>{t.soldPrice} <small>{t.optional}</small></span>
+              <span className={styles.label}>{t.soldPrice}</span>
               <PriceInput className={styles.input} value={price} onChange={setPrice} max={MAX_PURCHASE_PRICE} placeholder={symbol} />
             </label>
           ) : null}
@@ -102,7 +102,7 @@ export function ArchiveDialog({ garment, onClose, afterArchive }: {
 
         {reason === "sold" ? (
           <fieldset className={styles.field}>
-            <legend>{t.soldChannel} <small>{t.optional}</small></legend>
+            <legend>{t.soldChannel}</legend>
             <div className={styles.chips}>
               {SOLD_CHANNELS.map((value) => (
                 <button key={value} type="button" className={styles.chip} aria-pressed={channel === value}
@@ -115,7 +115,7 @@ export function ArchiveDialog({ garment, onClose, afterArchive }: {
         ) : null}
 
         <label className={styles.field}>
-          <span className={styles.label}>{t.note} <small>{t.optional}</small></span>
+          <span className={styles.label}>{t.note}</span>
           <input className={styles.input} value={note} maxLength={300} placeholder={t.notePlaceholder} onChange={(event) => setNote(event.target.value)} />
         </label>
 

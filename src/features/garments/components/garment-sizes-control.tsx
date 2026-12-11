@@ -12,8 +12,6 @@ import styles from "@/features/garments/components/closet.module.css";
 import {
   hasRequiredSizes,
   sizesSummary,
-  MEASUREMENT_FIELDS,
-  MEASUREMENT_ABBREVIATIONS,
   MEASUREMENT_DISPLAY_ORDER,
   SIZES_OF,
   type GarmentMeasurements,
@@ -48,12 +46,12 @@ export function GarmentSizesControl({ garmentId, kind, shirt = false, cut = null
   const [hovered, setHovered] = useState<MeasurementKey | null>(null);
   const fieldId = (key: MeasurementKey) => `size-${garmentId}-${key}`;
   const { required, optional } = SIZES_OF[kind];
-  const summary = sizesSummary(kind, saved);
-  const fullSummary = sizesSummary(kind, saved, "full");
+  const summary = sizesSummary(kind, saved, t);
+  const fullSummary = sizesSummary(kind, saved, t, "full");
   const complete = hasRequiredSizes(kind, saved);
   const summaryItems = MEASUREMENT_DISPLAY_ORDER[kind].filter((key) => saved[key] != null).map((key) => (
     <span key={key} className={styles.detailSizeToken}>
-      <span className={styles.detailSizeCode}>{MEASUREMENT_ABBREVIATIONS[key]}</span>
+      <span className={styles.detailSizeCode}>{t.names[key].short}</span>
       <span>{saved[key]}</span>
     </span>
   ));
@@ -85,8 +83,8 @@ export function GarmentSizesControl({ garmentId, kind, shirt = false, cut = null
   const field = (key: MeasurementKey) => (
     <label key={key} className={styles.detailSizeField} onPointerEnter={() => setHovered(key)} onPointerLeave={() => setHovered(null)}>
       <span>
-        {MEASUREMENT_FIELDS[key].label}
-        <SizeTip label={MEASUREMENT_FIELDS[key].label}>{MEASUREMENT_FIELDS[key].description}</SizeTip>
+        {t.names[key].label}
+        <SizeTip label={t.names[key].label}>{t.names[key].description}</SizeTip>
       </span>
       <input
         type="text"
@@ -105,7 +103,7 @@ export function GarmentSizesControl({ garmentId, kind, shirt = false, cut = null
         id={fieldId(key)}
         onFocus={() => setActive(key)}
         onBlur={() => setActive((current) => (current === key ? null : current))}
-        aria-label={t.inCm(MEASUREMENT_FIELDS[key].label)}
+        aria-label={t.inCm(t.names[key].label)}
         disabled={busy}
       />
     </label>

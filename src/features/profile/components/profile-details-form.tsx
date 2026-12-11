@@ -45,7 +45,7 @@ export function ProfileDetailsForm({ displayName, username, bio, avatarUrl }: Pr
       <AvatarPicker avatarUrl={avatarUrl} initial={displayName.slice(0, 1).toUpperCase()} />
 
       <label className={styles.field}>
-        <span>{t.name}</span>
+        <span data-required-mark>{t.name}</span>
         <input
           value={values.displayName}
           maxLength={60}
@@ -64,7 +64,6 @@ export function ProfileDetailsForm({ displayName, username, bio, avatarUrl }: Pr
             value={values.username}
             maxLength={30}
             autoComplete="username"
-            placeholder={t.usernamePlaceholder}
             onChange={(event) => setValues({ ...values, username: event.target.value.toLowerCase() })}
           />
         </div>

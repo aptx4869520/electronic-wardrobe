@@ -34,7 +34,7 @@ export function JoinByLink() {
 
   return (
     <form className={styles.join} onSubmit={open}>
-      <label htmlFor="friend-invite">{t.label}</label>
+      <label htmlFor="friend-invite" data-required-mark>{t.label}</label>
       <div className={styles.joinRow}>
         <input
           id="friend-invite"

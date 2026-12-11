@@ -9,18 +9,10 @@
 }
 
 .header h1 {
-  margin: 0 0 12px;
+  margin: 0;
   font-size: var(--type-title);
   font-weight: 540;
   letter-spacing: -0.01em;
-}
-
-.header p {
-  margin: 0;
-  /* The intro's second sentence starts its own line. */
-  white-space: pre-line;
-  color: var(--color-muted);
-  line-height: 1.6;
 }
 
 /* Photos, the basics, more details (owner, 2026-12-11, layout A of docs/proposals/new-piece-layouts.html). */
@@ -400,8 +392,8 @@
 .sizesWithDiagram {
   display: grid;
   grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
-  /* Held at the top, so the drawing stays put however many sizes a kind asks for. */
-  align-items: start;
+  /* The drawing in the middle of its sizes, however many a kind asks for (owner, 2026-12-11). */
+  align-items: center;
   gap: 8px 20px;
   /* Room between the heading and the drawing's top labels. */
   margin-top: 32px;

@@ -143,7 +143,7 @@ function WishRow({ wish, onGone, pieces, body }: {
         {wish.note ? <span className={styles.wishNote}>{wish.note}</span> : null}
         {askCategory ? (
           <div className={styles.wishAsk}>
-            <span>{t.whatKind}</span>
+            <span data-required-mark>{t.whatKind}</span>
             <MorphSelect className={styles.wishSelect} ariaLabel={t.whatKind} required value={category} placeholder={t.choose}
               options={GARMENT_CATEGORIES.map((value) => ({ value, label: g.category(value) }))} onChange={(value) => setCategory(value as GarmentCategory)} />
           </div>
@@ -257,7 +257,7 @@ export function WishesPanel({ wishes: initial, pieces = [], body = null }: {
           </button>
           <input ref={pictureInput} type="file" hidden accept={PICTURE_TYPES} onChange={(event) => choosePicture(event.target.files?.[0] ?? null)} />
           <div className={styles.wishFormFields}>
-            <input {...field("name")} placeholder={t.name} maxLength={120} aria-label={t.name} className={styles.wishWide} required />
+            <input {...field("name")} placeholder={`${t.name} *`} maxLength={120} aria-label={t.name} className={styles.wishWide} required />
             <MorphSelect className={styles.wishSelect} ariaLabel={t.category} value={draft.category} placeholder={t.category}
               options={[{ value: "", label: t.category }, ...GARMENT_CATEGORIES.map((value) => ({ value, label: g.category(value) }))]} onChange={(category) => setDraft({ ...draft, category })} />
             <input {...field("price")} placeholder={t.price(currencySymbol)} inputMode="numeric" pattern="[0-9]*" aria-label={t.priceLabel(currencySymbol)} />

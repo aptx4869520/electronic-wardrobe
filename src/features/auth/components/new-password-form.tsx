@@ -50,7 +50,7 @@ export function NewPasswordForm() {
   return (
     <form className={styles.passwordForm} onSubmit={save}>
       <div className={styles.passwordHead}>
-        <label htmlFor="new-password" className={styles.fieldLabel}>{t.label}</label>
+        <label htmlFor="new-password" data-required-mark className={styles.fieldLabel}>{t.label}</label>
         <small className={styles.hint}>{t.hint(MIN_PASSWORD)}</small>
       </div>
       <input

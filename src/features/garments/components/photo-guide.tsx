@@ -94,6 +94,7 @@ export function PhotoGuide({ openFirst = false }: { readonly openFirst?: boolean
         <h2 id={`${id}-title`}>{t.guideTitle}</h2>
         <button type="button" className={styles.close} aria-label={t.guideClose} onClick={() => drawer.current?.close()}><CloseIcon /></button>
       </div>
+      <p className={styles.lead}>{t.guideLead}</p>
       <div className={styles.split}>
         <div className={styles.tabs} role="tablist" aria-orientation="vertical" aria-labelledby={`${id}-title`} onKeyDown={onKeyDown}>
           {TIPS.map(({ kind }, index) => (

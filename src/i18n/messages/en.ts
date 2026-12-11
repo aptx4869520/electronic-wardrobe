@@ -93,7 +93,7 @@ export const en = {
     linkLabel: "Where to buy it",
     note: "Note",
     picture: "Picture",
-    pictureAdd: "Add a picture (optional)",
+    pictureAdd: "Add a picture",
     pictureChange: (name: string) => `Picture: ${name}, change`,
     keep: "Keep this wish",
     empty: "Nothing yet. Add the things you are thinking of buying.",
