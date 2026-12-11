@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>拍攝說明：排版樣張</title>
+<style>
+:root{--canvas:#f1efe9;--ink:#0b0b0b;--muted:#68645c;--line:#d9d5cc;--surface:#faf8f3;--good:#2f6b3b;--bad:#b3261e;--on:#fff;color-scheme:light}
+:root[data-theme=dark]{--canvas:#141412;--ink:#f1eee8;--muted:#a09b92;--line:#34322e;--surface:#1d1c19;--good:#7fc28a;--bad:#f2877d;--on:#141412;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--ink);font:16px/1.6 "Geist",-apple-system,"PingFang TC",sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}button:focus{outline:none}
+main{width:min(700px,100% - 40px);margin:0 auto;padding:0 0 90px}
+.bar{position:sticky;top:0;z-index:9;display:flex;gap:4px 18px;flex-wrap:wrap;align-items:center;padding:14px 0;background:var(--canvas);font-size:.84rem}
+.bar a{color:var(--muted);text-decoration:none}.bar a:hover{color:var(--ink)}.bar button{margin-left:auto;color:var(--muted)}.bar button:hover{color:var(--ink)}
+article{padding-top:52px;scroll-margin-top:10px}.note{margin:0 0 18px;color:var(--muted);font-size:.84rem}.note b{display:block;color:var(--ink);font-size:1.05rem;font-weight:560}
+h2{margin:0 0 14px;font-size:1.05rem;font-weight:560}h3{margin:0;font-size:.88rem;font-weight:560;line-height:1.5}p.t{margin:0;color:var(--muted);font-size:.84rem;line-height:1.6}
+img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px}.foot{margin:16px 0 0;color:var(--muted);font-size:.8rem}
+.panel{padding:20px;border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);border-radius:14px;background:var(--surface)}
+.ic{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;display:block}
+.a .row{display:grid;grid-template-columns:150px 1fr 28px;gap:0 20px;padding:11px 0;align-items:start}.a .row+.row{border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.a .eye{display:grid;place-items:center;width:28px;height:24px;border-radius:7px;color:var(--muted);transition:.16s}.a .eye:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.b .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:26px 18px}.b .pic{position:relative;overflow:hidden;border-radius:8px;margin-bottom:10px}.b img{aspect-ratio:4/3;object-position:50% 45%}
+.b .bad{position:absolute;inset:0;opacity:0;transition:opacity .24s}.b .cell:hover .bad{opacity:1}.b .mark{position:absolute;left:8px;bottom:8px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--good);color:var(--on);transition:background .24s}
+.b .cell.has:hover .mark{background:var(--bad)}.b .mark .ic{width:12px;height:12px;stroke-width:2.6}.b .x{display:none}.b .cell.has:hover .x{display:block}.b .cell.has:hover .ok{display:none}
+.c .split{display:grid;grid-template-columns:200px 1fr;gap:28px}.c .tabs{display:grid;align-content:start;gap:2px}.c .tabs button{position:relative;padding:8px 10px 8px 14px;border-radius:7px;color:var(--muted);font-size:.88rem;line-height:1.45;transition:.18s}
+.c .tabs button::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:2px;border-radius:2px;background:var(--ink);transform:scaleY(0);transition:transform .2s}.c .tabs button:hover{color:var(--ink)}.c .tabs button[aria-selected=true]{color:var(--ink);font-weight:560}.c .tabs button[aria-selected=true]::before{transform:none}
+#Cv{min-height:350px}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,168px));gap:14px;margin-bottom:14px}.cap{display:flex;gap:6px;align-items:center;margin-top:7px;color:var(--muted);font-size:.78rem}.cap .ic{width:13px;height:13px;stroke-width:2.4;flex:none}.cap.g .ic{color:var(--good)}.cap.n .ic{color:var(--bad)}
+.c .view{animation:in .26s ease}@keyframes in{from{opacity:0;transform:translateY(5px)}}
+.d .strip{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}.d .s{display:grid;gap:8px;align-content:start;text-align:center;font-size:.76rem;line-height:1.4;color:var(--muted);transition:color .18s}.d .s:hover,.d .s[aria-selected=true]{color:var(--ink)}.d .s img{opacity:.62;transition:opacity .18s}.d .s:hover img,.d .s[aria-selected=true] img{opacity:1}
+.d .s i{display:block;height:2px;border-radius:2px;background:var(--ink);transform:scaleX(0);transition:transform .22s}.d .s[aria-selected=true] i{transform:none}.d .say{min-height:48px;margin-top:14px}
+.e .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px 34px}.e .it{display:grid;grid-template-columns:20px 1fr;gap:0 10px}.e .it .lead{padding-top:2px;color:var(--muted)}.e .it button{display:flex;align-items:center;gap:6px}.e .it button .ic{width:14px;height:14px;color:var(--muted);transition:transform .22s}.e .it.open button .ic{transform:rotate(180deg)}
+.e .more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s cubic-bezier(.2,.8,.2,1)}.e .it.open .more{grid-template-rows:1fr}.e .more>div{overflow:hidden}.e .more p{padding-top:4px}
+@media(max-width:620px){.a .row{grid-template-columns:1fr 28px}.a .row p{grid-column:1/-1;grid-row:2}.b .grid{grid-template-columns:1fr 1fr}.c .split{grid-template-columns:1fr;gap:18px}.d .strip{grid-template-columns:repeat(3,1fr)}.e .cols{grid-template-columns:1fr}}
+#pop{position:fixed;z-index:20;width:324px;padding:15px;border-radius:14px;background:var(--surface);box-shadow:0 14px 36px rgb(11 11 11/16%),0 0 0 1px color-mix(in srgb,var(--ink) 8%,transparent);opacity:0;pointer-events:none;translate:0 5px;transition:opacity .16s,translate .16s}#pop.on{opacity:1;translate:0}#pop .pair{grid-template-columns:1fr 1fr;gap:10px;margin:0}
+</style></head><body><main>
+<nav class="bar"><a href="#a">A 對齊清單</a><a href="#b">B 照片格</a><a href="#c">C 左選右看</a><a href="#d">D 照片列</a><a href="#e">E 精簡兩欄</a><button id="th">切換深色</button></nav>
+<article id="a" class="a"><p class="note"><b>A　對齊清單</b>標題、說明、圖示各自一欄，上下對齊。滑到右側圖示看範例。改動最小。</p><section class="panel"><h2>如何拍攝單品</h2><div id="A"></div><p class="foot">沒有背面照片的話，360° 檢視兩面都會顯示正面。</p></section></article>
+<article id="b" class="b"><p class="note"><b>B　照片格</b>每項直接看到正確示範，滑過去換成錯誤示範。沒有外框。</p><h2>如何拍攝單品</h2><div class="grid" id="B"></div><p class="foot">沒有背面照片的話，360° 檢視兩面都會顯示正面。</p></article>
+<article id="c" class="c"><p class="note"><b>C　左選右看</b>左邊六個重點，滑過或點選後，右邊顯示對錯照片與說明。一次只讀一項。</p><h2>如何拍攝單品</h2><div class="split"><div class="tabs" role="tablist" id="Ct"></div><div id="Cv"></div></div><p class="foot">沒有背面照片的話，360° 檢視兩面都會顯示正面。</p></article>
+<article id="d" class="d"><p class="note"><b>D　照片列</b>六張小圖排成一列，說明只在下方顯示一項。</p><h2>如何拍攝單品</h2><div class="strip" role="tablist" id="D"></div><div class="say" id="Ds"></div><p class="foot" style="margin-top:4px">沒有背面照片的話，360° 檢視兩面都會顯示正面。</p></article>
+<article id="e" class="e"><p class="note"><b>E　精簡兩欄</b>只列六個重點，點一下展開說明，滑過圖示看範例。文字最少、最省高度。</p><section class="panel"><h2>如何拍攝單品</h2><div class="cols" id="E"></div></section></article>
+</main><div id="pop"></div>
+<script>
+const P = "/public/photo-guides/shirt-", G = "straight";
+const T = [
+  ["盡量平放", "床、桌子或乾淨的地板拍出來的效果最好。掛在牆上拍也可以：衣架、夾子和掛勾都會自動去除，但如果夾子蓋住布料，可能會留下一小塊缺口。", null, ["平放，讓整件單品都入鏡"], "M3 17h18M5 13l7-4 7 4-7 4z"],
+  ["正面朝上，整理平整", "把袖子和褲管攤直，不要有折到底下或斜拍的部分。試穿會依這張照片幫人台穿上，所以折起來或皺掉的單品會變形。", "tilted", ["從正上方拍", "避免傾斜角度"], "M12 3v12M7 10l5 5 5-5M4 20h16"],
+  ["整件都在畫面裡", "邊緣不要被裁掉，也不要只拍特寫。", "cropped", ["四周留一點空間", "避免邊緣被裁掉"], "M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"],
+  ["背景素色、有對比", "深色衣服放在淺色底面，淺色衣服放在深色底面。避免有花紋的床單或雜亂的牆面。", "light-on-white", ["淺色放在深色上", "避免淺色放在淺色上"], "M12 3a9 9 0 1 0 0 18zM12 3a9 9 0 0 1 0 18"],
+  ["柔和的日光", "避免閃光燈和強烈的陰影。", "dim-light", ["均勻的日光", "避免昏暗、不均勻的光線"], "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5"],
+  ["一張照片一件單品", "拍背面時，把同一件單品翻面，在同一個位置再拍一次。", "back", ["正面", "背面（選填）"], "M4 7h12l-3-3M20 17H8l3 3"],
+];
+const ic = (d) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const OK = ic("M5 12l5 5L19 7"), NO = ic("M6 6l12 12M18 6L6 18"), IMG = ic("M7 4h13v12H7zM4 8v12h13M9 14l3-4 3 3 2-2 2 3"), DOWN = ic("M6 9l6 6 6-6");
+const im = (n) => `<img src="${P}${n}.webp" alt="">`, $ = (i) => document.getElementById(i);
+const second = (x) => { const b = x[2] === "back"; return `<div>${im(x[2])}<div class="cap ${b ? "g" : "n"}">${b ? OK : NO}${x[3][1]}</div></div>`; };
+const pair = (x) => `<div class="pair"><div>${im(G)}<div class="cap g">${OK}${x[3][0]}</div></div>${x[2] ? second(x) : ""}</div>`;
+$("A").innerHTML = T.map((x, i) => `<div class="row"><h3>${x[0]}</h3><p class="t">${x[1]}</p><button class="eye" data-pop="${i}" aria-label="看範例">${IMG}</button></div>`).join("");
+$("B").innerHTML = T.map((x, i) => { const has = x[2] && x[2] !== "back"; return `<div class="cell ${has ? "has" : ""}"><div class="pic">${im(i === 5 ? "back" : G)}${has ? `<div class="bad">${im(x[2])}</div>` : ""}<span class="mark"><span class="ok">${OK}</span><span class="x">${NO}</span></span></div><h3>${x[0]}</h3><p class="t">${x[1].split("。")[0]}。</p></div>`; }).join("");
+$("Ct").innerHTML = T.map((x, i) => `<button role="tab" data-c="${i}">${x[0]}</button>`).join("");
+const pickC = (i) => { document.querySelectorAll("[data-c]").forEach((b, j) => b.setAttribute("aria-selected", i === j)); $("Cv").innerHTML = `<div class="view">${pair(T[i])}<p class="t">${T[i][1]}</p></div>`; };
+pickC(1);
+$("D").innerHTML = T.map((x, i) => `<button class="s" role="tab" data-d="${i}">${im([G, "tilted", "cropped", "light-on-white", "dim-light", "back"][i])}<i></i>${x[0]}</button>`).join("");
+const pickD = (i) => { document.querySelectorAll("[data-d]").forEach((b, j) => b.setAttribute("aria-selected", i === j)); $("Ds").innerHTML = `<p class="t">${T[i][1]}</p>`; };
+pickD(0);
+$("E").innerHTML = T.map((x, i) => `<div class="it"><span class="lead" data-pop="${i}">${ic(x[4])}</span><div><button data-e><h3>${x[0]}</h3>${DOWN}</button><div class="more"><div><p class="t">${x[1]}</p></div></div></div></div>`).join("");
+document.addEventListener("pointerover", (e) => {
+  const c = e.target.closest("[data-c]"), d = e.target.closest("[data-d]"), p = e.target.closest("[data-pop]"), q = $("pop");
+  if (c && c.getAttribute("aria-selected") !== "true") pickC(+c.dataset.c);
+  if (d) pickD(+d.dataset.d);
+  if (!p) { q.classList.remove("on"); return; }
+  const r = p.getBoundingClientRect(); q.innerHTML = pair(T[p.dataset.pop]);
+  q.style.left = Math.max(12, Math.min(r.left - 12, innerWidth - 336)) + "px";
+  q.style.top = (r.bottom + 270 > innerHeight ? r.top - 272 : r.bottom + 8) + "px"; q.classList.add("on");
+});
+document.addEventListener("click", (e) => {
+  const c = e.target.closest("[data-c]"), d = e.target.closest("[data-d]"), x = e.target.closest("[data-e]");
+  if (c) pickC(+c.dataset.c); if (d) pickD(+d.dataset.d); if (x) x.closest(".it").classList.toggle("open");
+});
+$("th").onclick = () => { const r = document.documentElement, dark = r.dataset.theme === "dark"; r.dataset.theme = dark ? "light" : "dark"; $("th").textContent = dark ? "切換深色" : "切換淺色"; };
+</script></body></html>

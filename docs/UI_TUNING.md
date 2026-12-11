@@ -254,6 +254,8 @@ Face-reference mode (ADR 0067): personal-photo-studio now labels the right impor
 
 2026-12-11: the dress became one white long-sleeve shirt, a more neutral piece (`public/photo-guides/shirt-*.webp`, 600×800, no EXIF, about 205 KB in all). Floor, sheet, light and angles follow the dress photos. Straight-on, tilted, light-on-white and back: google/nano-banana on Replicate, from a shirt photo the owner supplied, neck label removed; cropped and dim-light are made from the straight-on one.
 
+2026-12-11 layout (owner chose C of `docs/proposals/photo-guide-layouts.html`): `photo-guide.tsx` replaces `photo-guide-example.tsx`; the icons and pop-up panels above are gone. Tips are vertical tabs on the left, the chosen tip's photos and text on the right, without a box. `photo-guide.module.css`: `.split` column 200px, gap 28px; `.pair` photos up to 168px wide; `.panels` stacks every tip in one cell so the height never changes; 240ms fade in. `HOVER_DELAY_MS` (90) keeps a mouse crossing the list from switching tips; `FIRST_OPEN` is the tip shown first. One column below 640px.
+
 ### 方案價格與條列（2026-11-27）
 - `src/features/payments/components/plans-view.module.css`：`.was` 的 `gap: 10px` 控制原價與折扣間距；`.points li` 的 `padding-inline-start: 12px` 控制項目符號到文字的縮排，偽元素定位在起始側，讓後續行對齊首字。
 

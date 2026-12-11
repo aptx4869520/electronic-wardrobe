@@ -18,7 +18,7 @@ import { MeasureDiagram } from "@/features/garments/components/measure-diagram";
 import { SizeTip } from "@/features/garments/components/size-tip";
 import { sizeKindOf, drawingCutOf, type DrawingCut, parseMeasurements, MEASUREMENT_FIELDS, SIZES_OF, type SizeKind, type MeasurementKey } from "@/features/garments/measurements";
 import styles from "@/features/garments/components/garment-create-form.module.css";
-import { PhotoGuideExample } from "@/features/garments/components/photo-guide-example";
+import { PhotoGuide } from "@/features/garments/components/photo-guide";
 import { MorphSelect } from "@/components/morph-select/morph-select";
 import { estimate, ProgressMeter, useTicker } from "@/components/progress/progress-meter";
 import { useMessages } from "@/i18n/client";
@@ -275,18 +275,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
         <p>{t.intro}</p>
       </header>
 
-      <section className={styles.guide} aria-labelledby="photo-guide-title">
-        <h2 id="photo-guide-title">{t.guideTitle}</h2>
-        <ul>
-          <li><strong>{t.flatLead}</strong><PhotoGuideExample kind="flat" /> {t.flatBody}</li>
-          <li><strong>{t.straightLead}</strong><PhotoGuideExample kind="straight" /> {t.straightBody}</li>
-          <li><strong>{t.frameLead}</strong><PhotoGuideExample kind="frame" /> {t.frameBody}</li>
-          <li><strong>{t.contrastLead}</strong><PhotoGuideExample kind="contrast" /> {t.contrastBody}</li>
-          <li><strong>{t.lightLead}</strong><PhotoGuideExample kind="light" /> {t.lightBody}</li>
-          <li><strong>{t.sidesLead}</strong><PhotoGuideExample kind="sides" /> {t.sidesBody}</li>
-          <li>{t.noBack}</li>
-        </ul>
-      </section>
+      <PhotoGuide />
 
       <div className={styles.photos}>
         <PhotoField
