@@ -1,15 +1,16 @@
 # Current State
-Updated: 2026-12-11 · `feature/supabase-auth`（2026-11-30 創作室／媒體庫與驗收修正一併提交推送）；Production 分支仍為 `feature/midterm-integration`（舊版、Firebase 登入）。
+Updated: 2026-12-11 · `feature/supabase-auth`（2026-11-30 創作室／媒體庫與驗收修正一併提交推送）；2026-12-11 起新版就是 Production（分支 `feature/midterm-integration`，與開發分支同一提交）。
 
 ## 目標
 Ordrobe 個人衣櫃、穿搭、創作室、媒體庫與社交。舊狀態見 [封存](docs/archive/CURRENT_STATE-before-photo-tools-2026-11-27.md)；決策見 DECISIONS.md／ADR。
 
 ## 目前狀態
-- 2026-12-11 天氣膠囊窄畫面修正（未推送）：原本 `.weather` 固定扣掉 140px 給 2D／360° 切換鈕，375px 時溫度與降雨被切掉。現在舞台 480px 以下天氣獨佔第一列、切換鈕移到第二列；地點太長才用省略號。數值見 docs/UI_TUNING.md「Weather row on narrow stages」。
+- 2026-12-11 新版成為 Production（擁有者要求）：`feature/midterm-integration` 快轉到 `dfe8c77`；`ordrobe.com` 取消綁定預覽分支，改接 Production。**推 `feature/supabase-auth` 只產生 Preview，不會更新 ordrobe.com；要上線須再推到 `feature/midterm-integration`（先問擁有者）。** 環境變數：Supabase 網址與公開金鑰、`RESEND_API_KEY`、`EMAIL_FROM`、`ADMIN_EMAILS` 擴大到 Production，`SITE_URL` 改為 `https://ordrobe.com`；Production 的 `SUPABASE_SERVICE_ROLE_KEY` 仍是 10-15 那把，實測可用；綠界改用 Production 自己的設定（Preview 是測試環境），付款未實測。退回：Vercel 的 `ordrobe.com` 網域重新綁 `feature/supabase-auth`。Firebase 變數等穩定一週後再移除（提案 0002 第 6 階段）。
+- 2026-12-11 天氣膠囊窄畫面修正（已上線）：原本 `.weather` 固定扣掉 140px 給 2D／360° 切換鈕，375px 時溫度與降雨被切掉。現在舞台 480px 以下天氣獨佔第一列、切換鈕移到第二列；地點太長才用省略號。數值見 docs/UI_TUNING.md「Weather row on narrow stages」。
 - 2026-12-10 介面修正：全站必填欄位紅色 *＋漏填發紅抖動；點擊後不再殘留選取外觀（ADR 0111，建置時自動處理，`postcss.config.mjs`＋`tools/postcss/`）；媒體庫各分頁共用頁首不再跳位；照片說明列與刪除確認排成一行；選圖器與畫質選單排版；深色背景去光暈；「模特兒試穿」改「人台試穿」；推薦碼無人使用時不顯示「還沒有人用過」。
 - 2026-12-10 創作室改為版面 A（左圖右控、執行鈕固定位置、工具分組、裁切直接在照片上拖曳；空白區中性灰＋圖片圖示），數值見 docs/UI_TUNING.md「Studio layout A」。穿衣建議相同的時段合併成一列。
 - 2026-12-10 VIP 與推薦碼（ADR 0110，雲端 migration 已套）：管理者在個人頁「會員」發放有期限的 VIP（點數包成本價＋10%、每月上限 NT$3,000、含 Pro 功能）；註冊可填推薦碼或用 `/login?ref=CODE`（+10 點，首次原價付款再 +20 點）；會員頁看得到誰用誰的推薦碼。分潤未做。同日調整：期限加 180 天與 365 天，選取改成單一滑動淡底，會員列的加入／上次登入改用圖示並縮成右側窄欄，無限點數顯示 ∞，中間刻意留白給之後的推薦人頭像等資訊。
-- 2026-11-30 網址：`ordrobe.com` 已上線，綁定 Preview 分支 `feature/supabase-auth`（Vercel 專案網域 gitBranch），`www` 308 轉 `ordrobe.com`；Cloudflare DNS 新增 A `@`→216.198.79.1、CNAME `www`→`3c03836f1bb2ac0a.vercel-dns-017.com`（僅 DNS）；Vercel 部署保護例外加入 `ordrobe.com`（其餘 Preview 網址仍受保護）。Turnstile 與 Supabase Site URL／`https://ordrobe.com/**` 原本就已設定。正式上線時改把網域接到 Production。
+- 2026-11-30 網址：`ordrobe.com` 已上線，綁定 Preview 分支 `feature/supabase-auth`（Vercel 專案網域 gitBranch），`www` 308 轉 `ordrobe.com`；Cloudflare DNS 新增 A `@`→216.198.79.1、CNAME `www`→`3c03836f1bb2ac0a.vercel-dns-017.com`（僅 DNS）；Vercel 部署保護例外加入 `ordrobe.com`（其餘 Preview 網址仍受保護）。Turnstile 與 Supabase Site URL／`https://ordrobe.com/**` 原本就已設定。（2026-12-11 已改接 Production。）
 - 2026-11-30 語言：沒選過語言時依瀏覽器第一語言，中文→繁中、其他或無→英文（`i18n/locales.ts`）；`<html lang>` 靜態預設 `en`，載入後依語言更新。首頁大圖移除小標與大標，`<h1>` 改為僅讀屏可見（`landing-hero.tsx`）。
 - 2026-11-30 驗收修正：場景名稱單一來源＝`compose.ts` 的 `photoStudio.studios`（明亮白／柔白／暖米色／水泥灰／暖炭灰／純黑／自然窗光），`library-assets/words.ts` 引用它；參考圖頁「臉部照／衣服圖」同時篩選列表；選圖器未載入顯示「載入中」，只有失敗才顯示「目前無法使用」。
 - 媒體庫改為照片／影片／模特兒／場景／參考圖；移除照片工具導覽入口；generated model-create自動進模特兒。

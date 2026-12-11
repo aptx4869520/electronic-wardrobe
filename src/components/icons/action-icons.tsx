@@ -197,3 +197,13 @@ export function DownloadIcon() {
 export function PlusIcon() {
   return <svg {...PROPS} width={14} height={14}><path d="M8 3v10M3 8h10" /></svg>;
 }
+
+// No limit (points): two equal loops, drawn rather than typed, as fonts draw ∞ with uneven ones. The box
+// ends at the line itself, so it can be lined up with text.
+export function InfinityIcon({ width }: { readonly width: number }) {
+  return (
+    <svg viewBox="3.5 2.5 41 19" width={width} height={(width * 19) / 41} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+      <path d="M24 12c-4.2-5.4-7.6-8-11-8a8 8 0 0 0 0 16c3.4 0 6.8-2.6 11-8zm0 0c4.2 5.4 7.6 8 11 8a8 8 0 0 0 0-16c-3.4 0-6.8 2.6-11 8z" />
+    </svg>
+  );
+}

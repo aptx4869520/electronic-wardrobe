@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { InfinityIcon } from "@/components/icons/action-icons";
 import { requireFilled } from "@/components/required-field/required-field";
 import { FREE_POINTS, OFFERS, PACKS, PASS_TIERS, PASSES, PLANS, planProduct, POINT_COST, priceFor, TIER_LIMITS, vipPackPoints, type MemberTier, type Product } from "@/features/credits/pricing";
 import { cancelPlan, startCheckout } from "@/features/payments/actions/payments";
@@ -251,9 +252,7 @@ export function PlansView({ member, signedIn, payments, currency }: PlansPageDat
               // the size of a number filled the card.
               <p className={styles.total}>
                 <span className={`${styles.unlimited} ${reveal.reveal}`} tabIndex={0}>
-                  <svg viewBox="0 0 48 24" width="56" height="28" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
-                    <path d="M24 12c-4.2-5.4-7.6-8-11-8a8 8 0 0 0 0 16c3.4 0 6.8-2.6 11-8zm0 0c4.2 5.4 7.6 8 11 8a8 8 0 0 0 0-16c-3.4 0-6.8 2.6-11 8z" />
-                  </svg>
+                  <InfinityIcon width={48} />
                   <span className={`${reveal.label} ${reveal.labelAfter} ${styles.unlimitedWord}`}>{t.unlimited}</span>
                 </span>
               </p>

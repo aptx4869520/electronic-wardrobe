@@ -66,12 +66,14 @@
 /* One narrow block of a fixed width, so its icons line up down the list and the middle of the row stays
    free for what comes later (owner, 2026-12-10: such as the faces of those who used a member's code). */
 .facts { display: flex; align-items: center; gap: 24px; color: var(--color-muted); font-size: 0.74rem; font-variant-numeric: tabular-nums; }
-.days { display: grid; gap: 4px; width: 132px; }
+.days { display: grid; grid-template-columns: max-content; gap: 4px; width: 132px; }
 .days p { margin: 0; white-space: nowrap; }
 .days .day { position: relative; display: flex; align-items: center; gap: 7px; width: fit-content; color: var(--color-ink); font-size: 0.8rem; }
 .day svg { display: block; width: 14px; height: 14px; fill: none; stroke: var(--color-muted); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .day .tip { right: auto; left: 0; }
-.endless { color: var(--color-ink); font-size: 1.1rem; line-height: 0; vertical-align: -0.12em; }
+/* Pieces start under the icons, points end where the dates end. */
+.days .holds { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 2px; }
+.endless { display: block; color: var(--color-ink); }
 .left { display: grid; gap: 3px; margin: 0; }
 .left strong { color: var(--color-ink); font-size: 0.8rem; font-weight: 560; }
 .left[data-soon] strong { color: var(--color-danger); }

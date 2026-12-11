@@ -89,3 +89,4 @@ stays priced in points.
 - 2026-12-10: Clothing advice puts neighbouring parts of the day with the same advice on one row, its range covering them all. The source stays the 12-hour CWA forecast (ADR 0107).
 - 2026-12-10: [Clothing advice by the hour, and by how it feels (ADR 0112)](docs/adr/0112-hourly-clothing-advice.md): county hourly forecast F-D0047-089 with the apparent temperature, the 12-hour forecast as the fallback. Supersedes the source named in ADR 0107 and in the line above.
 - 2026-12-11: "What to wear", free and AI, also dresses for how it feels, from the rest of today's hourly forecast ([ADR 0112, addendum](docs/adr/0112-hourly-clothing-advice.md)).
+- 2026-12-11: The new version is Production: `feature/midterm-integration` fast-forwarded to it and `ordrobe.com` serves Production instead of the Preview branch. Development stays on `feature/supabase-auth` (Preview); a release is a push to `feature/midterm-integration`, asked for first.

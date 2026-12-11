@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useId, useState } from "react";
-import { LinkIcon, PlusIcon } from "@/components/icons/action-icons";
+import { InfinityIcon, LinkIcon, PlusIcon } from "@/components/icons/action-icons";
 import { TipButton, VipForm } from "@/features/admin/components/vip-form";
 import { groupMembers, type MemberRow, type MemberVip } from "@/features/admin/members";
 import { formatInviteCode } from "@/features/friends/invite-code";
@@ -59,7 +59,7 @@ export function MembersList({ members, readAt }: { readonly members: readonly Me
   const [said, setSaid] = useState("");
   const baseId = useId();
   const day = (iso: string) =>
-    new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-GB", { timeZone: "Asia/Taipei", day: "numeric", month: locale === "zh-TW" ? "numeric" : "short", year: "numeric" }).format(new Date(iso));
+    new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-GB", { timeZone: "Asia/Taipei", day: "2-digit", month: locale === "zh-TW" ? "2-digit" : "short", year: "numeric" }).format(new Date(iso));
   const { vip, others } = groupMembers(members);
 
   const row = (member: MemberRow) => {
@@ -104,9 +104,11 @@ export function MembersList({ members, readAt }: { readonly members: readonly Me
             <div className={styles.days}>
               <Day label={t.joined} icon={<JoinedIcon />}>{day(member.joinedAt)}</Day>
               <Day label={t.lastIn} icon={<LastInIcon />}>{member.lastSignInAt ? day(member.lastSignInAt) : "—"}</Day>
-              <p>
-                {member.pieces === null ? t.noCloset : t.pieces(member.pieces)}
-                {member.unlimited ? <>｜<span role="img" aria-label={t.unlimited} className={styles.endless}>∞</span></> : member.points === null ? null : `｜${t.points(member.points)}`}
+              <p className={styles.holds}>
+                <span>{member.pieces === null ? t.noCloset : t.pieces(member.pieces)}</span>
+                {member.unlimited
+                  ? <span role="img" aria-label={t.unlimited} className={styles.endless}><InfinityIcon width={20} /></span>
+                  : member.points === null ? null : <span>{t.points(member.points)}</span>}
               </p>
             </div>
           </div>
