@@ -55,6 +55,12 @@ jobs:
       - name: Start local Supabase
         # Only the database, Storage and the gateway in front of them are needed.
         run: supabase start -x realtime,studio,mailpit,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: Create a throwaway sign-up hash key
+        # Without this Vault secret the sign-up limit lets everyone through (ADR 0094). The database
+        # makes a random one itself, so no value is written here or in the log.
+        run: |
+          psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -c \
+            "select vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'sign_up_hash_secret') is not null as created"
       - name: Database tests
         env:
           TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres

@@ -72,3 +72,5 @@ Final checkpoint: 483 passed/109 skipped; local PostgreSQL settlement 1 passed (
 2026-12-10 VIP 與推薦碼（ADR 0110）：擁有者選樣張 C＋點開 A、名稱定為 VIP，並同意本機資料表。本機已完成：發放／調整／撤銷 VIP、VIP 點數包換點與每月上限、註冊推薦碼與新人點數、會員頁的推薦來源。migration `20261210090000` 只套本機；在全新資料庫重放全部 41 支成功。瀏覽器以四個拋棄式帳號驗收深淺色、800px 與 375px，測試帳號已刪。未驗證：真實通過 Turnstile 的註冊、Google／GitHub 帶推薦碼回來、綠界真實付款。雲端 migration 已由擁有者同意後套用並讀回，再提交推送 `feature/supabase-auth`。推薦分潤未做，前置是付款退款狀態。
 
 2026-12-11 weather pill on narrow stages: place, temperature and rain now fit at 375px; the view switch drops to the second row at a stage width of 480px and below. CSS plus the hover text only; fold timing and the hanger panel unchanged. Checked with live CWA data on a temporary route (removed), signed out; not yet seen on a signed-in /outfits. See docs/UI_TUNING.md.
+
+2026-12-11 CI 修正：zod 升 4.6.7；`ci.yml` 的資料庫測試前新增隨機臨時 `sign_up_hash_secret`。雲端資料庫未動；GitHub CI 待推送後確認。詳見 CURRENT_STATE.md。
