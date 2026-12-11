@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>新增單品：版面樣張</title>
+<style>
+:root{--canvas:#f1efe9;--ink:#0b0b0b;--muted:#68645c;--line:#d9d5cc;--surface:#faf8f3;--good:#2f6b3b;--bad:#b3261e;--inv:#f7f4ee;color-scheme:light}
+:root[data-theme=dark]{--canvas:#141412;--ink:#f1eee8;--muted:#a09b92;--line:#34322e;--surface:#1d1c19;--good:#7fc28a;--bad:#f2877d;--inv:#141412;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--ink);font:15px/1.6 "Geist",-apple-system,"PingFang TC",sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}button:focus{outline:none}h1,h2,p{margin:0}
+.bar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;padding:12px 24px;background:var(--canvas);border-bottom:1px solid var(--line);font-size:.84rem}
+.bar button{color:var(--muted);transition:color .16s}.bar button:hover,.bar button[aria-pressed=true]{color:var(--ink)}.bar button[aria-pressed=true]{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}.bar i{width:1px;height:16px;background:var(--line)}.bar #h{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+.why{padding:14px 24px 0;color:var(--muted);font-size:.82rem;max-width:60em}.why b{color:var(--ink);font-weight:560}
+form{margin:0 auto;padding:44px 24px 90px}
+h1{font-size:1.375rem;font-weight:540;letter-spacing:-.01em}.intro{margin-top:10px;color:var(--muted);font-size:.9rem}
+h2{font-size:1.05rem;font-weight:560}h2 small{margin-left:8px;color:var(--muted);font-size:.78rem;font-weight:400}
+.row{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:18px}
+.how{display:inline-flex;gap:6px;align-items:center;color:var(--muted);font-size:.82rem;transition:color .16s}.how:hover{color:var(--ink)}svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}.how .dn{width:12px;height:12px;transition:transform .24s}.how[aria-expanded=true] .dn{transform:rotate(180deg)}
+.up{display:grid;grid-template-columns:1fr 1fr;gap:16px}.drop{position:relative;display:grid;align-content:end;min-height:230px;padding:14px 16px;border:1px dashed color-mix(in srgb,var(--ink) 28%,transparent);border-radius:14px;background:var(--surface);font-size:.84rem;font-weight:560;overflow:hidden;width:100%;transition:border-color .16s}.drop:hover{border-color:var(--ink)}.drop::before{content:"+";position:absolute;left:50%;top:50%;translate:-50% -60%;font-size:1.9rem;font-weight:300;color:var(--muted)}small{color:var(--muted);font-weight:400}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:18px 20px;align-items:end}.f{display:grid;gap:7px;font-size:.8rem;font-weight:560}.f.w{grid-column:1/-1}.f span+span{display:flex;align-items:center;justify-content:flex-end;min-height:46px;padding:0 14px;border:1px solid color-mix(in srgb,var(--ink) 20%,transparent);border-radius:10px;background:var(--surface);color:var(--muted)}
+.f .info{display:inline-grid;vertical-align:-3px;margin-left:3px;color:var(--muted);position:relative}.f .info svg{width:14px;height:14px}.f .info:hover::after{content:attr(data-t);position:absolute;left:-8px;bottom:22px;z-index:5;width:max-content;max-width:210px;padding:7px 10px;border-radius:8px;background:var(--ink);color:var(--inv);font-weight:400;font-size:.74rem;line-height:1.45}
+.sec+.sec{margin-top:var(--sec,56px)}.line .sec+.sec{padding-top:36px;margin-top:40px;position:relative}.line .sec+.sec::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,var(--line) 60%,transparent)}
+.act{display:flex;gap:18px;align-items:center;margin-top:40px}.go{min-height:48px;padding:0 24px;min-width:168px;border-radius:14px;background:var(--ink);color:var(--inv);font-size:.84rem;font-weight:560;text-align:center}.act .no{color:var(--muted);font-size:.84rem}
+.fold{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .34s cubic-bezier(.2,.8,.2,1),opacity .24s,visibility 0s .34s}.fold.on{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .34s cubic-bezier(.2,.8,.2,1),opacity .3s}.fold>div{overflow:hidden;min-height:0}
+/* guide */
+.gd{display:grid;grid-template-columns:180px 1fr;gap:26px;padding-bottom:30px}.gd .tabs{display:grid;align-content:start;gap:2px}.gd .tabs button{position:relative;padding:7px 10px 7px 14px;color:var(--muted);font-size:.86rem;font-weight:500}.gd .tabs button:hover,.gd .tabs button[aria-selected=true]{color:var(--ink)}.gd .tabs button[aria-selected=true]::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:2px;background:var(--ink)}
+.gd .pics{display:grid;grid-template-columns:repeat(2,minmax(0,150px));gap:12px}.gd img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:9px}.gd figure{margin:0;font-size:.77rem;color:var(--muted)}.gd figcaption{display:flex;gap:5px;align-items:center;margin-top:6px}.gd figcaption svg{width:13px;height:13px;stroke-width:2.2;color:var(--good)}.gd figcaption.n svg{color:var(--bad)}.gd .say{margin-top:12px;color:var(--muted);font-size:.82rem;min-height:4em}
+.side .gd,.drawer .gd{grid-template-columns:1fr;gap:16px}.side .gd{padding:18px 0 0}
+/* two columns */
+.two{display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);gap:72px;align-items:start}.two .side{position:sticky;top:76px}.two .up{grid-template-columns:1fr;gap:12px}.two .drop.front{aspect-ratio:1;min-height:0}.two .drop.back{min-height:84px}.two .drop.back::before{left:auto;right:20px;translate:0 -50%;font-size:1.5rem}.two .drop.back{align-content:center}
+.drawer{position:fixed;z-index:30;top:0;right:0;bottom:0;width:min(400px,100vw);padding:26px;overflow-y:auto;background:var(--surface);box-shadow:-18px 0 60px rgb(0 0 0/16%);translate:105% 0;visibility:hidden;transition:translate .36s cubic-bezier(.2,.8,.2,1),visibility 0s .36s}.drawer.on{translate:0;visibility:visible;transition:translate .36s cubic-bezier(.2,.8,.2,1)}.drawer .row button{color:var(--muted)}
+.steps{display:flex;gap:26px;margin:24px 0 34px;font-size:.86rem;color:var(--muted)}.steps button{padding-bottom:8px;border-bottom:2px solid transparent}.steps [aria-selected=true]{color:var(--ink);font-weight:560;border-color:var(--ink)}.sw{animation:in .28s ease}@keyframes in{from{opacity:0;transform:translateX(10px)}}
+@media(max-width:860px){.two{grid-template-columns:1fr;gap:48px}.two .side{position:static}.two .drop.front{aspect-ratio:4/3}}
+@media(max-width:600px){.fields,.gd{grid-template-columns:1fr}.up{gap:10px}.drop{min-height:180px}}
+</style></head><body>
+<nav class="bar"><button data-v="A">A 單欄分區</button><button data-v="B">B 左右分版</button><button data-v="C">C 左右＋說明側板</button><button data-v="D">D 兩步驟</button><i></i><button data-u="1">第一次使用</button><button data-u="0">已有單品</button><i></i><button id="th">切換深色</button><span id="h"></span></nav>
+<p class="why" id="why"></p><main id="m"></main><aside class="drawer" id="dr"></aside>
+<script>
+const P = "/public/photo-guides/shirt-";
+const T = [["盡量平放", "床、桌子或乾淨的地板拍出來的效果最好。掛在牆上拍也可以，衣架和夾子會自動去除。", null, ["整件單品都入鏡"]], ["正面朝上，整理平整", "把袖子和褲管攤直，不要有折到底下或斜拍的部分。", "tilted", ["從正上方拍", "避免傾斜角度"]], ["整件都在畫面裡", "邊緣不要被裁掉，也不要只拍特寫。", "cropped", ["四周留一點空間", "避免邊緣被裁掉"]], ["背景素色、有對比", "深色衣服放在淺色底面，淺色衣服放在深色底面。", "light-on-white", ["淺色放在深色上", "避免淺色放在淺色上"]], ["柔和的日光", "避免閃光燈和強烈的陰影。", "dim-light", ["均勻的日光", "避免昏暗的光線"]], ["一張照片一件單品", "拍背面時，把同一件單品翻面，在同一個位置再拍一次。", "back", ["正面", "背面（選填）"]]];
+const WHY = {
+  A: "<b>A　單欄分區</b>　維持現在的單欄，分成「照片／基本資料／更多細節」三區，每區有標題、間距拉大到 56px 並用淡線分隔。說明收成照片標題右邊的一個小連結。",
+  B: "<b>B　左右分版</b>　左邊照片固定不動，右邊填資料。寬螢幕幾乎不用捲動，填欄位時一直看得到衣服。說明在照片下方展開。",
+  C: "<b>C　左右＋說明側板</b>　版面同 B，說明改成從右側滑出的側板，打開或關上都不會推動表單。",
+  D: "<b>D　兩步驟</b>　先放照片，再填資料，每一步都很短。但常用的人每次都要多按一次。",
+};
+const s = (d) => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`;
+const OK = s("M3 8.5l3.2 3L13 4.5"), NO = s("M4 4l8 8M12 4l-8 8"), CAM = s("M2.500 5h2.500l1-1.500h4L11 5h2.500v7.500h-11zM8 10.500a2 2 0 1 0 0-4 2 2 0 0 0 0 4"), DN = `<svg class="dn" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>`, INFO = s("M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12M8 7.500V11M8 5v.01");
+const $ = (i) => document.getElementById(i);
+let v = "B", first = false, open = false, tip = 1, step = 0, more = false;
+const guide = () => `<div class="gd"><div class="tabs" role="tablist">${T.map((x, i) => `<button type="button" role="tab" data-t="${i}" aria-selected="${i === tip}">${x[0]}</button>`).join("")}</div><div>${panel()}</div></div>`;
+const panel = () => { const x = T[tip], good = x[2] === "back"; return `<div class="pics"><figure><img src="${P}straight.webp" alt=""><figcaption>${OK}${x[3][0]}</figcaption></figure>${x[2] ? `<figure><img src="${P}${x[2]}.webp" alt=""><figcaption class="${good ? "" : "n"}">${good ? OK : NO}${x[3][1]}</figcaption></figure>` : ""}</div><p class="say">${x[1]}</p>`; };
+const how = () => `<button type="button" class="how" data-how aria-expanded="${open}">${CAM}如何拍攝${v === "C" ? "" : DN}</button>`;
+const fold = () => `<div class="fold ${open ? "on" : ""}" id="fold"><div>${guide()}</div></div>`;
+const drops = `<div class="up"><button type="button" class="drop front"><span>正面照片 <small>（選填）</small></span></button><button type="button" class="drop back"><span>背面照片 <small>（選填）</small></span></button></div>`;
+const f = (n, t = "", w = "") => `<label class="f ${w}"><span>${n}${t ? `<i class="info" data-t="${t}">${INFO}</i>` : ""}</span><span>${DN}</span></label>`;
+const name = `<label class="f w"><span>名稱</span><span></span></label>`;
+const base = () => `<section class="sec"><div class="row"><h2>基本資料</h2></div><div class="fields">${name}${f("類別")}${f("品牌", "選填")}${f("尺寸", "選填，照標籤上的")}${f("價格", "選填，用來計算每次穿的成本")}</div></section>`;
+const extra = () => `<section class="sec"><div class="row"><h2>更多細節<small>都是選填，之後也能補</small></h2><button type="button" class="how" data-more aria-expanded="${more}">${more ? "收起" : "展開"}${DN}</button></div><div class="fold ${more ? "on" : ""}" id="mf"><div><div class="fields" style="padding-bottom:4px">${f("風格", "選一個，或自己輸入")}${f("顏色")}${f("材質")}${f("季節")}${f("購買日期", "用來統計每月花費")}</div></div></div></section>`;
+const act = `<div class="act"><button type="button" class="go">加入衣櫃</button><button type="button" class="no">取消</button></div>`;
+const intro = () => first ? `<p class="intro">先把這件單品記下來，照片可以現在加，也可以之後補上。<br>有照片的話會自動處理，讓它能站在你的衣櫃裡，也能轉一圈。</p>` : "";
+const head = () => `<header><h1>加入衣櫃</h1>${intro()}</header>`;
+const photos = (inside) => `<section class="sec"><div class="row"><h2>照片</h2>${how()}</div>${inside ? fold() : ""}${drops}</section>`;
+function draw() {
+  document.querySelectorAll("[data-v]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === v));
+  document.querySelectorAll("[data-u]").forEach((b) => b.setAttribute("aria-pressed", (b.dataset.u === "1") === first));
+  $("why").innerHTML = WHY[v];
+  const two = `<form style="max-width:1120px">${head()}<div class="two" style="margin-top:36px"><div class="side"><div class="row"><h2>照片</h2>${how()}</div>${drops}${v === "B" ? fold() : ""}</div><div class="line">${base()}${extra()}${act}</div></div></form>`;
+  $("m").innerHTML = v === "A" ? `<form style="max-width:760px" class="line">${head()}<div style="height:40px"></div>${photos(true)}${base()}${extra()}${act}</form>`
+    : v === "D" ? `<form style="max-width:760px">${head()}<div class="steps" role="tablist"><button type="button" role="tab" data-st="0" aria-selected="${!step}">1　照片</button><button type="button" role="tab" data-st="1" aria-selected="${!!step}">2　資料</button></div><div class="sw line">${step ? base() + extra() + act : photos(true) + `<div class="act"><button type="button" class="go" data-st="1">下一步</button><button type="button" class="no" data-st="1">先不加照片</button></div>`}</div></form>`
+    : two;
+  $("dr").innerHTML = v === "C" ? `<div class="row"><h2>如何拍攝單品</h2><button type="button" data-how aria-label="關閉">${NO}</button></div>${guide()}` : "";
+  $("dr").classList.toggle("on", v === "C" && open);
+  size();
+}
+const size = () => setTimeout(() => { const e = document.querySelector("form"); $("h").textContent = e ? `頁面高度 ${Math.round(e.getBoundingClientRect().height)}px` : ""; }, 380);
+document.addEventListener("click", (e) => {
+  const q = (k) => e.target.closest(`[data-${k}]`), a = q("v"), u = q("u"), t = q("t"), st = q("st");
+  if (a) { v = a.dataset.v; step = 0; open = first; draw(); }
+  if (u) { first = u.dataset.u === "1"; open = first; draw(); }
+  if (st) { step = +st.dataset.st; draw(); }
+  if (t) { tip = +t.dataset.t; document.querySelectorAll("[data-t][role=tab]").forEach((b, i) => b.setAttribute("aria-selected", i === tip)); t.closest(".gd").lastElementChild.innerHTML = panel(); }
+  if (q("how")) { open = !open; document.querySelectorAll(".how[data-how]").forEach((b) => b.setAttribute("aria-expanded", open)); $("fold")?.classList.toggle("on", open); $("dr").classList.toggle("on", v === "C" && open); size(); }
+  if (q("more")) { more = !more; const b = q("more"); b.setAttribute("aria-expanded", more); b.firstChild.data = more ? "收起" : "展開"; $("mf").classList.toggle("on", more); size(); }
+});
+$("th").onclick = () => { const r = document.documentElement, d = r.dataset.theme === "dark"; r.dataset.theme = d ? "light" : "dark"; $("th").textContent = d ? "切換深色" : "切換淺色"; };
+draw();
+</script></body></html>

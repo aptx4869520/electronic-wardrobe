@@ -25,14 +25,19 @@ export default async function NewGarmentRoute() {
   }
   if (session.kind !== "authenticated") return <WardrobeUnavailable reason={session.kind} />;
 
-  // The brands the member has written in before, offered in the Brand list; the form works without them.
+  // The brands the member has written in before, offered in the Brand list, and whether this is their
+  // first piece (the photo guide then opens by itself); the form works without either.
   let brands: string[] = [];
+  let firstPiece = false;
   try {
-    brands = ownBrands(await createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, session.context).brands());
+    const garments = createPostgresCurrentMemberGarmentRepository(runPostgresTransaction, session.context);
+    const [written, hasOwn] = await Promise.all([garments.brands(), garments.hasOwnPieces()]);
+    brands = ownBrands(written);
+    firstPiece = !hasOwn;
   } catch (error) {
     console.warn("Own brands not loaded:", (error as Error)?.name);
   }
   // The price field names the member's currency (owner, 2026-11-23).
   const currency = await memberCurrency(session.context.workspaceId);
-  return <PriceScope currency={currency}><GarmentCreateForm ownBrands={brands} /></PriceScope>;
+  return <PriceScope currency={currency}><GarmentCreateForm ownBrands={brands} firstPiece={firstPiece} /></PriceScope>;
 }

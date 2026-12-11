@@ -101,6 +101,8 @@ export interface CurrentMemberGarmentRepository {
   sampleIdsByName(): Promise<ReadonlyMap<string, string>>;
   // Every brand written on the member's pieces, each once (for the Brand list, ownBrands).
   brands(): Promise<readonly string[]>;
+  // Whether the member has added a piece themselves; the samples do not count.
+  hasOwnPieces(): Promise<boolean>;
   // Names of the saved looks that use the piece, newest first.
   lookNamesUsing(id: string): Promise<readonly string[]>;
   // Returns false when the garment is not in this workspace.

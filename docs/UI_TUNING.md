@@ -256,6 +256,10 @@ Face-reference mode (ADR 0067): personal-photo-studio now labels the right impor
 
 2026-12-11 layout (owner chose C of `docs/proposals/photo-guide-layouts.html`): `photo-guide.tsx` replaces `photo-guide-example.tsx`; the icons and pop-up panels above are gone. Tips are vertical tabs on the left, the chosen tip's photos and text on the right, without a box. `photo-guide.module.css`: `.split` column 200px, gap 28px; `.pair` photos up to 168px wide; `.panels` stacks every tip in one cell so the height never changes; 240ms fade in. `HOVER_DELAY_MS` (90) keeps a mouse crossing the list from switching tips; `FIRST_OPEN` is the tip shown first. One column below 640px.
 
+2026-12-11 new-piece page (owner chose A of `docs/proposals/new-piece-layouts.html`, with C's drawer): `garment-create-form.module.css` has three sections, Photos, Basics and More details, `--section-gap` apart (72px, 60px on a phone) with a fading line in the middle. More details (style, colour, material, season, date, sizes, shape note) is folded in `.fold`, 320ms. A field's note is the "i" of `size-tip.tsx`; "(optional)" stays in the label, except under More details, whose heading says it for all.
+
+The photo guide is a drawer: `.drawer` in `photo-guide.module.css`, 420px wide at most and 36px short of a phone's width, 340ms. It opens by itself once, while the member has no piece of their own (`hasOwnPieces`); closing it sets `ordrobe.photo-guide.seen` in localStorage. After that it is the "How to shoot" link. The intro under the title also shows only until the first piece. The 200px column, the 640px breakpoint and the constant page height above no longer apply.
+
 ### 方案價格與條列（2026-11-27）
 - `src/features/payments/components/plans-view.module.css`：`.was` 的 `gap: 10px` 控制原價與折扣間距；`.points li` 的 `padding-inline-start: 12px` 控制項目符號到文字的縮排，偽元素定位在起始側，讓後續行對齊首字。
 

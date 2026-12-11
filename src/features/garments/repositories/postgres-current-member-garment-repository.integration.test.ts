@@ -317,6 +317,15 @@ describeDatabase("PostgreSQL CurrentMemberGarmentRepository", () => {
     expect(brands).not.toContain("Private Label");
   });
 
+  it("counts a piece as the member's own only when it is not a sample", async () => {
+    await clientPool.query("delete from public.garments where workspace_id = $1", [memberB.workspaceId]);
+    expect(await repoB.hasOwnPieces()).toBe(false);
+    await repoB.create({ name: "Sample Tee", category: "tops" }, { sample: true });
+    expect(await repoB.hasOwnPieces()).toBe(false);
+    await repoB.create({ name: "Own Tee", category: "tops" });
+    expect(await repoB.hasOwnPieces()).toBe(true);
+  });
+
   it("refuses to remove a garment that an outfit still uses", async () => {
     const garment = await repoA.create({ name: "Structural Tote", category: "accessories" });
     const outfitId = `outfit_${randomUUID()}`;

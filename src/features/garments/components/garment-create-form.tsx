@@ -18,6 +18,7 @@ import { MeasureDiagram } from "@/features/garments/components/measure-diagram";
 import { SizeTip } from "@/features/garments/components/size-tip";
 import { sizeKindOf, drawingCutOf, type DrawingCut, parseMeasurements, MEASUREMENT_FIELDS, SIZES_OF, type SizeKind, type MeasurementKey } from "@/features/garments/measurements";
 import styles from "@/features/garments/components/garment-create-form.module.css";
+import { ChevronIcon } from "@/components/icons/action-icons";
 import { PhotoGuide } from "@/features/garments/components/photo-guide";
 import { MorphSelect } from "@/components/morph-select/morph-select";
 import { estimate, ProgressMeter, useTicker } from "@/components/progress/progress-meter";
@@ -87,7 +88,12 @@ function PhotoField({
 
 // `ownBrands`: brands the member has written in before (the page reads them from their pieces). The
 // form stays mounted between pieces, so a brand written in here joins the list for the next one.
-export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly ownBrands?: readonly string[] }) {
+// `firstPiece`: nothing of their own in the closet yet; the form then says what it does and the photo
+// guide opens by itself.
+export function GarmentCreateForm({ ownBrands: initialBrands = [], firstPiece = false }: {
+  readonly ownBrands?: readonly string[];
+  readonly firstPiece?: boolean;
+}) {
   const router = useRouter();
   const t = useMessages().closet.createForm;
   const g = garmentWords(useMessages().garment);
@@ -97,6 +103,10 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
     processing: t.stageProcessing,
   };
   const currencySymbol = useCurrencySymbol();
+  const [first, setFirst] = useState(firstPiece);
+  // Style, colour, sizes and the like, folded: all optional (owner, 2026-12-11).
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreId = useId();
   const [brands, setBrands] = useState<readonly string[]>(initialBrands);
   const [name, setName] = useState("");
   const [category, setCategory] = useState<GarmentCategory | "">("");
@@ -171,6 +181,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
     setSize("");
     setSeason("");
     setPurchasedOn("");
+    setMoreOpen(false);
     setGarmentId(null);
     setUploaded({ front: false, back: false });
     setStatus("");
@@ -207,6 +218,8 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
       const parsed = parseMeasurements(sizeKind, Object.fromEntries(Object.entries(sizes).filter(([key]) => allowed.has(key))));
       if ("error" in parsed) {
         setError(parsed.error);
+        // The sizes are in the folded part.
+        setMoreOpen(true);
         return;
       }
       measurements = parsed.measurements;
@@ -227,6 +240,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
         if (!created.ok) throw new Error(created.message);
         id = created.garmentId;
         setGarmentId(id);
+        setFirst(false);
         if (brand) setBrands((current) => ownBrands([...current, brand]));
       }
 
@@ -270,13 +284,15 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
   return (
     <form className={styles.form} onSubmit={submit}>
       <header className={styles.header}>
-        <p className={styles.eyebrow}>{t.eyebrow}</p>
         <h1>{t.title}</h1>
-        <p>{t.intro}</p>
+        {first ? <p>{t.intro}</p> : null}
       </header>
 
-      <PhotoGuide />
-
+      <section className={styles.section} aria-labelledby={`${moreId}-photos`}>
+      <div className={styles.sectionHead}>
+        <h2 id={`${moreId}-photos`}>{t.photosTitle}</h2>
+        <PhotoGuide openFirst={first} />
+      </div>
       <div className={styles.photos}>
         <PhotoField
           role="front"
@@ -300,7 +316,10 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
           {t.adviceLine(advice.front, advice.back)}
         </p>
       ) : null}
+      </section>
 
+      <section className={styles.section} aria-labelledby={`${moreId}-basics`}>
+      <div className={styles.sectionHead}><h2 id={`${moreId}-basics`}>{t.basicsTitle}</h2></div>
       <div className={styles.fields}>
         <label className={`${styles.field} ${styles.wide}`}>
           <span>{t.name}</span>
@@ -318,6 +337,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
           <MorphSelect
             className={styles.select}
             required
+            placeholder={t.chooseCategory}
             value={category}
             options={GARMENT_CATEGORIES.map((value) => ({ value, label: g.category(value) }))}
             onChange={(value) => {
@@ -331,7 +351,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
         </label>
         {kinds.length > 0 ? (
           <label className={styles.field}>
-            <span>{t.kind} <small>{t.kindHint}</small></span>
+            <span>{t.kind} <small>{t.optional}</small><SizeTip label={t.kind} buttonLabel={t.about(t.kind)}>{t.kindHint}</SizeTip></span>
             <MorphSelect
               className={styles.select}
               value={subcategory}
@@ -348,13 +368,13 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
         </label>
         {showsSize ? (
           <label className={styles.field}>
-            <span>{t.size} <small>{t.sizeHint(category === "footwear")}</small></span>
+            <span>{t.size} <small>{t.optional}</small><SizeTip label={t.size} buttonLabel={t.about(t.size)}>{t.sizeHint(category === "footwear")}</SizeTip></span>
             <SizeSelect className={styles.select} category={category} value={size || null} onChange={(next) => setSize(next ?? "")} disabled={detailsLocked} />
           </label>
         ) : null}
         {/* Price beside Size, both from the tag (owner, 2026-11-19); a bag's beside Brand. */}
         <label className={styles.field}>
-          <span>{t.price} <small>{t.priceHint(currencySymbol)}</small></span>
+          <span>{t.price} <small>{t.optional}</small><SizeTip label={t.price} buttonLabel={t.about(t.price)}>{t.priceHint(currencySymbol)}</SizeTip></span>
           <PriceInput
             className={styles.priceField}
             value={price}
@@ -364,20 +384,33 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
             disabled={detailsLocked}
           />
         </label>
+      </div>
+      </section>
+
+      <section className={styles.section} aria-labelledby={`${moreId}-title`}>
+      <div className={styles.sectionHead}>
+        <h2 id={`${moreId}-title`}>{t.moreTitle} <small>{t.moreHint}</small></h2>
+        <button type="button" className={styles.moreToggle} aria-expanded={moreOpen} aria-controls={moreId} aria-describedby={`${moreId}-title`} onClick={() => setMoreOpen((open) => !open)}>
+          {moreOpen ? t.moreClose : t.moreOpen}<ChevronIcon />
+        </button>
+      </div>
+      <div id={moreId} className={styles.fold} data-open={moreOpen || undefined} inert={!moreOpen}>
+      <div>
+      <div className={styles.fields}>
         <label className={styles.field}>
-          <span>{t.style} <small>{t.styleHint}</small></span>
+          <span>{t.style}</span>
           <StyleSelect className={styles.select} value={pickedStyle} onChange={setPickedStyle} disabled={detailsLocked} />
         </label>
         <label className={styles.field}>
-          <span>{t.color} <small>{t.optional}</small></span>
+          <span>{t.color}</span>
           <ColorSelect className={styles.select} value={color || null} onChange={(next) => setColor(next ?? "")} disabled={detailsLocked} />
         </label>
         <label className={styles.field}>
-          <span>{t.material} <small>{t.optional}</small></span>
+          <span>{t.material}</span>
           <MaterialSelect className={styles.select} value={material || null} onChange={(next) => setMaterial(next ?? "")} disabled={detailsLocked} />
         </label>
         <label className={styles.field}>
-          <span>{t.season} <small>{t.optional}</small></span>
+          <span>{t.season}</span>
           <MorphSelect
             className={styles.select}
             value={season}
@@ -387,7 +420,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
           />
         </label>
         <div className={styles.field}>
-          <span>{t.boughtOn} <small>{t.boughtHint}</small></span>
+          <span>{t.boughtOn}<SizeTip label={t.boughtOn} buttonLabel={t.about(t.boughtOn)}>{t.boughtHint}</SizeTip></span>
           <DatePicker label={t.boughtOn} value={purchasedOn} max={todayIso()} onChange={setPurchasedOn} disabled={detailsLocked} />
         </div>
       </div>
@@ -399,7 +432,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
         ) : null}
         {/* Closed by default: most pieces need no note. */}
         <details className={styles.shapeNote}>
-          <summary><span>{t.addShapeNote}</span> <small>{t.shapeNoteFor}</small></summary>
+          <summary><ChevronIcon /><span>{t.addShapeNote}</span> <small>{t.shapeNoteFor}</small></summary>
           <label className={styles.field}>
             <span>{t.shapeNote} <small>{t.shapeNoteHint}</small></span>
             <textarea
@@ -413,6 +446,9 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [] }: { readonly 
           </label>
         </details>
       </div>
+      </div>
+      </div>
+      </section>
 
       <div className={styles.actions}>
         <button className={styles.submit} type="submit" disabled={busy}>
@@ -468,7 +504,7 @@ function SizesFields({ kind, shirt, cut, values, onChange, disabled }: {
   );
   return (
     <details className={`${styles.shapeNote} ${styles.sizes}`}>
-      <summary><span>{t.addSizes}</span> <small>{t.addSizesHint}</small></summary>
+      <summary><ChevronIcon /><span>{t.addSizes}</span> <small>{t.addSizesHint}</small></summary>
       <div className={styles.sizesWithDiagram}>
         <MeasureDiagram kind={kind} shirt={shirt} cut={cut} active={active ?? hovered} values={values} fieldId={fieldId} />
         <div className={styles.fields}>

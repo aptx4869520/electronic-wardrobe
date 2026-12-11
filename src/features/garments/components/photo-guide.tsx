@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { CheckIcon, CloseIcon } from "@/components/icons/action-icons";
+import { CameraIcon, CheckIcon, CloseIcon } from "@/components/icons/action-icons";
 import { useMessages } from "@/i18n/client";
 import styles from "@/features/garments/components/photo-guide.module.css";
 
@@ -22,14 +22,28 @@ const FIRST_OPEN = 1;
 // A mouse crossing the list on its way to the photos does not switch tips.
 const HOVER_DELAY_MS = 90;
 
-/** How to photograph a piece (owner, 2026-12-11, layout C): the tips on the left, the chosen one on the right. */
-export function PhotoGuide() {
+// Set once the guide has been closed on this device, so it opens by itself only the first time.
+const SEEN_KEY = "ordrobe.photo-guide.seen";
+
+function seenBefore() {
+  try { return localStorage.getItem(SEEN_KEY) === "1"; } catch { return true; }
+}
+function markSeen() {
+  try { localStorage.setItem(SEEN_KEY, "1"); } catch { /* Private mode: it may open again next time. */ }
+}
+
+/**
+ * How to photograph a piece (owner, 2026-12-11): a quiet link that opens a drawer on the right, so the
+ * form never moves. `openFirst`: the member has no piece of their own yet; it then opens by itself, once.
+ */
+export function PhotoGuide({ openFirst = false }: { readonly openFirst?: boolean }) {
   const messages = useMessages().closet;
   const t = messages.createForm;
   const guide = messages.guide;
   const id = useId();
   const [open, setOpen] = useState(FIRST_OPEN);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const drawer = useRef<HTMLDialogElement>(null);
   const hover = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   function stopHover() {
@@ -37,6 +51,13 @@ export function PhotoGuide() {
     hover.current = null;
   }
   useEffect(() => stopHover, []);
+
+  useEffect(() => {
+    const element = drawer.current;
+    if (openFirst && element && !element.open && !seenBefore()) element.showModal();
+    // The page stays mounted when left (cacheComponents): an open modal would keep the next page inert.
+    return () => element?.close();
+  }, [openFirst]);
 
   function choose(index: number) {
     stopHover();
@@ -57,8 +78,22 @@ export function PhotoGuide() {
   }
 
   return (
-    <section className={styles.guide} aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`}>{t.guideTitle}</h2>
+    <>
+    <button type="button" className={styles.opener} aria-haspopup="dialog" onClick={() => { if (!drawer.current?.open) drawer.current?.showModal(); }}>
+      <CameraIcon />{t.guideLink}
+    </button>
+    <dialog
+      ref={drawer}
+      className={styles.drawer}
+      aria-labelledby={`${id}-title`}
+      onClose={markSeen}
+      onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}
+    >
+      <div className={styles.guide}>
+      <div className={styles.top}>
+        <h2 id={`${id}-title`}>{t.guideTitle}</h2>
+        <button type="button" className={styles.close} aria-label={t.guideClose} onClick={() => drawer.current?.close()}><CloseIcon /></button>
+      </div>
       <div className={styles.split}>
         <div className={styles.tabs} role="tablist" aria-orientation="vertical" aria-labelledby={`${id}-title`} onKeyDown={onKeyDown}>
           {TIPS.map(({ kind }, index) => (
@@ -111,6 +146,8 @@ export function PhotoGuide() {
         </div>
       </div>
       <p className={styles.note}>{t.noBack}</p>
-    </section>
+      </div>
+    </dialog>
+    </>
   );
 }

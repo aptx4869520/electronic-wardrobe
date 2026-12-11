@@ -7,7 +7,8 @@ import styles from "@/features/garments/components/size-tip.module.css";
 // How to measure a size, in a small card floating above its field (2026-11-19): opened by pointing at
 // the "i", focusing it, or tapping it; closed by leaving, Escape, or tapping elsewhere. The card moves
 // in from the form's edge so it is never cut off.
-export function SizeTip({ label, children }: { readonly label: string; readonly children: ReactNode }) {
+// `buttonLabel` names the button when the card is about something else than measuring.
+export function SizeTip({ label, buttonLabel, children }: { readonly label: string; readonly buttonLabel?: string; readonly children: ReactNode }) {
   const t = useMessages().closet.sizes;
   const [open, setOpen] = useState(false);
   const [shift, setShift] = useState(0);
@@ -53,7 +54,7 @@ export function SizeTip({ label, children }: { readonly label: string; readonly 
       <button
         type="button"
         className={styles.button}
-        aria-label={t.howToMeasure(label)}
+        aria-label={buttonLabel ?? t.howToMeasure(label)}
         aria-describedby={id}
         aria-expanded={open}
         onPointerDown={(event) => { pressing.current = event.pointerType; }}

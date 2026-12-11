@@ -207,3 +207,13 @@ export function InfinityIcon({ width }: { readonly width: number }) {
     </svg>
   );
 }
+
+// How to photograph a piece.
+export function CameraIcon() {
+  return <svg {...PROPS} width={15} height={15} strokeWidth={1.4}><path d="M2 5.2h2.700l1.100-1.700h4.400l1.100 1.700H14v7.600H2z" /><circle cx="8" cy="8.900" r="2.200" /></svg>;
+}
+
+// Opens what is folded below; its owner turns it.
+export function ChevronIcon() {
+  return <svg {...PROPS}><path d="M3.5 6L8 10.5L12.5 6" /></svg>;
+}

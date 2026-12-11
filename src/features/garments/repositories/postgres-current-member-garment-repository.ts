@@ -272,6 +272,16 @@ export function createPostgresCurrentMemberGarmentRepository(
       });
     },
 
+    async hasOwnPieces(): Promise<boolean> {
+      return runTransaction(async (transaction) => {
+        const result = await transaction.query<{ found: boolean }>(
+          `select exists(select 1 from public.garments where workspace_id = $1 and not is_sample) as found`,
+          [workspaceId],
+        );
+        return result.rows[0]?.found === true;
+      });
+    },
+
     async setHiddenFromFriends(id: string, hidden: boolean): Promise<boolean> {
       return runTransaction(async (transaction) => {
         const result = await transaction.query(

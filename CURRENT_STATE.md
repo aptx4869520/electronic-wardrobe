@@ -5,6 +5,8 @@ Updated: 2026-12-11 · `feature/supabase-auth`（2026-11-30 創作室／媒體�
 Ordrobe 個人衣櫃、穿搭、創作室、媒體庫與社交。舊狀態見 [封存](docs/archive/CURRENT_STATE-before-photo-tools-2026-11-27.md)；決策見 DECISIONS.md／ADR。
 
 ## 目前狀態
+- 2026-12-11 新單品頁改版：單欄分三區（照片／基本資料／更多細節，後者預設收合），拍攝說明改成右側側板；會員還沒有自己的單品時自動打開一次（`hasOwnPieces`＋localStorage `ordrobe.photo-guide.seen`）。數值見 docs/UI_TUNING.md。
+- 2026-12-11 天氣（已上線 `21fe17f`）：膠囊預設收合、穿衣建議改時間軸版；`detailedDressAdvice` 回傳 `wear`／`tip`／`umbrella`。
 - 2026-12-11 CI 兩項失敗已修（`e026d9b` 在 GitHub 四項全過）：zod 4.6.5→4.6.7（GHSA-mrhx-c7xc-m3w5）；「Database tests」是因為全新資料庫沒有 Vault 密鑰 `sign_up_hash_secret`，註冊限流依設計放行，`ci.yml` 現在於 migration 後由資料庫自己產生隨機臨時密鑰。以全新本機 Supabase 重現並驗證：113 passed／2 skipped。
 - 2026-12-11 新版成為 Production（擁有者要求）：`feature/midterm-integration` 快轉到 `dfe8c77`；`ordrobe.com` 取消綁定預覽分支，改接 Production。**推 `feature/supabase-auth` 只產生 Preview，不會更新 ordrobe.com；要上線須再推到 `feature/midterm-integration`（先問擁有者）。** 環境變數：Supabase 網址與公開金鑰、`RESEND_API_KEY`、`EMAIL_FROM`、`ADMIN_EMAILS` 擴大到 Production，`SITE_URL` 改為 `https://ordrobe.com`；Production 的 `SUPABASE_SERVICE_ROLE_KEY` 仍是 10-15 那把，實測可用；綠界在 Production 是**正式收款**（`/plans` 頁面資料 `payments: "on"`，測試環境會是 `"test"`），在 ordrobe.com 付款會真的扣款；Preview 是測試環境。真實付款未實測。退回：Vercel 的 `ordrobe.com` 網域重新綁 `feature/supabase-auth`。Firebase 變數等穩定一週後再移除（提案 0002 第 6 階段）。
 - 2026-12-11 天氣膠囊窄畫面修正（已上線）：原本 `.weather` 固定扣掉 140px 給 2D／360° 切換鈕，375px 時溫度與降雨被切掉。現在舞台 480px 以下天氣獨佔第一列、切換鈕移到第二列；地點太長才用省略號。數值見 docs/UI_TUNING.md「Weather row on narrow stages」。
