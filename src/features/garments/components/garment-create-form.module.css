@@ -53,42 +53,36 @@
   font-weight: 560;
 }
 
-.sectionHead h2 small {
-  margin-left: 8px;
-  color: var(--color-muted);
-  font-size: 0.78rem;
-  font-weight: 400;
-}
-
+/* The whole heading folds the section, its arrow right after the words (owner, 2026-12-11). */
 .moreToggle {
   display: inline-flex;
-  flex: none;
-  gap: 6px;
+  gap: 8px;
   align-items: center;
-  margin: -8px -10px;
+  margin: -8px 0 -8px -10px;
   padding: 8px 10px;
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--color-muted);
+  color: inherit;
   font: inherit;
-  font-size: 0.82rem;
+  text-align: left;
   cursor: pointer;
-  transition: color 160ms ease, background 160ms ease;
-}
-
-.moreToggle:hover {
-  color: var(--color-ink);
+  transition: background 160ms ease;
 }
 
 .moreToggle:focus-visible {
   outline: none;
   background: color-mix(in srgb, var(--color-ink) 7%, transparent);
-  color: var(--color-ink);
 }
 
 .moreToggle svg {
-  transition: rotate 240ms ease;
+  flex: none;
+  color: var(--color-muted);
+  transition: rotate 240ms ease, color 160ms ease;
+}
+
+.moreToggle:hover svg {
+  color: var(--color-ink);
 }
 
 .moreToggle[aria-expanded="true"] svg {

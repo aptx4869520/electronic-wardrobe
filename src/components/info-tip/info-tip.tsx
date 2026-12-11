@@ -15,9 +15,11 @@ const GAP = 8;
 // a small "?" and floats the explanation in a card, as does focusing the "?" or tapping it, which a touch
 // screen always shows; leaving, Escape, scrolling
 // or tapping elsewhere closes it. The card is a popover, so nothing cuts it off.
+// `shown` stands in for the title where it is more than words (a heading that folds its section).
 // `required` marks the title of a required field. `buttonLabel` names the "?" for screen readers.
-export function InfoTip({ title, children, required = false, buttonLabel }: {
+export function InfoTip({ title, shown, children, required = false, buttonLabel }: {
   readonly title: string;
+  readonly shown?: ReactNode;
   readonly children: ReactNode;
   readonly required?: boolean;
   readonly buttonLabel?: string;
@@ -75,7 +77,7 @@ export function InfoTip({ title, children, required = false, buttonLabel }: {
       onPointerEnter={(event) => { if (event.pointerType === "mouse") set(true, OPEN_DELAY_MS); }}
       onPointerLeave={(event) => { if (event.pointerType === "mouse") set(false, CLOSE_DELAY_MS); }}
     >
-      <span data-required-mark={required || undefined}>{title}</span>
+      {shown ?? <span data-required-mark={required || undefined}>{title}</span>}
       <button
         ref={button}
         type="button"

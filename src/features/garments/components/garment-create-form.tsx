@@ -385,10 +385,13 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [], firstPiece = 
 
       <section className={styles.section} aria-labelledby={`${moreId}-title`}>
       <div className={styles.sectionHead}>
-        <h2 id={`${moreId}-title`}>{t.moreTitle} <small>{t.moreHint}</small></h2>
-        <button type="button" className={styles.moreToggle} aria-expanded={moreOpen} aria-controls={moreId} aria-describedby={`${moreId}-title`} onClick={() => setMoreOpen((open) => !open)}>
-          {moreOpen ? t.moreClose : t.moreOpen}<ChevronIcon />
-        </button>
+        <h2 id={`${moreId}-title`}>
+          <InfoTip title={t.moreTitle} shown={
+            <button type="button" className={styles.moreToggle} aria-expanded={moreOpen} aria-controls={moreId} onClick={() => setMoreOpen((open) => !open)}>
+              {t.moreTitle}<ChevronIcon />
+            </button>
+          }>{t.moreHint}</InfoTip>
+        </h2>
       </div>
       <div id={moreId} className={styles.fold} data-open={moreOpen || undefined} inert={!moreOpen}>
       <div>
