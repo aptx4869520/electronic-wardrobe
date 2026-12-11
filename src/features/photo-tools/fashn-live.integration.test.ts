@@ -78,12 +78,12 @@ const enabled = process.env.FASHN_LIVE_SMOKE === "1";
       report.results.push(entry);await save();console.log(JSON.stringify({name,status:entry.status,reserved:entry.reserved,charged:entry.charged,providerCredits:entry.providerCredits}));
       if(result.status!=="ready")throw Error(`${name}: ${result.status}`);expect(entry.charged).toBe(usesAgent(params.kind)?Math.max(2,Math.ceil(entry.providerCredits*1.5)):toolCost(params));return id;
     }
-    const dress=await keepFixture(path.join(process.cwd(),"public/photo-guides/dress-straight.webp"));
+    const shirt=await keepFixture(path.join(process.cwd(),"public/photo-guides/shirt-straight.webp"));
     const model=await exercise("model-create",null,{kind:"model-create",prompt:"Photorealistic full body studio photo of a fictional adult 28-year-old East Asian female fashion model, straight black shoulder-length hair, plain navy t-shirt and beige trousers, neutral front pose, visible face and hands",ratio:"3:4",resolution:"1k"});
     const face=await exercise("reference-model",null,{kind:"model-create",prompt:"Photorealistic waist-up portrait of a different fictional adult 32-year-old woman with curly auburn hair, freckles, green eyes, plain grey top, directly facing camera, natural soft light",ratio:"3:4",resolution:"1k"});
     await exercise("model-swap",model,{kind:"model-swap",prompt:"Use the reference woman's identity, preserve the navy t-shirt, beige trousers, body pose, framing and studio background",resolution:"1k",referenceId:face});
     await exercise("face-swap",model,{kind:"face-swap",referenceId:face});
-    const product=await exercise("packshot",dress,{kind:"packshot"});await exercise("background-remove",product,{kind:"background-remove"});
+    const product=await exercise("packshot",shirt,{kind:"packshot"});await exercise("background-remove",product,{kind:"background-remove"});
     await exercise("edit",model,{kind:"edit",prompt:"Change only the background to pale grey. Preserve the person and clothing exactly.",resolution:"1k"});
     await exercise("reframe",model,{kind:"reframe",ratio:"9:16",resolution:"1k"});
     await exercise("upscale",model,{kind:"upscale"});

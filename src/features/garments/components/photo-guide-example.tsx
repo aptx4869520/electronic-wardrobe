@@ -8,16 +8,16 @@ import { useMessages } from "@/i18n/client";
 import styles from "@/features/garments/components/photo-guide-example.module.css";
 
 type Kind = "flat" | "straight" | "frame" | "contrast" | "light" | "sides";
-// Everyday phone photos of one dress (2026-11-13): the straight-on shot is a real photo; the
-// tilted, light-on-white, dim and back shots were generated from it, and the cropped one is cut from it.
-const GOOD = "/photo-guides/dress-straight.webp";
+// Everyday phone photos of one white shirt (owner, 2026-12-11; a dress before): the straight-on, tilted,
+// light-on-white and back shots are generated, the cropped and dim ones are made from the straight-on one.
+const GOOD = "/photo-guides/shirt-straight.webp";
 const SOURCES = {
   flat: [GOOD],
-  straight: [GOOD, "/photo-guides/dress-tilted.webp"],
-  frame: [GOOD, "/photo-guides/dress-cropped.webp"],
-  contrast: [GOOD, "/photo-guides/dress-light-on-white.webp"],
-  light: [GOOD, "/photo-guides/dress-dim-light.webp"],
-  sides: [GOOD, "/photo-guides/dress-back.webp"],
+  straight: [GOOD, "/photo-guides/shirt-tilted.webp"],
+  frame: [GOOD, "/photo-guides/shirt-cropped.webp"],
+  contrast: [GOOD, "/photo-guides/shirt-light-on-white.webp"],
+  light: [GOOD, "/photo-guides/shirt-dim-light.webp"],
+  sides: [GOOD, "/photo-guides/shirt-back.webp"],
 } as const;
 
 export function PhotoGuideExample({ kind }: { readonly kind: Kind }) {

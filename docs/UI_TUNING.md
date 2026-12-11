@@ -252,6 +252,8 @@ Face-reference mode (ADR 0067): personal-photo-studio now labels the right impor
 
 2026-11-13 everyday-photo examples: every example now uses one light blue dress as a phone photo (`public/photo-guides/dress-*.webp`, 600×800, no EXIF). The straight-on shot is the owner's real photo; tilted, light-on-white, dim-light and back were generated from it (google/nano-banana); the cropped one is cut from the real photo. Pictures are 3:4 with `object-fit: cover`; the CSS effects that faked bad examples are gone. Two-image panels reserve 300px (was 270px).
 
+2026-12-11: the dress became one white long-sleeve shirt, a more neutral piece (`public/photo-guides/shirt-*.webp`, 600×800, no EXIF, about 205 KB in all). Floor, sheet, light and angles follow the dress photos. Straight-on, tilted, light-on-white and back: google/nano-banana on Replicate, from a shirt photo the owner supplied, neck label removed; cropped and dim-light are made from the straight-on one.
+
 ### 方案價格與條列（2026-11-27）
 - `src/features/payments/components/plans-view.module.css`：`.was` 的 `gap: 10px` 控制原價與折扣間距；`.points li` 的 `padding-inline-start: 12px` 控制項目符號到文字的縮排，偽元素定位在起始側，讓後續行對齊首字。
 
