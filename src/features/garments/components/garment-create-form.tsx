@@ -15,7 +15,7 @@ import { uploadGarmentPhoto, type UploadStage } from "@/features/media/client/up
 import { checkPhoto, photoAdvice } from "@/features/media/client/photo-check";
 import { SHAPE_NOTE_MAX_LENGTH } from "@/features/media/shape-note";
 import { MeasureDiagram } from "@/features/garments/components/measure-diagram";
-import { SizeTip } from "@/features/garments/components/size-tip";
+import { InfoTip } from "@/components/info-tip/info-tip";
 import { sizeKindOf, drawingCutOf, type DrawingCut, parseMeasurements, SIZES_OF, type SizeKind, type MeasurementKey } from "@/features/garments/measurements";
 import styles from "@/features/garments/components/garment-create-form.module.css";
 import { ChevronIcon } from "@/components/icons/action-icons";
@@ -347,7 +347,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [], firstPiece = 
         </label>
         {kinds.length > 0 ? (
           <label className={styles.field}>
-            <span>{t.kind}<SizeTip label={t.kind} buttonLabel={t.about(t.kind)}>{t.kindHint}</SizeTip></span>
+            <span><InfoTip title={t.kind}>{t.kindHint}</InfoTip></span>
             <MorphSelect
               className={styles.select}
               value={subcategory}
@@ -364,13 +364,13 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [], firstPiece = 
         </label>
         {showsSize ? (
           <label className={styles.field}>
-            <span>{t.size}<SizeTip label={t.size} buttonLabel={t.about(t.size)}>{t.sizeHint(category === "footwear")}</SizeTip></span>
+            <span><InfoTip title={t.size}>{t.sizeHint(category === "footwear")}</InfoTip></span>
             <SizeSelect className={styles.select} category={category} value={size || null} onChange={(next) => setSize(next ?? "")} disabled={detailsLocked} />
           </label>
         ) : null}
         {/* Price beside Size, both from the tag (owner, 2026-11-19); a bag's beside Brand. */}
         <label className={styles.field}>
-          <span>{t.price}<SizeTip label={t.price} buttonLabel={t.about(t.price)}>{t.priceHint(currencySymbol)}</SizeTip></span>
+          <span><InfoTip title={t.price}>{t.priceHint(currencySymbol)}</InfoTip></span>
           <PriceInput
             className={styles.priceField}
             value={price}
@@ -416,7 +416,7 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [], firstPiece = 
           />
         </label>
         <div className={styles.field}>
-          <span>{t.boughtOn}<SizeTip label={t.boughtOn} buttonLabel={t.about(t.boughtOn)}>{t.boughtHint}</SizeTip></span>
+          <span><InfoTip title={t.boughtOn}>{t.boughtHint}</InfoTip></span>
           <DatePicker label={t.boughtOn} value={purchasedOn} max={todayIso()} onChange={setPurchasedOn} disabled={detailsLocked} />
         </div>
       </div>
@@ -428,9 +428,9 @@ export function GarmentCreateForm({ ownBrands: initialBrands = [], firstPiece = 
         ) : null}
         {/* Closed by default: most pieces need no note. */}
         <details className={styles.shapeNote}>
-          <summary><ChevronIcon /><span>{t.addShapeNote}</span> <small>{t.shapeNoteFor}</small></summary>
+          <summary><ChevronIcon /><span className={styles.foldName}><InfoTip title={t.addShapeNote}>{t.shapeNoteFor}</InfoTip></span></summary>
           <label className={styles.field}>
-            <span>{t.shapeNote} <small>{t.shapeNoteHint}</small></span>
+            <span><InfoTip title={t.shapeNote}>{t.shapeNoteHint}</InfoTip></span>
             <textarea
               value={shapeNote}
               onChange={(event) => setShapeNote(event.target.value)}
@@ -480,8 +480,7 @@ function SizesFields({ kind, shirt, cut, values, onChange, disabled }: {
   const field = (key: MeasurementKey) => (
     <label key={key} className={styles.field} onPointerEnter={() => setHovered(key)} onPointerLeave={() => setHovered(null)}>
       <span>
-        {sizesText.names[key].label}
-        <SizeTip label={sizesText.names[key].label}>{sizesText.names[key].description}</SizeTip>
+        <InfoTip title={sizesText.names[key].label} buttonLabel={sizesText.howToMeasure(sizesText.names[key].label)}>{sizesText.names[key].description}</InfoTip>
       </span>
       <input
         type="text"
@@ -500,7 +499,7 @@ function SizesFields({ kind, shirt, cut, values, onChange, disabled }: {
   );
   return (
     <details className={`${styles.shapeNote} ${styles.sizes}`}>
-      <summary><ChevronIcon /><span>{t.addSizes}</span> <small>{t.addSizesHint}</small></summary>
+      <summary><ChevronIcon /><span className={styles.foldName}><InfoTip title={t.addSizes}>{t.addSizesHint}</InfoTip></span></summary>
       <div className={styles.sizesWithDiagram}>
         <MeasureDiagram kind={kind} shirt={shirt} cut={cut} active={active ?? hovered} values={values} fieldId={fieldId} />
         <div className={styles.fields}>

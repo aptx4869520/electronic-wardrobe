@@ -1,0 +1,29 @@
+/* A title, a small "?" after it while pointed at, and the explanation in a floating card. */
+.wrap { --tip-icon: 12px; cursor: help; }
+
+/* The text's own colour, so it reads on a light form and on the record's dark panel alike. */
+.button {
+  position: relative; display: inline-grid; width: var(--tip-icon); height: var(--tip-icon); margin: 0 0 0 5px; padding: 0;
+  border: 0; color: inherit; background: none; cursor: help; opacity: .42; vertical-align: -.08em;
+  transition: opacity 150ms ease, translate 150ms ease;
+}
+/* With a mouse the "?" waits for the pointer, its room kept so nothing moves. */
+@media (hover: hover) {
+  .button { opacity: 0; translate: -3px 0; }
+}
+/* Small to look at, not to hit. */
+.button::before { position: absolute; inset: -9px; content: ""; }
+.button svg { display: block; width: 100%; height: 100%; rotate: none; }
+.wrap:hover .button, .button[aria-expanded="true"] { opacity: 1; translate: 0 0; }
+.button:focus-visible { opacity: 1; translate: 0 0; outline: none; }
+
+.card {
+  position: fixed; inset: auto; box-sizing: border-box; margin: 0; width: max-content; max-width: min(260px, calc(100vw - 24px));
+  padding: 10px 13px; border: 1px solid var(--color-line); border-radius: 12px;
+  color: var(--color-ink); background: var(--color-surface);
+  box-shadow: 0 14px 34px color-mix(in srgb, var(--color-ink) 14%, transparent);
+  font: 400 12px/1.55 var(--font-geist-sans), sans-serif; letter-spacing: normal; text-align: left; text-decoration: none;
+  text-transform: none; white-space: pre-line; cursor: default;
+}
+.card:popover-open { animation: tip-in 160ms ease; }
+@keyframes tip-in { from { opacity: 0; translate: 0 4px; } }

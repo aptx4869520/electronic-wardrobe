@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>懸停說明：樣張</title>
+<style>
+:root{--canvas:#f1efe9;--ink:#0b0b0b;--muted:#68645c;--line:#d9d5cc;--surface:#faf8f3;color-scheme:light}
+:root[data-theme=dark]{--canvas:#141412;--ink:#f1eee8;--muted:#a09b92;--line:#34322e;--surface:#1d1c19;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--ink);font:15px/1.6 "Geist",-apple-system,"PingFang TC",sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0}button:focus{outline:none}
+header{display:flex;justify-content:space-between;padding:18px 28px 0;font-size:.84rem;color:var(--muted)}#t{cursor:pointer}#t:hover{color:var(--ink)}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:56px;max-width:1180px;margin:0 auto;padding:24px 28px 90px}
+h2{margin:0;font-size:1.02rem;font-weight:560}h2 em{margin-left:8px;color:var(--muted);font-size:.78rem;font-style:normal;font-weight:400}.why{margin:4px 0 24px;min-height:4.6em;color:var(--muted);font-size:.8rem}
+.f{display:grid;gap:8px;margin-bottom:18px;font-size:.8rem;font-weight:560}.b{min-height:42px;border:1px solid color-mix(in srgb,var(--ink) 20%,transparent);border-radius:10px;background:var(--surface)}
+.tip{position:relative;justify-self:start;cursor:help}.mark{position:relative;display:inline-block;width:12px;height:12px;margin-left:5px;vertical-align:-.08em;opacity:.42;transition:opacity 150ms,translate 150ms}.mark::before{position:absolute;inset:-9px;content:""}.mark svg{display:block;width:100%;height:100%}
+.tip:hover .mark,.tip[data-open] .mark{opacity:1}
+.card{position:absolute;z-index:2;bottom:calc(100% + 8px);left:0;width:max-content;max-width:250px;padding:10px 13px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:0 14px 34px color-mix(in srgb,var(--ink) 14%,transparent);font-size:12px;font-weight:400;line-height:1.55;visibility:hidden;opacity:0;translate:0 4px;transition:opacity 150ms,translate 150ms,visibility 150ms}
+.tip:hover .card,.tip[data-open] .card{visibility:visible;opacity:1;translate:0 0}
+.old .mark{width:17px;height:17px;opacity:.5}.only .mark{opacity:0;translate:-3px 0}.only .tip:hover .mark,.only .tip[data-open] .mark{translate:0 0}
+.line .mark{display:none}.line .name{text-decoration:underline dotted color-mix(in srgb,var(--ink) 45%,transparent);text-underline-offset:4px}
+@media (hover:none){.only .mark{opacity:.42;translate:0 0}}
+</style></head><body>
+<header><span>把滑鼠移到標題或圖示上</span><button id="t">切換深色</button></header><main id="m"></main>
+<script>
+const i = `<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-linecap="round"><circle cx="6" cy="6" r="5.4" stroke-width=".9"/><path d="M6 5.5v3M6 3.5v.05" stroke-width="1.2"/></svg>`;
+const q = `<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="5.4" stroke-width=".9"/><path d="M4.6 4.8a1.4 1.4 0 1 1 2 1.3c-.4.2-.6.5-.6.9M6 8.7v.05" stroke-width="1"/></svg>`;
+const S = [
+  ["A 小圖示", "", "圖示縮小變淡，指到標題文字或圖示都會浮出說明。看得出哪裡有說明，手機也點得到。", "", i],
+  ["B 指到標題才出現？", "已選用", "平常只有標題，滑鼠移上去才冒出？和說明。最乾淨，但不會知道哪些標題有說明；手機沒有滑鼠，圖示得一直顯示。", "only", q],
+  ["C 虛線底線", "", "沒有圖示，有說明的標題加一條淡虛線。安靜又看得出來，但和網站裡可點的底線文字容易搞混。", "line", i],
+  ["D 小問號", "", "和 A 一樣小、一直顯示，只是換成？。更像「需要幫忙」，比 i 稍微顯眼。", "", q],
+  ["原本的大小", "", "改之前的 17 px 圖示，放在這裡對照。", "old", i],
+];
+const F = [["款式", "決定人台怎麼穿。"], ["新增尺寸", "平量尺寸（公分），讓試穿更貼近實際大小。"], ["版型備註", "告訴 AI 重繪照片時要保留什麼。"]];
+document.getElementById("m").innerHTML = S.map(([n, tag, why, c, m]) => `<section class="${c}"><h2>${n}${tag ? `<em>${tag}</em>` : ""}</h2><p class="why">${why}</p>${F.map(([name, text]) => `<div class="f"><span class="tip"><span class="name">${name}</span><span class="mark">${m}</span><span class="card">${text}</span></span><div class="b"></div></div>`).join("")}</section>`).join("");
+document.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") return; const tip = e.target.closest(".tip"); document.querySelectorAll(".tip[data-open]").forEach((x) => { if (x !== tip) delete x.dataset.open; }); if (tip) tip.toggleAttribute("data-open"); });
+document.getElementById("t").onclick = (e) => { const d = document.documentElement, k = d.dataset.theme === "dark"; d.dataset.theme = k ? "light" : "dark"; e.target.textContent = k ? "切換深色" : "切換淺色"; };
+</script></body></html>

@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { InfoTip } from "@/components/info-tip/info-tip";
 import { BookmarkIcon } from "@/components/icons/action-icons";
 import { useEffect, useRef, useState } from "react";
 import { clearFlag, flagFields, requireFilled } from "@/components/required-field/required-field";
@@ -124,7 +125,7 @@ export function PhotoToolPanel({ photoId, imageUrl, initialKind = null, onMade, 
   const ratioField = kind === "crop" || kind === "reframe" || kind === "model-create" ? <Segments label={t.ratio} value={ratio} options={RATIOS} onChange={setRatio} /> : null;
   const qualityField = describes || kind === "reframe" ? <Segments label={t.resolution} value={resolution} options={QUALITIES} onChange={setResolution} /> : null;
   const referenceFields = kind === "model-create" || kind === "model-swap" || kind === "face-swap" ? <div ref={referenceField} className={styles.field} data-flag tabIndex={-1}>
-    <span data-required-mark={kind === "face-swap" || undefined}>{t.reference}</span>
+    <span><InfoTip title={t.reference} required={kind === "face-swap"}>{t.referenceHint}</InfoTip></span>
     <div className={styles.referenceRow}>
       {reference ? <>
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -132,7 +133,7 @@ export function PhotoToolPanel({ photoId, imageUrl, initialKind = null, onMade, 
       <button type="button" className={`${styles.tool} ${reveal.reveal}`} aria-label={t.reference} disabled={referenceBusy || sending || !allowed?.allowed} onClick={() => referenceInput.current?.click()}><ToolIcon kind="upload"/><span className={`${reveal.label} ${reveal.labelAfter}`}>{t.choose}</span></button>
       <LibraryPicker kinds={["face"]} disabled={referenceBusy||sending||!allowed?.allowed} onSelect={asset=>setReference({id:asset.id,url:asset.imageUrl})}/>
       <input ref={referenceInput} type="file" hidden accept="image/jpeg,image/png,image/webp" onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void chooseReference(file); }}/>
-    </div><p className={styles.note}>{t.referenceHint}</p>
+    </div>
   </div> : null;
   const backgroundField = kind === "model-create" ? <div className={styles.field}><span>{assetsWords.background}</span><div className={styles.referenceRow}>
     {background ? <>{/* eslint-disable-next-line @next/next/no-img-element */}
@@ -140,6 +141,10 @@ export function PhotoToolPanel({ photoId, imageUrl, initialKind = null, onMade, 
     <LibraryPicker kinds={["scene"]} disabled={sending||!allowed?.allowed} label={assetsWords.scenes} onSelect={setBackground}/>
   </div></div> : null;
   const said = message ? <p className={styles.note} role="status">{message} <Link href="/plans">{t.getPoints}</Link></p> : null;
+
+  // What the tool does, behind its name; what it costs stays on the page.
+  const toolHint = kind === "model-create" ? t.createHint : kind === "face-swap" ? t.faceHint : kind === "packshot" ? t.packshotHint
+    : kind === "background-remove" ? t.backgroundHint : kind === "crop" ? t.cropHint : null;
 
   function press(within: Element | null | undefined) {
     const filled = requireFilled(within);
@@ -166,9 +171,8 @@ export function PhotoToolPanel({ photoId, imageUrl, initialKind = null, onMade, 
       </button>)}
     </div>
     {making ? <p className={styles.note} role="status">{t.making}</p> : kind ? <div className={styles.settings}>
-      <div className={styles.settingsHead}><strong>{t[kind]}</strong><button type="button" className={`${styles.tool} ${reveal.reveal}`} onClick={() => setKind(null)}><span className={reveal.label}>{t.close}</span><ToolIcon kind="close" /></button></div>
+      <div className={styles.settingsHead}><strong>{toolHint ? <InfoTip title={t[kind]}>{toolHint}</InfoTip> : t[kind]}</strong><button type="button" className={`${styles.tool} ${reveal.reveal}`} onClick={() => setKind(null)}><span className={reveal.label}>{t.close}</span><ToolIcon kind="close" /></button></div>
       {promptField}{ratioField}{referenceFields}
-      {kind === "model-create" ? <p className={styles.note}>{t.createHint}</p> : kind === "face-swap" ? <p className={styles.note}>{t.faceHint}</p> : kind === "packshot" ? <p className={styles.note}>{t.packshotHint}</p> : kind === "background-remove" ? <p className={styles.note}>{t.backgroundHint}</p> : null}
       {backgroundField}
       {kind === "crop" ? <>
         <div className={styles.cropPreview} style={{ aspectRatio: ratio.replace(":", "/") }}>
@@ -177,7 +181,6 @@ export function PhotoToolPanel({ photoId, imageUrl, initialKind = null, onMade, 
         </div>
         <label className={styles.field}>{t.x}<input type="range" min={0} max={100} value={x} onChange={event => setX(Number(event.target.value))} /></label>
         <label className={styles.field}>{t.y}<input type="range" min={0} max={100} value={y} onChange={event => setY(Number(event.target.value))} /></label>
-        <p className={styles.note}>{t.cropHint}</p>
       </> : usesAgent(kind) ? <p className={styles.note}>{kind === "upscale" ? t.upscaleHint : t.agentHint}</p> : qualityField}
       <p className={styles.note}>{t.original}</p>
       {kind !== "crop" && allowed && !allowed.allowed ? <p className={styles.note}>{t.pro}</p> : null}

@@ -40,7 +40,7 @@ import { getMessages } from "@/i18n/server";
 import { OutfitPreferencesForm } from "@/features/preferences/components/outfit-preferences-form";
 import { NO_PREFERENCES } from "@/features/preferences/outfit-preferences";
 import { createPostgresOutfitPreferences } from "@/features/preferences/server/outfit-preferences-repository";
-import { HintLabel } from "@/components/hint-label/hint-label";
+import { InfoTip } from "@/components/info-tip/info-tip";
 import { PriceScope } from "@/features/preferences/components/price-format";
 import { isPriceCurrency } from "@/features/preferences/money";
 import { countryCurrency, createPostgresMemberPreferences } from "@/features/preferences/server/member-preferences";
@@ -68,10 +68,10 @@ interface ProfileRouteProps {
   }>;
 }
 
-function SettingsGroup({ title, children }: { readonly title: string; readonly children: React.ReactNode }) {
+function SettingsGroup({ title, hint, children }: { readonly title: string; readonly hint?: string; readonly children: React.ReactNode }) {
   return (
     <section className={styles.settingsGroup} aria-label={title}>
-      <h2>{title}</h2>
+      <h2>{hint ? <InfoTip title={title}>{hint}</InfoTip> : title}</h2>
       <div className={styles.settingsCard}>{children}</div>
     </section>
   );
@@ -213,35 +213,35 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
           ) : null}
           {friends ? (
             <div className={styles.settingsRow}>
-              <HintLabel className={styles.settingsLabel} label={p.settings.addByCode} hint={p.settings.addByCodeHint} />
+              <span className={styles.settingsLabel}><span><InfoTip title={p.settings.addByCode}>{p.settings.addByCodeHint}</InfoTip></span></span>
               <AutoAcceptToggle on={friends.autoAcceptByCode ?? false} />
             </div>
           ) : null}
         </SettingsGroup>
         <SettingsGroup title={t.settings.preferences}>
           <div className={styles.settingsRow}>
-            <HintLabel className={styles.settingsLabel} label={t.settings.language} hint={t.settings.languageHint} />
+            <span className={styles.settingsLabel}><span><InfoTip title={t.settings.language}>{t.settings.languageHint}</InfoTip></span></span>
             <LanguageSetting />
           </div>
           <div className={styles.settingsRow}>
-            <HintLabel className={styles.settingsLabel} label={t.settings.appearance} hint={t.settings.appearanceHint} />
+            <span className={styles.settingsLabel}><span><InfoTip title={t.settings.appearance}>{t.settings.appearanceHint}</InfoTip></span></span>
             <AppearanceSetting />
           </div>
         {session.kind === "authenticated" ? (
           <>
             <div className={styles.settingsRow}>
-              <HintLabel className={styles.settingsLabel} label={t.settings.currency} hint={t.settings.currencyHint} />
+              <span className={styles.settingsLabel}><span><InfoTip title={t.settings.currency}>{t.settings.currencyHint}</InfoTip></span></span>
               <CurrencySetting currency={currency} chosen={preferences?.currency != null} />
             </div>
             <div className={styles.settingsRow}>
-              <HintLabel className={styles.settingsLabel} label={t.settings.weather} hint={t.settings.weatherHint} />
+              <span className={styles.settingsLabel}><span><InfoTip title={t.settings.weather}>{t.settings.weatherHint}</InfoTip></span></span>
               <WeatherPlaceSetting place={preferences?.weatherPlace ?? null} />
             </div>
           </>
         ) : null}
         </SettingsGroup>
         {session.kind === "authenticated" ? (
-          <SettingsGroup title={t.outfit.title}>
+          <SettingsGroup title={t.outfit.title} hint={t.outfit.intro}>
             <OutfitPreferencesForm initial={outfitPreferences} />
           </SettingsGroup>
         ) : null}
@@ -270,7 +270,7 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
           </div>
           {linkedMethods.length > 0 ? (
             <div className={styles.settingsRow}>
-              <HintLabel className={styles.settingsLabel} label={p.settings.signInMethods} hint={p.settings.signInMethodsHint} />
+              <span className={styles.settingsLabel}><span><InfoTip title={p.settings.signInMethods}>{p.settings.signInMethodsHint}</InfoTip></span></span>
               <span className={styles.settingsValue}><LinkedMethods methods={linkedMethods} emailName={t.account.login.email} /></span>
             </div>
           ) : null}
@@ -282,7 +282,7 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
           ) : null}
           {referrals ? (
             <div className={styles.settingsRow}>
-              <HintLabel className={styles.settingsLabel} label={p.referral.label} hint={p.referral.hint(referrals.joined)} />
+              <span className={styles.settingsLabel}><span><InfoTip title={p.referral.label}>{p.referral.hint(referrals.joined)}</InfoTip></span></span>
               <MyReferralCode code={referrals.code} />
             </div>
           ) : null}

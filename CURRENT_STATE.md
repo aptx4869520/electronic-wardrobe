@@ -5,6 +5,7 @@ Updated: 2026-12-11 · `feature/supabase-auth`（2026-11-30 創作室／媒體�
 Ordrobe 個人衣櫃、穿搭、創作室、媒體庫與社交。舊狀態見 [封存](docs/archive/CURRENT_STATE-before-photo-tools-2026-11-27.md)；決策見 DECISIONS.md／ADR。
 
 ## 目前狀態
+- 2026-12-11 懸停說明（已上線）：標題的補充說明統一用 `components/info-tip`（指到標題才出現小「？」並浮出說明；觸控裝置一直顯示），取代 `SizeTip` 與 `HintLabel`；已套用新單品、單品尺寸、個人設定、穿搭偏好、分析圖表、創作室。費用、格式要求、操作後果與狀態仍直接顯示。
 - 2026-12-11 表單整理（已上線）：必填星號改在名稱右邊（`data-required-mark`，globals.css）；尺寸圖依款式置中（`frameOf`）；新單品頁的介紹移進拍攝說明側板。全站只標必填、不再寫「（選填）」；尺寸名稱、縮寫、量法與錯誤訊息改為雙語（`closet.sizes.names`）。
 - 2026-12-11 新單品頁改版：單欄分三區（照片／基本資料／更多細節，後者預設收合），拍攝說明改成右側側板；會員還沒有自己的單品時自動打開一次（`hasOwnPieces`＋localStorage `ordrobe.photo-guide.seen`）。數值見 docs/UI_TUNING.md。
 - 2026-12-11 天氣（已上線 `21fe17f`）：膠囊預設收合、穿衣建議改時間軸版；`detailedDressAdvice` 回傳 `wear`／`tip`／`umbrella`。

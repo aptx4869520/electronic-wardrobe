@@ -9,6 +9,7 @@ import * as weatherPickPart from "@/i18n/messages/parts/weather-pick";
 // 規則（owner, 2026-11-23 第二次）：中文介面全部用中文，包括導覽列、標題、設定名稱和標籤；
 // 只有品牌名 Ordrobe 與方案名（Standard、Plus、Pro）維持原文。
 export const zhTW: Messages = {
+  infoTip: { about: (title: string) => `${title}的說明` },
   nav: {
     primary: "主要導覽",
     home: "首頁",

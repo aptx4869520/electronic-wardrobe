@@ -1,7 +1,6 @@
 /* Settings → Outfit preferences (owner, 2026-11-23). */
 /* Each preference its own soft tile, like the settings rows above (owner, 2026-11-23: not one block). */
 .form { display: grid; gap: 6px; }
-.intro { margin: 0 4px 2px; color: var(--color-muted); font-size: 0.8rem; line-height: 1.5; }
 .row, .notes { padding: 10px 20px; border-radius: 16px; background: color-mix(in srgb, var(--color-surface) 85%, transparent); }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 62px; font-size: 0.88rem; }
 .select {
@@ -33,7 +32,6 @@
 .chip[aria-pressed="true"] { background: var(--color-ink); color: var(--color-inverse); box-shadow: var(--raise-dark); }
 .chip:not(:disabled):active { transform: translateY(1px); box-shadow: var(--press); }
 .notes { position: relative; display: grid; gap: 4px; padding-block: 14px; font-size: 0.88rem; }
-.notes small { color: var(--color-muted); font-size: 0.74rem; line-height: 1.45; }
 .notes textarea {
   width: 100%;
   min-height: 96px;

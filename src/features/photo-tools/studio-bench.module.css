@@ -57,7 +57,6 @@ button.blank:hover:not(:disabled), button.blank:focus-visible { background: colo
 
 .side { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 22px; min-width: 0; min-height: 0; color: var(--color-ink); }
 .sideHead h2 { margin: 0; font-size: var(--type-heading); font-weight: 560; }
-.sideHead p { margin: 6px 0 0; color: var(--color-muted); font-size: .8rem; line-height: 1.6; }
 /* Room around the fields, so the red glow of a missed one is not cut off. */
 .sideFields {
   display: grid; align-content: start; gap: 20px; min-height: 0; margin: -12px; padding: 12px;

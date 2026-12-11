@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { setGarmentMeasurements } from "@/features/garments/actions/garment-actions";
 import { MeasureDiagram } from "@/features/garments/components/measure-diagram";
-import { SizeTip } from "@/features/garments/components/size-tip";
+import { InfoTip } from "@/components/info-tip/info-tip";
 import { useMessages } from "@/i18n/client";
 import styles from "@/features/garments/components/closet.module.css";
 import {
@@ -83,8 +83,7 @@ export function GarmentSizesControl({ garmentId, kind, shirt = false, cut = null
   const field = (key: MeasurementKey) => (
     <label key={key} className={styles.detailSizeField} onPointerEnter={() => setHovered(key)} onPointerLeave={() => setHovered(null)}>
       <span>
-        {t.names[key].label}
-        <SizeTip label={t.names[key].label}>{t.names[key].description}</SizeTip>
+        <InfoTip title={t.names[key].label} buttonLabel={t.howToMeasure(t.names[key].label)}>{t.names[key].description}</InfoTip>
       </span>
       <input
         type="text"

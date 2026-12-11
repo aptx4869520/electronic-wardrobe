@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
+import { InfoTip } from "@/components/info-tip/info-tip";
 import { updateProfile } from "@/features/profile/actions/profile";
 import { AvatarPicker } from "@/features/profile/components/avatar-picker";
 import { useMessages } from "@/i18n/client";
@@ -45,7 +46,7 @@ export function ProfileDetailsForm({ displayName, username, bio, avatarUrl }: Pr
       <AvatarPicker avatarUrl={avatarUrl} initial={displayName.slice(0, 1).toUpperCase()} />
 
       <label className={styles.field}>
-        <span data-required-mark>{t.name}</span>
+        <span><InfoTip title={t.name} required>{t.nameHint}</InfoTip></span>
         <input
           value={values.displayName}
           maxLength={60}
@@ -53,7 +54,6 @@ export function ProfileDetailsForm({ displayName, username, bio, avatarUrl }: Pr
           autoComplete="nickname"
           onChange={(event) => setValues({ ...values, displayName: event.target.value })}
         />
-        <small>{t.nameHint}</small>
       </label>
 
       <label className={styles.field}>

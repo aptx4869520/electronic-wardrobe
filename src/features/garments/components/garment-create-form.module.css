@@ -342,28 +342,29 @@
   display: none;
 }
 
-.shapeNote summary svg {
+.shapeNote summary > svg {
   align-self: center;
   rotate: -90deg;
   transition: rotate 200ms ease;
 }
 
-.shapeNote[open] summary svg {
+.shapeNote[open] summary > svg {
   rotate: 0deg;
 }
 
-.shapeNote summary span {
+.foldName > span > span:first-child {
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, var(--color-ink) 30%, transparent);
   text-underline-offset: 3px;
 }
 
-.shapeNote summary small {
-  color: var(--color-muted);
-}
-
 .shapeNote .field {
   margin-top: 12px;
+}
+
+/* The note itself, well clear of its heading (owner, 2026-12-11). */
+.shapeNote > .field {
+  margin-top: 28px;
 }
 
 .shapeNote textarea {

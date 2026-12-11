@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { InfoTip } from "@/components/info-tip/info-tip";
 import { LibraryPicker } from "@/features/library-assets/library-picker";
 import { useEffect, useRef, useState } from "react";
 import { preparePhoto } from "@/features/media/client/prepare-photo";
@@ -65,10 +66,9 @@ export function ScenePanel({ photoId, points, onMade }: {
 
   return (
     <div className={styles.panel} onClick={(event) => event.stopPropagation()}>
-      <p className={styles.label}>{t.label}</p>
+      <p className={styles.label}><InfoTip title={t.label}>{t.hint}</InfoTip></p>
       {making ? <p className={styles.note} role="status">{t.making}</p> : (
         <>
-          <p className={styles.note}>{t.hint}</p>
           <div className={styles.row}>
             {reference ? (
               // eslint-disable-next-line @next/next/no-img-element

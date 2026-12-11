@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { InfoTip } from "@/components/info-tip/info-tip";
 import { requireFilled } from "@/components/required-field/required-field";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import type { CharacterStyle } from "@/features/profile/character-style";
@@ -131,10 +132,7 @@ export function CharacterCard({ characterUrl, cost, saved }: CharacterCardProps)
         ) : null}
       </div>
       <div className={styles.body}>
-        <h2 id="character-title">{t.title}</h2>
-        <p className={styles.muted}>
-          {t.intro}
-        </p>
+        <h2 id="character-title"><InfoTip title={t.title}>{t.intro}</InfoTip></h2>
         {phase === "consent" ? (
           <div className={styles.consent}>
             <fieldset className={styles.looks}>

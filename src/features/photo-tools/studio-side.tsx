@@ -1,3 +1,4 @@
+import { InfoTip } from "@/components/info-tip/info-tip";
 import type { ReactNode } from "react";
 import styles from "./studio-bench.module.css";
 
@@ -5,7 +6,7 @@ import styles from "./studio-bench.module.css";
 // settings in the middle, the button always at the bottom, so it never moves between tools.
 export function StudioSide({ title, about, children, foot }: { readonly title: string; readonly about: string; readonly children?: ReactNode; readonly foot: ReactNode }) {
   return <section className={styles.side} aria-label={title} onClick={(event) => event.stopPropagation()}>
-    <header className={styles.sideHead}><h2>{title}</h2><p>{about}</p></header>
+    <header className={styles.sideHead}><h2><InfoTip title={title}>{about}</InfoTip></h2></header>
     <div className={styles.sideFields}>{children}</div>
     <footer className={styles.sideFoot}>{foot}</footer>
   </section>;

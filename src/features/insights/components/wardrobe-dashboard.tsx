@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
+import { InfoTip } from "@/components/info-tip/info-tip";
 import { localDay } from "@/features/calendar/calendar-day";
 import { GARMENT_CATEGORIES } from "@/features/garments/constants";
 import { useCurrencySymbol, usePrice } from "@/features/preferences/components/price-format";
@@ -295,8 +296,7 @@ function Card({ title, note, wide = false, children }: {
   return (
     <section className={styles.card} aria-label={title} data-wide={wide || undefined}>
       <header>
-        <h3>{title}</h3>
-        {note ? <p>{note}</p> : null}
+        <h3>{note ? <InfoTip title={title}>{note}</InfoTip> : title}</h3>
       </header>
       {children}
     </section>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { InfoTip } from "@/components/info-tip/info-tip";
 import { MorphSelect } from "@/components/morph-select/morph-select";
 import { FeedbackIcon, feedbackHost, useActionFeedback } from "@/components/action-feedback/action-feedback";
 import { GARMENT_STYLES } from "@/features/garments/constants";
@@ -35,7 +36,6 @@ export function OutfitPreferencesForm({ initial }: { readonly initial: OutfitPre
       event.preventDefault();
       void feedback.run(async () => (await saveOutfitPreferences({ ...draft, notes })).ok);
     }}>
-      <p className={styles.intro}>{t.intro}</p>
       {choice("sensitivity", SENSITIVITIES, t.sensitivityOptions)}
       {choice("commute", COMMUTES, t.commuteOptions)}
       {choice("layering", LAYERINGS, t.layeringOptions)}
@@ -51,8 +51,7 @@ export function OutfitPreferencesForm({ initial }: { readonly initial: OutfitPre
         </div>
       </div>
       <label className={styles.notes}>
-        <span>{t.notes}</span>
-        <small>{t.notesHint}</small>
+        <span><InfoTip title={t.notes}>{t.notesHint}</InfoTip></span>
         <textarea value={notes} maxLength={MAX_NOTES} rows={4} placeholder={t.notesPlaceholder} onChange={(event) => setNotes(event.target.value)} />
         <em>{notes.length}/{MAX_NOTES}</em>
       </label>

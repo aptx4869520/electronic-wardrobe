@@ -8,6 +8,7 @@ import * as weatherPickPart from "@/i18n/messages/parts/weather-pick";
 // this object's), so a word added here and not translated fails the build.
 
 export const en = {
+  infoTip: { about: (title: string) => `About ${title}` },
   nav: {
     primary: "Primary navigation",
     home: "Home",
