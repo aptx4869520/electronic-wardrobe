@@ -194,15 +194,15 @@
 .look[aria-pressed="true"] .thumbs, .look:hover .thumbs, .look:focus-visible .thumbs { opacity: 1; }
 .look:hover .lookName, .look:focus-visible .lookName { color: var(--color-ink); }
 
-/* The bar slides from look to look. */
+/* The bar slides from look to look, fading out at both ends (owner chose 7 of look-bar-samples.html, in ink). */
 .lookActive {
   position: absolute;
-  top: 12px;
-  bottom: 12px;
+  top: 4px;
+  bottom: 4px;
   left: 0;
   width: 2px;
   border-radius: 2px;
-  background: var(--color-ink);
+  background: linear-gradient(transparent, var(--color-ink) 22% 78%, transparent);
 }
 
 .lookName,
@@ -231,7 +231,7 @@
   height: 40px;
 }
 
-.thumb img { object-fit: contain; }
+.thumb img { object-fit: contain; filter: var(--cutout-rim); }
 
 @media (max-width: 720px) {
   .page {

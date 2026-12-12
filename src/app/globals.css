@@ -46,6 +46,9 @@
   --color-ticket-muted: #716c64;
   --ticket-shade: rgb(40 34 24 / 17%);
   --ticket-rail: linear-gradient(#dcd8d0, #f7f5f0 30%, #aaa59b 75%, #86817a);
+  /* Around a cut-out piece shown small: nothing on light paper; in the dark, a faint rim light so black
+     pieces do not sink into the page (owner, 2026-12-12). */
+  --cutout-rim: none;
   color-scheme: light;
 }
 
@@ -78,6 +81,7 @@
   --color-ticket-muted: #5f5a51;
   --ticket-shade: rgb(0 0 0 / 60%);
   --ticket-rail: linear-gradient(#55524c, #7d7971 30%, #3a3833 75%, #242320);
+  --cutout-rim: drop-shadow(0 0 1px rgb(241 238 232 / 40%)) drop-shadow(0 0 5px rgb(241 238 232 / 12%));
   color-scheme: dark;
 }
 
@@ -108,6 +112,7 @@
     --color-ticket-muted: #5f5a51;
     --ticket-shade: rgb(0 0 0 / 60%);
     --ticket-rail: linear-gradient(#55524c, #7d7971 30%, #3a3833 75%, #242320);
+    --cutout-rim: drop-shadow(0 0 1px rgb(241 238 232 / 40%)) drop-shadow(0 0 5px rgb(241 238 232 / 12%));
     color-scheme: dark;
   }
 }
