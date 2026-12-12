@@ -163,11 +163,19 @@
   text-transform: uppercase;
 }
 
+/* The day's state: a dot and its word, no pill (owner chose A, 2026-12-12). */
 .panelDate span {
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--color-ink);
+}
+.panelDate span::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
 .panel h2 {
@@ -180,30 +188,30 @@
 .lookTitle {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 4px;
 }
 
 .removeDay {
   display: grid;
   flex: none;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
   padding: 0;
-  border: 1px solid var(--color-line);
+  border: 0;
   border-radius: 999px;
   background: transparent;
   color: var(--color-muted);
   cursor: pointer;
-  transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
+  transition: color 160ms ease, background-color 160ms ease;
 }
 
+/* No ring: removing the day tints red when pointed at or reached by keyboard. */
 .removeDay:hover,
 .removeDay:focus-visible {
   outline: none;
-  border-color: color-mix(in srgb, var(--color-ink) 45%, transparent);
-  background: var(--color-surface);
-  color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-danger) 10%, transparent);
+  color: var(--color-danger);
 }
 
 .pieceList,
@@ -216,6 +224,15 @@
   padding: 0;
   list-style: none;
 }
+.pieceList { gap: 6px; }
+/* Restored (2026-12-12): one row per piece in a planned or worn day, thumbnail then name. */
+.pieceList li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.86rem;
+}
+.pieceList li[data-gone="true"] { color: var(--color-muted); font-style: italic; }
 .lookList li + li { border-top: 1px solid color-mix(in srgb, var(--color-line) 60%, transparent); }
 .pieceThumb {
   position: relative;
@@ -261,14 +278,41 @@
 .lookName { font-size: 0.88rem; font-weight: 540; }
 .lookPieces { display: flex; gap: 6px; }
 
+/* Change look / open in Compose: bare icons whose names float above (`reveal`); no boxes (owner chose A).
+   The row hangs 8px into the gutter so the icons' glyphs sit on the names' line. */
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 2px;
+  margin-inline-start: -8px;
 }
 
 .actions a,
-.actions button,
+.actions button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 0.78rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 160ms ease, background-color 160ms ease;
+}
+.actions a:hover,
+.actions button:hover,
+.actions a:focus-visible,
+.actions button:focus-visible {
+  outline: none;
+  background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+  color: var(--color-ink);
+}
+
 .panel > .quiet {
   display: inline-flex;
   align-items: center;

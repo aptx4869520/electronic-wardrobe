@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light" data-input="pointer">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日曆「已計畫」側欄：四種版本</title>
+<style>
+:root{--color-canvas:#f1efe9;--color-ink:#0b0b0b;--color-muted:#66625b;--color-line:#cbc5bb;--color-surface:#f8f6f1;--color-inverse:#f7f4ee;--color-accent:#c9ff32;--color-danger:#b3261e;
+  --ground:rgb(11 11 11 / 9%);--cutout-rim:none;color-scheme:light}
+html[data-theme="dark"]{--color-canvas:#141412;--color-ink:#f1eee8;--color-muted:#a09b92;--color-line:#34322e;--color-surface:#1d1c19;--color-inverse:#121210;--color-danger:#f2867d;
+  --ground:rgb(0 0 0 / 45%);--cutout-rim:drop-shadow(0 0 1px rgb(241 238 232 / 40%)) drop-shadow(0 0 5px rgb(241 238 232 / 12%));color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+:root[data-input="pointer"] :focus-visible{outline:none}
+body{background:var(--color-canvas);color:var(--color-ink);font-family:"Geist",-apple-system,"PingFang TC","Noto Sans TC",sans-serif;padding:40px 32px 64px;transition:background .3s}
+header{max-width:1500px;margin:0 auto 32px;display:flex;justify-content:space-between;align-items:flex-end;gap:24px}
+h1{font-size:1.75rem;font-weight:640}
+header p{color:var(--color-muted);font-size:.86rem;margin-top:6px;line-height:1.6;max-width:68ch}
+.theme{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--color-surface)}
+.theme button{border:0;background:transparent;color:var(--color-muted);font:inherit;font-size:.8rem;padding:7px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.theme button[aria-pressed="true"]{background:var(--color-ink);color:var(--color-inverse)}
+.row{max-width:1500px;margin:0 auto;display:flex;flex-wrap:wrap;gap:48px 56px;justify-content:center}
+.col{width:320px}
+.col>h2{font-size:1.05rem;font-weight:620;margin-bottom:4px}
+.col>.why{color:var(--color-muted);font-size:.78rem;line-height:1.55;min-height:4.7em;margin-bottom:22px}
+.panel{display:grid;gap:16px;align-content:start}
+.date{display:flex;align-items:center;gap:10px;color:var(--color-muted);font:500 .64rem/1 ui-monospace,"Geist Mono",monospace;letter-spacing:.08em}
+.state{display:inline-flex;align-items:center;gap:6px;color:var(--color-ink);font-family:inherit;letter-spacing:0;font-size:.72rem}
+.state::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--color-ink)}
+.title{display:flex;align-items:center;gap:6px}
+.title h3{font-size:1.1rem;font-weight:560}
+.icon{position:relative;display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:999px;background:transparent;color:var(--color-muted);cursor:pointer;transition:background .16s,color .16s;text-decoration:none}
+@media (hover:hover){.icon:hover{background:color-mix(in srgb,var(--color-ink) 7%,transparent);color:var(--color-ink)}}
+.icon.remove:hover{color:var(--color-danger);background:color-mix(in srgb,var(--color-danger) 10%,transparent)}
+.icon::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 7px);left:50%;translate:-50% 3px;white-space:nowrap;background:var(--color-ink);color:var(--color-inverse);font-size:.7rem;padding:4px 9px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .16s,translate .16s;z-index:2}
+@media (hover:hover){.icon:hover::after{opacity:1;translate:-50% 0;transition-delay:.3s}}
+.acts{display:flex;gap:2px;margin-left:-8px}
+.cut{position:relative;display:grid;place-items:center}
+.cut img{max-width:100%;max-height:100%;object-fit:contain;filter:var(--cutout-rim)}
+
+/* A：修復＋去框（列表） */
+.A ul{list-style:none;padding:0;display:grid;gap:4px}
+.A li{display:flex;align-items:center;gap:12px;font-size:.86rem}
+.A li .cut{width:40px;height:40px;flex:none}
+.A li .cut img{max-width:86%;max-height:86%}
+
+/* B：縮圖並排＋名稱收成一行 */
+.B .strip{display:flex;gap:10px;align-items:flex-end}
+.B .strip .cut{flex:1;height:96px}
+.B .strip .cut::before{content:"";position:absolute;left:18%;right:18%;bottom:2px;height:8px;border-radius:50%;background:var(--ground);filter:blur(4px)}
+.B .strip .cut img{position:relative;max-height:88%}
+.B .names{color:var(--color-muted);font-size:.78rem;line-height:1.7}
+
+/* C：舞台（和日曆格子同樣的疊放） */
+.C .stage{position:relative;height:190px;display:flex;align-items:center;justify-content:center;border-radius:14px;background:var(--color-surface)}
+.C .stage .cut{width:96px;height:150px}
+.C .stage .cut+.cut{margin-left:-30px}
+.C .names{list-style:none;padding:0;display:grid;gap:6px;font-size:.84rem}
+.C .names li{display:flex;justify-content:space-between;color:var(--color-ink)}
+.C .names small{color:var(--color-muted);font-size:.72rem}
+
+/* D：兩欄網格（和搭配頁一致） */
+.D .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 14px}
+.D .grid figure{display:grid;gap:8px;margin:0}
+.D .grid .cut{height:120px}
+.D .grid .cut::before{content:"";position:absolute;left:22%;right:22%;bottom:4px;height:10px;border-radius:50%;background:var(--ground);filter:blur(5px)}
+.D .grid .cut img{position:relative;max-width:80%;max-height:86%}
+.D figcaption{font-size:.78rem;font-weight:540}
+.D .title{justify-content:space-between}
+.D .title .acts{margin:0}
+
+footer{max-width:1500px;margin:40px auto 0;color:var(--color-muted);font-size:.8rem;line-height:1.7}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>日曆「已計畫」側欄：四種版本</h1>
+    <p>四種都拿掉了外框：移除鈕、兩顆動作鈕和「已計畫」膠囊都改成沒有框的樣式，名稱改成懸停時浮出。差別在單品怎麼呈現。滑鼠指著圖示可以看到名稱。</p>
+  </div>
+  <div class="theme" role="group" aria-label="深淺模式"><button type="button" aria-pressed="true" data-t="light">淺色</button><button type="button" aria-pressed="false" data-t="dark">深色</button></div>
+</header>
+<div class="row">
+  <section class="col"><h2>A　修復＋去框</h2><p class="why">保留原本的排法：一件一列，縮圖加品名，只把框拿掉。和挑選清單的縮圖大小一樣，前後最連貫，改動也最小。</p><div class="panel A" data-v="A"></div></section>
+  <section class="col"><h2>B　縮圖並排</h2><p class="why">衣服並排成一列、放大，底下加淡影，品名收成一行淡色小字。重點放在「看到這套穿搭」。</p><div class="panel B" data-v="B"></div></section>
+  <section class="col"><h2>C　舞台疊放</h2><p class="why">沿用日曆格子裡衣服疊在一起的擺法，放大到側欄，品名列在下方並附分類。和左邊格子的視覺最一致。</p><div class="panel C" data-v="C"></div></section>
+  <section class="col"><h2>D　兩欄網格</h2><p class="why">和剛改好的搭配頁同一套做法：兩欄去背加淡影，品名在圖下方。動作鈕移到穿搭名稱同一行的右側。</p><div class="panel D" data-v="D"></div></section>
+</div>
+<footer>四種的動作都一樣：移除這天、換一套、在搭配頁開啟。品名和穿搭名稱是示範資料。</footer>
+<script>
+const IMG='/mock/garments/cutouts/';
+const look={name:'Signal Layer',pieces:[['slate-blazer','Slate Blazer','外套'],['acid-rib-knit','Acid Rib Knit','上衣'],['ink-denim','Wide Ink Denim','下身'],['mesh-trainers','Technical Mesh Trainers','鞋子']]};
+const ic={
+ x:'<svg viewBox="0 0 16 16" width="13" height="13"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+ swap:'<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 5.5h10l-2.5-2.5M13.5 10.5h-10l2.5 2.5"/></svg>',
+ open:'<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l6-6M6 5h5v5"/></svg>'};
+const btn=(k,tip,cls='')=>`<button type="button" class="icon ${cls}" aria-label="${tip}" data-tip="${tip}">${ic[k]}</button>`;
+const acts=`<div class="acts">${btn('swap','換一套')}${btn('open','在搭配頁開啟')}</div>`;
+const cut=(id,cls='')=>`<span class="cut ${cls}"><img src="${IMG+id}.png" alt=""></span>`;
+document.querySelectorAll('.panel').forEach(p=>{
+  const v=p.dataset.v,date=`<p class="date">12月12日週六<span class="state">已計畫</span></p>`;
+  const title=`<div class="title"><h3>${look.name}</h3>${v==='D'?`<span style="display:flex">${btn('x','移除這天','remove')}${acts}</span>`:btn('x','移除這天','remove')}</div>`;
+  let body='';
+  if(v==='A')body=`<ul>${look.pieces.map(([id,n])=>`<li>${cut(id)}${n}</li>`).join('')}</ul>`;
+  if(v==='B')body=`<div class="strip">${look.pieces.map(([id])=>cut(id)).join('')}</div><p class="names">${look.pieces.map(x=>x[1]).join('　')}</p>`;
+  if(v==='C')body=`<div class="stage">${look.pieces.slice(0,3).map(([id])=>cut(id)).join('')}</div><ul class="names">${look.pieces.map(([,n,c])=>`<li>${n}<small>${c}</small></li>`).join('')}</ul>`;
+  if(v==='D')body=`<div class="grid">${look.pieces.map(([id,n])=>`<figure>${cut(id)}<figcaption>${n}</figcaption></figure>`).join('')}</div>`;
+  p.innerHTML=date+title+body+(v==='D'?'':acts);
+});
+document.querySelectorAll('.theme button').forEach(b=>b.onclick=()=>{document.documentElement.dataset.theme=b.dataset.t;document.querySelectorAll('.theme button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+addEventListener('pointerdown',()=>document.documentElement.dataset.input='pointer');
+addEventListener('keydown',e=>{if(e.key==='Tab')document.documentElement.dataset.input='keyboard'});
+</script>
+</body>
+</html>
