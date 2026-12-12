@@ -43,12 +43,40 @@
   cursor: pointer;
 }
 
-/* "Try it on": its icon after the label, like the other action buttons. */
+/* "Try it on": the hanger alone. Its name and the wait float above it, never opening the button. */
 .status .tryOn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 44px;
+  padding: 0;
 }
+.tryOnTip {
+  position: absolute;
+  z-index: 5;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  display: grid;
+  gap: 2px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: var(--color-ink);
+  color: var(--color-inverse);
+  font: 400 0.7rem/1.45 var(--font-geist-sans), sans-serif;
+  text-align: left;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  translate: -50% 3px;
+  transition: opacity 160ms ease, translate 160ms ease;
+}
+.tryOnTip strong { font-size: 0.76rem; font-weight: 600; }
+.tryOnTip span { opacity: 0.72; }
+.tryOn:focus-visible .tryOnTip { opacity: 1; translate: -50% 0; }
+@media (hover: hover) { .tryOn:hover .tryOnTip { opacity: 1; translate: -50% 0; } }
+/* Without a pointer nothing hovers: the name and the wait stay shown. */
+@media not ((hover: hover) and (pointer: fine)) { .tryOnTip { opacity: 1; translate: -50% 0; } }
 
 /* The wait, under the button: smaller and lighter than the label. */
 .status .hint {

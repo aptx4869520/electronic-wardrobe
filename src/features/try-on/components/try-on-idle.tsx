@@ -1,14 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useId } from "react";
 import Link from "next/link";
 import { HangerIcon } from "@/components/icons/action-icons";
 import { defaultBodySpec } from "@/features/try-on/body/body-key";
 import type { BodySpec } from "@/features/try-on/body/body-model";
 import { useBodyModel } from "@/features/try-on/components/use-body-model";
 import styles from "@/features/try-on/components/try-on-view.module.css";
-
-import reveal from "@/components/reveal-label/reveal-label.module.css";
 import { useMessages } from "@/i18n/client";
 
 const BodyStage = dynamic(() => import("@/features/try-on/components/body-stage").then((module) => module.BodyStage), { ssr: false });
@@ -33,6 +32,7 @@ export function TryOnIdle({ body, side = "front", remaining = null, limit = null
   readonly notice?: string;
 }) {
   const t = useMessages().compose.tryOn;
+  const tipId = useId();
   return (
     <div className={styles.idle}>
       <div className={styles.idleBody} role="img" aria-label={side === "back" ? t.idleBack : t.idleFront}>
@@ -45,14 +45,18 @@ export function TryOnIdle({ body, side = "front", remaining = null, limit = null
           </p>
         ) : onStart ? (remaining === null || remaining > 0 ? (
           <>
-            <button type="button" className={`${styles.tryOn} ${reveal.reveal}`} onClick={onStart}>
-              <span className={reveal.label}>{side === "back" ? t.tryBack : t.tryFront}</span><HangerIcon />
+            {/* An icon only: its name and how long it takes float above it when pointed at (owner, 2026-12-12). */}
+            <button type="button" className={styles.tryOn} onClick={onStart} aria-label={side === "back" ? t.tryBack : t.tryFront} aria-describedby={tipId}>
+              <HangerIcon />
+              <span className={styles.tryOnTip} aria-hidden="true">
+                <strong>{side === "back" ? t.tryBack : t.tryFront}</strong>
+                <span id={tipId}>
+                  {cost !== null && balance !== null
+                    ? t.takesPoints(cost, balance)
+                    : remaining === null ? t.takesMinute : t.takesLeft(remaining, limit)}
+                </span>
+              </span>
             </button>
-            <p className={`${styles.oneLine} ${styles.hint}`}>
-              {cost !== null && balance !== null
-                ? t.takesPoints(cost, balance)
-                : remaining === null ? t.takesMinute : t.takesLeft(remaining, limit)}
-            </p>
           </>
         ) : <p className={styles.oneLine}>{t.usedUp(limit)}</p>) : null}
       </div>

@@ -374,3 +374,9 @@ Light until the member chooses. `html[data-theme]` is `light`, `dark` or `system
 - Timeline: `.timeline` (236px at most, then it scrolls), 5px for each missing year, five at most.
 
 Floating icon names (2026-12-12): `.named::after` in `src/components/reveal-label/reveal-label.module.css` sets the gap above the button (`bottom: calc(100% + 7px)`), padding and 160ms fade; the words come from `data-name`, kept the same as `aria-label`. The friends icon beside a look's name: `.lookTitle` gap in `look-showcase.module.css`.
+
+## Studio: tool groups, saved looks, Try it on (2026-12-12)
+`src/features/model-studio/components/look-showcase.module.css`, `src/features/try-on/components/try-on-view.module.css`
+- Tool groups (try-on｜models｜piece photos｜video): `--group-gap` 18px; a 1px line, 20px tall, fading at both ends, in the middle of the gap (`.modeSwitch button[data-group-start]::before`, ink at 28%). Owner chose B of `docs/proposals/studio-rail-and-looks-samples.html`.
+- Saved looks (owner chose C with D): no card or thumbnail boxes. The chosen look has a 2px bar at its left (`.lookActive`, 12px from top and bottom, slides with the spring) and its name in ink at 620; the others have muted names and pieces at 45% (`.thumbs`), full when pointed at.
+- Try it on: the hanger alone, 52×44px (`.status .tryOn`); its name and the wait float 8px above it (`.tryOnTip`), shown at all times without a fine pointer.

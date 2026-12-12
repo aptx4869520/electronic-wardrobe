@@ -185,13 +185,24 @@
   cursor: pointer;
 }
 
-.look:hover { background: color-mix(in srgb, var(--color-surface) 70%, transparent); }
+/* No cards (owner chose C with D, 2026-12-12): the chosen look has a thin bar at its left and its name
+   in full ink; the others are quieter, their pieces faded, until pointed at. */
+.look { padding-left: 16px; border-radius: 0; }
+.lookName { color: var(--color-muted); transition: color 160ms ease; }
+.thumbs { opacity: 0.45; transition: opacity 200ms ease; }
+.look[aria-pressed="true"] .lookName { color: var(--color-ink); font-weight: 620; }
+.look[aria-pressed="true"] .thumbs, .look:hover .thumbs, .look:focus-visible .thumbs { opacity: 1; }
+.look:hover .lookName, .look:focus-visible .lookName { color: var(--color-ink); }
 
+/* The bar slides from look to look. */
 .lookActive {
   position: absolute;
-  inset: 0;
-  border-radius: 14px;
-  background: var(--color-surface);
+  top: 12px;
+  bottom: 12px;
+  left: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--color-ink);
 }
 
 .lookName,
@@ -213,13 +224,11 @@
   gap: 6px;
 }
 
+/* The pieces are cut out: no box behind them. */
 .thumb {
   position: relative;
   width: 40px;
   height: 40px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--color-surface) 80%, transparent);
-  overflow: hidden;
 }
 
 .thumb img { object-fit: contain; }
@@ -355,6 +364,9 @@
 @media(max-width:1200px) { .modeRail { grid-template-columns:minmax(0,1fr); } .modeSwitch { padding-inline-start:0; } }
 .modeSwitch button { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 42px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--color-muted); font: inherit; font-size: .75rem; white-space: nowrap; cursor: pointer; }
 .modeSwitch button[data-group-start] { margin-inline-start:var(--group-gap); }
+/* Between the groups (try-on, models, piece photos, video): a short line fading at both ends, in the
+   middle of the gap before a group's first tool (owner chose B of studio-rail-and-looks-samples.html). */
+.modeSwitch button[data-group-start]::before { position:absolute; top:50%; left:calc((var(--group-gap) + 6px) / -2 - 0.5px); width:1px; height:20px; background:linear-gradient(transparent, color-mix(in srgb, var(--color-ink) 28%, transparent) 30% 70%, transparent); content:""; pointer-events:none; translate:0 -50%; }
 .modeSwitch button[aria-pressed=true] { color: var(--color-inverse); }
 .modeActive { position: absolute; inset: 0; background: var(--color-ink); border-radius: 999px; }
 .modeLabel { position: relative; }
