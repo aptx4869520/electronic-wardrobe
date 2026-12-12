@@ -381,3 +381,8 @@ Floating icon names (2026-12-12): `.named::after` in `src/components/reveal-labe
 - Saved looks (owner chose C with D): no card or thumbnail boxes. The chosen look has a 2px bar at its left (`.lookActive`, 4px from top and bottom, ink from 22% to 78% and fading to nothing at both ends; owner chose 7 of `docs/proposals/look-bar-samples.html` in ink, 2026-12-12; slides with the spring) and its name in ink at 620; the others have muted names and pieces at 45% (`.thumbs`), full when pointed at.
 - Try it on: the hanger alone, 52×44px (`.status .tryOn`); its name and the wait float 8px above it (`.tryOnTip`), shown at all times without a fine pointer.
 - Saved-look thumbnails in the dark: `--cutout-rim` in `src/app/globals.css` (none in light; dark: a 1px rim at 40% and a 5px glow at 12% of the light ink), applied by `.thumb img`. Reuse it for other small cut-out pieces that sink into a dark page.
+
+## Icon names (ADR 0115)
+`src/components/reveal-label/reveal-name-tip.tsx`, `reveal-label.module.css`
+- Floating name: `OPEN_DELAY` 300ms before the first, `COOL_DOWN` 400ms of warmth after one closes, `GAP` 7px above the icon (below it when there is no room). Look: `.tip` (ink, 8px corners, 0.72rem).
+- Chosen item's name: opens 380ms on `cubic-bezier(0.3, 1.35, 0.5, 1)`, 7px from the icon (10px for `.labelAfter`), at most 14em.

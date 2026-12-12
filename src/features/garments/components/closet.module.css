@@ -1188,7 +1188,7 @@
 }
 .touchUpButton:disabled { opacity: 0.5; cursor: progress; }
 
-/* Icon only at rest (a 36px circle); the label opens on hover or focus (reveal-label). */
+/* Icon only at rest (a 36px circle); its name floats above on hover or focus (reveal-label). */
 .touchUpButton {
   justify-content: center;
   min-width: 36px;

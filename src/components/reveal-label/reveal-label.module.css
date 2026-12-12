@@ -1,6 +1,11 @@
-/* An icon whose label opens beside it on hover or keyboard focus (owner, 2026-10-22). The label
-   stays in the page, so it still names the control for screen readers. Touch screens have no hover:
-   there the label always shows. Put `.reveal` on the button or link and wrap its words in `.label`. */
+/* An icon whose name floats above it, never beside it (owner, 2026-12-12; was: opened beside it on hover,
+   which pushed the icons after it). Put `.reveal` on the button or link and wrap its words in `.label`.
+   - At rest only the icon shows. Pointing at it for 300ms, or reaching it with the keyboard, floats its name
+     above (reveal-name-tip.tsx); once one has shown, its neighbours show at once.
+   - The chosen one (aria-pressed="true" / aria-current="page") keeps its name open beside the icon, and the
+     name springs open or shut as the choice moves. It floats nothing.
+   - Touch screens have no hover: there the label always shows.
+   The label stays in the page, so it still names the control for screen readers. */
 .reveal {
   gap: 0 !important;
 }
@@ -16,11 +21,13 @@
     max-width: 0;
     margin-inline-end: 0;
     opacity: 0;
-    transition: max-width 260ms ease, margin 260ms ease, opacity 180ms ease;
+    transition:
+      max-width 380ms cubic-bezier(0.3, 1.35, 0.5, 1),
+      margin 380ms cubic-bezier(0.3, 1.35, 0.5, 1),
+      opacity 220ms ease;
   }
 
-  .reveal:hover .label,
-  .reveal:focus-visible .label {
+  .reveal:is([aria-pressed="true"], [aria-current="page"]) .label {
     max-width: 14em;
     margin-inline-end: 7px;
     opacity: 1;
@@ -31,47 +38,38 @@
   .label { margin-inline-end: 7px; }
 }
 
-/* A label written after the icon (the logo's name) opens on the other side. */
+/* A label written after the icon opens on the other side. */
 .labelAfter.label { margin-inline-end: 0; }
 
 @media (hover: hover) and (pointer: fine) {
   .labelAfter.label { margin-inline-start: 0; }
-  .reveal:hover .labelAfter.label,
-  .reveal:focus-visible .labelAfter.label { margin-inline-start: 10px; margin-inline-end: 0; }
+  .reveal:is([aria-pressed="true"], [aria-current="page"]) .labelAfter.label { margin-inline-start: 10px; margin-inline-end: 0; }
 }
 
 @media not ((hover: hover) and (pointer: fine)) {
   .labelAfter.label { margin-inline-start: 10px; }
 }
 
-/* Pointer-returned focus must not pin the text open after the pointer leaves. */
-@media (hover:hover) and (pointer:fine) {
-  :global(html[data-reveal-input="pointer"]) .reveal:focus-visible:not(:hover) .label {
-    max-width:0; margin-inline:0; opacity:0;
-  }
-}
+/* Words that always show, for what cannot be undone (delete): no floating name. */
+.keep .label { max-width: none !important; margin-inline-start: 7px !important; opacity: 1 !important; }
 
-/* An icon that keeps its size: its name (`data-name`, the same words as its aria-label) floats above it
-   while it is pointed at or reached with the keyboard (owner, 2026-12-12). */
+/* An icon that keeps its size and carries its name in `data-name` (the same words as its aria-label);
+   the name floats above it the same way (reveal-name-tip.tsx). */
 .named { position: relative; }
-.named::after {
-  position: absolute;
-  z-index: 5;
-  bottom: calc(100% + 7px);
-  left: 50%;
+
+/* The floating name itself: one element under <body>, placed by reveal-name-tip.tsx. */
+.tip {
+  position: fixed;
+  z-index: 1000;
   padding: 4px 9px;
   border-radius: 8px;
   background: var(--color-ink);
   color: var(--color-inverse);
-  content: attr(data-name);
   font: 400 0.72rem/1.4 var(--font-geist-sans), sans-serif;
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
-  translate: -50% 3px;
+  translate: 0 3px;
   transition: opacity 160ms ease, translate 160ms ease;
 }
-.named:focus-visible::after { opacity: 1; translate: -50% 0; }
-@media (hover: hover) {
-  .named:hover::after { opacity: 1; translate: -50% 0; }
-}
+.tip[data-open] { opacity: 1; translate: 0 0; }

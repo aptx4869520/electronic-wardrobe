@@ -23,7 +23,7 @@ export function CollectionBrowser({collections,selected=null,media,children}:{re
  <Link className={styles.back} href={collectionHref(media)}>← {t.back}</Link>
  <div className={styles.collectionHead}><div><h2>{selected.name}</h2><p className={styles.hint}>{t.counts(selected.photoCount,selected.videoCount)}</p></div><div className={styles.actions}>
  <button className={`${styles.icon} ${reveal.reveal}`} type="button" onClick={()=>edit("rename")} aria-label={t.rename}><PencilIcon/><span className={reveal.label}>{t.rename}</span></button>
- <button className={`${styles.icon} ${reveal.reveal}`} type="button" onClick={()=>edit("delete")} aria-label={t.remove}><TrashIcon/><span className={reveal.label}>{t.remove}</span></button></div></div>
+ <button className={`${styles.icon} ${reveal.reveal} ${reveal.keep}`} type="button" onClick={()=>edit("delete")} aria-label={t.remove}><TrashIcon/><span className={reveal.label}>{t.remove}</span></button></div></div>
  <nav className={styles.mediaTabs} aria-label={selected.name}>{(["all","photos","videos"] as const).map(value=><Link key={value} href={collectionHref(value,selected.id)} aria-current={media===value?"page":undefined}>{t[value]}</Link>)}</nav>
  {children}
  {selected.mediaIds.length===0?<div className={styles.empty}><p>{t.emptyItems}</p><p>{t.hint}</p></div>:media==="photos"&&!selected.photoCount||media==="videos"&&!selected.videoCount?<p className={styles.empty}>{t.emptyFilter}</p>:null}

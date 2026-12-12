@@ -80,7 +80,7 @@
 .tabs button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .filters button { border: 0; border-radius: 999px; color: var(--color-muted); background: transparent; min-height: 34px; padding: 0 12px; font: inherit; font-size: .76rem; cursor: pointer; }
-.filters button[aria-pressed="true"] { color: var(--color-ink); background: color-mix(in srgb, var(--color-ink) 7%, transparent); }
+.filters button[aria-pressed="true"] { color: var(--color-canvas); background: var(--color-ink); }
 .viewer[open] { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; overflow-y: auto; gap: 16px; padding-top: 24px; padding-bottom: 40px; }
 .viewerFigure { flex: none; max-height: none; }
 .viewer[data-video] .viewerFigure > .viewerFrame > img, .viewer[data-scene] .viewerFigure > .viewerFrame > img { max-height: 56dvh; }
@@ -99,7 +99,8 @@
 .categoryTrack::-webkit-scrollbar { display:none; }
 .categoryOption { position:relative; display:inline-flex; flex:none; justify-content:center; align-items:center; min-width:38px; min-height:38px; padding:0 12px; border:0; border-radius:999px; background:transparent; color:var(--color-muted); font:inherit; font-size:.76rem; cursor:pointer; }
 .categoryOption svg { width:18px; height:18px; flex:none; }
-.categoryOption:hover,.categoryOption[aria-pressed="true"],.categoryOption[aria-expanded="true"] { background:color-mix(in srgb,var(--color-ink) 7%,transparent); color:var(--color-ink); }
+.categoryOption:hover,.categoryOption[aria-expanded="true"] { background:color-mix(in srgb,var(--color-ink) 7%,transparent); color:var(--color-ink); }
+.categoryOption[aria-pressed="true"] { background:var(--color-ink); color:var(--color-canvas); }
 .categoryOption[data-filtered]::after { content:""; position:absolute; top:5px; right:5px; width:4px; height:4px; border-radius:50%; background:var(--color-ink); }
 .categoryOption:focus-visible { outline:2px solid var(--color-focus); outline-offset:2px; }
 

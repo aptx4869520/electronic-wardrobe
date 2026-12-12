@@ -28,8 +28,7 @@ Feature code lives under `src/features/<feature>/`. Only truly shared primitives
 ## UI rules
 
 - 按鈕不得額外出現包住整顆按鈕的一圈焦點外框：禁止用 `outline`、外圈 `box-shadow` 或重複邊框表示 focus；實心選取底色與非按鈕容器邊界不受影響。鍵盤焦點沿用全站淡底色，必要時用短底線／底部標記，不能用 opacity、縮小或隱藏。不要在 feature CSS 加回圓形／膠囊形 focus ring。
-- ICON Hover 展開文字時，創作室分頁以 ICON 為左側錨點向右展開，收起時回到原位；實測 Hover、鍵盤 Tab、點擊與打開／關閉彈窗後均不得殘留外圈。觸控裝置保留可讀標籤。
-- 桌機 ICON Hover 文字在滑鼠移開後必須自動收合，不需要再點空白處；點擊、彈窗關閉回焦點、已選取狀態都不能把文字卡在展開狀態。使用共用 RevealLabel 與輸入方式判斷，保留鍵盤 Tab／方向鍵的文字與焦點提示，不得為了收合而移除鍵盤焦點。
+- ICON 的名稱不得在懸停時往旁邊展開推擠其他元素（2026-12-12，擁擠的列滑過時一路跳動、目標移位）：用共用 `reveal.reveal`＋`reveal.label`，名稱停 300ms 浮在上方（`reveal-name-tip.tsx`，出現過一次後相鄰的立即切換，按下即隱藏）；只有被選中的項目（`aria-pressed="true"`／`aria-current="page"`）常駐顯示名稱，切換時彈開，選中樣式用墨色實心（ADR 0115）。刪除等不可逆操作直接顯示文字（`reveal.keep`）。觸控裝置保留可讀標籤。新增或修改後滑過整列一次，確認沒有元素被推動、沒有殘留外圈。
 
 - Global colors and visual tokens live in `src/app/globals.css`.
 - Motion duration, easing, stagger, and tilt values live in `src/lib/config/motion.ts`.
