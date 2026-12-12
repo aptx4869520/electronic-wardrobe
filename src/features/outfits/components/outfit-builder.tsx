@@ -108,6 +108,10 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
   const VIEWS = VIEW_IDS.map((option) => ({ ...option, label: option.id === "flat" ? t.showFlat : t.show360 }));
   const [activeFilter, setActiveFilter] = useState<GarmentFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  // The search sits folded into a magnifier until asked for; it folds back only when empty.
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchToggleRef = useRef<HTMLButtonElement>(null);
   const [selectedIds, setSelectedIds] = useState<readonly string[]>(() => {
     const look = workspace.savedLooks.find((candidate) => candidate.id === initialLookId);
     if (!look) return [];
@@ -422,24 +426,62 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
         >
           <h2 className={styles.srOnly} id="garment-archive-title">{t.addPiecesHeading}</h2>
 
-          <label className={styles.searchField} htmlFor="compose-garment-search">
-            <span className={styles.srOnly}>{t.searchPieces}</span>
-            <svg className={styles.searchIcon} viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-              <circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" strokeWidth="1.4" />
-              <path d="M11 11l3.5 3.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-            </svg>
+          {/* One row: a magnifier, then the categories. Opening the search widens it over the row. */}
+          <div className={styles.archiveTop} data-search={searchOpen ? "open" : undefined}>
+          <div className={styles.searchField}>
+            <button
+              type="button"
+              ref={searchToggleRef}
+              className={`${styles.searchToggle} ${reveal.named}`}
+              aria-label={t.searchPieces}
+              data-name={t.searchPieces}
+              aria-expanded={searchOpen}
+              aria-controls="compose-garment-search"
+              onClick={(event) => {
+                if (!searchOpen) {
+                  setSearchOpen(true);
+                  requestAnimationFrame(() => searchInputRef.current?.focus());
+                } else if (searchQuery.trim()) {
+                  searchInputRef.current?.focus();
+                } else {
+                  setSearchOpen(false);
+                  if (event.detail > 0) event.currentTarget.blur();
+                }
+              }}
+            >
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                <circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+                <path d="M11 11l3.5 3.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+              </svg>
+            </button>
             <input
               id="compose-garment-search"
+              ref={searchInputRef}
               type="search"
               autoComplete="off"
+              aria-label={t.searchPieces}
               aria-controls="compose-garment-list"
               placeholder={t.searchPieces}
               value={searchQuery}
+              inert={!searchOpen}
               onChange={(event) => setSearchQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== "Escape") return;
+                event.preventDefault();
+                setSearchQuery("");
+                setSearchOpen(false);
+                searchToggleRef.current?.focus();
+              }}
+              onBlur={(event) => {
+                // Folds back when left empty; typing keeps it open. The magnifier handles its own click.
+                if (!event.currentTarget.value.trim() && event.relatedTarget !== searchToggleRef.current) {
+                  setSearchOpen(false);
+                }
+              }}
             />
-          </label>
+          </div>
 
-          <div className={styles.filters} role="group" aria-label={t.filterGroup}>
+          <div className={styles.filters} role="group" aria-label={t.filterGroup} inert={searchOpen}>
             {GARMENT_FILTERS.map((filter) => (
               <button
                 type="button"
@@ -465,6 +507,7 @@ export function OutfitBuilder({ workspace, mode, friend, initialLookId }: Outfit
                 <span className={styles.filterLabel}>{g.category(filter)}</span>
               </button>
             ))}
+          </div>
           </div>
 
           <p className={styles.srOnly} role="status" aria-live="polite" aria-atomic="true">

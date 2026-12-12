@@ -194,6 +194,46 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
     const blockedCount = friends?.blocked.length;
     content = (
       <div className={styles.settings}>
+        {/* Order (owner, 2026-12-12): who you are first; then the codes you hand out (friend code and
+            referral sit together); privacy is only about what others cannot see; signing in last. */}
+        <SettingsGroup title={p.settings.profile}>
+          <div className={styles.settingsRow}>
+            <span>{p.settings.picture}</span>
+            <AvatarPicker avatarUrl={avatarUrl} initial={displayName.slice(0, 1).toUpperCase()} compact />
+          </div>
+          <div className={styles.settingsRow}>
+            <span>{p.settings.name}</span>
+            <span className={styles.settingsValue}>
+              {profile?.displayName ?? viewer.displayName ?? p.settings.notSet}
+              <Link href="/profile?edit=1" className={`${styles.iconAction} ${styles.settingsIcon} ${reveal.reveal}`} aria-label={p.settings.editName}>
+                <span className={reveal.label}>{p.settings.edit}</span>
+                <PencilIcon />
+              </Link>
+            </span>
+          </div>
+        </SettingsGroup>
+        {friends || referrals ? (
+          <SettingsGroup title={p.settings.friendsAndInvites}>
+            {friends ? (
+              <div className={styles.settingsRow}>
+                <span>{p.settings.friendCode}</span>
+                <ResetFriendCode code={friends.inviteCode} />
+              </div>
+            ) : null}
+            {friends ? (
+              <div className={styles.settingsRow}>
+                <span className={styles.settingsLabel}><span><InfoTip title={p.settings.addByCode}>{p.settings.addByCodeHint}</InfoTip></span></span>
+                <AutoAcceptToggle on={friends.autoAcceptByCode ?? false} />
+              </div>
+            ) : null}
+            {referrals ? (
+              <div className={styles.settingsRow}>
+                <span className={styles.settingsLabel}><span><InfoTip title={p.referral.label}>{p.referral.hint(referrals.joined)}</InfoTip></span></span>
+                <MyReferralCode code={referrals.code} />
+              </div>
+            ) : null}
+          </SettingsGroup>
+        ) : null}
         <SettingsGroup title={p.settings.privacy}>
           <SettingsRow
             href="/profile?section=settings&manage=hidden"
@@ -205,18 +245,6 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
             label={p.settings.blockedPeople}
             value={blockedCount === undefined ? p.settings.unavailable : p.people(blockedCount)}
           />
-          {friends ? (
-            <div className={styles.settingsRow}>
-              <span>{p.settings.friendCode}</span>
-              <ResetFriendCode code={friends.inviteCode} />
-            </div>
-          ) : null}
-          {friends ? (
-            <div className={styles.settingsRow}>
-              <span className={styles.settingsLabel}><span><InfoTip title={p.settings.addByCode}>{p.settings.addByCodeHint}</InfoTip></span></span>
-              <AutoAcceptToggle on={friends.autoAcceptByCode ?? false} />
-            </div>
-          ) : null}
         </SettingsGroup>
         <SettingsGroup title={t.settings.preferences}>
           <div className={styles.settingsRow}>
@@ -245,21 +273,7 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
             <OutfitPreferencesForm initial={outfitPreferences} />
           </SettingsGroup>
         ) : null}
-        <SettingsGroup title={p.settings.account}>
-          <div className={styles.settingsRow}>
-            <span>{p.settings.picture}</span>
-            <AvatarPicker avatarUrl={avatarUrl} initial={displayName.slice(0, 1).toUpperCase()} compact />
-          </div>
-          <div className={styles.settingsRow}>
-            <span>{p.settings.name}</span>
-            <span className={styles.settingsValue}>
-              {profile?.displayName ?? viewer.displayName ?? p.settings.notSet}
-              <Link href="/profile?edit=1" className={`${styles.iconAction} ${styles.settingsIcon} ${reveal.reveal}`} aria-label={p.settings.editName}>
-                <span className={reveal.label}>{p.settings.edit}</span>
-                <PencilIcon />
-              </Link>
-            </span>
-          </div>
+        <SettingsGroup title={p.settings.signInSecurity}>
           {/* Who is signed in, the address half hidden behind an eye, and every way into the account
               (owner, 2026-11-22). */}
           <div className={styles.settingsRow}>
@@ -278,12 +292,6 @@ export default async function ProfileRoute({ searchParams }: ProfileRouteProps) 
             <div className={styles.settingsRow}>
               <span>{p.settings.password}</span>
               <ChangePasswordButton email={viewer.email} />
-            </div>
-          ) : null}
-          {referrals ? (
-            <div className={styles.settingsRow}>
-              <span className={styles.settingsLabel}><span><InfoTip title={p.referral.label}>{p.referral.hint(referrals.joined)}</InfoTip></span></span>
-              <MyReferralCode code={referrals.code} />
             </div>
           ) : null}
           <div className={styles.settingsRow}>

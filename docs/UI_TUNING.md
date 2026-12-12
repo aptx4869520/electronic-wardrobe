@@ -386,3 +386,18 @@ Floating icon names (2026-12-12): `.named::after` in `src/components/reveal-labe
 `src/components/reveal-label/reveal-name-tip.tsx`, `reveal-label.module.css`
 - Floating name: `OPEN_DELAY` 300ms before the first, `COOL_DOWN` 400ms of warmth after one closes, `GAP` 7px above the icon (below it when there is no room). Look: `.tip` (ink, 8px corners, 0.72rem).
 - Chosen item's name: opens 380ms on `cubic-bezier(0.3, 1.35, 0.5, 1)`, 7px from the icon (10px for `.labelAfter`), at most 14em.
+
+## Compose: piece list, version A (2026-12-12)
+`src/features/outfits/components/outfit-builder.module.css`; owner chose A of `docs/proposals/compose-archive-samples.html`.
+- Top row (`.archiveTop`): a 36px magnifier, then the categories in one line. Opening the search animates the grid from `36px 1fr` to `1fr 0fr` over 320ms; the field gets the surface tint at 82%. It folds back on Esc, or on leaving it empty.
+- Categories scroll sideways; each end fades 28px only while more lies past it (`filters-fade`, `mask-size` on the scroll timeline: 15% / 85% of the scroll).
+- Piece list: no cards. Each piece has a ground shadow (`--ground-shadow` in `globals.css`: 9% ink in light, 45% black in dark; 12px tall, 22% in from each side, 6px blur) and its picture inset to 82% × 88%. Pointing at a piece lifts it 3px.
+- Pick ring: 24px, top-right, 1.4px ring at 28% ink; shows the + on hover (always faint at 45% on touch screens); solid ink with a tick when picked.
+- The list fades 40px at its top and bottom while there is more to scroll (`list-fade`, 8% / 92%).
+- Saved looks: no box; a 1px line above it that fades out at both ends (`--color-line` from 18% to 82%), the menu text on the column's edge.
+- Why `mask-size` and not registered `--fade-*` lengths: the CSS minifier turns `initial-value: 0px` into `0`, and the browser drops that `@property` rule.
+
+## Calendar: looks to plan (2026-12-12)
+`src/features/calendar/components/outfit-calendar.module.css`
+- No boxes: looks are split by a 1px line (`--color-line` at 60%); thumbnails are 40px cut-outs with no tile, 6px apart, `--cutout-rim` in the dark.
+- The look pointed at (or reached by keyboard) gets a 2px bar 10px from top and bottom, fading at both ends, that grows in 220ms. The bar hangs 14px into the gutter (`margin-inline-start: -14px`), so names stay on the heading's line.
